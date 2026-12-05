@@ -33,6 +33,23 @@ Orden editorial según impacto directo, evidencia, viabilidad concesional y esfu
 
 **Lectura del mapa.** Impacto alto y esfuerzo acotado (I ≥ 4 y E ≤ 3) es el grupo preferente para la demo. Los casos con E ≥ 4 requieren más datos o simplificar la red. Habitantes, pasadas, atenciones y asistencia prevista tienen unidades distintas. Donde falta aforo, la cifra de personas afectadas queda pendiente.
 
+### Coordenadas editoriales del gráfico
+
+La tabla principal conserva la evaluación original en enteros. Para distribuir los puntos dentro de cada categoría, la vista interactiva usaba estos valores decimales, ajustados subjetivamente hasta 0,3 puntos. No son mediciones ni significan precisión empírica. El SVG agrupa visualmente por enteros; esta tabla conserva las coordenadas finas.
+
+| Top | Impacto | Esfuerzo | Top | Impacto | Esfuerzo |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 5,0 | 2,8 | 11 | 4,0 | 2,8 |
+| 2 | 4,9 | 3,0 | 12 | 3,9 | 3,2 |
+| 3 | 5,0 | 4,1 | 13 | 3,8 | 2,0 |
+| 4 | 4,8 | 3,1 | 14 | 4,1 | 4,2 |
+| 5 | 4,2 | 1,9 | 15 | 3,8 | 2,9 |
+| 6 | 4,9 | 3,2 | 16 | 3,9 | 2,2 |
+| 7 | 4,8 | 3,8 | 17 | 3,7 | 3,1 |
+| 8 | 4,7 | 4,2 | 18 | 3,8 | 3,9 |
+| 9 | 4,7 | 2,9 | 19 | 3,1 | 2,1 |
+| 10 | 4,1 | 2,1 | 20 | 2,9 | 2,8 |
+
 **Primera selección.** Alerce si priorizan una demo acotada; Chacabuco si buscan impacto metropolitano; ASAT si quieren centrar la ficha en operación, costos e incentivos. Para comparar, mantengan las mismas solicitudes de viaje, reporten demora, cola por acceso y viajes completados o pendientes, y calculen horas-persona cuando haya ocupaciones defendibles. Croma aporta transporte público y antecedentes normativos; para costos, usen adjudicaciones comparables y documentos del contrato aplicable.
 
 ## Dos rankings según el objetivo

@@ -1,21 +1,31 @@
 # DigitalTwinHIF
 
-Gemelo digital para el track de movilidad urbana de Hack Infra Futuro. El desafío, la rúbrica y las ideas del equipo están en [CONTEXTO.md](CONTEXTO.md).
+Proyecto para el Track 02 de Hack Infra Futuro: comparar intervenciones de movilidad con un gemelo digital y comprobar si la congestión baja o se desplaza a otra calle.
 
-La [matriz de impacto y esfuerzo](MATRIZ.md) compara intervenciones candidatas para la demo.
+## Empieza aquí
 
-Abre `matriz.html` en el navegador para explorar los casos por impacto social, impacto industrial y esfuerzo de demo.
+1. Lee [AGENTS.md](AGENTS.md) para la guía de trabajo para agentes.
+2. Abre el [índice de documentación](docs/README.md) y entra solo al tema necesario.
+3. Para la decisión vigente, revisa [alcance](docs/decisiones/alcance.md). Chacabuco es el caso por defecto; ASAT depende de obtener datos operativos.
 
-La [documentación del proyecto](docs/README.md) reúne requisitos, evidencia, decisiones y diseño de la demo.
+## Mapa del repo
 
-## Organización
+```text
+AGENTS.md                         Guía breve para agentes de código
+CONTEXTO.md                       Transcripción estructurada del track y las ideas iniciales
+MATRIZ.md                         Casos, puntuaciones, rankings, visual y referencias
+impacto-esfuerzo.svg              Gráfico estático enlazado desde la matriz
+ctx/                              Imágenes originales del track y la rúbrica
+docs/
+  README.md                       Índice y reglas para mantener la documentación
+  fundamentos/                    Requisitos fuente del desafío
+  evidencia/                      Casos, datos, actores y límites de fuentes
+  decisiones/                     Alcance elegido y soluciones consideradas
+  diseno/                          Forma propuesta del simulador y sus usos futuros
+```
 
-El proyecto todavía no tiene código implementado. La decisión de alcance recomienda Chacabuco como caso por defecto y documenta cuándo cambiar a ASAT. Al implementar, mantendremos una separación simple:
+Los Markdown son la referencia principal. La matriz conserva los rankings; las fichas amplían la evaluación de cada caso. No hay aplicación ni motor de simulación implementados todavía.
 
-- `domain/`: conceptos y reglas de movilidad, independientes de la interfaz y de herramientas externas.
-- `simulation/`: ejecución de escenarios y cálculo de métricas usando el dominio.
-- `app/`: interfaz y puntos de entrada que llaman a la simulación.
-- `data/`: datos y escenarios de entrada, con su fuente y supuestos.
-- `ctx/`: imágenes de referencia del track y la rúbrica.
+## Arquitectura de software futura
 
-La interfaz depende de la simulación, y la simulación del dominio. Las carpetas de código se crearán al añadir su primera implementación. Si una herramienta externa necesita adaptación, se ubicará cerca de donde se use.
+Cuando exista código, mantener una separación pequeña entre reglas de movilidad, ejecución de escenarios, interfaz y datos. Crear esas carpetas con la primera implementación y según las dependencias reales; no reservar una estructura Clean Architecture completa antes de tener módulos que la necesiten. El diseño inicial está en [simulador](docs/diseno/simulador.md).

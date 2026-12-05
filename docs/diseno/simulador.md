@@ -32,4 +32,4 @@ Con geometría real y demanda supuesta tenemos una **simulación reproducible de
 - **Coordinar carga:** sumar turnos y servicio de portón o patio, conservando el conteo de espera.
 - **Priorizar buses y emergencias:** probar prioridad condicionada y medir recuperación de la red.
 
-La explicación no técnica está en [soluciones.html](../../soluciones.html). La [decisión de alcance](../decisiones/alcance.md) distingue el MVP de estas extensiones.
+La explicación no técnica y los datos mínimos de cada uso están en [soluciones reutilizables](soluciones-reutilizables.md). La [decisión de alcance](../decisiones/alcance.md) distingue el MVP de estas extensiones.

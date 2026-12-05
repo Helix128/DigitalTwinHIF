@@ -1,18 +1,34 @@
-# Documentación del proyecto
+# Índice de documentación
 
-| Si buscas… | Lee |
+Carga solo la rama que necesites. Los archivos Markdown son la referencia mantenible; la matriz numérica tiene su propio archivo maestro para evitar cifras duplicadas.
+
+## Por objetivo
+
+| Necesitas… | Lee… |
 |---|---|
-| Requisitos exactos, rúbrica, equipo e ideas iniciales | [Track y rúbrica](fundamentos/track.md) · [Contexto original](../CONTEXTO.md) · [Material del track](../ctx/) |
-| Casos candidatos, criterios de priorización y alcance | [Investigación nacional](evidencia/casos-chile.md) · [Matriz y rankings social e industrial](../MATRIZ.md) |
-| Evidencia, datos y brechas de los casos principales | [Finalistas](evidencia/finalistas.md) |
-| Croma, geometría, aforos, costos y permisos | [Fuentes y límites](evidencia/fuentes.md) |
-| Patagónica, El Cortijo y oportunidad municipal en Ñuñoa | [Actores y demanda](evidencia/actores.md) |
-| Qué elegimos y qué haría cambiar la decisión | [Decisión de alcance](decisiones/alcance.md) |
-| Cómo funciona, qué se puede reutilizar y qué mostramos | [Simulador y demo](diseno/simulador.md) |
-| Vistas para explorar la investigación | [Matriz HTML](../matriz.html) · [Soluciones ELI18](../soluciones.html) · [Gráfico](../impacto-esfuerzo.svg) |
+| Confirmar qué pide el track y cómo se evalúa | [Track y rúbrica](fundamentos/track.md) · [Material original](../ctx/) |
+| Entender el historial y las ideas iniciales | [Contexto del equipo](../CONTEXTO.md) |
+| Comparar los 20 casos, cifras, puntajes, rankings y fuentes | [Matriz maestra](../MATRIZ.md) |
+| Leer la situación, opciones y aplicación de rúbrica por caso | [Fichas ampliadas de los 20 casos](evidencia/evaluacion-casos-matriz.md) |
+| Revisar noticias y problemas recurrentes de Chile | [Investigación nacional](evidencia/casos-chile.md) |
+| Ver evidencia de Chacabuco, ASAT, Avenida España y alternativas | [Finalistas](evidencia/finalistas.md) |
+| Saber qué datos existen y cuáles faltan, incluido Croma | [Fuentes y límites](evidencia/fuentes.md) |
+| Identificar actores y oportunidades con Patagónica o Ñuñoa | [Actores](evidencia/actores.md) |
+| Consultar la recomendación y sus condiciones | [Decisión de alcance](decisiones/alcance.md) |
+| Entender cómo sería la demo y el simulador | [Diseño del simulador](diseno/simulador.md) |
+| Explorar usos para MTT, municipios, constructoras, CChC y operadores | [Soluciones reutilizables](diseno/soluciones-reutilizables.md) |
 
-## Cómo mantener estos archivos
+## Mapa de información
 
-- **Fundamentos** conserva las reglas del track. **Evidencia** registra fuentes, fecha, escala y brechas. **Decisiones** registra qué elegimos y qué podría cambiarlo. **Diseño** traduce esa decisión en una demo.
-- Al actualizar una cifra, indica si mide habitantes, viajes, pasadas, atenciones o asistencia prevista. Si el dato es histórico, agregado o testimonial, decláralo junto a la cifra.
-- Las hipótesis y reglas de simulación no se presentan como intervenciones aprobadas ni efectos observados. Las vistas HTML son materiales de consulta y los Markdown conservan las referencias y decisiones.
+- **Fundamentos**: requisitos estables del desafío.
+- **Evidencia**: hechos publicados, calidad de datos, brechas e interpretación por caso.
+- **Decisiones**: selección vigente y opciones que podrían hacerla cambiar.
+- **Diseño**: propuesta del producto, demo y posibles usos futuros.
+- `MATRIZ.md` contiene la tabla y los rankings comparativos; las fichas ampliadas añaden su análisis cualitativo. Si cambia un puntaje, edita solo la matriz.
+
+## Criterios de mantenimiento
+
+- Indica si una cifra cuenta personas únicas, población, viajes, pasadas, atenciones o asistencia prevista. No combines unidades diferentes.
+- Marca si el dato es observado, publicado, estimado o supuesto. Añade fecha, geografía y fuente primaria cuando esté disponible.
+- Una noticia demuestra que se reportó un problema; no acredita por sí sola su magnitud actual ni que una propuesta vaya a resolverlo.
+- No repitas referencias: enlaza la matriz, la fuente o la decisión maestra correspondiente.
