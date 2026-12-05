@@ -14,7 +14,8 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 | Ver evidencia de Chacabuco, ASAT, Avenida España y alternativas | [Finalistas](evidencia/finalistas.md) |
 | Saber qué datos existen y cuáles faltan, incluido Croma | [Fuentes y límites](evidencia/fuentes.md) |
 | Identificar actores y oportunidades con Patagónica o Ñuñoa | [Actores](evidencia/actores.md) |
-| Consultar la recomendación y sus condiciones | [Decisión de alcance](decisiones/alcance.md) |
+| Consultar el alcance cerrado y la contingencia de datos | [Decisión de alcance](decisiones/alcance.md) |
+| Consultar requisitos y preparar el próximo sprint | [Acta de requisitos](proyecto/acta-requisitos.md) · [Product backlog](proyecto/product-backlog.md) |
 | Entender cómo sería la demo y el simulador | [Diseño del simulador](diseno/simulador.md) |
 | Explorar usos para MTT, municipios, constructoras, CChC y operadores | [Soluciones reutilizables](diseno/soluciones-reutilizables.md) |
 
@@ -23,6 +24,7 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 - **Fundamentos**: requisitos estables del desafío.
 - **Evidencia**: hechos publicados, calidad de datos, brechas e interpretación por caso.
 - **Decisiones**: selección vigente y opciones que podrían hacerla cambiar.
+- **Proyecto**: requisitos, criterios de aceptación y backlog.
 - **Diseño**: propuesta del producto, demo y posibles usos futuros.
 - `MATRIZ.md` contiene la tabla y los rankings comparativos; las fichas ampliadas añaden su análisis cualitativo. Si cambia un puntaje, edita solo la matriz.
 

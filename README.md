@@ -6,7 +6,9 @@ Proyecto para el Track 02 de Hack Infra Futuro: comparar intervenciones de movil
 
 1. Lee [AGENTS.md](AGENTS.md) para la guía de trabajo para agentes.
 2. Abre el [índice de documentación](docs/README.md) y entra solo al tema necesario.
-3. Para la decisión vigente, revisa [alcance](docs/decisiones/alcance.md). Chacabuco es el caso por defecto; ASAT depende de obtener datos operativos.
+3. Para la decisión vigente, revisa [alcance](docs/decisiones/alcance.md). Chacabuco es el único caso del MVP.
+
+4. Consulta el [acta de requisitos](docs/proyecto/acta-requisitos.md) y el [product backlog](docs/proyecto/product-backlog.md) para organizar el trabajo.
 
 ## Mapa del repo
 
@@ -21,6 +23,7 @@ docs/
   fundamentos/                    Requisitos fuente del desafío
   evidencia/                      Casos, datos, actores y límites de fuentes
   decisiones/                     Alcance elegido y soluciones consideradas
+  proyecto/                       Acta y product backlog
   diseno/                          Forma propuesta del simulador y sus usos futuros
 ```
 

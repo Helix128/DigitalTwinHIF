@@ -15,11 +15,10 @@ La idea tipo Trackmania es cargar un mapa preparado, editar pocas reglas y volve
 
 ## Demo propuesta
 
-1. Cargar Chacabuco con la salida del viaducto y dos cruces receptores. Confirmar Arturo Prat–Chacabuco.
+1. Cargar Chacabuco con la salida del viaducto y dos cruces receptores. Aplicar el perímetro definido en la [decisión de alcance](../decisiones/alcance.md).
 2. Mostrar plan base y coordinación propuesta. Mantener el viaducto habilitado en ambos y conservar los mismos viajes, horarios de entrada y destinos.
 3. Comparar demora total, cola máxima por acceso y completados frente a pendientes al mismo minuto de corte. Identificar si la fila llega al cruce anterior.
 4. Variar la demanda y volver a ejecutar **ambos** planes para cada nivel. Mostrar en qué rango funciona la regla y dónde se revierte el resultado.
-5. Si alcanza el tiempo, cargar El Cortijo como segundo escenario ilustrativo, con sus propios datos o supuestos indicados. El mismo motor debe aceptar esa configuración.
 
 **Ficha breve:** lugar, intervención, fuentes, hipótesis, métricas, alcance del beneficio, qué accesos empeoran, costo de implementación, permisos, responsables e incentivo operativo. Para un caso privado, distinguir espera en la calle, dentro del recinto y antes del despacho.
 

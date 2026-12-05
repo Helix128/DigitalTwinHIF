@@ -1,5 +1,26 @@
 # Fuentes de datos y límites
 
+La evidencia del MVP se toma de publicaciones oficiales localizadas o extraídas con Croma. La institución emisora es la fuente y Croma es el canal de acceso. Alcance de la consulta: entorno de la salida del viaducto Chacabuco. [Perímetro y contingencia](../decisiones/alcance.md)
+
+## Inventario para Chacabuco
+
+| Insumo | Fuente oficial | Acceso por Croma y estado | Uso en el MVP |
+|---|---|---|---|
+| Red urbana y longitud de tramos | [SECTRA Biobío](https://www.sectra.gob.cl/info-territorial/region-del-biobio/) · [Cartografía Gran Concepción 2024](https://experience.arcgis.com/experience/de8ce68d14264d5d9fcae26db42f5fa4) | Extracción de la ficha territorial y localización del visor. Recorte de las capas pendiente. | Identificar los cruces, medir tramos y registrar metros y fecha de referencia. Completar el enlace con documentación de obra. |
+| Enlace y cruce receptor | [Municipalidad de Concepción, 9 dic. 2021](https://concepcion.cl/anuncian-trabajos-de-habilitacion-para-obras-de-terminacion-de-puente-bicentenario/) · [Cámara, oficio 28900, 24 nov. 2026](https://www.camara.cl/verdoc.aspx?DESTINOID=300312&prmID=343384&prmTIPO=OFICIO#page=3) | Textos extraídos. La publicación municipal ubica trabajos en Prat–Chacabuco. El oficio solicita antecedentes de operación. | Sustentar la ubicación. Buscar planos o respuesta al oficio para fijar pistas, sentidos y giros. Rotular los movimientos inferidos. |
+| Patrones de viaje | [SECTRA, EOD Gran Concepción 2015](https://www.sectra.gob.cl/info-territorial/region-del-biobio/) | Resumen extraído. Datos históricos de escala metropolitana. | Contexto de movilidad. Mantener la demanda local como supuesto si faltan conteos comparables. |
+| Aforos por giro y programación | [UOCT/Subtrans, ficha ChileAtiende](https://www.chileatiende.gob.cl/fichas/23628-solicitar-informacion-de-transito) | Ficha localizada. Describe un trámite de cotización. Aforos y plan local sin confirmar en las fuentes consultadas. | Si aparece un registro oficial utilizable, verificar cruce, sentidos, fecha y franja. En su ausencia, usar viajes sintéticos y un plan base de referencia. |
+| Capacidad de descarga y colas | Cartografía SECTRA y antecedentes de operación UOCT/MOP | Sin series locales de descarga o colas confirmadas en la revisión. | Estimar almacenamiento con longitud útil y separación efectiva declarada. Parametrizar descarga y etiquetar como supuestos los valores sin medición local. |
+| Costos, permisos y responsables | Vialidad MOP, municipio y Mercado Público | Referencias y documentos específicos por localizar mediante búsqueda y extracción. | Sustentar la ficha de terreno. Identificar como pendiente toda atribución o cifra sin documento aplicable. |
+
+### Ingesta y trazabilidad
+
+1. Localizar la publicación por entidad y tramo con Croma. Extraer la página, plano o documento y conservar la URL oficial y la sección utilizada.
+2. Registrar para cada dato el emisor, fecha de publicación y período cubierto cuando se conozcan, fecha de consulta, ubicación, unidad y origen: observado, publicado, estimado o supuesto. Documentar recortes, conversiones y valores derivados.
+3. Guardar las entradas de cada corrida con su procedencia. Marcar qué valores faltan y aplicar la contingencia del alcance para conservar una comparación reproducible.
+
+## Referencias para otros casos y análisis de terreno
+
 | Capa | Fuente | Uso y límite |
 |---|---|---|
 | Geometría urbana | [SECTRA territorial](https://www.sectra.gob.cl/info-territorial/region-del-biobio/) · [Importación OSM en SUMO](https://sumo.dlr.de/userdoc/Networks/Import/OpenStreetMap.html) | Red inicial, ortofotos y sentidos. Revisar manualmente pistas, giros y conexiones inferidas. Los semáforos por defecto no son fases verificadas. |
