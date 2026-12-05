@@ -12,11 +12,14 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 | Leer la situación, opciones y aplicación de rúbrica por caso | [Fichas ampliadas de los 20 casos](evidencia/evaluacion-casos-matriz.md) |
 | Revisar noticias y problemas recurrentes de Chile | [Investigación nacional](evidencia/casos-chile.md) |
 | Ver evidencia de Chacabuco, ASAT, Avenida España y alternativas | [Finalistas](evidencia/finalistas.md) |
+| Recuperar lo conversado con el mentor y su contexto | [Conversación con el mentor](evidencia/conversacion-mentor.md) |
+| Investigar accesos, mitigaciones y habilitación por etapas del Costanera Center | [Expediente histórico](evidencia/costanera-center.md) |
 | Saber qué datos existen y cuáles faltan, incluido Croma | [Fuentes y límites](evidencia/fuentes.md) |
 | Identificar actores y oportunidades con Patagónica o Ñuñoa | [Actores](evidencia/actores.md) |
 | Consultar el alcance cerrado y la contingencia de datos | [Decisión de alcance](decisiones/alcance.md) |
 | Consultar requisitos y preparar el próximo sprint | [Acta de requisitos](proyecto/acta-requisitos.md) · [Product backlog](proyecto/product-backlog.md) |
 | Acordar responsables y revisión por sprint | [Repartición de trabajo](proyecto/reparticion-trabajo.md) |
+| Ver la propuesta de consulta nacional con Croma, Mistral y simulación local | [Consulta y simulación](diseno/consulta-y-simulacion.md) |
 | Entender cómo sería la demo y el simulador | [Diseño del simulador](diseno/simulador.md) |
 | Explorar usos para MTT, municipios, constructoras, CChC y operadores | [Soluciones reutilizables](diseno/soluciones-reutilizables.md) |
 

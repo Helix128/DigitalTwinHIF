@@ -6,6 +6,14 @@
 
 **Acuerdos de trabajo.** El [alcance](../decisiones/alcance.md) fija el caso, perímetro, intervención y exclusiones. Las [fuentes de datos](../evidencia/fuentes.md) sustentan el diagnóstico documental y establecen qué se puede usar y con qué límites. La demo se desarrolla con esa evidencia sin depender de entrevistas o acceso privado. La factibilidad en terreno se informa en la ficha con base en lo publicado y con pendientes explícitos.
 
+## Modelo comercial acordado
+
+- **B2B2G.** El cliente inicial es un mandante privado, una constructora o una consultora con una decisión que debe discutir con una autoridad pública. El privado compra la comparación y usa sus resultados para preparar el diseño, una propuesta o un expediente. La autoridad conserva la revisión y las aprobaciones que correspondan. [SEIM](https://www.chileatiende.gob.cl/fichas/100450/1/pdf#page=1)
+- **B2B.** El mandante, operador o consultora usa la evaluación para una decisión interna, como elegir un acceso, organizar las etapas de una obra o decidir qué datos levantar antes de invertir.
+- **B2G directo.** Se evalúa caso a caso según la necesidad, el presupuesto y la capacidad de implementación de cada territorio.
+
+**Primera oferta a validar.** Piloto pagado para un proyecto y una decisión concreta. Entrega dos alternativas comparadas, los efectos sobre el entorno, fuentes y brechas. La disposición a pagar queda por validar con un caso real.
+
 ## Requisitos y aceptación
 
 | ID | Requisito | Criterio de aceptación |
