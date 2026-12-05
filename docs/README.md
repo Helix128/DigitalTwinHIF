@@ -16,6 +16,7 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 | Identificar actores y oportunidades con Patagónica o Ñuñoa | [Actores](evidencia/actores.md) |
 | Consultar el alcance cerrado y la contingencia de datos | [Decisión de alcance](decisiones/alcance.md) |
 | Consultar requisitos y preparar el próximo sprint | [Acta de requisitos](proyecto/acta-requisitos.md) · [Product backlog](proyecto/product-backlog.md) |
+| Acordar responsables y revisión por sprint | [Repartición de trabajo](proyecto/reparticion-trabajo.md) |
 | Entender cómo sería la demo y el simulador | [Diseño del simulador](diseno/simulador.md) |
 | Explorar usos para MTT, municipios, constructoras, CChC y operadores | [Soluciones reutilizables](diseno/soluciones-reutilizables.md) |
 
