@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soluciones reutilizables para la movilidad urbana</title>
+<style>
+:root {color-scheme:light;--paper:#f8f5eb;--ink:#132b29;--muted:#46625c;--line:#c9d2c6;--accent:#f7d383}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.05rem/1.6 system-ui,sans-serif}
+header{background:var(--ink);color:var(--paper);padding:clamp(2rem,7vw,5rem) max(1.2rem,calc((100% - 68rem)/2))}
+header p{max-width:42rem}
+h1,h2{font-family:Georgia,serif;line-height:1.08;margin:.4em 0}
+h1{font-size:clamp(2.65rem,7vw,5rem);max-width:13ch}
+h2{font-size:clamp(1.8rem,4vw,2.7rem)}
+h3{line-height:1.2}
+main{max-width:70rem;margin:auto;padding:1.5rem 1rem 4rem}
+nav{display:flex;flex-wrap:wrap;gap:.75rem;padding:1rem 0}
+nav a{border:1px solid var(--line);border-radius:2rem;padding:.4rem .85rem}
+a{color:inherit;text-underline-offset:.18em}
+a:focus-visible{outline:3px solid #a25514;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+article,.recommendation{padding:clamp(1.15rem,3vw,2rem);border:1px solid var(--line);border-radius:1rem;background:#fffdf6}
+article p{margin:.8rem 0}
+.audience{color:var(--muted);font-size:.92rem;font-weight:700}
+.recommendation{margin-top:1rem;background:#e5eee2}
+footer{margin-top:2rem;font-size:.92rem}
+.eyebrow{color:var(--accent);font-size:.85rem;font-weight:700;letter-spacing:.08em}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<p class="eyebrow">HACK INFRA FUTURO · MOVILIDAD URBANA</p>
+<h1>Probar cambios antes de mover el tránsito</h1>
+<p>Un gemelo digital representa calles, accesos y viajes en un modelo que podemos volver a ejecutar. Le damos los mismos viajes dos veces, cambiamos una regla y vemos quién gana tiempo y dónde crece la fila.</p>
+</header>
+<main>
+<nav aria-label="Soluciones">
+<a href="#obras">Obras viales</a><a href="#accesos">Nuevos accesos</a><a href="#carga">Turnos de carga</a><a href="#prioridad">Buses y emergencias</a>
+</nav>
+<div class="grid">
+<article id="obras">
+<h2>Planificar el tránsito durante una obra</h2>
+<p class="audience">MTT y UOCT · Constructoras y CCHC</p>
+<p>Si una obra ocupa una pista, parte del tráfico busca otra salida. La avenida principal puede verse más despejada mientras una calle vecina se transforma en el nuevo cuello de botella. El gemelo prueba distintos planes de tránsito y muestra ambas filas.</p>
+<p><strong>Qué se puede cambiar.</strong> El horario de cierre, un giro permitido, el tiempo de los semáforos o la ruta del desvío.</p>
+<p><strong>Primer caso.</strong> Un tramo de Avenida España y una reincorporación del desvío. La misma prueba se puede repetir en cada etapa de una obra o en otra ciudad.</p>
+<p><strong>Datos mínimos.</strong> Pistas, giros, conteos por acceso, tiempos de semáforo y una cola observada durante la punta.</p>
+</article>
+<article id="accesos">
+<h2>Evaluar un acceso antes de abrirlo</h2>
+<p class="audience">MTT, MOP y municipios · Desarrolladores y constructoras</p>
+<p>Un acceso nuevo puede ahorrar tiempo en una vía y cargar la primera esquina donde desemboca. El gemelo permite ver cuántos autos puede recibir esa esquina antes de que la fila se devuelva hasta el acceso.</p>
+<p><strong>Qué se puede cambiar.</strong> Coordinar dos semáforos, limitar un giro en punta o habilitar el acceso por etapas.</p>
+<p><strong>Primer caso.</strong> Chacabuco y los primeros cruces de salida. El método también sirve para terminales, hospitales y centros comerciales.</p>
+<p><strong>Datos mínimos.</strong> Plano del acceso, capacidad de los cruces y un rango de demanda. Antes de abrir, el resultado es una proyección que se puede contrastar con conteos posteriores.</p>
+</article>
+<article id="carga">
+<h2>Coordinar la llegada de camiones</h2>
+<p class="audience">Constructoras, terminales y concesionarias · Municipios</p>
+<p>Si muchos camiones llegan juntos y el recinto solo puede atender a unos pocos, alguien termina esperando. Cambiar los turnos puede ayudar. Para saber si funciona, hay que contar también a los camiones que esperan en el patio o que salen más tarde por el cambio de horario.</p>
+<p><strong>Qué se puede cambiar.</strong> Cupos por franja, regla de ingreso según ocupación o avisos para que las flotas distribuyan sus llegadas.</p>
+<p><strong>Primer caso.</strong> ASAT en San Antonio, comparando con su operación existente si se consigue documentarla. La misma lógica sirve para obras urbanas y centros de distribución.</p>
+<p><strong>Datos mínimos.</strong> Llegadas deseadas, capacidad del patio, ritmo de atención y la regla vigente de asignación.</p>
+</article>
+<article id="prioridad">
+<h2>Dar prioridad donde más ayuda</h2>
+<p class="audience">MTT y UOCT · Municipios y operadores</p>
+<p>Unos segundos adicionales de verde pueden ahorrar tiempo a un bus lleno o facilitar el paso de una ambulancia. También pueden hacer crecer la fila transversal. La simulación ayuda a decidir cuándo activar la prioridad y en qué momento volver al plan habitual.</p>
+<p><strong>Qué se puede cambiar.</strong> Extender el verde, adelantar una fase o activar prioridad solo cuando la fila transversal deje espacio.</p>
+<p><strong>Primer caso.</strong> Un cruce receptor en un corredor de buses. La regla sirve para puntas habituales y contingencias repetibles.</p>
+<p><strong>Datos mínimos.</strong> Fases semafóricas, llegadas de vehículos y colas. Si se comparan minutos de pasajeros, hacen falta ocupaciones medidas o rangos explícitos.</p>
+</article>
+</div>
+<section class="recommendation">
+<h2>Qué construiría primero</h2>
+<p><strong>Un evaluador de planes de tránsito para obras.</strong> Modelaría un tramo y dos cruces. La demo mostraría cuánta demora cambia, cuánto mide la fila más larga en cada acceso y cuántos viajes quedan pendientes. Cargaría una segunda configuración para demostrar que el mismo motor se puede usar en otro lugar.</p>
+<p>El MTT podría evaluar el efecto sobre la red. Una constructora podría comparar sus opciones antes de presentar el plan. La CCHC podría promover su uso entre sus socios. Para la ficha, sumaría quién autoriza, quién opera y cuánto cuesta aplicar la medida.</p>
+</section>
+<footer>
+<p><strong>De dónde salen los datos.</strong> Croma aporta antecedentes normativos para investigar permisos y competencias. Los aforos, planos y fases deben venir de las fuentes de movilidad o de medición en terreno. <a href="https://api.croma.run/catalog">Catálogo de Croma</a> · <a href="https://www.chileatiende.gob.cl/fichas/23628-solicitar-informacion-de-transito">Datos UOCT</a> · <a href="https://www.sectra.gob.cl/documentacion-y-herramientas/guias-y-manuales/">Guías SECTRA</a></p>
+<p><a href="matriz.html">Ver matriz de los 20 casos</a></p>
+</footer>
+</main>
+</body>
+</html>

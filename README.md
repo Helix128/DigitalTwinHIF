@@ -6,9 +6,11 @@ La [matriz de impacto y esfuerzo](MATRIZ.md) compara intervenciones candidatas p
 
 Abre `matriz.html` en el navegador para explorar los casos por impacto social, impacto industrial y esfuerzo de demo.
 
+La [documentación del proyecto](docs/README.md) reúne requisitos, evidencia, decisiones y diseño de la demo.
+
 ## Organización
 
-El proyecto todavía no tiene código ni un caso seleccionado. Al implementarlo, mantendremos una separación simple:
+El proyecto todavía no tiene código implementado. La decisión de alcance recomienda Chacabuco como caso por defecto y documenta cuándo cambiar a ASAT. Al implementar, mantendremos una separación simple:
 
 - `domain/`: conceptos y reglas de movilidad, independientes de la interfaz y de herramientas externas.
 - `simulation/`: ejecución de escenarios y cálculo de métricas usando el dominio.
