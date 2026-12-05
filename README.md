@@ -7,6 +7,7 @@ Proyecto para el Track 02 de Hack Infra Futuro: comparar intervenciones de movil
 | Si buscas… | Abre… |
 |---|---|
 | **¿Qué dijo el mentor?** | [Relato del equipo sobre la conversación](docs/evidencia/conversacion-mentor.md#relato-del-equipo) |
+| **¿Qué planteó el mentor 2 sobre el costo de los atrasos?** | [Riesgo regulatorio y costo del atraso](docs/evidencia/mentor-2-riesgo-regulatorio.md) · Vivo Santiago, Alto Las Condes 2 y data center de Cerrillos |
 | **¿Qué se comprobó sobre el Costanera Center?** | [Cronología y fuentes](docs/evidencia/costanera-center.md#cronología-documentada) · [Hospital Metropolitano, polución y camas](docs/evidencia/costanera-center.md#hospital-metropolitano--motivo-sanitario-y-capacidad-observada) |
 | **¿Qué mostramos al jurado?** | [MVP vigente: Chacabuco](docs/decisiones/alcance.md) · [Rúbrica del track](docs/fundamentos/track.md) · [Preguntas candidatas del Costanera](docs/evidencia/costanera-center.md#preguntas-candidatas-para-el-jurado) |
 | **¿Qué sabemos de Ñuñoa y cómo se comparó?** | [Evidencia de actores](docs/evidencia/actores.md) · [Matriz de casos y puntajes](MATRIZ.md) |

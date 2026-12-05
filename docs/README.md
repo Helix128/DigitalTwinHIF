@@ -13,6 +13,7 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 | Revisar noticias y problemas recurrentes de Chile | [Investigación nacional](evidencia/casos-chile.md) |
 | Ver evidencia de Chacabuco, ASAT, Avenida España y alternativas | [Finalistas](evidencia/finalistas.md) |
 | Recuperar lo conversado con el mentor y su contexto | [Conversación con el mentor](evidencia/conversacion-mentor.md) |
+| Revisar el planteamiento del mentor 2 sobre permisos, atrasos y costo de inversión | [Vivo Santiago, Alto Las Condes 2 y Cerrillos](evidencia/mentor-2-riesgo-regulatorio.md) |
 | Investigar accesos, mitigaciones y habilitación por etapas del Costanera Center | [Expediente histórico](evidencia/costanera-center.md) |
 | Saber qué datos existen y cuáles faltan, incluido Croma | [Fuentes y límites](evidencia/fuentes.md) |
 | Identificar actores y oportunidades con Patagónica o Ñuñoa | [Actores](evidencia/actores.md) |
