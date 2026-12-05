@@ -2,13 +2,19 @@
 
 Proyecto para el Track 02 de Hack Infra Futuro: comparar intervenciones de movilidad con un gemelo digital y comprobar si la congestión baja o se desplaza a otra calle.
 
-## Empieza aquí
+## Encuentra rápido
 
-1. Lee [AGENTS.md](AGENTS.md) para la guía de trabajo para agentes.
-2. Abre el [índice de documentación](docs/README.md) y entra solo al tema necesario.
-3. Para la decisión vigente, revisa [alcance](docs/decisiones/alcance.md). Chacabuco es el único caso del MVP.
+| Si buscas… | Abre… |
+|---|---|
+| **¿Qué dijo el mentor?** | [Relato del equipo sobre la conversación](docs/evidencia/conversacion-mentor.md#relato-del-equipo) |
+| **¿Qué se comprobó sobre el Costanera Center?** | [Cronología y fuentes](docs/evidencia/costanera-center.md#cronología-documentada) · [Hospital Metropolitano, polución y camas](docs/evidencia/costanera-center.md#hospital-metropolitano--motivo-sanitario-y-capacidad-observada) |
+| **¿Qué mostramos al jurado?** | [MVP vigente: Chacabuco](docs/decisiones/alcance.md) · [Rúbrica del track](docs/fundamentos/track.md) · [Preguntas candidatas del Costanera](docs/evidencia/costanera-center.md#preguntas-candidatas-para-el-jurado) |
+| **¿Qué sabemos de Ñuñoa y cómo se comparó?** | [Evidencia de actores](docs/evidencia/actores.md) · [Matriz de casos y puntajes](MATRIZ.md) |
+| **¿Qué datos podemos usar y cómo se conectan Croma y Mistral?** | [Fuentes y brechas](docs/evidencia/fuentes.md) · [Propuesta de integración](docs/diseno/consulta-y-simulacion.md) |
+| **¿Qué modelo comercial acordamos?** | [B2B2G + B2B](docs/proyecto/acta-requisitos.md#modelo-comercial-acordado) |
+| **¿Qué toca hacer y quién lo toma?** | [Product backlog](docs/proyecto/product-backlog.md) · [Repartición de trabajo](docs/proyecto/reparticion-trabajo.md) |
 
-4. Consulta el [acta de requisitos](docs/proyecto/acta-requisitos.md) y el [product backlog](docs/proyecto/product-backlog.md) para organizar el trabajo.
+[Índice completo de documentación](docs/README.md) · [Guía para agentes](AGENTS.md)
 
 ## Mapa del repo
 
