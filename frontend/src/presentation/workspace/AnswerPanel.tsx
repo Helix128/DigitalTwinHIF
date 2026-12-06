@@ -12,6 +12,7 @@ import { IconAlert, IconCheck } from "../ui/icons";
 import { LoadingBanner, SkeletonLines } from "../ui/Loading";
 import { DetailTab } from "./DetailTab";
 import { CostTab } from "./CostTab";
+import { DecisionTab, type DecisionTabProps } from "./DecisionTab";
 import { SourcesTab } from "./SourcesTab";
 import { ExplainBox } from "./ExplainBox";
 import { Panel } from "./Surface";
@@ -32,6 +33,8 @@ interface Props {
   optimized?: ComparisonResult | null;
   vpnReq: DelayVpnRequest | null; vpnUsedReq: DelayVpnRequest | null; vpn: DelayVpnResponse | null; vpnLoading: boolean;
   onVpnChange: (r: DelayVpnRequest) => void; onVpnCompute: () => void;
+  /** Pestaña Decisión (desarrollador inmobiliario); si falta, la pestaña no aparece. */
+  decision?: Omit<DecisionTabProps, "req" | "autoCompute">;
   evidence: EvidenceRecord[]; evidenceLoading: boolean; onLoadEvidence: () => void;
   pack: EvidencePack | null; gathering: boolean; onGather: () => void;
 }
@@ -82,7 +85,7 @@ function Delta({ n, d = 1, lowerIsBetter = true }: { n: number; d?: number; lowe
   return <td className={`num font-semibold ${n === 0 ? "text-ink-muted" : good ? "text-positive" : "text-negative"}`}>{signed(n, d)}</td>;
 }
 
-type Tab = "detalle" | "costo" | "fuentes";
+type Tab = "detalle" | "costo" | "decision" | "fuentes";
 
 /**
  * Panel RESULTADOS. Orden fijo: carga → veredicto → balance → alertas → horas-persona → «Más información»
@@ -95,8 +98,8 @@ export function AnswerPanel(p: Props) {
   const c = p.comparisons[idx] as ComparisonResult | undefined;
   const select = p.onSelectLink ?? p.onHoverLink;
   const tabs: { key: Tab; label: string }[] = view.kind === "valid"
-    ? [{ key: "detalle", label: "Detalle" }, { key: "costo", label: "Costo" }, { key: "fuentes", label: "Fuentes" }]
-    : [{ key: "costo", label: "Costo" }, { key: "fuentes", label: "Fuentes" }];
+    ? [{ key: "detalle", label: "Detalle" }, { key: "costo", label: "Costo" }, ...(p.decision ? [{ key: "decision" as Tab, label: "Decisión" }] : []), { key: "fuentes", label: "Fuentes" }]
+    : [{ key: "costo", label: "Costo" }, ...(p.decision ? [{ key: "decision" as Tab, label: "Decisión" }] : []), { key: "fuentes", label: "Fuentes" }];
   const active: Tab = tabs.some((t) => t.key === tab) ? tab : tabs[0].key;
 
   const more = (
@@ -123,6 +126,7 @@ export function AnswerPanel(p: Props) {
           </div>
         )}
         {active === "costo" && <CostTab req={p.vpnReq} usedReq={p.vpnUsedReq} vpn={p.vpn} loading={p.vpnLoading} onChange={p.onVpnChange} onCompute={p.onVpnCompute} />}
+        {active === "decision" && p.decision && <DecisionTab req={p.vpnReq} {...p.decision} />}
         {active === "fuentes" && <SourcesTab records={p.evidence} loading={p.evidenceLoading} onLoad={p.onLoadEvidence} pack={p.pack} gathering={p.gathering} onGather={p.onGather} />}
         </div>
       </TabPanel>

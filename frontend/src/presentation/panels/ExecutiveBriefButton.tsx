@@ -31,7 +31,7 @@ export function ExecutiveBriefButton({ s }: { s: AppState }) {
     const now = new Date();
     const blocks = buildBriefBlocks({
       detail: s.detail, comparisons: s.comparisons, selected: s.selected, evidence: s.evidence,
-      vpn: s.vpn, vpnUsedReq: s.vpnUsedReq, usedProposal: s.usedProposal, usedPatch: s.usedPatch, generatedAt: now, layers: s.layers,
+      vpn: s.vpn, decision: s.decision, vpnUsedReq: s.vpnUsedReq, usedProposal: s.usedProposal, usedPatch: s.usedPatch, generatedAt: now, layers: s.layers,
     });
     const stamp = now.toISOString().slice(0, 16).replace(/[:T]/g, "-");
     const base = `informe_${s.detail.id}_${stamp}`;

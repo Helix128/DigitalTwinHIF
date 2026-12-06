@@ -1,5 +1,5 @@
 import type {
-  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, BaseTipo, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, HitEnrichment, PublicDocumentPreview, PublicProjectHit, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument, VariablesPayload,
+  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, BaseTipo, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DeveloperDecision, DeveloperDecisionRequest, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, HitEnrichment, PublicDocumentPreview, PublicProjectHit, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument, VariablesPayload,
 } from "../../domain/types";
 
 import { NETWORK_ERROR_MESSAGE, mapHttpError } from "./errorMessages";
@@ -124,6 +124,8 @@ export const api = {
   latestEvidencePack: (projectId: string) =>
     request<{ pack: EvidencePack | null }>(`/api/ai/evidence-packs?project_id=${encodeURIComponent(projectId)}`).then((r) => r.pack),
   vpn: (req: DelayVpnRequest) => request<DelayVpnResponse>("/api/finance/vpn", json(req)),
+  developerDecision: (req: DeveloperDecisionRequest, signal?: AbortSignal) =>
+    request<DeveloperDecision>("/api/developer/decision", { ...json(req), signal }),
   croma: (caseId: string, normativeQuery: string | null = null) =>
     request<{ records: EvidenceRecord[] }>("/api/croma/enrich", json({ case_id: caseId, normative_query: normativeQuery }))
       .then((r) => r.records),

@@ -19,6 +19,34 @@ const FIELDS: { k: NumKey; label: string; unit: string; min: number; max: number
 ];
 const changed = (a: DelayVpnRequest | null, b: DelayVpnRequest | null) => !!a && !!b && JSON.stringify(a) !== JSON.stringify(b);
 
+/** Rango Bajo/Medio/Alto del VPN con atraso (titular + tabla + procedencia). Compartido por Costo y Decisión. */
+export function VpnRange({ vpn, stale = false }: { vpn: DelayVpnResponse; stale?: boolean }) {
+  const rows = [
+    { k: "Bajo", v: vpn.delayed_npv_low_musd, d: vpn.delta_npv_low_musd },
+    { k: "Medio", v: vpn.delayed_npv_mid_musd, d: vpn.delta_npv_mid_musd },
+    { k: "Alto", v: vpn.delayed_npv_high_musd, d: vpn.delta_npv_high_musd },
+  ];
+  const losses = rows.map((x) => -x.d);
+  const lo = Math.min(...losses), hi = Math.max(...losses);
+  return (
+    <div className={stale ? "opacity-60" : ""}>
+      <p className="text-title font-semibold leading-snug">
+        {hi > 0 ? <>Pérdida estimada hoy: entre {fmt(Math.max(lo, 0), 2)} y {fmt(hi, 2)} <span className="font-normal text-ink-muted">{vpn.currency}</span></> : "Sin pérdida estimada con estos supuestos"}
+      </p>
+      <table className="data-table mt-1" aria-label="Lectura numérica del VPN">
+        <thead><tr><th scope="col" className="!pl-0">Escenario <HelpTip label="escenarios bajo, medio y alto" text={GLOSSARY.scenarios} /></th><th scope="col" className="num">VPN con atraso</th><th scope="col" className="num !pr-0">Cambio</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" className="!pl-0 font-normal">Sin atraso</th><td className="num">{fmt(vpn.base_npv_musd, 2)}</td><td className="num !pr-0 text-ink-subtle">—</td></tr>
+          {rows.map((x) => (
+            <tr key={x.k}><th scope="row" className="!pl-0 font-normal">{x.k}</th><td className="num">{fmt(x.v, 2)}</td><td className={`num !pr-0 font-semibold ${x.d < 0 ? "text-negative" : "text-positive"}`}>{signed(x.d, 2)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1 text-meta text-ink-subtle">{vpn.currency}. VPN: valor presente neto. <StatusBadge status={vpn.data_status} /> {vpn.assumptions_summary}</p>
+    </div>
+  );
+}
+
 /** Pestaña Costo del atraso: VPN presentado como «pérdida estimada hoy», en rango. */
 export function CostTab(p: {
   req: DelayVpnRequest | null; usedReq: DelayVpnRequest | null; vpn: DelayVpnResponse | null; loading: boolean;
@@ -34,32 +62,11 @@ export function CostTab(p: {
   if (!p.req) return <p className="text-body text-ink-muted">Carga un caso para editar los supuestos financieros.</p>;
   const r = p.req, vpn = p.vpn;
   const stale = !!vpn && changed(r, p.usedReq);
-  const rows = vpn ? [
-    { k: "Bajo", v: vpn.delayed_npv_low_musd, d: vpn.delta_npv_low_musd },
-    { k: "Medio", v: vpn.delayed_npv_mid_musd, d: vpn.delta_npv_mid_musd },
-    { k: "Alto", v: vpn.delayed_npv_high_musd, d: vpn.delta_npv_high_musd },
-  ] : [];
-  const losses = rows.map((x) => -x.d);
-  const lo = Math.min(...losses), hi = Math.max(...losses);
   return (
     <div className="space-y-3">
       <p className="text-body text-ink-muted">VPN del atraso: cuánto valor se pierde hoy si la obra se atrasa o se rediseña. <HelpTip label="VPN del atraso" text={GLOSSARY.delayVpn} /> Valores ilustrativos <StatusBadge status="supuesto" />.</p>
       {vpn ? (
-        <div className={stale ? "opacity-60" : ""}>
-          <p className="text-title font-semibold leading-snug">
-            {hi > 0 ? <>Pérdida estimada hoy: entre {fmt(Math.max(lo, 0), 2)} y {fmt(hi, 2)} <span className="font-normal text-ink-muted">{vpn.currency}</span></> : "Sin pérdida estimada con estos supuestos"}
-          </p>
-          <table className="data-table mt-1" aria-label="Lectura numérica del VPN">
-            <thead><tr><th scope="col" className="!pl-0">Escenario <HelpTip label="escenarios bajo, medio y alto" text={GLOSSARY.scenarios} /></th><th scope="col" className="num">VPN con atraso</th><th scope="col" className="num !pr-0">Cambio</th></tr></thead>
-            <tbody>
-              <tr><th scope="row" className="!pl-0 font-normal">Sin atraso</th><td className="num">{fmt(vpn.base_npv_musd, 2)}</td><td className="num !pr-0 text-ink-subtle">—</td></tr>
-              {rows.map((x) => (
-                <tr key={x.k}><th scope="row" className="!pl-0 font-normal">{x.k}</th><td className="num">{fmt(x.v, 2)}</td><td className={`num !pr-0 font-semibold ${x.d < 0 ? "text-negative" : "text-positive"}`}>{signed(x.d, 2)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-1 text-meta text-ink-subtle">{vpn.currency}. VPN: valor presente neto. <StatusBadge status={vpn.data_status} /> {vpn.assumptions_summary}</p>
-        </div>
+        <VpnRange vpn={vpn} stale={stale} />
       ) : <p className="text-body text-ink-subtle">Calcula para ver entre qué valores queda el proyecto si se atrasa.</p>}
       <button ref={btnRef} type="button" onClick={() => { if (!p.loading) p.onCompute(); }} aria-disabled={p.loading || undefined} aria-busy={p.loading} className="btn btn-secondary btn-sm w-full">
         {p.loading ? "Calculando…" : "Calcular pérdida estimada"}

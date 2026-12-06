@@ -3,11 +3,12 @@
  * Puro (sin DOM ni red). Cualquier dato ausente se declara como ausente; nunca se rellena.
  */
 import type {
-  CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, EvidenceRecord, ProposalPatch, SimulationRunResult,
+  CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DeveloperDecision, EvidenceRecord, ProposalPatch, SimulationRunResult,
 } from "../domain/types";
 import { assessAll, type IntegrityIssue } from "../domain/comparisonIntegrity";
 import { fmt, occupancyNoteLabel } from "./labels";
 import { linkLabel } from "./linkName";
+import { decisionBriefLines } from "./developerDecision";
 import { spillLine } from "./spillSummary";
 import { CONTEXT_LAYER_KEYS, CONTEXT_LAYER_LABEL, type ContextLayers } from "./contextLayers";
 
@@ -23,6 +24,8 @@ export interface BriefInput {
   generatedAt: Date;
   /** Capas geoespaciales Pass 1 cargadas en la sesión (opcional). */
   layers?: ContextLayers;
+  /** Recomendación del desarrollador (pestaña Decisión), si ya se calculó en la sesión. */
+  decision?: DeveloperDecision | null;
 }
 
 type Cell = string;
@@ -222,6 +225,16 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
         `Atraso ${r.delay_months} meses · costo espera ${fmt(r.monthly_holding_cost_musd, 2)}${u}/mes · rediseño ${fmt(r.redesign_cost_musd, 2)}${u} · residual ${fmt(r.salvage_value_musd, 2)}${u} · cancelado: ${r.is_cancelled ? "sí" : "no"}`,
       ] });
     }
+  }
+
+  if (i.decision) {
+    const dl = decisionBriefLines(i.decision);
+    b.push({ k: "h", level: 3, text: "Recomendación para el desarrollador (según supuestos)" });
+    b.push({ k: "p", tone: "note", text: dl.headline });
+    if (dl.reasons.length) b.push({ k: "list", items: dl.reasons });
+    b.push({ k: "p", text: "Condicionantes pendientes y quién autoriza:" });
+    b.push(dl.conditions.length ? { k: "list", items: dl.conditions } : { k: "p", text: "Sin condicionantes pendientes informados." });
+    if (dl.gaps.length) { b.push({ k: "p", text: "Brechas de la recomendación:" }); b.push({ k: "list", items: dl.gaps }); }
   }
 
   // 6. Supuestos

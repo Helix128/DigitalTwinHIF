@@ -246,6 +246,7 @@ export function Workspace() {
               integrity={s.integrity} onResimulate={() => void s.simulate(null)}
               codes={codes} highlightId={effectiveHighlight(hoverLink, selectedLink)} onHoverLink={setHoverLink} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} clockS={clockS} optimized={s.optResult?.comparison ?? null}
               vpnReq={s.vpnReq} vpnUsedReq={s.vpnUsedReq} vpn={s.vpn} vpnLoading={!!s.busy.vpn} onVpnChange={s.setVpnReq} onVpnCompute={() => s.computeVpn()}
+              decision={{ decision: s.decision, usedRequest: s.decisionUsed, currentRequest: s.decisionRequest(), loading: !!s.busy.decision, error: s.decisionError, redesignLossPct: s.redesignLossPct, onRedesignLossPct: s.setRedesignLossPct, onCompute: () => void s.computeDecision() }}
               evidence={s.evidence} evidenceLoading={!!s.busy.croma} onLoadEvidence={() => s.loadCroma()}
               pack={s.pack} gathering={!!s.busy.gather} onGather={s.gatherEvidence} />
           </div>

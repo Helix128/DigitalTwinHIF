@@ -6,9 +6,10 @@ import type { Accepted } from "./ports";
 import { createOperationGuard, createKeyTracker, canPersist, dispatchGuarded, shouldPersistComparisons, type OpTarget, type OpToken } from "./operationGuard";
 import { resolveEntry } from "./entry";
 import { replaceEntryParam } from "./router";
+import { buildDecisionRequest } from "./developerDecision";
 import { allLayers, buildRedCoverageLayer, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayerKey, type ContextLayers } from "./contextLayers";
 import type {
-  CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidencePack, EvidenceRecord, OptimizeOptions, OptimizeResult, ProjectDetail, ProjectSummary, ProposalPatch, SavedProposal,
+  CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DeveloperDecision, DeveloperDecisionRequest, DraftPipeline, EvidencePack, EvidenceRecord, OptimizeOptions, OptimizeResult, ProjectDetail, ProjectSummary, ProposalPatch, SavedProposal,
 } from "../domain/types";
 
 interface SimMeta { origin?: "manual" | "ia" | "caso" | "optimizador"; fromHistory?: boolean }
@@ -49,6 +50,11 @@ export function useAppState(initialEntry: string | null = null) {
   const [vpn, setVpn] = useState<DelayVpnResponse | null>(null);
   /** Request con el que se calculó `vpn` (los sliders pueden haber cambiado después). */
   const [vpnUsedReq, setVpnUsedReq] = useState<DelayVpnRequest | null>(null);
+  /** Decisión del desarrollador (POST /api/developer/decision) y la petición con que se calculó. */
+  const [decision, setDecision] = useState<DeveloperDecision | null>(null);
+  const [decisionUsed, setDecisionUsed] = useState<DeveloperDecisionRequest | null>(null);
+  /** Umbral de rediseño editable (% de pérdida, supuesto); null = el del backend. */
+  const [redesignLossPct, setRedesignLossPct] = useState<number | null>(null);
   /** ProposalPatch efectivamente simulado (null = default_proposal del caso). */
   const [usedPatch, setUsedPatch] = useState<ProposalPatch | null>(null);
   const [draft, setDraft] = useState<ProposalPatch | null>(null);
@@ -181,7 +187,7 @@ export function useAppState(initialEntry: string | null = null) {
     setDetail(null);
     setLayers(allLayers("loading"));
     loadLayers(caseId);
-    setComparisons([]); setEvidence([]); setOptResult(null); setPack(null); setDraft(null); setPipeline(null); setConfirmed(false); setVpn(null); setVpnUsedReq(null); setUsedPatch(null); setUsedProposal("default_proposal");
+    setComparisons([]); setEvidence([]); setOptResult(null); setPack(null); setDraft(null); setPipeline(null); setConfirmed(false); setVpn(null); setVpnUsedReq(null); setDecision(null); setDecisionUsed(null); setRedesignLossPct(null); setUsedPatch(null); setUsedProposal("default_proposal");
     setVpnReq(null); // evita calcular VPN con los supuestos del caso anterior
     setProjectDetail(null);
     const proj = projectId ? projectsRef.current?.find((x) => x.id === projectId) ?? null : null;
@@ -354,6 +360,17 @@ export function useAppState(initialEntry: string | null = null) {
     if (o.value) { setVpn(o.value); setVpnUsedReq(req); }
   }, [vpnReq, run]);
 
+  const decisionRequest = (): DeveloperDecisionRequest | null =>
+    caseId ? buildDecisionRequest({ caseId, vpnReq, comparisons, selected, redesignLossPct }) : null;
+  const computeDecision = useCallback(async () => {
+    const req = decisionRequest();
+    const target = targetRef.current;
+    if (!req || !target || !req.vpn) return;
+    const o = await guarded("decision", { ...target }, () => run("decision", () => api.developerDecision(req)));
+    if (o.value) { setDecision(o.value); setDecisionUsed(req); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caseId, vpnReq, comparisons, selected, redesignLossPct, run]);
+
   const requestDraft = useCallback(async (prompt: string, pdf: File | null) => {
     const target = dispatchTarget(caseId);
     if (!caseId || !target) return;
@@ -470,6 +487,7 @@ export function useAppState(initialEntry: string | null = null) {
     integrity, entryNotFound, clearEntryNotFound: () => { setEntryNotFound(null); replaceEntryParam(null); },
     notice, clearNotice: () => setNotice(null), applyCalibration, removeAdjustment,
     caseIds, caseId, setCaseId, projects, projectId, projectDetail, createProject, reloadSaved, requestRefine, refreshProjects, detail, comparisons, selected, setSelected, usedProposal, evidence,
+    decision, decisionRequest, decisionUsed, computeDecision, redesignLossPct, setRedesignLossPct, decisionError: err?.key === "decision" ? err.message : null,
     vpnReq, setVpnReq, vpn, vpnUsedReq, usedPatch, layers, ctxVisible, setCtxVisible, draft, pipeline, confirmed, setConfirmed, busy,
     error: err?.message ?? null, clearError: () => setErr(null),
     optResult, optimize, pack, gatherEvidence,

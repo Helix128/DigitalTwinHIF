@@ -79,6 +79,22 @@ export interface DelayVpnResponse {
   assumptions_summary: string; data_status: DataStatus;
 }
 
+/** POST /api/developer/decision: recomendación para el desarrollador inmobiliario (según supuestos; no es una aprobación). */
+export type DeveloperChoice = "avanzar" | "redisenar" | "encargar_estudio";
+export interface DecisionReason { texto: string; estatus: DataStatus }
+export interface Condicionante {
+  id: string; proyecto: string; autoridad: string; resolucion: string; estado: string; pendiente: string; fuente_url: string;
+}
+export interface DecisionGap { texto: string; cambia_decision: boolean }
+export interface DecisionThreshold { nombre: string; valor: number | string; estatus: DataStatus }
+export interface DeveloperDecisionRequest {
+  case_id: string; vpn: Partial<DelayVpnRequest> | null; spillover: boolean | null; umbrales: { redesign_loss_pct: number } | null;
+}
+export interface DeveloperDecision {
+  decision: DeveloperChoice; titular: string; razones: DecisionReason[]; condicionantes: Condicionante[];
+  brechas: DecisionGap[]; umbrales: DecisionThreshold[]; vpn: DelayVpnResponse;
+}
+
 /** GET /api/cases/{id}/layers (handoff §3.8). */
 export interface CaseLayerInfo {
   name: string; source_dir: string; filename: string; format: string; available: boolean; url: string;

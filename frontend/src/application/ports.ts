@@ -3,7 +3,7 @@
  * `infrastructure/api/client.ts` lo implementa; la composición se hace en main.tsx (ApiProvider).
  */
 import type {
-  CalibSuggestion, CaseDetail, CaseLayerInfo, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline,
+  CalibSuggestion, CaseDetail, CaseLayerInfo, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DeveloperDecision, DeveloperDecisionRequest, DraftPipeline,
   EvidencePack, EvidenceRecord, OptimizeResult, ProjectDetail, ProjectLocation, ProjectDocument, ProjectSummary, ProposalPatch,
   SimulateRequest, Suggestion, ApplyResult, ExplainResult,
 } from "../domain/types";
@@ -41,6 +41,7 @@ export interface AppApi {
   applyCalibration(body: { case_id?: string; project_id?: string; aceptadas: Accepted[]; confirmed_by_human: true }): Promise<ApplyResult>;
   removeAssumptionOverride(projectId: string, parametro: string): Promise<{ project: ProjectDetail; removed: string }>;
   vpn(req: DelayVpnRequest): Promise<DelayVpnResponse>;
+  developerDecision(req: DeveloperDecisionRequest, signal?: AbortSignal): Promise<DeveloperDecision>;
   croma(caseId: string, normativeQuery?: string | null): Promise<EvidenceRecord[]>;
   draftProposal(caseId: string, userPrompt: string, pdf?: File | null): Promise<{ draft: ProposalPatch; pipeline?: DraftPipeline | null }>;
   refineProposal(caseId: string, proposal: ProposalPatch, instruccion: string): Promise<{ draft: ProposalPatch; pipeline?: DraftPipeline | null }>;
