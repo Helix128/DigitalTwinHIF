@@ -9,6 +9,7 @@ import {
   LOD_HORIZON_M,
   LOD_MID_M,
   LOD_NEAR_M,
+  LOD_TRANSITION_MS,
   applyBuildingLod,
   easeOutExpo,
 } from "./buildingLod";
@@ -63,14 +64,14 @@ describe("easeOutExpo", () => {
 });
 
 describe("applyBuildingLod", () => {
-  it("etiqueta lod_tier=0 sin centro y aplica los 4 tramos de distancia sin depender del zoom", () => {
+  it("etiqueta lod_tier=0 sin centro y aplica los 4 tramos de distancia en zoom 16", () => {
     const nearSmall = makePolyAtOffset("near-small", 200, 3.5);
     const midSmall = makePolyAtOffset("mid-small", (LOD_NEAR_M + LOD_MID_M) / 2, 4.9);
     const midMed = makePolyAtOffset("mid-med", (LOD_NEAR_M + LOD_MID_M) / 2, 10.0, true);
     const farLow = makePolyAtOffset("far-low", (LOD_MID_M + LOD_FAR_M) / 2, 9.5);
     const farSkyline = makePolyAtOffset("far-skyline", (LOD_MID_M + LOD_FAR_M) / 2, 14.0, true);
-    const horizonLow = makePolyAtOffset("horizon-low", (LOD_FAR_M + LOD_HORIZON_M) / 2, 21.0);
-    const horizonTower = makePolyAtOffset("horizon-tower", (LOD_FAR_M + LOD_HORIZON_M) / 2, 36.0, true);
+    const horizonLow = makePolyAtOffset("horizon-low", (LOD_FAR_M + LOD_HORIZON_M) / 2, 17.5);
+    const horizonTower = makePolyAtOffset("horizon-tower", (LOD_FAR_M + LOD_HORIZON_M) / 2, 24.0, true);
     const beyond = makePolyAtOffset("beyond", LOD_HORIZON_M + 80, 60.0);
 
     const noCenter = applyBuildingLod([nearSmall, beyond]);
@@ -81,6 +82,7 @@ describe("applyBuildingLod", () => {
     const lod = applyBuildingLod(
       [nearSmall, midSmall, midMed, farLow, farSkyline, horizonLow, horizonTower, beyond],
       CENTER,
+      16,
     );
     const byId = new Map(lod.map((f) => [String(f.id), f]));
 
@@ -104,6 +106,22 @@ describe("applyBuildingLod", () => {
     expect(simplifiedTower[0]).toEqual(simplifiedTower[4]);
 
     expect(byId.has("beyond")).toBe(false);
+  });
+
+  it("ajusta agresivamente los anillos internos por zoom manteniendo fijo el horizonte de 2300 m", () => {
+    // zoom 14 -> zoomScale clamped a 0.30 -> near=96m, mid=204m, far=405m, horizon=2300m.
+    const b150 = makePolyAtOffset("b150", 150, 8.0, true);
+    const b300 = makePolyAtOffset("b300", 300, 12.0, true);
+    const b500 = makePolyAtOffset("b500", 500, 20.0, true);
+    const b2100 = makePolyAtOffset("b2100", 2100, 20.0, true);
+
+    const lod14 = applyBuildingLod([b150, b300, b500, b2100], CENTER, 14);
+    const byId = new Map(lod14.map((f) => [String(f.id), f]));
+
+    expect(byId.get("b150")?.properties?.lod_tier).toBe(1);
+    expect(byId.get("b300")?.properties?.lod_tier).toBe(2);
+    expect(byId.get("b500")?.properties?.lod_tier).toBe(3);
+    expect(byId.get("b2100")?.properties?.lod_tier).toBe(3);
   });
 });
 
@@ -200,6 +218,29 @@ describe("BuildingLifecycleAnimator", () => {
     const settledFc1 = animator.toFeatureCollection();
     const settledFc2 = animator.toFeatureCollection();
     expect(settledFc1.features[0]).toBe(settledFc2.features[0]);
+  });
+
+  it("ejecuta micro-morph easeOutExpo 0.92 -> 1.0 en 240ms cuando cambia lod_tier", () => {
+    const animator = new BuildingLifecycleAnimator();
+    const base = makePolyAtOffset("b-lod", 150, 20);
+    const tier0 = { ...base, properties: { ...(base.properties ?? {}), lod_tier: 0 } };
+    const tier1 = { ...base, properties: { ...(base.properties ?? {}), lod_tier: 1 } };
+
+    animator.sync([tier0], 0, false);
+    expect(animator.isActive()).toBe(false);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
+
+    expect(animator.sync([tier1], 1000, true)).toBe(true);
+    expect(animator.isActive()).toBe(true);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBeCloseTo(20 * 0.92, 5);
+
+    animator.step(1000 + LOD_TRANSITION_MS * 0.5);
+    const midExpected = 0.92 + (1 - 0.92) * easeOutExpo(0.5);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBeCloseTo(20 * midExpected, 5);
+
+    animator.step(1000 + LOD_TRANSITION_MS);
+    expect(animator.isActive()).toBe(false);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
   });
 });
 

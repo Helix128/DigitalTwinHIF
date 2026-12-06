@@ -1,11 +1,12 @@
 import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 
-export const LOD_NEAR_M = 700;
-export const LOD_MID_M = 1250;
-export const LOD_FAR_M = 1800;
+export const LOD_NEAR_M = 320;
+export const LOD_MID_M = 680;
+export const LOD_FAR_M = 1350;
 export const LOD_HORIZON_M = 2300;
 export const ENTER_DURATION_MS = 520;
 export const EXIT_DURATION_MS = 420;
+export const LOD_TRANSITION_MS = 240;
 
 export type BuildingLodTier = 0 | 1 | 2 | 3;
 
@@ -91,10 +92,14 @@ function simplifyToBoundingPolygon(geometry: Geometry, bounds: readonly [number,
 }
 
 /**
- * Aplica 4 niveles de LoD horizontales (independientes del zoom) según distancia al centro.
- * Devuelve copias inmutables con `lod_tier`.
+ * Aplica 4 niveles de LoD horizontales con ajuste agresivo por zoom en los anillos internos
+ * (manteniendo fijo el horizonte de 2300 m para no encoger la distancia de renderizado).
  */
-export function applyBuildingLod(features: readonly Feature[], center?: { lon: number; lat: number }): Feature[] {
+export function applyBuildingLod(
+  features: readonly Feature[],
+  center?: { lon: number; lat: number },
+  zoom?: number,
+): Feature[] {
   if (!center) {
     return features.map((feature) => ({
       ...feature,
@@ -104,6 +109,11 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
       },
     }));
   }
+
+  const zoomScale = Math.min(1.35, Math.max(0.3, Math.pow(2, (zoom ?? 16) - 16)));
+  const nearM = LOD_NEAR_M * zoomScale;
+  const midM = LOD_MID_M * zoomScale;
+  const farM = LOD_FAR_M * zoomScale;
 
   const result: Feature[] = [];
   for (const feature of features) {
@@ -117,7 +127,7 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
 
     const height = Number(feature.properties?.height ?? 9);
 
-    if (distM <= LOD_NEAR_M) {
+    if (distM <= nearM) {
       result.push({
         ...feature,
         properties: {
@@ -128,7 +138,7 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
       continue;
     }
 
-    if (distM <= LOD_MID_M) {
+    if (distM <= midM) {
       if (height < 5) continue;
       result.push({
         ...feature,
@@ -140,7 +150,7 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
       continue;
     }
 
-    if (distM <= LOD_FAR_M) {
+    if (distM <= farM) {
       if (height < 10) continue;
       result.push({
         ...feature,
@@ -153,7 +163,7 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
       continue;
     }
 
-    if (height < 22) continue;
+    if (height < 18) continue;
     result.push({
       ...feature,
       geometry: simplifyToBoundingPolygon(feature.geometry, bounds),
@@ -174,11 +184,12 @@ interface BuildingTrack {
   fromScale: number;
   phase: "entering" | "settled" | "exiting";
   startMs: number;
+  durationMs: number;
   settledFeature?: Feature;
 }
 
 /**
- * Anima aparición (crecimiento Ease-Out Expo) y desaparición (encogimiento y borrado) por edificio.
+ * Anima aparición (crecimiento Ease-Out Expo), transición sutil de LoD y desaparición (encogimiento y borrado) por edificio.
  */
 export class BuildingLifecycleAnimator {
   private tracks = new Map<string, BuildingTrack>();
@@ -206,6 +217,8 @@ export class BuildingLifecycleAnimator {
       const targetHeight = Math.max(0, Number(feature.properties?.height ?? 0));
       const existing = this.tracks.get(key);
       if (existing) {
+        const prevTier = existing.feature.properties?.lod_tier;
+        const nextTier = feature.properties?.lod_tier;
         if (existing.feature !== feature || existing.targetHeight !== targetHeight) {
           existing.feature = feature;
           existing.targetHeight = targetHeight;
@@ -216,11 +229,26 @@ export class BuildingLifecycleAnimator {
             existing.phase = "entering";
             existing.fromScale = existing.currentScale;
             existing.startMs = nowMs;
+            existing.durationMs = ENTER_DURATION_MS;
           } else {
             existing.phase = "settled";
             existing.fromScale = 1;
             existing.currentScale = 1;
           }
+          existing.settledFeature = undefined;
+          changed = true;
+        } else if (
+          existing.phase === "settled" &&
+          animate &&
+          prevTier !== undefined &&
+          nextTier !== undefined &&
+          prevTier !== nextTier
+        ) {
+          existing.phase = "entering";
+          existing.fromScale = 0.92;
+          existing.currentScale = 0.92;
+          existing.startMs = nowMs;
+          existing.durationMs = LOD_TRANSITION_MS;
           existing.settledFeature = undefined;
           changed = true;
         } else if (!animate && existing.phase !== "settled") {
@@ -238,6 +266,7 @@ export class BuildingLifecycleAnimator {
           fromScale: animate ? 0 : 1,
           phase: animate ? "entering" : "settled",
           startMs: nowMs,
+          durationMs: ENTER_DURATION_MS,
         });
         changed = true;
       }
@@ -250,6 +279,7 @@ export class BuildingLifecycleAnimator {
           track.phase = "exiting";
           track.fromScale = track.currentScale;
           track.startMs = nowMs;
+          track.durationMs = EXIT_DURATION_MS;
           track.settledFeature = undefined;
           changed = true;
         }
@@ -270,7 +300,7 @@ export class BuildingLifecycleAnimator {
       advanced = true;
 
       if (track.phase === "entering") {
-        const t = (nowMs - track.startMs) / ENTER_DURATION_MS;
+        const t = (nowMs - track.startMs) / track.durationMs;
         if (t >= 1) {
           track.currentScale = 1;
           track.fromScale = 1;
