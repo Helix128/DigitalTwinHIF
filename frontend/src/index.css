@@ -307,7 +307,8 @@
 
   /* Tablas técnicas: cifras a la derecha, filetes horizontales. */
   .data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-  .data-table th, .data-table td { padding: 0.5rem 0.75rem; text-align: left; }
+  .data-table th, .data-table td { padding: 0.5rem 0.5rem; text-align: left; }
+  .data-table tbody th[scope="row"] { text-wrap: balance; }
   .data-table thead th { font-family: var(--font-label); font-weight: 500; font-size: 0.8125rem; color: var(--ink-muted); border-bottom: 1px solid var(--border-strong); }
   .data-table tbody tr + tr > * { border-top: 1px solid var(--border); }
   .data-table .num { text-align: right; white-space: nowrap; }
