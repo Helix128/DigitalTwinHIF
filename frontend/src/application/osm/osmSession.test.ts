@@ -3,7 +3,13 @@ import { osmTileKey, type OsmFeature, type OsmTile } from "../../domain/osm";
 import type { Network } from "../../domain/types";
 import type { OsmSource } from "../../application/osm/ports";
 import { CityAccumulator, tilesForBbox } from "../../application/osm/osmCity";
-import { BUILDING_STREAM_RADIUS_M, fixedRadiusBbox, OsmCitySession } from "../../application/osm/osmSession";
+import {
+  BUILDING_STREAM_RADIUS_M,
+  fixedRadiusBbox,
+  MAX_ACTIVE_TILES,
+  MAX_VIEWPORT_TILES,
+  OsmCitySession,
+} from "../../application/osm/osmSession";
 import { progressLabel } from "../../application/osm/useOsmCity";
 
 const MOCK_NETWORK: Network = {
@@ -197,6 +203,9 @@ describe("OsmCitySession dynamic viewport streaming & fallback labels", () => {
     };
 
     const session = new OsmCitySession(source, () => undefined);
+    expect(BUILDING_STREAM_RADIUS_M).toBe(1300);
+    expect(MAX_VIEWPORT_TILES).toBe(64);
+    expect(MAX_ACTIVE_TILES).toBe(96);
     const centerBbox = fixedRadiusBbox(-70.606, -33.418, BUILDING_STREAM_RADIUS_M);
 
     // Zoom 11 (< former VIEWPORT_MIN_ZOOM) still streams normally
@@ -217,7 +226,7 @@ describe("OsmCitySession dynamic viewport streaming & fallback labels", () => {
     const farBbox = fixedRadiusBbox(-70.720, -33.490, BUILDING_STREAM_RADIUS_M);
     await session.updateViewport({ bbox: farBbox, zoom: 11 });
     expect(fetchedBatches.length).toBe(2);
-    const farExpected = new Set(tilesForBbox(farBbox, 36).map((t) => osmTileKey(t.bbox)));
+    const farExpected = new Set(tilesForBbox(farBbox, MAX_VIEWPORT_TILES).map((t) => osmTileKey(t.bbox)));
     for (const k of session.activeTileKeys) {
       expect(farExpected.has(k)).toBe(true);
     }
