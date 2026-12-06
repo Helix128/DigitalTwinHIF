@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DraftPipeline, ProjectDetail, ProposalPatch, SavedProposal } from "../../domain/types";
 import { IconInfo, IconPlay } from "../ui/icons";
 
@@ -26,7 +26,7 @@ interface Props {
   draft: ProposalPatch | null; pipeline: DraftPipeline | null; confirmed: boolean; drafting: boolean; simulating: boolean;
   onDraft: (prompt: string, pdf: File | null) => void; onConfirm: (v: boolean) => void;
   onSimulateDraft: () => void; onSimulateDefault: () => void; onDemo: () => void;
-  project: ProjectDetail | null; onReload: (sp: SavedProposal) => void; onRefine: (instruccion: string) => void;
+  extra?: ReactNode; project: ProjectDetail | null; onReload: (sp: SavedProposal) => void; onRefine: (instruccion: string) => void;
 }
 
 /** Panel TAREA: ¿Qué quieres probar? (IA primero) → atajo con la propuesta del caso. Un solo botón primario por estado. */
@@ -136,6 +136,8 @@ export function TaskPanel(p: Props) {
           Preparar demo completa
         </button>
       </section>
+
+      {p.extra}
 
       {p.project?.editable && (
         <section aria-label="Propuestas probadas" className="border-t border-line pt-4">

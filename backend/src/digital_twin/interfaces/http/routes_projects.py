@@ -41,6 +41,7 @@ class LocationDTO(BaseModel):
 class CreateProjectDTO(BaseModel):
     from_id: str | None = None
     template_id: str | None = None
+    area_id: str | None = None
     name: str = Field(min_length=1)
     location: LocationDTO | None = None
     mode: Literal["existente", "planificar"] | None = None
@@ -153,7 +154,10 @@ def create_project(body: CreateProjectDTO) -> dict:
     loc = Location(**body.location.model_dump()) if body.location else None
     try:
         project = CreateProjectFromUseCase(repo).execute(
-            body.from_id or body.template_id, body.name, location=loc, mode=body.mode
+            body.from_id
+            or body.template_id
+            or (f"area:{body.area_id}" if body.area_id else None),
+            body.name, location=loc, mode=body.mode
         )
         out = _dump(project)
         try:

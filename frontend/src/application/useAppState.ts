@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { shortLoad } from "./labels";
-import { api } from "../infrastructure/api/client";
+import { api, type Accepted } from "../infrastructure/api/client";
 import { allLayers, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayerKey, type ContextLayers } from "./contextLayers";
 import type {
   CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, ProjectDetail, ProjectSummary, ProposalPatch, SavedProposal,
@@ -24,6 +24,12 @@ export function useAppState() {
   const [projectDetail, setProjectDetail] = useState<ProjectDetail | null>(null);
   const projectRef = useRef<ProjectDetail | null>(null);
   projectRef.current = projectDetail;
+  const projIdRef = useRef<string | null>(null);
+  projIdRef.current = projectId;
+  const projectsRef = useRef<ProjectSummary[] | null>(null);
+  projectsRef.current = projects;
+  const [notice, setNotice] = useState<string | null>(null);
+  const resim = useRef(false);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [comparisons, setComparisons] = useState<ComparisonResult[]>([]);
   const [selected, setSelected] = useState(1);
@@ -45,8 +51,10 @@ export function useAppState() {
   /** Error global con la acción que lo produjo: una acción solo limpia su propio error, no el de otra. */
   const [err, setErr] = useState<{ key: string; message: string } | null>(null);
   const detailRef = useRef<{ id: string; p: Promise<CaseDetail> } | null>(null);
+  const usedPatchRef = useRef<ProposalPatch | null>(null);
   const vpnReqRef = useRef<DelayVpnRequest | null>(null);
   vpnReqRef.current = vpnReq;
+  usedPatchRef.current = usedPatch;
   const layersRef = useRef(layers);
   layersRef.current = layers;
   const seq = useRef(0);
@@ -134,15 +142,42 @@ export function useAppState() {
     } catch { /* el historial es accesorio */ }
   };
 
+  /** En proyectos propios se envía siempre project_id: el backend simula con sus supuestos ajustados. */
+  const userProject = (id: string): { project_id?: string } => {
+    const pid = projIdRef.current;
+    const pr = pid ? projectsRef.current?.find((x) => x.id === pid) : null;
+    return pr && pr.kind === "user" && pr.base_case_id === id ? { project_id: pr.id } : {};
+  };
+
   const simulate = useCallback(async (proposal: ProposalPatch | null = null, id = caseId, meta: SimMeta = {}) => {
     if (!id) return;
     const r = await run("simulate", () =>
-      api.compare({ case_id: id, demand_id: null, dt_s: 5, record_timeline: true, proposal }));
+      api.compare({ case_id: id, ...userProject(id), demand_id: null, dt_s: 5, record_timeline: true, proposal }));
     if (!r || !isCurrent(id)) return undefined;
     setComparisons(r); setSelected(r.length > 1 ? 1 : 0); setUsedPatch(proposal); setUsedProposal(proposal ? `${proposal.name} (confirmada por humano)` : "default_proposal");
     void persist(id, r, proposal, meta);
     return r;
   }, [caseId, run]);
+
+  /** Aplica supuestos aceptados (con confirmación humana) y vuelve a simular; si el origen era demo, cambia al proyecto derivado. */
+  const applyCalibration = useCallback(async (aceptadas: Accepted[]) => {
+    const pid = projIdRef.current, id = caseRef.current;
+    if (!id || aceptadas.length === 0) return false;
+    const r = await run("calib", () => api.applyCalibration({ ...(pid ? { project_id: pid } : { case_id: id }), aceptadas, confirmed_by_human: true }));
+    if (!r) return false;
+    const list = await api.listProjects().catch(() => null);
+    if (list) { setProjects(list); projectsRef.current = list; }
+    setProjectDetail(r.project);
+    if (r.created) {
+      setNotice(`Creé el proyecto «${r.project.name}» con tus supuestos ajustados y cambié a él. Tu caso original no se modificó.`);
+      resim.current = true; projIdRef.current = r.project.id;
+      setProjectId(r.project.id); setCaseId(r.project.base_case_id);
+    } else {
+      setNotice("Supuestos aplicados. Volví a simular con ellos.");
+      await simulate(usedPatchRef.current, id, { fromHistory: true });
+    }
+    return true;
+  }, [run]);
 
   const loadCroma = useCallback(async (id = caseId) => {
     if (!id) return;
@@ -248,7 +283,12 @@ export function useAppState() {
     await Promise.all([simulate(null, id), loadCroma(id)]);
   }, [simulate, loadCroma]);
 
+  useEffect(() => {
+    if (detail && resim.current && detail.id === caseId) { resim.current = false; void simulate(null, caseId, { fromHistory: true }); }
+  }, [detail, caseId, simulate]);
+
   return {
+    notice, clearNotice: () => setNotice(null), applyCalibration,
     caseIds, caseId, setCaseId, projects, projectId, projectDetail, selectEntry, createProject, reloadSaved, requestRefine, refreshProjects, detail, comparisons, selected, setSelected, usedProposal, evidence,
     vpnReq, setVpnReq, vpn, vpnUsedReq, usedPatch, layers, ctxVisible, setCtxVisible, draft, pipeline, confirmed, setConfirmed, busy,
     error: err?.message ?? null, clearError: () => setErr(null),

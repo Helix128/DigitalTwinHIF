@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-DOCUMENT_SOURCES = ("mop", "sea", "diario_oficial", "municipal", "croma", "upload")
+DOCUMENT_SOURCES = ("mop", "sea", "diario_oficial", "municipal", "croma", "upload", "organismo")
 STATUS_PUBLICADO = "publicado"
 STATUS_SUPUESTO = "supuesto"
 

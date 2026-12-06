@@ -27,3 +27,7 @@ class RateLimitedError(ExternalIntegrationError):
     def __init__(self, message: str, retry_after_s: float = 1.0) -> None:
         super().__init__(message)
         self.retry_after_s = retry_after_s
+
+
+class AreaNotFoundError(CaseNotFoundError):
+    """Zona preparada inexistente."""

@@ -137,7 +137,9 @@ class SuggestUseCase:
         text_model: TextModelPort,
         cache: SuggestionCache | None = None,
         timeout_s: float = LLM_TIMEOUT_S,
+        system_prompt: str | None = None,
     ) -> None:
+        self._system = system_prompt or _SUGG_SYSTEM
         self._repo = case_repo
         self._model = text_model
         self._cache = cache
@@ -156,7 +158,7 @@ class SuggestUseCase:
         run = json.dumps(last_run or {}, ensure_ascii=False, default=str)[:2000]
         user = f"Caso: {case.name}\nIds disponibles:\n{listing}\nÚltima corrida (alertas/métricas): {run}"
         try:
-            raw = await asyncio.wait_for(self._model.complete_json(_SUGG_SYSTEM, user), self._timeout)
+            raw = await asyncio.wait_for(self._model.complete_json(self._system, user), self._timeout)
             valid = validate_suggestions(raw, ids)
         except Exception:  # noqa: BLE001 - sin key, red, timeout o JSON inválido: respaldo
             valid = []
@@ -190,7 +192,10 @@ def _clean_list(raw: Any, allowed: set[str]) -> list[str]:
 
 
 class PlanDraftUseCase:
-    def __init__(self, text_model: TextModelPort, timeout_s: float = 20.0) -> None:
+    def __init__(
+        self, text_model: TextModelPort, timeout_s: float = 20.0, system_prompt: str | None = None
+    ) -> None:
+        self._system = system_prompt or _PLAN_SYSTEM
         self._model = text_model
         self._timeout = timeout_s
 
@@ -211,7 +216,7 @@ class PlanDraftUseCase:
         raw: dict[str, Any] = {}
         used = True
         try:
-            raw = await asyncio.wait_for(self._model.complete_json(_PLAN_SYSTEM, user), self._timeout)
+            raw = await asyncio.wait_for(self._model.complete_json(self._system, user), self._timeout)
         except Exception:  # noqa: BLE001
             used = False
         if not isinstance(raw, dict):

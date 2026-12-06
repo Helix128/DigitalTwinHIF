@@ -59,6 +59,25 @@ class DocumentRef:
 
 
 @dataclass(frozen=True)
+class AssumptionOverride:
+    """Valor de entrada del caso base reemplazado (p. ej. propuesto por IA y confirmado por un humano).
+
+    `citas` usa cadenas canónicas: `doc:<doc_id>#p<N>`, `osm:<tag>`, `url:<url>`.
+    """
+
+    parametro: str
+    valor: float
+    unidad: str = ""
+    status: str = "supuesto"  # publicado | supuesto
+    razonamiento: str = ""
+    citas: tuple[str, ...] = ()
+    confianza: str = "baja"
+    source: str = "ia"  # ia | manual
+    confirmed_by: str = "humano"
+    applied_at: str = ""
+
+
+@dataclass(frozen=True)
 class Project:
     id: str
     name: str
@@ -73,6 +92,7 @@ class Project:
     notes: str = ""
     location: Location | None = None
     mode: ProjectMode = "existente"
+    assumption_overrides: tuple[AssumptionOverride, ...] = ()
 
     def __post_init__(self) -> None:
         if self.mode not in PROJECT_MODES:
@@ -115,3 +135,12 @@ class Project:
     def with_run(self, run: RunSummary, now: str) -> Project:
         self._require_editable()
         return replace(self, runs=(*self.runs, run), updated_at=now)
+
+    def with_assumption_overrides(
+        self, overrides: tuple[AssumptionOverride, ...], now: str
+    ) -> Project:
+        """Fusiona por `parametro` (los nuevos reemplazan a los previos)."""
+        self._require_editable()
+        merged = {o.parametro: o for o in self.assumption_overrides}
+        merged.update({o.parametro: o for o in overrides})
+        return replace(self, assumption_overrides=tuple(merged.values()), updated_at=now)

@@ -8,7 +8,8 @@ import { ExecutiveBriefButton } from "./presentation/panels/ExecutiveBriefButton
 import { TaskPanel } from "./presentation/workspace/TaskPanel";
 import { AnswerPanel } from "./presentation/workspace/AnswerPanel";
 import { NewProjectDialog } from "./presentation/workspace/NewProjectDialog";
-import { IconAlert, IconClose, Mark } from "./presentation/ui/icons";
+import { IconAlert, IconCheck, IconClose, Mark } from "./presentation/ui/icons";
+import { CalibrationPanel } from "./presentation/workspace/CalibrationPanel";
 
 const caseLabel = (id: string) => id.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
@@ -55,6 +56,12 @@ export function App() {
         <div className="w-full sm:ml-auto sm:w-auto"><ExecutiveBriefButton s={s} /></div>
       </header>
 
+      {s.notice && (
+        <div role="status" className="flex shrink-0 items-start gap-2 border-b border-positive/40 bg-positive-soft px-4 py-2 text-sm text-ink">
+          <IconCheck className="mt-0.5 shrink-0 text-positive" /> <span className="min-w-0 flex-1">{s.notice}</span>
+          <button type="button" onClick={s.clearNotice} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
+        </div>
+      )}
       {s.error && (
         <div role="alert" className="flex shrink-0 items-start gap-2 border-b border-negative/40 bg-negative-soft px-4 py-2 text-sm text-ink">
           <IconAlert className="mt-0.5 shrink-0 text-negative" /> <span className="min-w-0 flex-1">{s.error}</span>
@@ -66,7 +73,12 @@ export function App() {
         <main aria-label="Escenario" className="order-1 flex min-h-0 min-w-0 flex-col lg:order-2 lg:border-x lg:border-line">
           <div className="shrink-0 border-b border-line px-3 py-1.5">
             {s.detail ? (
-              <p className="truncate text-[0.9375rem]"><b className="font-semibold text-ink">{s.detail.name}</b></p>
+              <p className="truncate text-[0.9375rem]"><b className="font-semibold text-ink">{s.detail.name}</b>
+                {(s.projectDetail?.assumption_overrides?.length ?? 0) > 0 && (
+                  <button type="button" className="ml-2 rounded-[3px] bg-accent-soft px-1.5 text-[0.75rem] font-semibold text-ink underline" onClick={() => { const d = document.getElementById("calib") as HTMLDetailsElement | null; if (d) { d.open = true; setSheet("probar"); d.scrollIntoView({ block: "start" }); } }}>
+                    {s.projectDetail!.assumption_overrides!.length} supuestos ajustados
+                  </button>
+                )}</p>
             ) : <p className="text-sm text-ink-muted" aria-live="polite">{s.busy.cases || s.busy.case ? "Cargando caso…" : "Elige un caso en la barra superior."}</p>}
           </div>
           <div className="min-h-0 flex-1">
@@ -94,7 +106,7 @@ export function App() {
           <TaskPanel caseReady={!!s.detail} caseSummary={s.detail?.summary ?? null} suggestions={suggestions} defaultProposal={s.detail?.default_proposal ?? null} usedProposal={s.usedProposal} hasResult={hasResult}
             draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
             onDraft={s.requestDraft} onConfirm={s.setConfirmed} onSimulateDraft={s.simulateConfirmedDraft}
-            onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
+            onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} extra={<CalibrationPanel caseId={s.caseId} projectId={s.projectId} detail={s.detail} project={s.projectDetail} applying={!!s.busy.calib} simulating={busySim} onApply={s.applyCalibration} />} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
         </aside>
 
         <aside aria-label="Respuesta" className={`order-4 min-h-0 overflow-y-auto overscroll-contain bg-surface-elevated lg:order-3 lg:block ${sheet === "resultado" ? "block" : "hidden"}`}>

@@ -14,6 +14,7 @@ from digital_twin.domain.errors import (
     DomainValidationError,
     ExternalIntegrationError,
 )
+from digital_twin.infrastructure.ai.prompt_library import default_library
 from digital_twin.interfaces.http import dependencies, routes_documents
 from digital_twin.interfaces.http.routes_projects import LocationDTO
 
@@ -54,7 +55,8 @@ async def suggestions(req: SuggestionsRequest) -> dict:
             raise DomainValidationError("Indica case_id o project_id")
         text = routes_documents.get_text_model()
         items, used = await SuggestUseCase(
-            dependencies.get_case_repository(), text, _cache
+            dependencies.get_case_repository(), text, _cache,
+            system_prompt=default_library().get("suggestions"),
         ).execute(case_id, req.last_run.model_dump() if req.last_run else None)
     except CaseNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
@@ -73,7 +75,7 @@ async def suggestions(req: SuggestionsRequest) -> dict:
 async def plan_draft(req: PlanDraftRequest) -> dict:
     text = routes_documents.get_text_model()
     try:
-        draft, used = await PlanDraftUseCase(text).execute(
+        draft, used = await PlanDraftUseCase(text, system_prompt=default_library().get("plan_draft")).execute(
             lat=req.location.lat, lon=req.location.lon, address=req.location.address,
             comuna=req.location.comuna, tipo=req.tipo, objetivo=req.objetivo,
         )

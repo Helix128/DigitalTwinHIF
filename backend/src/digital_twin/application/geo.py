@@ -6,6 +6,9 @@ import math
 from dataclasses import dataclass
 from typing import Protocol
 
+from datetime import datetime, timezone
+
+from digital_twin.application.areas import AreaStorePort, ChileBoundaryPort
 from digital_twin.application.ports import CaseRepositoryPort
 from digital_twin.domain.errors import DomainValidationError
 
@@ -56,12 +59,17 @@ def _rect(b: tuple[float, float, float, float]) -> list[list[float]]:
 class CoverageUseCase:
     """FeatureCollection de zonas con red simulable (envolvente de nodos y tramos + buffer)."""
 
-    def __init__(self, case_repo: CaseRepositoryPort) -> None:
+    def __init__(
+        self, case_repo: CaseRepositoryPort, area_store: AreaStorePort | None = None
+    ) -> None:
         self._cases = case_repo
+        self._areas = area_store
 
     def execute(self) -> dict:
         features = []
         for cid in self._cases.list_case_ids():
+            if cid.startswith("area:"):
+                continue  # las zonas se agregan abajo, solo las vigentes
             net = self._cases.get_case(cid).network
             pts = [(i.location.lon, i.location.lat) for i in net.intersections]
             pts += [(c.lon, c.lat) for link in net.links for c in link.coordinates]
@@ -82,15 +90,39 @@ class CoverageUseCase:
                     },
                 }
             )
+        if self._areas is not None:
+            now = datetime.now(timezone.utc)
+            for m in sorted(self._areas.list_meta(), key=lambda m: m.id):
+                if m.is_stale(now):
+                    continue
+                features.append(
+                    {
+                        "type": "Feature",
+                        "geometry": {"type": "Polygon", "coordinates": [_rect(m.bbox)]},
+                        "properties": {
+                            "name": m.name,
+                            "project_id": m.case_id,
+                            "base_case_id": m.case_id,
+                            "nivel": "zona_preparada",
+                            "buffer_m": 0,
+                            "bbox": list(m.bbox),
+                            "area_id": m.id,
+                        },
+                    }
+                )
         return {"type": "FeatureCollection", "features": features}
 
 
 class SearchPlaceUseCase:
-    def __init__(self, geocoder: GeocoderPort) -> None:
+    def __init__(self, geocoder: GeocoderPort, boundary: ChileBoundaryPort | None = None) -> None:
         self._geocoder = geocoder
+        self._boundary = boundary
 
     def execute(self, query: str) -> list[Place]:
         q = " ".join(query.split())
         if len(q) < 3:
             raise DomainValidationError("Escribe al menos 3 caracteres")
-        return [p for p in self._geocoder.search(q) if in_chile(p.lat, p.lon)]
+        found = [p for p in self._geocoder.search(q) if in_chile(p.lat, p.lon)]
+        if self._boundary is not None:
+            found = [p for p in found if self._boundary.contains(p.lat, p.lon)]
+        return found

@@ -30,3 +30,6 @@ agent-comms/
 
 # Proyectos del usuario (datos locales)
 projects/
+
+# Caché compartida de zonas (OSM)
+backend/data/area_cache/

@@ -1,0 +1,42 @@
+"""Transporte HTTP hacia Croma (Bearer, POST). La clave nunca sale de este módulo."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import httpx
+
+from digital_twin.domain.errors import ExternalIntegrationError, RateLimitedError
+
+
+class HttpCromaTransport:
+    def __init__(
+        self, *, api_key: str, base_url: str = "https://api.croma.run", timeout_seconds: float = 25.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._api_key = api_key
+        self._base = base_url.rstrip("/")
+        self._timeout = timeout_seconds
+        self._transport = transport
+
+    async def post(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
+        if not self._api_key:
+            raise ExternalIntegrationError("CROMA_API_KEY no configurada.")
+        headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json",
+                   "Accept": "application/json"}
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
+                resp = await client.post(f"{self._base}{endpoint}", headers=headers, json=params)
+        except httpx.HTTPError as exc:
+            raise ExternalIntegrationError(f"red: {type(exc).__name__}") from exc
+        if resp.status_code == 429:
+            raise RateLimitedError("Croma: límite de consultas alcanzado (429).")
+        if resp.status_code >= 400:
+            raise ExternalIntegrationError(f"Croma HTTP {resp.status_code}: {resp.text[:200]}")
+        try:
+            body = resp.json()
+        except ValueError as exc:
+            raise ExternalIntegrationError("Croma devolvió una respuesta no JSON.") from exc
+        if isinstance(body, dict) and isinstance(body.get("data"), dict):
+            return body["data"]
+        return body if isinstance(body, dict) else {"data": body}

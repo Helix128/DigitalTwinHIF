@@ -23,6 +23,8 @@ from digital_twin.domain.models import (
     SignalPhaseOverride,
 )
 from digital_twin.interfaces.http.dependencies import (
+    get_organism_registry,
+    get_area_store,
     get_case_repository,
     get_compare_use_case,
     get_croma_use_case,
@@ -32,6 +34,7 @@ from digital_twin.interfaces.http.dependencies import (
     get_settings,
     get_vpn_use_case,
 )
+from digital_twin.interfaces.http.routes_areas import router as areas_router
 from digital_twin.interfaces.http.routes_projects import router as projects_router
 from digital_twin.interfaces.http.schemas import (
     CompareRequestDTO,
@@ -50,6 +53,9 @@ _LAYER_REGISTRY: dict[str, tuple[str, str, str]] = {
     "rem20_hospital_metropolitano_2021": ("layers", "rem20_hospital_metropolitano_2021.json", "json"),
     "osm_el_cortijo_ways": ("layers", "osm_el_cortijo_ways.geojson", "geojson"),
 }
+
+
+_AREA_LAYERS = ("vias", "semaforos", "paraderos", "equipamientos")
 
 
 def _layers_for_case(case_id: str) -> list[str]:
@@ -87,6 +93,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
         description="Gemelo digital reproducible de movilidad urbana, evidencia Croma, Mistral y riesgo B2B.",
     )
+    get_organism_registry()  # configura la lista blanca de organismos antes de servir
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -96,6 +103,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(projects_router)
+    app.include_router(areas_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -120,6 +128,16 @@ def create_app() -> FastAPI:
         except CaseNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+        if case_id.startswith("area:"):
+            return {
+                "case_id": case_id,
+                "layers": [
+                    {"name": n, "source_dir": "area_cache", "filename": f"{case_id[5:]}.json",
+                     "format": "geojson", "available": True,
+                     "url": f"/api/cases/{case_id}/layers/{n}"}
+                    for n in _AREA_LAYERS
+                ],
+            }
         cases_dir = get_settings().resolved_cases_dir()
         items = []
         for name in _layers_for_case(case_id):
@@ -143,6 +161,11 @@ def create_app() -> FastAPI:
             get_case_repository().get_case(case_id)
         except CaseNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+        if case_id.startswith("area:"):
+            if layer_name not in _AREA_LAYERS:
+                raise HTTPException(status_code=404, detail=f"Capa '{layer_name}' no disponible para '{case_id}'")
+            return get_area_store().get_layers(case_id[5:])[layer_name]
 
         if layer_name not in _layers_for_case(case_id):
             raise HTTPException(status_code=404, detail=f"Capa '{layer_name}' no disponible para '{case_id}'")
@@ -184,7 +207,15 @@ def create_app() -> FastAPI:
                 confirmed_by_human=req.proposal.confirmed_by_human,
             )
         try:
-            results = get_compare_use_case().execute(
+            if req.project_id:
+                from digital_twin.interfaces.http.routes_calibration import (
+                    build_project_compare_use_case,
+                )
+
+                compare_uc = build_project_compare_use_case(req.project_id, req.case_id)
+            else:
+                compare_uc = get_compare_use_case()
+            results = compare_uc.execute(
                 case_id=req.case_id,
                 proposal=patch,
                 demand_id=req.demand_id,
@@ -292,6 +323,18 @@ def create_app() -> FastAPI:
     from digital_twin.interfaces.http.routes_ai import router as ai_router
 
     app.include_router(ai_router)
+
+    from digital_twin.interfaces.http.routes_calibration import router as calibration_router
+
+    app.include_router(calibration_router)
+
+    from digital_twin.interfaces.http.routes_intent import router as intent_router
+
+    app.include_router(intent_router)
+
+    from digital_twin.interfaces.http.routes_evidence import router as evidence_router
+
+    app.include_router(evidence_router)
 
     from digital_twin.interfaces.http.routes_geo import router as geo_router
 

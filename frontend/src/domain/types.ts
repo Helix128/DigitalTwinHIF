@@ -64,7 +64,7 @@ export interface ComparisonResult {
   spillover_alerts: SpilloverAlert[]; base: SimulationRunResult; proposal: SimulationRunResult;
 }
 export interface SimulateRequest {
-  case_id: string; demand_id: string | null; dt_s: number; record_timeline: boolean; proposal: ProposalPatch | null;
+  case_id: string; project_id?: string; demand_id: string | null; dt_s: number; record_timeline: boolean; proposal: ProposalPatch | null;
 }
 export interface DelayVpnRequest {
   currency: string; capex_musd: number; annual_net_cashflow_musd: number; operating_years: number;
@@ -97,7 +97,7 @@ export interface ProjectSummary {
 export interface SavedProposal { label: string; created_at: string; origin: "manual" | "ia" | "caso"; patch: ProposalPatch }
 export interface RunSummary { id: string; created_at: string; proposal_ref: string; metrics: Record<string, number>; label: string }
 export interface ProjectDetail extends ProjectSummary {
-  saved_proposals: SavedProposal[]; runs: RunSummary[]; documents: { title: string; url: string; source: string; fetched_at: string; status: string }[]; notes: string;
+  saved_proposals: SavedProposal[]; runs: RunSummary[]; assumption_overrides?: AssumptionOverride[]; documents: { title: string; url: string; source: string; fetched_at: string; status: string }[]; notes: string;
 }
 export interface SourceDocument {
   id: string; title: string; url: string; organismo: string; source: string; fetched_at: string;
@@ -121,3 +121,26 @@ export interface Suggestion { text: string; kind: "propuesta" | "pregunta"; refs
 export interface CoverageFeature { type: "Feature"; geometry: { type: "Polygon"; coordinates: number[][][] }; properties: { name: string; project_id?: string; base_case_id?: string; nivel: string } }
 export interface CoverageCollection { type: "FeatureCollection"; features: CoverageFeature[] }
 export interface GeoResult { label: string; lat: number; lon: number; comuna?: string; region?: string; bbox?: [number, number, number, number] }
+
+export interface AreaStats { links: number; intersections: number; signals: number; stops: number }
+export interface AreaMeta {
+  id: string; name: string; center: [number, number]; radius_m: number; bbox: [number, number, number, number];
+  fetched_at: string; expires_at: string; stale: boolean; source: string; stats: AreaStats; case_id?: string; adapted_reason?: string | null; advice?: { rationale?: string | null } | null;
+}
+export interface AreaBuildResult { area: AreaMeta; cache_hit?: boolean }
+
+export interface IntentOption { label: string; descripcion: string; base_tipo: "cruce" | "acceso" | "corredor" | "barrio"; tipo_catalogo_id: string | null; confianza: number }
+export interface IntentResult { opciones: IntentOption[]; source: "inkling" | "mistral" | "local"; pipeline?: DraftPipeline | null }
+
+export interface AssumptionOverride { parametro: string; valor: number; unidad: string; status: "publicado" | "supuesto"; razonamiento: string; citas: string[]; confianza: string }
+export interface CalibSuggestion {
+  parametro: string; valor_actual: number; valor_sugerido: number; rango: [number, number]; unidad: string;
+  status: "publicado" | "supuesto"; citas: Record<string, unknown>[]; razonamiento: string; confianza: string; limites: [number, number]; informado_por_ia: boolean;
+}
+export type Hora = "punta_manana" | "punta_tarde" | "valle";
+export interface CalibResult {
+  suggestions: CalibSuggestion[]; descartadas: unknown[]; warnings: string[];
+  pipeline: { text_model: string | null; ocr_model: string | null; provider: string | null; prompt_version: string };
+}
+export interface ApplyResult { project: ProjectDetail; created: boolean; aplicadas: unknown[]; rechazadas: unknown[] }
+export interface ExplainResult { texto?: string; veredicto: string; puntos: string[]; advertencias: string[]; source: "inkling" | "mistral" | "plantilla"; validated: boolean }

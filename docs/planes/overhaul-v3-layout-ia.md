@@ -104,6 +104,21 @@ Propuesta:
   2. **"Quiero planificar"**: elegir ubicación (mapa/buscador) + tipo (acceso comercial, intersección, corredor) + objetivo en texto → Inkling propone plan inicial → crear.
 - Ubicación obligatoria (lat/lon + dirección). Si no hay red simulable cerca, el proyecto usa la plantilla más parecida y lo declara ("red de plantilla, supuesto"); construir red real desde OSM queda como fase posterior.
 
+### Fase G — Zonas bajo demanda con caché compartida (usuario, 2026-12-06)
+Reemplaza "mostrar zonas soportadas precalculadas" (inviable: obligaría a barrer todo Chile).
+- Usuario elige punto en Chile → "Preparar esta zona" → backend descarga datos abiertos del área (OSM vía Overpass API: vías, pistas, semáforos, paraderos; sin LLM ni scraping con navegador) y genera red simulable borrador (capacidades derivadas = `supuesto`; demanda de plantilla = `supuesto`).
+- Caché compartida por zona (todos los usuarios): si otro busca Iquique y ya existe y no venció, se reutiliza. TTL configurable (30 días), botón "Actualizar zona", marca de vencida.
+- Zona generada = caso `area:<id>` legible por el simulador y por proyectos.
+- Fuera de Chile bloqueado (polígono de Chile, front y back).
+- Onboarding a pantalla casi completa, mapa grande, buscador sobre el mapa.
+
+### Fase H — Inkling como agente de datos con herramientas seguras (usuario, 2026-12-06)
+- Verificado: Inkling 2 Mini soporta tool calling (prueba real HTTP 200, finish_reason tool_calls). json_schema no probado.
+- Croma: 48 endpoints Chile (Red Movilidad, SII Mapas, SII, LeyChile, Contraloría, CMF, PJud, TC, DT, SUSESO, TTA) + globales `/global/web-search/v1`, `/global/extract/*`, `/global/research/v1`. Límite 100 req/24 h por endpoint → caché obligatoria. MCP oficial de Croma no confirmado.
+- Diseño: el backend expone a Inkling un registro de herramientas (estilo MCP, pero dentro del backend): `croma_call(endpoint en allowlist, params)`, `overpass_area(...)`, `fetch_document(url en whitelist de organismos)`, `read_document(doc_id)` (Mistral OCR), `search_official(query, organismo)` (Croma web-search restringido a dominios whitelist). Bucle agente con presupuesto (máx pasos, máx llamadas por endpoint, timeout), solo lectura, sin URLs fuera de whitelist, todo registrado (traza visible "Qué consultó la IA").
+- Whitelist/database de organismos: `docs/planes/whitelist-organismos.md` → `backend/data/organismos.json` (dominios oficiales por organismo, tipos de documento).
+- Resultado: paquete de evidencia por proyecto (fuente, fecha, URL, status) que alimenta calibración de supuestos.
+
 ## 7. Fase E — Rama de rodoxio (después del overhaul)
 - `git fetch origin` (no destructivo), `git branch -a`, identificar rama rodoxio/rodolfo.
 - `git log main..origin/<rama>` y `git diff main...origin/<rama> --stat` → lista de lo que trae y lo que falta.

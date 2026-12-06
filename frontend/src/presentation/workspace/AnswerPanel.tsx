@@ -8,6 +8,7 @@ import { IconAlert, IconCheck } from "../ui/icons";
 import { DetailTab } from "./DetailTab";
 import { CostTab } from "./CostTab";
 import { SourcesTab } from "./SourcesTab";
+import { ExplainBox } from "./ExplainBox";
 
 interface Props {
   comparisons: ComparisonResult[]; selected: number; onSelect: (i: number) => void; simulating: boolean;
@@ -99,6 +100,7 @@ export function AnswerPanel(p: Props) {
           Prueba en el modelo, no medición en calle <StatusBadge status="supuesto" />.{" "}
           {sameDemand ? "Mismos viajes con y sin el cambio." : null}
         </p>
+        <ExplainBox key={`${c.demand_label}|${c.delta_delay_pct}|${c.proposal.total_delay_veh_min}`} c={c} />
         {!sameDemand && <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-negative"><IconAlert className="shrink-0" /> Base y propuesta no comparten la misma demanda: comparación no válida.</p>}
         <div role="tablist" aria-label="Carga de tráfico" className="seg mt-3">
           {p.comparisons.map((x, i) => (

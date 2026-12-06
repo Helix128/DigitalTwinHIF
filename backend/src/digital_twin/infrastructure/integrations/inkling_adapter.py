@@ -143,7 +143,9 @@ class InklingProposalDrafterAdapter:
         mistral_ocr_model: str = "mistral-ocr-latest",
         timeout_seconds: float = 30.0,
         transport: httpx.AsyncBaseTransport | None = None,
+        system_prompt: str | None = None,
     ) -> None:
+        self._system_prompt = system_prompt
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
         self._model = model
@@ -204,7 +206,7 @@ class InklingProposalDrafterAdapter:
             ],
         }
 
-        system_prompt = (
+        system_prompt = self._system_prompt or (
             "Eres un asistente de ingeniería de tránsito. Tu única tarea es traducir una "
             "solicitud o extracto de expediente en un JSON ProposalPatch usando EXCLUSIVAMENTE "
             "los IDs reales de tramos, cruces y fases provistos en el catálogo de red. "

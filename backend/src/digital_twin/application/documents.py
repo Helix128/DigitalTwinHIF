@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import Any, Protocol
 from urllib.parse import urlparse
 
+from digital_twin.application.organismos import OrganismRegistryPort, allowed_domains, find_by_host, host_matches
 from digital_twin.application.use_cases import DraftProposalUseCase
 from digital_twin.domain.documents import (
     STATUS_PUBLICADO,
@@ -23,7 +24,8 @@ from digital_twin.domain.documents import (
 from digital_twin.domain.errors import DomainValidationError
 from digital_twin.domain.models import ProposalPatch
 
-ALLOWED_DOMAINS = (
+# Base mínima siempre válida; el resto viene del registro de organismos (solo `verificado=true`).
+BASELINE_DOMAINS = (
     "concesiones.mop.gob.cl",
     "vialidad.mop.gob.cl",
     "mop.gob.cl",  # incluye aulavirtual.mop.gob.cl
@@ -32,6 +34,25 @@ ALLOWED_DOMAINS = (
     "diariooficial.interior.gob.cl",
     "conchali.cl",  # Municipalidad de Conchalí (PRC, demo El Cortijo)
 )
+_registry: OrganismRegistryPort | None = None
+
+
+def configure_registry(registry: OrganismRegistryPort | None) -> None:
+    """Composition root inyecta el registro; sin él rige solo BASELINE_DOMAINS."""
+    global _registry
+    _registry = registry
+
+
+def get_registry() -> OrganismRegistryPort | None:
+    return _registry
+
+
+def allowed_document_domains() -> tuple[str, ...]:
+    extra = allowed_domains(_registry) if _registry is not None else ()
+    return tuple(dict.fromkeys((*BASELINE_DOMAINS, *extra)))
+
+
+ALLOWED_DOMAINS = BASELINE_DOMAINS  # compatibilidad: usar allowed_document_domains()
 MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
 ALLOWED_CONTENT_TYPES = (
     "application/pdf",
@@ -81,9 +102,10 @@ def validate_document_url(url: str) -> str:
     host = (parsed.hostname or "").lower()
     if not host or parsed.username or parsed.password:
         raise DomainValidationError("URL de documento inválida.")
-    if not any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS):
+    domains = allowed_document_domains()
+    if not any(host_matches(host, d) for d in domains):
         raise DomainValidationError(
-            f"Dominio '{host}' fuera de la lista blanca: {', '.join(ALLOWED_DOMAINS)}."
+            f"Dominio '{host}' fuera de la lista blanca de organismos verificados ({len(domains)} dominios)."
         )
     return host
 
@@ -102,13 +124,18 @@ def validate_content(content: bytes, content_type: str) -> str:
 
 
 def _source_for_host(host: str) -> tuple[str, str]:
+    if host_matches(host, "mop.gob.cl"):
+        return "mop", "MOP"
     if host.endswith("sea.gob.cl"):
         return "sea", "SEA"
     if host.endswith("diariooficial.interior.gob.cl"):
         return "diario_oficial", "Diario Oficial"
     if host == "conchali.cl" or host.endswith(".conchali.cl"):
         return "municipal", "Municipalidad de Conchalí"
-    return "mop", "MOP"
+    org = find_by_host(_registry, host) if _registry is not None else None
+    if org is not None:
+        return ("mop" if org.ministerio == "MOP" else "organismo"), (org.sigla or org.nombre)
+    return "organismo", host
 
 
 def _new_doc(
@@ -232,7 +259,10 @@ _DRAFT_SYSTEM = (
 
 
 class DraftProjectFromDocumentsUseCase:
-    def __init__(self, reader: ReadDocumentUseCase, text_model: TextModelPort) -> None:
+    def __init__(
+        self, reader: ReadDocumentUseCase, text_model: TextModelPort, system_prompt: str | None = None
+    ) -> None:
+        self._system = system_prompt or _DRAFT_SYSTEM
         self._reader = reader
         self._text_model = text_model
 
@@ -253,7 +283,7 @@ class DraftProjectFromDocumentsUseCase:
             for d, e in extracts.items()
         )
         user = f"Instrucciones: {instrucciones or '(ninguna)'}\n\n{corpus}"
-        raw = await self._text_model.complete_json(_DRAFT_SYSTEM, user)
+        raw = await self._text_model.complete_json(self._system, user)
         draft = ProjectDraft(
             nombre=_verify_cited(raw.get("nombre"), extracts, docs),
             ubicacion=_verify_cited(raw.get("ubicacion"), extracts, docs),

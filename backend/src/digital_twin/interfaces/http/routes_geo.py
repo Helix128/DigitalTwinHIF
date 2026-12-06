@@ -7,20 +7,25 @@ from fastapi.responses import JSONResponse
 
 from digital_twin.application.geo import CoverageUseCase, SearchPlaceUseCase
 from digital_twin.domain.errors import DomainValidationError, ExternalIntegrationError, RateLimitedError
-from digital_twin.interfaces.http.dependencies import get_case_repository, get_geocoder
+from digital_twin.interfaces.http.dependencies import (
+    get_area_store,
+    get_case_repository,
+    get_chile_boundary,
+    get_geocoder,
+)
 
 router = APIRouter(prefix="/api", tags=["geo"])
 
 
 @router.get("/coverage")
 def coverage() -> dict:
-    return CoverageUseCase(get_case_repository()).execute()
+    return CoverageUseCase(get_case_repository(), get_area_store()).execute()
 
 
 @router.get("/geocode")
 def geocode(q: str = Query(min_length=1, max_length=200)):
     try:
-        places = SearchPlaceUseCase(get_geocoder()).execute(q)
+        places = SearchPlaceUseCase(get_geocoder(), get_chile_boundary()).execute(q)
     except DomainValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RateLimitedError as exc:

@@ -29,6 +29,10 @@ class ProjectRepository(Protocol):
 
     def delete(self, project_id: str) -> None: ...
 
+    def list_zones(self) -> list[Project]:
+        """Zonas preparadas vigentes (candidatas de nearest-base)."""
+        ...
+
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -73,7 +77,7 @@ class NearestBaseUseCase(_Base):
         here = Location(lat=lat, lon=lon)
         ranked = [
             (haversine_m(here, p.location), p.kind != "demo", p)
-            for p in self._repo.list_all()
+            for p in [*self._repo.list_all(), *self._repo.list_zones()]
             if p.kind in ("template", "demo") and p.location is not None
         ]
         if not ranked:

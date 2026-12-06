@@ -33,6 +33,7 @@ from digital_twin.infrastructure.documents.models import (
     MistralOcrAdapter,
     MistralTextModel,
 )
+from digital_twin.infrastructure.ai.prompt_library import default_library
 from digital_twin.infrastructure.config.settings import REPO_ROOT
 from digital_twin.interfaces.http import dependencies
 
@@ -117,7 +118,9 @@ async def upload_document(file: UploadFile = File(...)) -> dict:
 async def project_draft(req: ProjectDraftRequest) -> dict:
     ocr, text = get_ocr(), get_text_model()
     try:
-        uc = DraftProjectFromDocumentsUseCase(ReadDocumentUseCase(get_store(), ocr), text)
+        uc = DraftProjectFromDocumentsUseCase(
+            ReadDocumentUseCase(get_store(), ocr), text, default_library().get("project_draft")
+        )
         draft, docs = await uc.execute(req.document_ids, req.instrucciones)
     except _ERRORS as exc:
         raise _http(exc) from exc

@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
+import { GeolocateControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { api } from "../../infrastructure/api/client";
-import type { CoverageCollection, GeoResult } from "../../domain/types";
+import type { AreaMeta, GeoResult } from "../../domain/types";
 import { LOCAL_STYLE, REMOTE_STYLE } from "./mapData";
 setWorkerUrl(maplibreWorkerUrl);
 
 /** Chile continental: [oeste, sur, este, norte]. */
 const CHILE: [number, number, number, number] = [-76.5, -56, -66, -17.5];
-type Box = [number, number, number, number];
+const MAX_BOUNDS: [[number, number], [number, number]] = [[-92, -62], [-52, -8]];
+type Ring = number[][];
 type Pt = { lat: number; lon: number };
+type Poly = { ring: Ring; box: [number, number, number, number] };
 
 /** MapLibre no entiende oklch(): se resuelve el token CSS a rgb() con un canvas. */
 function token(name: string, alpha = 1): string {
@@ -28,132 +30,183 @@ function token(name: string, alpha = 1): string {
   return `rgba(${r},${g},${b},${(a / 255) * alpha})`;
 }
 
-const boxOf = (ring: number[][]): Box => {
-  const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+const boxOf = (ring: Ring): Poly["box"] => {
+  let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+  for (const [x, y] of ring) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return [x0, y0, x1, y1];
 };
-const touches = (a: Box, b: Box) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
-/** Une cajas que se solapan para que los huecos de la máscara no se crucen. */
-function mergeBoxes(boxes: Box[]): Box[] {
-  const out = boxes.map((b) => [...b] as Box);
-  for (let again = true; again; ) {
-    again = false;
-    for (let i = 0; i < out.length && !again; i++)
-      for (let j = i + 1; j < out.length && !again; j++)
-        if (touches(out[i], out[j])) {
-          const a = out[i], b = out[j];
-          out[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
-          out.splice(j, 1);
-          again = true;
-        }
+/** Anillos exteriores de cualquier GeoJSON (Polygon, MultiPolygon, Feature, FeatureCollection). */
+function outerRings(g: unknown): Ring[] {
+  const o = g as { type?: string; coordinates?: unknown; geometry?: unknown; features?: unknown[]; geometries?: unknown[] } | null;
+  if (!o) return [];
+  if (o.type === "Polygon") return [(o.coordinates as Ring[])[0]];
+  if (o.type === "MultiPolygon") return (o.coordinates as Ring[][]).map((p) => p[0]);
+  if (o.type === "Feature") return outerRings(o.geometry);
+  if (o.type === "FeatureCollection") return (o.features ?? []).flatMap(outerRings);
+  if (o.type === "GeometryCollection") return (o.geometries ?? []).flatMap(outerRings);
+  return [];
+}
+const inRing = (x: number, y: number, ring: Ring) => {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
+  return inside;
+};
+const inChile = (polys: Poly[] | null, lon: number, lat: number) => {
+  if (!polys?.length) return lon >= CHILE[0] && lon <= CHILE[2] && lat >= CHILE[1] && lat <= CHILE[3];
+  return polys.some((p) => lon >= p.box[0] && lon <= p.box[2] && lat >= p.box[1] && lat <= p.box[3] && inRing(lon, lat, p.ring));
+};
+/** Polígono aproximado de un círculo geográfico. */
+function circle(lon: number, lat: number, r: number, n = 64): Ring {
+  const out: Ring = [];
+  const dLat = r / 111_320, dLon = r / (111_320 * Math.cos((lat * Math.PI) / 180));
+  for (let i = 0; i <= n; i++) { const a = (i / n) * 2 * Math.PI; out.push([lon + dLon * Math.cos(a), lat + dLat * Math.sin(a)]); }
   return out;
 }
-const ringOf = ([x0, y0, x1, y1]: Box) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+const fc = (features: unknown[]) => ({ type: "FeatureCollection" as const, features }) as never;
 const shortLabel = (l: string) => l.split(",").slice(0, 3).join(",").trim();
+const LABEL_ZOOM = 11;
 
-function drawCoverage(m: MapLibreMap, cov: CoverageCollection) {
-  const boxes = cov.features.map((f) => boxOf(f.geometry.coordinates[0]));
-  const mask = {
-    type: "Feature" as const, properties: {},
-    geometry: { type: "Polygon" as const, coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...mergeBoxes(boxes).map((b) => ringOf(b).reverse())] },
-  };
-  const points = { type: "FeatureCollection" as const, features: cov.features.map((_f, i) => ({ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates: [(boxes[i][0] + boxes[i][2]) / 2, (boxes[i][1] + boxes[i][3]) / 2] } })) };
-  for (const id of ["cov-pt", "cov-line", "cov-mask"]) if (m.getLayer(id)) m.removeLayer(id);
-  for (const id of ["cov-pts", "cov-zones", "cov-maskSrc"]) if (m.getSource(id)) m.removeSource(id);
-  m.addSource("cov-maskSrc", { type: "geojson", data: mask });
-  m.addSource("cov-zones", { type: "geojson", data: cov as never });
-  m.addSource("cov-pts", { type: "geojson", data: points });
-  m.addLayer({ id: "cov-mask", type: "fill", source: "cov-maskSrc", paint: { "fill-color": token("--ink"), "fill-opacity": 0.45 } });
-  m.addLayer({ id: "cov-line", type: "line", source: "cov-zones", paint: { "line-color": token("--accent"), "line-width": 2 } });
-  m.addLayer({ id: "cov-pt", type: "circle", source: "cov-pts", maxzoom: 11, paint: { "circle-radius": 6, "circle-color": token("--accent"), "circle-stroke-color": token("--surface"), "circle-stroke-width": 2 } });
-}
+export const NOT_CHILE = "Solo zonas dentro de Chile";
 
 /**
- * Mapa para elegir una ubicación (clic, marcador arrastrable o buscador de direcciones de Chile).
- * Sombrea lo que no tiene red simulable. Contenedor absolute/inset inline (MapLibre 6).
+ * Mapa para elegir un punto en cualquier parte de Chile. Oscurece lo que queda fuera del país,
+ * dibuja el círculo de la zona y las zonas ya preparadas. Contenedor absolute/inset inline (MapLibre 6).
  */
-export function LocationPicker({ value, onChange, onPlace }: { value: Pt | null; onChange: (p: Pt) => void; onPlace?: (info: { address: string; comuna: string }) => void }) {
+export function LocationPicker({ value, zone, areas, onChange, onPlace }: {
+  value: Pt | null; zone: { lat: number; lon: number; r: number } | null; areas: AreaMeta[]; onChange: (p: Pt) => void;
+  onPlace?: (info: { address: string; comuna: string }) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const marker = useRef<Marker | null>(null);
-  const cb = useRef(onChange);
-  cb.current = onChange;
-  const placeCb = useRef(onPlace);
-  placeCb.current = onPlace;
-  const covRef = useRef<CoverageCollection | null>(null);
+  const cb = useRef(onChange); cb.current = onChange;
+  const placeCb = useRef(onPlace); placeCb.current = onPlace;
+  const polys = useRef<Poly[] | null>(null);
+  const valueRef = useRef(value); valueRef.current = value;
+  const zoneRef = useRef(zone); zoneRef.current = zone;
+  const areasRef = useRef(areas); areasRef.current = areas;
   const labels = useRef<Marker[]>([]);
-  const [cov, setCov] = useState<CoverageCollection | null>(null);
+  const toastTimer = useRef(0);
+  const [maskVersion, setMaskVersion] = useState(0);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<GeoResult[] | null>(null);
   const [active, setActive] = useState(-1);
   const [note, setNote] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
-  const paint = useCallback(() => {
-    const m = map.current, c = covRef.current;
-    if (!m || !c || !c.features.length) return;
-    try { drawCoverage(m, c); } catch { /* estilo aún no listo: se reintenta en style.load */ }
+  const showToast = useCallback((t: string) => {
+    setToast(t);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3500);
   }, []);
+
+  /** Crea (si faltan) y actualiza fuentes/capas. Se repite en cada style.load. */
+  const paint = useCallback(() => {
+    const m = map.current;
+    if (!m) return;
+    try {
+      const world: Ring = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+      const holes = polys.current?.length ? polys.current.map((p) => p.ring) : [[[CHILE[0], CHILE[1]], [CHILE[2], CHILE[1]], [CHILE[2], CHILE[3]], [CHILE[0], CHILE[3]], [CHILE[0], CHILE[1]]]];
+      const mask = fc([{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [world, ...holes] } }]);
+      const zones = fc(areasRef.current.map((a) => ({ type: "Feature", properties: { id: a.id }, geometry: { type: "Polygon", coordinates: [circle(a.center[0], a.center[1], a.radius_m)] } })));
+      const v = zoneRef.current;
+      const sel = fc(v ? [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [circle(v.lon, v.lat, v.r)] } }] : []);
+      const put = (id: string, data: unknown) => {
+        const s = m.getSource(id) as { setData?: (d: unknown) => void } | undefined;
+        if (s?.setData) s.setData(data); else m.addSource(id, { type: "geojson", data: data as never });
+      };
+      put("lp-mask", mask); put("lp-zones", zones); put("lp-sel", sel);
+      if (!m.getLayer("lp-mask")) m.addLayer({ id: "lp-mask", type: "fill", source: "lp-mask", paint: { "fill-color": token("--ink"), "fill-opacity": 0.55 } });
+      if (!m.getLayer("lp-zones-fill")) m.addLayer({ id: "lp-zones-fill", type: "fill", source: "lp-zones", paint: { "fill-color": token("--accent"), "fill-opacity": 0.06 } });
+      if (!m.getLayer("lp-zones-line")) m.addLayer({ id: "lp-zones-line", type: "line", source: "lp-zones", paint: { "line-color": token("--accent"), "line-width": 1.5, "line-dasharray": [2, 2] } });
+      if (!m.getLayer("lp-sel-fill")) m.addLayer({ id: "lp-sel-fill", type: "fill", source: "lp-sel", paint: { "fill-color": token("--accent"), "fill-opacity": 0.16 } });
+      if (!m.getLayer("lp-sel-line")) m.addLayer({ id: "lp-sel-line", type: "line", source: "lp-sel", paint: { "line-color": token("--accent"), "line-width": 2.5 } });
+    } catch { /* estilo aún no listo: se reintenta en style.load */ }
+  }, []);
+
+  /** Valida y entrega el punto; fuera de Chile no se coloca nada. */
+  const tryPick = useCallback((lat: number, lon: number): boolean => {
+    if (!inChile(polys.current, lon, lat)) { showToast(NOT_CHILE); return false; }
+    setNote(null);
+    cb.current({ lat: +lat.toFixed(6), lon: +lon.toFixed(6) });
+    return true;
+  }, [showToast]);
 
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const m = new MapLibreMap({ container: el, style: REMOTE_STYLE, center: value ? [value.lon, value.lat] : undefined, zoom: value ? 15 : undefined, bounds: value ? undefined : CHILE, fitBoundsOptions: { padding: 8 }, attributionControl: { compact: true } });
+    const m = new MapLibreMap({
+      container: el, style: REMOTE_STYLE, center: value ? [value.lon, value.lat] : undefined, zoom: value ? 13 : undefined,
+      bounds: value ? undefined : CHILE, fitBoundsOptions: { padding: 24 }, maxBounds: MAX_BOUNDS, minZoom: 2.5, attributionControl: { compact: true },
+    });
     map.current = m;
+    m.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    const geo = new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false });
+    m.addControl(geo, "bottom-right");
+    geo.on("geolocate", (e: unknown) => { const c = (e as { coords: GeolocationCoordinates }).coords; tryPick(c.latitude, c.longitude); });
     let ok = false;
     m.on("load", () => { ok = true; });
     m.on("style.load", paint);
     const t = window.setTimeout(() => { if (!ok) m.setStyle(LOCAL_STYLE); }, 4000);
-    m.on("click", (e) => { setNote(null); cb.current({ lat: +e.lngLat.lat.toFixed(6), lon: +e.lngLat.lng.toFixed(6) }); });
+    m.on("click", (e) => { tryPick(e.lngLat.lat, e.lngLat.lng); });
     const ro = new ResizeObserver(() => m.resize());
     ro.observe(el);
-    return () => { window.clearTimeout(t); ro.disconnect(); labels.current.forEach((l) => l.remove()); labels.current = []; m.remove(); map.current = null; marker.current = null; };
+    return () => { window.clearTimeout(t); window.clearTimeout(toastTimer.current); ro.disconnect(); labels.current.forEach((l) => l.remove()); labels.current = []; m.remove(); map.current = null; marker.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // cobertura: si falla, el mapa sigue usable sin sombreado
+  // contorno de Chile: si falla, se usa la caja de Chile
   useEffect(() => {
     let live = true;
-    api.coverage().then((c) => { if (live) setCov(c); }).catch(() => { /* sin sombreado */ });
+    api.chileGeo().then((g) => {
+      if (!live) return;
+      const rings = outerRings(g).filter((r) => r.length > 3);
+      polys.current = rings.length ? rings.map((ring) => ({ ring, box: boxOf(ring) })) : null;
+      setMaskVersion((v) => v + 1);
+    }).catch(() => { if (live) setMaskVersion((v) => v + 1); });
     return () => { live = false; };
   }, []);
 
+  // máscara, zonas y círculo: se redibujan cuando cambian los datos
   useEffect(() => {
-    covRef.current = cov;
     const m = map.current;
-    if (!m || !cov) return;
+    if (!m) return;
     if (m.isStyleLoaded()) paint(); else m.once("load", paint);
+  }, [maskVersion, areas, zone?.lat, zone?.lon, zone?.r, paint]);
+
+  // nombres de zonas preparadas (solo al acercar)
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
     labels.current.forEach((l) => l.remove());
-    labels.current = cov.features.map((f) => {
-      const b = boxOf(f.geometry.coordinates[0]);
+    labels.current = areas.map((a) => {
       const div = document.createElement("div");
-      div.className = "pointer-events-none max-w-40 border border-accent bg-surface px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-tight text-ink";
-      div.textContent = f.properties.name;
-      div.hidden = m.getZoom() < 12;
-      return new Marker({ element: div, anchor: "bottom" }).setLngLat([(b[0] + b[2]) / 2, b[3]]).addTo(m);
+      div.className = "pointer-events-none max-w-40 truncate border border-accent bg-surface px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-tight text-ink";
+      div.textContent = a.name;
+      div.hidden = m.getZoom() < LABEL_ZOOM;
+      return new Marker({ element: div, anchor: "bottom" }).setLngLat([a.center[0], a.bbox[3]]).addTo(m);
     });
-    const onZoom = () => labels.current.forEach((l) => { l.getElement().hidden = m.getZoom() < 12; });
+    const onZoom = () => labels.current.forEach((l) => { l.getElement().hidden = m.getZoom() < LABEL_ZOOM; });
     m.on("zoom", onZoom);
     return () => { m.off("zoom", onZoom); };
-  }, [cov, paint]);
+  }, [areas]);
 
   useEffect(() => {
     const m = map.current;
     if (!m || !value) return;
     if (!marker.current) {
       marker.current = new Marker({ color: token("--accent").replace(/,[^,]+\)$/, ")").replace("rgba", "rgb"), draggable: true }).setLngLat([value.lon, value.lat]).addTo(m);
-      marker.current.on("dragend", () => { const l = marker.current!.getLngLat(); cb.current({ lat: +l.lat.toFixed(6), lon: +l.lng.toFixed(6) }); });
+      marker.current.on("dragend", () => {
+        const l = marker.current!.getLngLat();
+        if (!tryPick(l.lat, l.lng)) { const v = valueRef.current; if (v) marker.current!.setLngLat([v.lon, v.lat]); }
+      });
     } else marker.current.setLngLat([value.lon, value.lat]);
-  }, [value?.lat, value?.lon]);
-
-  const showZones = () => {
-    const m = map.current;
-    if (!m || !cov?.features.length) return;
-    const b = new LngLatBounds();
-    for (const f of cov.features) { const x = boxOf(f.geometry.coordinates[0]); b.extend([x[0], x[1]]); b.extend([x[2], x[3]]); }
-    m.fitBounds(b, { padding: 60, maxZoom: 14, duration: 600 });
-  };
+    if (!m.getBounds().contains([value.lon, value.lat])) m.flyTo({ center: [value.lon, value.lat], zoom: 14, duration: 800 });
+  }, [value?.lat, value?.lon, tryPick]);
 
   const search = async () => {
     const term = q.trim();
@@ -172,12 +225,12 @@ export function LocationPicker({ value, onChange, onPlace }: { value: Pt | null;
 
   const pick = (r: GeoResult) => {
     const m = map.current;
-    cb.current({ lat: +r.lat.toFixed(6), lon: +r.lon.toFixed(6) });
+    setResults(null);
+    if (!tryPick(r.lat, r.lon)) return;
     placeCb.current?.({ address: shortLabel(r.label), comuna: r.comuna ?? "" });
-    setResults(null); setNote(null);
     if (!m) return;
-    if (r.bbox) m.fitBounds([[r.bbox[0], r.bbox[1]], [r.bbox[2], r.bbox[3]]], { padding: 40, maxZoom: 17, duration: 800 });
-    else m.flyTo({ center: [r.lon, r.lat], zoom: 16, duration: 800 });
+    if (r.bbox) m.fitBounds([[r.bbox[0], r.bbox[1]], [r.bbox[2], r.bbox[3]]], { padding: 60, maxZoom: 15, duration: 800 });
+    else m.flyTo({ center: [r.lon, r.lat], zoom: 14, duration: 800 });
   };
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -189,33 +242,37 @@ export function LocationPicker({ value, onChange, onPlace }: { value: Pt | null;
   };
 
   return (
-    <div>
-      <div className="relative h-72 w-full overflow-hidden border border-line-strong bg-surface-sunken" aria-label="Mapa para elegir la ubicación">
-        <div ref={box} style={{ position: "absolute", inset: 0 }} />
-      </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-ink-muted">
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-4 border-2 border-accent bg-surface" />Zona con red simulable</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-4 bg-ink opacity-45" />Sin red: se usará plantilla (supuesto)</span>
-        {cov?.features.length ? <button type="button" onClick={showZones} className="ml-auto border border-line-strong px-2 py-0.5 text-ink hover:bg-surface-hover">Ver zonas soportadas</button> : null}
-      </div>
-      <div className="mt-2">
-        <label htmlFor="lp-search" className="label text-[0.8125rem] font-semibold">Busca una dirección o ciudad de Chile</label>
-        <div className="mt-1 flex gap-2">
-          <input id="lp-search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} role="combobox" aria-expanded={!!results?.length} aria-controls="lp-list" aria-autocomplete="list" aria-activedescendant={active >= 0 ? `lp-opt-${active}` : undefined} autoComplete="off" placeholder="p. ej.: Av. Andrés Bello 2425, Providencia" className="field min-w-0 flex-1 px-2 py-1.5" />
-          <button type="button" onClick={() => void search()} disabled={busy} className="border border-accent bg-accent px-3 py-1.5 text-[0.8125rem] font-semibold text-accent-ink disabled:opacity-60">{busy ? "Buscando…" : "Buscar"}</button>
+    <div className="relative h-full w-full overflow-hidden bg-surface-sunken" role="group" aria-label="Mapa para elegir la ubicación">
+      <div ref={box} style={{ position: "absolute", inset: 0 }} />
+
+      <div className="absolute left-3 top-3 z-10 w-[min(24rem,calc(100%-1.5rem))]">
+        <div className="flex border border-line-strong bg-surface-elevated">
+          <label htmlFor="lp-search" className="sr-only">Busca una dirección o ciudad de Chile</label>
+          <input id="lp-search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} role="combobox" aria-expanded={!!results?.length} aria-controls="lp-list" aria-autocomplete="list" aria-activedescendant={active >= 0 ? `lp-opt-${active}` : undefined} autoComplete="off" placeholder="Busca una dirección o ciudad de Chile" className="min-w-0 flex-1 bg-transparent px-3 py-3 text-[1rem] text-ink outline-offset-[-2px] placeholder:text-ink-subtle" />
+          <button type="button" onClick={() => void search()} disabled={busy} className="border-l border-line-strong bg-accent px-3 text-[0.8125rem] font-semibold text-accent-ink disabled:opacity-60">{busy ? "Buscando…" : "Buscar"}</button>
         </div>
         {results && results.length > 0 && (
-          <ul id="lp-list" role="listbox" aria-label="Resultados de la búsqueda" className="mt-1 max-h-44 overflow-auto border border-line-strong bg-surface-elevated">
+          <ul id="lp-list" role="listbox" aria-label="Resultados de la búsqueda" className="max-h-56 overflow-auto border border-t-0 border-line-strong bg-surface-elevated">
             {results.map((r, i) => (
-              <li key={`${r.lat},${r.lon},${i}`} id={`lp-opt-${i}`} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)} onMouseEnter={() => setActive(i)} className={`cursor-pointer px-2 py-1.5 text-[0.8125rem] ${i === active ? "bg-accent-soft text-ink" : "text-ink-muted"}`}>
+              <li key={`${r.lat},${r.lon},${i}`} id={`lp-opt-${i}`} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)} onMouseEnter={() => setActive(i)} className={`cursor-pointer px-2.5 py-1.5 text-[0.8125rem] ${i === active ? "bg-accent-soft text-ink" : "text-ink-muted"}`}>
                 <span className="font-semibold text-ink">{shortLabel(r.label)}</span>
                 {(r.comuna || r.region) && <span className="block text-[0.75rem] text-ink-subtle">{[r.comuna, r.region].filter(Boolean).join(" · ")}</span>}
               </li>
             ))}
           </ul>
         )}
-        <p role="status" aria-live="polite" className="mt-1 min-h-4 text-[0.75rem] text-ink-subtle">{note}</p>
+        {note && <p role="status" className="border border-t-0 border-line-strong bg-surface-elevated px-2.5 py-1.5 text-[0.75rem] text-ink-muted">{note}</p>}
       </div>
+
+      <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2">
+        {toast && <p className="border border-negative bg-negative-soft px-3 py-1.5 text-[0.8125rem] font-semibold text-ink">{toast}</p>}
+      </div>
+
+      <ul className="pointer-events-none absolute bottom-6 left-3 z-10 hidden gap-0.5 border border-line-strong bg-surface-elevated px-2 py-1.5 text-[0.75rem] text-ink-muted sm:grid" aria-label="Leyenda del mapa">
+        <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-4 border-2 border-accent bg-accent-soft" />Zona elegida</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-4 border border-dashed border-accent" />Zona ya preparada</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-4 bg-ink opacity-55" />Fuera de Chile</li>
+      </ul>
     </div>
   );
 }

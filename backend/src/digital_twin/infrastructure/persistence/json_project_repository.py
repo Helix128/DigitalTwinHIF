@@ -11,9 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from digital_twin.application.projects import ProjectNotFoundError
-from digital_twin.domain.errors import DomainValidationError
+from datetime import datetime, timezone
+
+from digital_twin.domain.errors import AreaNotFoundError, DomainValidationError
 from digital_twin.domain.models import LaneOverride, ProposalPatch, SignalPhaseOverride
-from digital_twin.domain.project import DocumentRef, Location, Project, RunSummary, SavedProposal
+from digital_twin.infrastructure.persistence.json_area_store import JsonAreaStore
+from digital_twin.domain.project import AssumptionOverride, DocumentRef, Location, Project, RunSummary, SavedProposal
 
 _USER_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _EPOCH = "2026-01-01T00:00:00+00:00"
@@ -62,6 +65,10 @@ def project_from_dict(d: dict[str, Any]) -> Project:
         notes=d.get("notes", ""),
         location=Location(**d["location"]) if d.get("location") else None,
         mode=d.get("mode", "existente"),
+        assumption_overrides=tuple(
+            AssumptionOverride(**{**o, "citas": tuple(o.get("citas", ()))})
+            for o in d.get("assumption_overrides", [])
+        ),
     )
 
 
@@ -71,7 +78,9 @@ class JsonProjectRepository:
         cases_dir: Path,
         projects_dir: Path,
         templates_file: Path = DEFAULT_TEMPLATES,
+        area_store: JsonAreaStore | None = None,
     ) -> None:
+        self._areas = area_store
         self._cases_dir = cases_dir
         self._projects_dir = projects_dir
         self._templates_file = templates_file
@@ -79,6 +88,14 @@ class JsonProjectRepository:
     # --- lectura ---
     def _case_location(self, case_id: str) -> Location | None:
         """Ubicación derivada del centro de la red del caso base (retrocompatibilidad)."""
+        if case_id.startswith("area:"):
+            if self._areas is None:
+                return None
+            try:
+                m = self._areas.get_meta(case_id[5:])
+            except AreaNotFoundError:
+                return None
+            return Location(lat=m.lat, lon=m.lon, address=m.name, comuna="")
         path = self._cases_dir / f"{case_id}.json"
         if not path.is_file():
             return None
@@ -139,6 +156,21 @@ class JsonProjectRepository:
         ]
         return sorted(out, key=lambda p: p.created_at)
 
+    def _zone_project(self, m) -> Project:  # noqa: ANN001
+        return Project(
+            id=m.case_id, name=m.name, kind="template", base_case_id=m.case_id,
+            created_at=m.fetched_at, updated_at=m.fetched_at,
+            description="Zona preparada desde OpenStreetMap (red borrador, supuestos).",
+            location=Location(lat=m.lat, lon=m.lon, address=m.name, comuna=""),
+        )
+
+    def list_zones(self) -> list[Project]:
+        """Zonas preparadas vigentes (candidatas para nearest-base); no aparecen en list_all."""
+        if self._areas is None:
+            return []
+        now = datetime.now(timezone.utc)
+        return [self._zone_project(m) for m in self._areas.list_meta() if not m.is_stale(now)]
+
     def list_all(self) -> list[Project]:
         return [*self._templates(), *self._demos(), *self._users()]
 
@@ -149,6 +181,11 @@ class JsonProjectRepository:
                 return self._with_location(
                     project_from_dict(json.loads(path.read_text(encoding="utf-8")))
                 )
+        elif project_id.startswith("area:") and self._areas is not None:
+            try:
+                return self._zone_project(self._areas.get_meta(project_id[5:]))
+            except AreaNotFoundError:
+                pass
         else:
             for p in (*self._templates(), *self._demos()):
                 if p.id == project_id:

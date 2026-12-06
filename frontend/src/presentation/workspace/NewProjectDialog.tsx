@@ -5,6 +5,9 @@ import { SUGGESTED_SOURCES } from "../../application/suggestedSources";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { LocationPicker } from "../map/LocationPicker";
 import { IconClose } from "../ui/icons";
+import { TypePicker, fromType, type Chosen } from "./TypePicker";
+import { GROUPS, PROJECT_TYPES, norm, typeById } from "../../application/projectTypes";
+import { AreaPanel, useAreaZone, type AreaTipo } from "./AreaPanel";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const is404 = (e: unknown) => /HTTP 404|HTTP 405|No hay conexión/.test(msg(e));
@@ -15,7 +18,14 @@ const provenance = (p?: DraftPipeline | null) => {
 };
 const asList = (v: unknown): CitedValue[] => (Array.isArray(v) ? (v as CitedValue[]) : v ? [v as CitedValue] : []);
 const EDIT_GROUPS: [keyof ProjectDraft, string][] = [["accesos", "Accesos"], ["pistas", "Pistas"], ["fases_semaforo", "Fases de semáforo"], ["demanda", "Demanda"], ["mitigaciones", "Mitigaciones exigidas"]];
-const TIPOS: { v: Tipo; label: string }[] = [{ v: "acceso_comercial", label: "Acceso comercial" }, { v: "interseccion", label: "Intersección" }, { v: "corredor", label: "Corredor" }];
+/** El plan con IA solo conoce 3 tipos: "barrio" se pide como corredor. */
+const PLAN_TIPO: Record<AreaTipo, Tipo> = { cruce: "interseccion", acceso: "acceso_comercial", corredor: "corredor", barrio: "corredor" };
+const detectType = (txt: string, fallbackLabel: string): Chosen => {
+  const n = norm(txt);
+  let best: { p: (typeof PROJECT_TYPES)[number]; len: number } | null = null;
+  for (const p of PROJECT_TYPES) for (const w of [p.label, ...p.words]) { const k = norm(w); if (k.length > 2 && n.includes(k) && (!best || k.length > best.len)) best = { p, len: k.length }; }
+  return best ? fromType(best.p) : { key: "libre", label: fallbackLabel || "Proyecto", base: "acceso", catalogId: null };
+};
 const NEAR_LIMIT_M = 1500;
 
 type Mode = "existente" | "planificar";
@@ -50,7 +60,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [comuna, setComuna] = useState("");
   const [near, setNear] = useState<{ base: NearestBase | null; failed: boolean } | null>(null);
   // plan (planificar)
-  const [tipo, setTipo] = useState<Tipo>("acceso_comercial");
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const tipo: AreaTipo | null = chosen?.base ?? null;
+  const descripcion = chosen ? `${chosen.label}${chosen.descripcion && chosen.key !== "libre" ? `. ${chosen.descripcion}` : ""}` : "";
   const [objetivo, setObjetivo] = useState("");
   const [plan, setPlan] = useState<PlanDraft | null>(null);
   // crear
@@ -58,14 +70,23 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [reviewed, setReviewed] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
-  const steps = mode === "existente" ? ["docs", "revisar", "ubicacion", "crear"] : mode === "planificar" ? ["ubicacion", "plan", "revisar", "crear"] : [];
+  const steps = mode === "existente" ? ["docs", "ubicacion", "revisar", "crear"] : mode === "planificar" ? ["tipo", "ubicacion", "plan", "revisar", "crear"] : [];
+  const z = useAreaZone(pt, tipo ?? "acceso", address, descripcion);
   const step = mode ? steps[i] : "inicio";
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
-  useEffect(() => { box.current?.querySelector<HTMLElement>("input:not([type=file]),button,textarea")?.focus(); }, [step]);
+  useEffect(() => { // el foco vuelve a quien abrió el diálogo
+    const prev = document.activeElement as HTMLElement | null;
+    return () => prev?.focus?.();
+  }, []);
+  const onDialogKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") { e.stopPropagation(); onClose(); return; }
+    if (e.key !== "Tab" || !box.current) return;
+    const f = [...box.current.querySelectorAll<HTMLElement>("a[href],button:not([disabled]),input:not([disabled]):not([type=file]),textarea:not([disabled]),select:not([disabled]),summary,[tabindex]:not([tabindex='-1'])")].filter((x) => x.offsetParent !== null || x === document.activeElement);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], cur = document.activeElement;
+    if (e.shiftKey && (cur === first || !box.current.contains(cur))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (cur === last || !box.current.contains(cur))) { e.preventDefault(); first.focus(); }
+  };
+  useEffect(() => { box.current?.querySelector<HTMLElement>("main input:not([type=file]),main button:not([disabled]),main textarea")?.focus(); }, [step]);
 
   // base simulable más cercana cuando cambia el punto
   useEffect(() => {
@@ -77,14 +98,15 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
   const fallbackBase = projects.find((p) => p.kind === "demo") ?? projects[0];
   const baseId = (): string => {
+    if (z.chosen) return z.chosen.case_id ?? `area:${z.chosen.id}`;
     const b = near?.base;
     if (b?.project_id) return b.project_id;
     if (b?.id) return b.id;
     if (b?.base_case_id) return `demo:${b.base_case_id}`;
     return fallbackBase?.id ?? "";
   };
-  const baseName = () => near?.base?.name ?? projects.find((p) => p.id === baseId())?.name ?? "una red de plantilla";
-  const far = !near?.base || (near.base.distancia_m ?? 0) > NEAR_LIMIT_M || !!near.base.aviso;
+  const baseName = () => z.chosen ? `${z.chosen.name} (red armada desde OpenStreetMap)` : near?.base?.name ?? projects.find((p) => p.id === baseId())?.name ?? "una red de plantilla";
+  const far = !z.chosen && (!near?.base || (near.base.distancia_m ?? 0) > NEAR_LIMIT_M || !!near.base.aviso);
 
   const addDoc = async (key: string, fn: () => Promise<SourceDocument>) => {
     setLoadingDoc(key); setErr(null);
@@ -101,6 +123,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       e.nombre = asList(r.draft.nombre); e.ubicacion = asList(r.draft.ubicacion);
       setEdit(e); setPipeline(r.pipeline); setDraftDocs(r.documents.length ? r.documents : docs);
       setName(e.nombre[0]?.value ?? ""); setAddress((a) => a || r.draft.location?.address?.value || e.ubicacion[0]?.value || ""); setComuna((c) => c || r.draft.location?.comuna?.value || "");
+      setChosen(detectType([e.nombre[0]?.value, e.ubicacion[0]?.value, ...(e.accesos ?? []).map((c) => c.value)].filter(Boolean).join(" "), e.nombre[0]?.value ?? ""));
+      const where = r.draft.location?.address?.value || e.ubicacion[0]?.value;
+      if (where && !pt) api.geocode(where).then((g) => { if (g[0]) setPt({ lat: +g[0].lat.toFixed(6), lon: +g[0].lon.toFixed(6) }); }).catch(() => { /* se elige a mano */ });
       setI(1);
     } catch (e) { setErr(is404(e) ? "La lectura con IA aún no está disponible. Puedes crear el proyecto sin borrador." : `No se pudo leer con IA: ${msg(e)}`); }
     finally { setWorking(false); }
@@ -109,8 +134,8 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     if (!pt) return;
     setWorking(true); setErr(null);
     try {
-      const r = await api.planDraft({ ...pt, address, comuna }, tipo, objetivo);
-      setPlan(r.draft); setPipeline(r.pipeline ?? null); setName((n) => n || r.draft.nombre || ""); setI(2);
+      const r = await api.planDraft({ ...pt, address, comuna }, PLAN_TIPO[tipo ?? "acceso"], descripcion ? `${descripcion}. ${objetivo}` : objetivo);
+      setPlan(r.draft); setPipeline(r.pipeline ?? null); setName((n) => n || r.draft.nombre || ""); setI(3);
     } catch (e) { setErr(is404(e) ? "El plan con IA aún no está disponible en el servidor. Puedes crear el proyecto y escribir tu plan después." : `No se pudo redactar el plan: ${msg(e)}`); }
     finally { setWorking(false); }
   };
@@ -133,14 +158,15 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   })();
   const create = async () => {
     if (!pt) return;
-    const ok = await onCreate({ from_id: baseId(), name: name.trim(), location: { ...pt, address: address.trim(), comuna: comuna.trim() }, mode: mode ?? "existente" }, notes);
+    const ok = await onCreate({ from_id: baseId(), ...(z.chosen ? { area_id: z.chosen.id } : {}), name: name.trim(), location: { ...pt, address: address.trim(), comuna: comuna.trim() }, mode: mode ?? "existente" }, notes);
     if (ok) onClose();
   };
 
   // validación por paso
-  const locOk = !!pt && address.trim().length > 0;
+  const zoneOk = z.unavailable || z.skip || !!z.chosen;
+  const locOk = !!pt && address.trim().length > 0 && zoneOk;
   const hasAi = (mode === "existente" && !!edit) || (mode === "planificar" && !!plan && !!pipeline?.text_model);
-  const nextDisabled = step === "docs" ? docs.length === 0 : step === "ubicacion" ? !locOk : step === "plan" ? !objetivo.trim() : false;
+  const nextDisabled = step === "docs" ? docs.length === 0 : step === "tipo" ? !tipo : step === "ubicacion" ? !locOk : step === "plan" ? !objetivo.trim() : false;
   const total = steps.length || 4;
   const pick = (m: Mode) => { setMode(m); setI(0); setErr(null); };
 
@@ -166,30 +192,54 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     </Field>
   );
 
+  const isMap = step === "ubicacion";
+  const footer = (
+    <div className="sticky bottom-0 z-10 flex shrink-0 items-center gap-2 border-t border-line bg-surface-elevated px-4 py-2.5">
+      <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); if (!mode) onClose(); else if (i === 0) setMode(null); else setI(i - 1); }}>{!mode ? "Cancelar" : i === 0 ? "Cambiar camino" : "Atrás"}</button>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {step === "docs" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(1); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
+        {step === "plan" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(3); }}>Escribir mi plan</button>}
+        {mode && step !== "crear" && step !== "docs" && step !== "plan" && <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} disabled={nextDisabled}>Siguiente</button>}
+        {step === "docs" && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working ? "Leyendo…" : "Leer con IA"}</button>}
+        {step === "plan" && <button type="button" className="btn btn-primary" onClick={draftPlan} disabled={working || nextDisabled} aria-busy={working}>{working ? "Redactando…" : "Proponer plan con IA"}</button>}
+        {step === "crear" && <button type="button" className="btn btn-primary" onClick={create} disabled={busy || !name.trim() || !locOk || (hasAi && !reviewed)} aria-busy={busy}>{busy ? "Creando…" : "Crear proyecto"}</button>}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-ink/40 sm:place-items-center" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 bg-ink/40 sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={onDialogKey}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby="np-title"
-        className="flex max-h-[94dvh] w-full flex-col border border-line-strong bg-surface-elevated sm:max-w-[40rem] sm:rounded-panel">
-        <div className="border-b border-line px-4 py-2.5">
+        className="mx-auto flex h-[100dvh] w-full max-w-[90rem] flex-col border border-line-strong bg-surface-elevated sm:h-full sm:rounded-panel">
+        <div className="shrink-0 border-b border-line px-4 py-2.5">
           <div className="flex items-center gap-3">
             <h2 id="np-title" className="label text-[1rem] font-semibold">Nuevo proyecto{mode && <span className="font-normal text-ink-subtle"> · paso {i + 1} de {total}</span>}</h2>
             <button type="button" className="btn btn-ghost btn-sm ml-auto" onClick={onClose} aria-label="Cerrar asistente"><IconClose /></button>
           </div>
-          {mode && <div aria-hidden className="mt-2 h-0.5 bg-line"><div className="h-full bg-accent transition-[width]" style={{ width: `${((i + 1) / total) * 100}%` }} /></div>}
+          {mode && <div aria-hidden className="mt-2 h-1 bg-line"><div className="h-full bg-accent transition-[width]" style={{ width: `${((i + 1) / total) * 100}%` }} /></div>}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 text-sm">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+          {isMap && (
+            <div className="h-[55dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1">
+              <LocationPicker value={pt} zone={z.zone} areas={z.areas} onChange={setPt} onPlace={(x) => { setAddress(x.address); if (x.comuna) setComuna(x.comuna); }} />
+            </div>
+          )}
+          <div className={`flex flex-col lg:min-h-0 ${isMap ? "lg:w-[24rem] lg:shrink-0 lg:border-l lg:border-line" : "mx-auto w-full max-w-[44rem] flex-1"}`}>
+        <main className="px-4 py-3 text-sm lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {step === "inicio" && (
             <div>
               <p className="label font-semibold text-ink">¿Cómo partimos?</p>
-              {([["existente", "Ya tengo un proyecto", "Subo documentos o una URL oficial. La IA prellena nombre, ubicación, accesos y mitigaciones, con la página de donde sale cada dato. Yo reviso y corrijo."],
-                ["planificar", "Quiero planificar", "Elijo dónde en el mapa, el tipo de lugar y qué quiero lograr. La IA propone un plan inicial que puedo editar."]] as const).map(([m, t, d]) => (
+              {([["existente", "Ya tengo un proyecto", "Subo documentos o una URL oficial. La IA prellena tipo de lugar, ubicación y accesos, con la página de donde sale cada dato. Yo reviso y corrijo."],
+                ["planificar", "Quiero planificar", "Elijo qué quiero estudiar y dónde en el mapa. La zona se prepara sola y la IA propone un plan inicial que puedo editar."]] as const).map(([m, t, d]) => (
                 <button key={m} type="button" onClick={() => pick(m)} className="mt-2.5 block w-full border border-line-strong p-3 text-left hover:bg-surface-hover">
                   <span className="label block text-[0.9375rem] font-semibold text-ink">{t}</span><span className="mt-0.5 block text-[0.8125rem] text-ink-muted">{d}</span>
                 </button>
               ))}
             </div>
           )}
+
+          {step === "tipo" && <TypePicker value={chosen} onChange={setChosen} />}
 
           {step === "docs" && (
             <div>
@@ -260,14 +310,20 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           {step === "ubicacion" && (
             <div>
               <p className="label font-semibold text-ink">¿Dónde está?</p>
-              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Busca la dirección o haz clic en el mapa (puedes arrastrar el marcador). Es obligatorio.</p>
-              <div className="mt-2"><LocationPicker value={pt} onChange={setPt} onPlace={(i) => { setAddress(i.address); if (i.comuna) setComuna(i.comuna); }} /></div>
-              <p className="mt-1 text-[0.75rem] text-ink-subtle">{pt ? `Punto elegido: ${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)}` : "Aún no eliges un punto."}</p>
-              <div className="grid gap-x-3 sm:grid-cols-[1fr_10rem]">
-                <Field id="np-addr" label="Dirección"><input id="np-addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="p. ej.: Av. Andrés Bello 2425" className="field w-full px-2 py-1.5" /></Field>
-                <Field id="np-com" label="Comuna"><input id="np-com" value={comuna} onChange={(e) => setComuna(e.target.value)} placeholder="Providencia" className="field w-full px-2 py-1.5" /></Field>
-              </div>
-              {pt && near && (
+              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">{mode === "existente" ? "Confirma la ubicación que leyó la IA (o corrígela en el mapa)." : "Busca arriba en el mapa o haz clic en cualquier punto de Chile."} La zona se prepara sola.</p>
+              {mode === "existente" && (
+                <div className="mt-2">
+                  <label htmlFor="np-tipo-sel" className="label block text-[0.8125rem] font-semibold">Tipo de lugar</label>
+                  <select id="np-tipo-sel" className="field mt-1 w-full px-2 py-1.5" value={chosen?.catalogId ?? ""} onChange={(e) => { const t = typeById(e.target.value); if (t) setChosen(fromType(t)); }}>
+                    {!chosen?.catalogId && <option value="">{chosen?.label ?? "Elige un tipo"}</option>}
+                    {GROUPS.map((g) => <optgroup key={g} label={g}>{PROJECT_TYPES.filter((p) => p.group === g).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>)}
+                  </select>
+                </div>
+              )}
+              <AreaPanel z={z} pt={pt} address={address} onAddress={setAddress} />
+              <label htmlFor="np-com" className="label mt-3 block text-[0.8125rem] font-semibold">Comuna</label>
+              <input id="np-com" value={comuna} onChange={(e) => setComuna(e.target.value)} placeholder="Providencia" className="field mt-1 w-full px-2 py-1.5" />
+              {!z.chosen && pt && near && (
                 <p className={`mt-2 border-l-2 px-2 py-1.5 text-[0.8125rem] ${far ? "border-warning bg-warning-soft text-ink" : "border-line-strong text-ink-muted"}`}>
                   {near.failed ? "No pude buscar la red más cercana; se usará una red de plantilla (supuesto)."
                     : <>Red simulable más cercana: <b className="font-semibold">{baseName()}</b>{near.base?.distancia_m != null && <> a {Math.round(near.base.distancia_m).toLocaleString("es-CL")} m</>}.{" "}
@@ -280,15 +336,6 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           {step === "plan" && (
             <div>
               <p className="label font-semibold text-ink">¿Qué quieres lograr?</p>
-              <fieldset className="mt-2"><legend className="label text-[0.8125rem] font-semibold">Tipo de lugar</legend>
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {TIPOS.map(({ v: t, label }) => (
-                    <label key={t} className={`cursor-pointer rounded-control border px-2.5 py-1 text-[0.8125rem] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)] ${tipo === t ? "border-accent bg-accent-soft font-semibold text-ink" : "border-line-strong text-ink-muted"}`}>
-                      <input type="radio" name="np-tipo" className="sr-only" checked={tipo === t} onChange={() => setTipo(t)} />{label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
               <Field id="np-obj" label="Objetivo"><textarea id="np-obj" rows={3} value={objetivo} onChange={(e) => setObjetivo(e.target.value)} className="field w-full p-2 text-[0.8125rem]" placeholder="p. ej.: que la fila de entrada al estacionamiento no bloquee la calle en hora punta" /></Field>
               {working && <p aria-live="polite" className="mt-2 flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />Redactando plan con Inkling 2 Mini…</p>}
             </div>
@@ -311,17 +358,8 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             </div>
           )}
           {err && <p role="alert" className="mt-3 border-l-2 border-negative bg-negative-soft px-2 py-1.5 text-[0.8125rem] text-ink">{err}</p>}
-        </div>
-
-        <div className="flex items-center gap-2 border-t border-line px-4 py-2.5">
-          <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); if (!mode) onClose(); else if (i === 0) setMode(null); else setI(i - 1); }}>{!mode ? "Cancelar" : i === 0 ? "Cambiar camino" : "Atrás"}</button>
-          <div className="ml-auto flex items-center gap-2">
-            {step === "docs" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(2); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
-            {step === "plan" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(2); }}>Escribir mi plan</button>}
-            {mode && step !== "crear" && step !== "docs" && step !== "plan" && <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} disabled={nextDisabled}>Siguiente</button>}
-            {step === "docs" && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working ? "Leyendo…" : "Leer con IA"}</button>}
-            {step === "plan" && <button type="button" className="btn btn-primary" onClick={draftPlan} disabled={working || nextDisabled} aria-busy={working}>{working ? "Redactando…" : "Proponer plan con IA"}</button>}
-            {step === "crear" && <button type="button" className="btn btn-primary" onClick={create} disabled={busy || !name.trim() || !locOk || (hasAi && !reviewed)} aria-busy={busy}>{busy ? "Creando…" : "Crear proyecto"}</button>}
+        </main>
+        {footer}
           </div>
         </div>
       </div>

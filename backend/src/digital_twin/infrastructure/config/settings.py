@@ -36,6 +36,17 @@ class Settings(BaseSettings):
     cases_dir: str = str(REPO_ROOT / "cases")
     croma_cache_dir: str = str(REPO_ROOT / "cases" / "cache")
     projects_dir: str = str(REPO_ROOT / "projects")
+    areas_dir: str = str(REPO_ROOT / "backend" / "data" / "area_cache")
+    croma_agent_cache_dir: str = str(REPO_ROOT / "backend" / "data" / "croma_cache")
+    evidence_packs_dir: str = str(REPO_ROOT / "backend" / "data" / "evidence_packs")
+    organismos_path: str = str(REPO_ROOT / "backend" / "data" / "organismos.json")
+    area_cache_ttl_days: int = 30
+    # Lista separada por comas; se prueban en orden (espejos públicos de Overpass).
+    overpass_url: str = (
+        "https://overpass-api.de/api/interpreter,"
+        "https://overpass.private.coffee/api/interpreter,"
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+    )
 
     def resolved_cases_dir(self) -> Path:
         p = Path(self.cases_dir)
@@ -47,4 +58,8 @@ class Settings(BaseSettings):
 
     def resolved_projects_dir(self) -> Path:
         p = Path(self.projects_dir)
+        return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()
+
+    def resolved_areas_dir(self) -> Path:
+        p = Path(self.areas_dir)
         return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()
