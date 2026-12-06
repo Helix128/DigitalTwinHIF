@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "./flow/useFlowPlayback";
-import { Map as MapLibreMap, Marker, Popup, setWorkerUrl } from "maplibre-gl";
+import { LngLatBounds, Map as MapLibreMap, Marker, Popup, setWorkerUrl } from "maplibre-gl";
 // MapLibre 6 deriva la URL del worker de import.meta.url (./maplibre-gl-worker.mjs), que no existe tras el bundle:
 // sin esto el worker falla ("Worker failed to load") y no se dibuja NINGUNA fuente GeoJSON. Vite copia el worker y da su URL.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
@@ -511,7 +511,18 @@ export function ScenarioMap(props: Props) {
     if (!map) return;
     applySelection(map, props.selectedId ?? null);
     const m = props.selectedId ? selectionMarker(map, network, props.selectedId, props.selectedLabel ?? "") : null;
+    // Si el tramo seleccionado queda fuera del encuadre (p. ej. elegido desde la tabla), se encuadra (en ambos mapas, mismo resultado).
+    const coords = props.selectedId ? network.links.find((l) => l.id === props.selectedId)?.coordinates : undefined;
+    const c = map.getContainer();
+    if (coords && coords.length > 0 && c.clientWidth > 0 && c.clientHeight > 0) {
+      const bounds = coords.reduce((b, p) => b.extend([p.lon, p.lat]), new LngLatBounds([coords[0].lon, coords[0].lat], [coords[0].lon, coords[0].lat]));
+      const view = map.getBounds();
+      if (![bounds.getSouthWest(), bounds.getNorthEast(), bounds.getCenter()].every((pt) => view.contains(pt))) {
+        map.fitBounds(bounds, { padding: 70, maxZoom: map.getZoom(), duration: reduced ? 0 : 450 });
+      }
+    }
     return () => { m?.remove(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.selectedId, props.selectedLabel, network]);
   // Vista 2.5D: inclina (sin animar con movimiento reducido), enciende la capa y oculta las flechas 2D de partículas.
   const view3d = !!props.view3d;
