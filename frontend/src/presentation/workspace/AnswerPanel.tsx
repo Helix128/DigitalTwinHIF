@@ -37,7 +37,7 @@ const sumPending = (r: SimulationRunResult) => r.pending_in_network + r.pending_
 function BalanceView({ row }: { row: BalanceRow }) {
   const b = row.balance;
   return (
-    <div role="group" aria-label={`Balance ${row.title}`} className={`px-2.5 py-2 text-[0.75rem] ${b.ok ? "bg-positive-soft" : "bg-negative-soft"}`}>
+    <div role="group" aria-label={`Balance ${row.title}`} className={`px-2.5 py-2 text-meta ${b.ok ? "bg-positive-soft" : "bg-negative-soft"}`}>
       <p className="flex items-center justify-between gap-2">
         <span className="label font-semibold text-ink">{row.title}</span>
         <span className={`label font-semibold ${b.ok ? "text-positive" : "text-negative"}`}>{b.ok ? "✓ cuadra" : "✗ no cuadra"}</span>
@@ -90,8 +90,8 @@ export function AnswerPanel(p: Props) {
         {active === "detalle" && c && view.kind === "valid" && (
           <div className="space-y-3">
             <div>
-              <h3 className="label mb-0.5 text-[0.875rem] font-semibold text-ink">Cifras clave</h3>
-              <p className="mb-1.5 text-[0.75rem] text-ink-subtle">{view.horizonLabel}</p>
+              <h3 className="label mb-0.5 text-title font-semibold text-ink">Cifras clave</h3>
+              <p className="mb-1.5 text-meta text-ink-subtle">{view.horizonLabel}</p>
               <table className="data-table">
                 <thead><tr><th scope="col" className="!pl-0">Medida</th><th scope="col" className="num">Base</th><th scope="col" className="num">Propuesta</th><th scope="col" className="num !pr-0">Dif.</th></tr></thead>
                 <tbody>
@@ -119,7 +119,7 @@ export function AnswerPanel(p: Props) {
     requestAnimationFrame(() => document.getElementById("evidencia")?.scrollIntoView({ block: "start" }));
   };
   const anchors = (
-    <nav aria-label="Ir a" className="flex items-center gap-1 text-[0.75rem] text-ink-muted">
+    <nav aria-label="Ir a" className="flex items-center gap-1 text-meta text-ink-muted">
       <span>Ir a:</span>
       <button type="button" className="btn btn-ghost btn-sm" onClick={goEvidence}>Evidencia y fuentes</button>
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => p.onGoTo("propuesta")}>Propuesta</button>
@@ -137,8 +137,8 @@ export function AnswerPanel(p: Props) {
           </LoadingBanner>
         ) : (
           <div className={PANEL}>
-            <p className="label text-[0.9375rem] font-semibold text-ink">Resultados de comparación</p>
-            <p className="mt-1.5 text-[0.8125rem] leading-relaxed">
+            <p className="label text-title font-semibold text-ink">Resultados de comparación</p>
+            <p className="mt-1.5 text-body leading-relaxed">
               Ejecuta la propuesta del estudio en Intervención para medir demora, horas-persona, colas y riesgo de derrame.
             </p>
           </div>
@@ -151,13 +151,13 @@ export function AnswerPanel(p: Props) {
   const loadTabs = p.comparisons.map((x, i) => ({ key: `c${i}`, label: shortLoad(x.demand_label), title: x.demand_label }));
   const loads = (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="label text-[0.75rem] font-semibold text-ink-muted">Carga de tráfico</span>
+      <span className="label text-meta font-semibold text-ink-muted">Carga de tráfico</span>
       <TabList id="carga" label="Carga de tráfico" tabs={loadTabs} value={`c${idx}`} onChange={(k) => p.onSelect(Number(k.slice(1)))}
         className="seg" tabClass={() => ""} />
     </div>
   );
-  const scope = <p className="label text-[0.75rem] font-semibold text-ink-muted">{view.horizonLabel}</p>;
-  const clockNote = typeof p.clockS === "number" ? <p className="text-[0.75rem] text-ink-subtle">El reloj del mapa está en {fmt(p.clockS, 0)} s: estas cifras no cambian con él.</p> : null;
+  const scope = <p className="label text-meta font-semibold text-ink-muted">{view.horizonLabel}</p>;
+  const clockNote = typeof p.clockS === "number" ? <p className="text-meta text-ink-subtle">El reloj del mapa está en {fmt(p.clockS, 0)} s: estas cifras no cambian con él.</p> : null;
 
   if (view.kind === "invalid") {
     return (
@@ -167,15 +167,15 @@ export function AnswerPanel(p: Props) {
         {loads}
         <TabPanel id="carga" tabKey={`c${idx}`} className="space-y-3.5 outline-offset-2">
           <section role="alert" aria-labelledby="inv-title" className="rounded-panel border border-negative/50 border-l-2 border-l-negative bg-negative-soft p-3">
-            <h3 id="inv-title" className="flex items-center gap-2 text-[0.9375rem] font-semibold text-negative"><IconAlert className="shrink-0" width={18} height={18} /> Comparación no válida: no se muestra veredicto</h3>
-            <p className="mt-1.5 text-[0.8125rem] text-ink">Base y Propuesta no son comparables, así que este panel no presenta conclusiones, diferencias ni exportación. Problemas detectados:</p>
-            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[0.8125rem] text-ink">
+            <h3 id="inv-title" className="flex items-center gap-2 text-title font-semibold text-negative"><IconAlert className="shrink-0" width={18} height={18} /> Comparación no válida: no se muestra veredicto</h3>
+            <p className="mt-1.5 text-body text-ink">Base y Propuesta no son comparables, así que este panel no presenta conclusiones, diferencias ni exportación. Problemas detectados:</p>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-body text-ink">
               {view.issues.map((i, k) => <li key={`${i.code}-${k}`}>{i.message}</li>)}
             </ul>
             <button type="button" className="btn btn-primary mt-3 w-full" disabled={p.simulating} aria-busy={p.simulating} onClick={p.onResimulate}>
               {p.simulating && <Spinner />}{view.recoveryLabel}
             </button>
-            <p className="mt-1 text-[0.75rem] text-ink-muted">Repite la simulación de la propuesta del estudio con la misma demanda.</p>
+            <p className="mt-1 text-meta text-ink-muted">Repite la simulación de la propuesta del estudio con la misma demanda.</p>
           </section>
           <Balances rows={view.balances} />
         </TabPanel>
@@ -197,11 +197,11 @@ export function AnswerPanel(p: Props) {
       <TabPanel id="carga" tabKey={`c${idx}`} className="space-y-3.5 outline-offset-2">
         <div className="space-y-0.5">{scope}{clockNote}</div>
         <div className={`rounded-panel border border-line border-l-2 bg-surface p-3 ${v.good ? "border-l-positive" : "border-l-negative"}`}>
-          <p className={`flex items-start gap-2 text-[0.9375rem] font-semibold leading-snug ${v.good ? "text-ink" : "text-negative"}`}>
+          <p className={`flex items-start gap-2 text-title font-semibold leading-snug ${v.good ? "text-ink" : "text-negative"}`}>
             {v.good ? <IconCheck className="mt-0.5 shrink-0 text-positive" width={18} height={18} /> : <IconAlert className="mt-0.5 shrink-0" width={18} height={18} />}
             {v.text}
           </p>
-          <ul aria-label="Procedencia" className="mt-1.5 space-y-0.5 text-[0.75rem] text-ink-muted">
+          <ul aria-label="Procedencia" className="mt-1.5 space-y-0.5 text-meta text-ink-muted">
             {view.provenance.map((x) => <li key={x.label} className="flex flex-wrap items-center gap-1.5">{x.label}, no medición en calle <StatusBadge status={x.status} /></li>)}
             <li>Mismos viajes en Base y Propuesta.</li>
           </ul>
@@ -212,7 +212,7 @@ export function AnswerPanel(p: Props) {
 
         {c.spillover_alerts.length > 0 && (
           <Panel label={<span className="inline-flex items-center gap-0.5">Alerta en el horizonte (máx. de la corrida) <HelpTip label="derrame de cola" text={GLOSSARY.spillback} /></span>}>
-            <div role="note" className="rounded-control border-l-2 border-negative bg-negative-soft px-2.5 py-2 text-[0.75rem]">
+            <div role="note" className="rounded-control border-l-2 border-negative bg-negative-soft px-2.5 py-2 text-meta">
               <p className="font-semibold text-negative">Aumentos de cola o más derrame detectados en algún momento de la corrida. Elige un tramo para resaltarlo en el mapa:</p>
               <ul className="mt-1 space-y-1 text-ink-muted">
                 {c.spillover_alerts.map((a) => {
@@ -247,14 +247,14 @@ export function AnswerPanel(p: Props) {
                   <td className="num">{fmt(phBase)}</td><td className="num">{fmt(phProp)}</td><Delta n={phDelta} />
                 </tr>
                 <tr>
-                  <td colSpan={4} className="!pl-0 !pt-0 text-[0.75rem] text-ink-muted">
+                  <td colSpan={4} className="!pl-0 !pt-0 text-meta text-ink-muted">
                     <b className="font-semibold text-ink">Supuesto de ocupación</b> <StatusBadge status="supuesto" /> <HelpTip label="ocupación" text={GLOSSARY.occupancy} /> {notes.length ? notes.join(" · ") : "sin dato disponible"}.
                   </td>
                 </tr>
               </tbody>
             </table>
           </Panel>
-        ) : <Panel label="Demora en personas"><p className="text-[0.75rem] text-ink-subtle">Horas-persona: esta versión de la API no las informa.</p></Panel>}
+        ) : <Panel label="Demora en personas"><p className="text-meta text-ink-subtle">Horas-persona: esta versión de la API no las informa.</p></Panel>}
       </TabPanel>
 
       {more}

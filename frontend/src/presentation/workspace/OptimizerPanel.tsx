@@ -39,8 +39,8 @@ export function OptimizerPanel(p: Props) {
   const r = p.result;
   return (
     <section aria-label="Optimizador de semáforos" className="border-t border-line pt-4">
-      <p className="label text-[0.9375rem] font-semibold text-ink">o deja que el modelo busque</p>
-      <p className="mt-1 text-[0.8125rem] text-ink-muted">Prueba muchos repartos de verde y se queda con el que más baja la demora sin que la fila se devuelva al cruce anterior.</p>
+      <p className="label text-title font-semibold text-ink">o deja que el modelo busque</p>
+      <p className="mt-1 text-body text-ink-muted">Prueba muchos repartos de verde y se queda con el que más baja la demora sin que la fila se devuelva al cruce anterior.</p>
       <button type="button" className="btn btn-secondary mt-2.5 w-full" disabled={!p.detail || p.running || p.simulating} aria-busy={p.running}
         onClick={() => p.onRun({ objective, max_transversal_saturation: sat })}>
         {p.running && <Spinner />}
@@ -49,22 +49,22 @@ export function OptimizerPanel(p: Props) {
       <div aria-live="polite">
         {p.running && <LoadingBanner compact className="mt-2" title="Optimizando reparto de verdes…" detail="Probando escenarios con exactamente los mismos viajes." />}
       </div>
-      <details className="mt-2 text-[0.8125rem]">
+      <details className="mt-2 text-body">
         <summary className="cursor-pointer text-ink-muted">Opciones de búsqueda</summary>
         <fieldset className="mt-2">
-          <legend className="label text-[0.8125rem] font-semibold text-ink">¿Qué priorizar?</legend>
+          <legend className="label text-body font-semibold text-ink">¿Qué priorizar?</legend>
           <div className="seg mt-1">{OBJ.map((o) => <button key={o.v} type="button" aria-pressed={objective === o.v} className={objective === o.v ? "is-active" : ""} onClick={() => setObjective(o.v)}>{o.label}</button>)}</div>
         </fieldset>
         <fieldset className="mt-2">
-          <legend className="label text-[0.8125rem] font-semibold text-ink">Saturación transversal <HelpTip label="saturación transversal" text={GLOSSARY.saturation} /></legend>
+          <legend className="label text-body font-semibold text-ink">Saturación transversal <HelpTip label="saturación transversal" text={GLOSSARY.saturation} /></legend>
           <p className="mt-1 text-ink-muted">Límite de ocupación: porcentaje de la capacidad de almacenamiento del tramo que ocupa la cola máxima.</p>
           <div className="seg mt-1">{SAT.map((o) => <button key={o.v} type="button" aria-pressed={sat === o.v} className={sat === o.v ? "is-active" : ""} onClick={() => setSat(o.v)}>{o.label}</button>)}</div>
         </fieldset>
       </details>
-      <p className="mt-2 text-[0.8125rem] text-ink-muted">Términos del plan: verde efectivo <HelpTip label="verde efectivo" text={GLOSSARY.effectiveGreen} /> · desfase (offset) <HelpTip label="desfase" text={GLOSSARY.offset} /> · flujo de saturación <HelpTip label="flujo de saturación" text={GLOSSARY.saturationFlow} /></p>
+      <p className="mt-2 text-body text-ink-muted">Términos del plan: verde efectivo <HelpTip label="verde efectivo" text={GLOSSARY.effectiveGreen} /> · desfase (offset) <HelpTip label="desfase" text={GLOSSARY.offset} /> · flujo de saturación <HelpTip label="flujo de saturación" text={GLOSSARY.saturationFlow} /></p>
       {r && p.detail && (
-        <div className="mt-3 space-y-2 border-l-2 border-accent bg-surface-sunken px-3 py-2.5 text-[0.8125rem]">
-          <p className="label inline-block rounded-control bg-warning-soft px-1.5 text-[0.75rem] font-semibold text-warning">Propuesta del optimizador, no aprobada</p>
+        <div className="mt-3 space-y-2 border-l-2 border-accent bg-surface-sunken px-3 py-2.5 text-body">
+          <p className="label inline-block rounded-control bg-warning-soft px-1.5 text-meta font-semibold text-warning">Propuesta del optimizador, no aprobada</p>
           {r.feasible ? (
             <>
               <p className="font-semibold text-ink">Plan encontrado tras {r.iterations_evaluated} pruebas</p>

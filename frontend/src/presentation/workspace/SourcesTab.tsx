@@ -36,13 +36,13 @@ function Progress() {
 function PackView({ pack }: { pack: EvidencePack }) {
   return (
     <div className="mt-3 border-t border-line pt-3" aria-label="Evidencia reunida por Inkling">
-      {pack.resumen && <p className="text-[0.8125rem] text-ink">{pack.resumen}</p>}
-      <p className="mt-1 text-[0.75rem] text-ink-subtle">Reunida por Inkling el {pack.created_at.slice(0, 10)}. La IA solo localiza y resume antecedentes; no calcula cifras. Revisa cada enlace.</p>
-      {pack.advertencias.length > 0 && <ul className="mt-1 list-disc pl-5 text-[0.8125rem] text-warning">{pack.advertencias.map((a, i) => <li key={i}>{a}</li>)}</ul>}
+      {pack.resumen && <p className="text-body text-ink">{pack.resumen}</p>}
+      <p className="mt-1 text-meta text-ink-subtle">Reunida por Inkling el {pack.created_at.slice(0, 10)}. La IA solo localiza y resume antecedentes; no calcula cifras. Revisa cada enlace.</p>
+      {pack.advertencias.length > 0 && <ul className="mt-1 list-disc pl-5 text-body text-warning">{pack.advertencias.map((a, i) => <li key={i}>{a}</li>)}</ul>}
       {pack.items.length > 0 ? (
         <ul aria-label="Antecedentes encontrados" className="mt-2 border-t border-line">
           {pack.items.map((it, i) => (
-            <li key={`${it.url}-${i}`} className="border-b border-line py-2.5 text-[0.8125rem]">
+            <li key={`${it.url}-${i}`} className="border-b border-line py-2.5 text-body">
               <p className="flex flex-wrap items-center gap-2"><span className="font-semibold text-ink">{it.titulo}</span><StatusBadge status={it.status} /></p>
               <p className="mt-0.5 text-ink-muted">{it.organismo}{it.fecha ? ` · ${it.fecha}` : ""}</p>
               {it.extracto && <p className="mt-0.5 text-ink-muted">{it.extracto}</p>}
@@ -50,27 +50,27 @@ function PackView({ pack }: { pack: EvidencePack }) {
             </li>
           ))}
         </ul>
-      ) : <p className="mt-2 text-[0.8125rem] text-ink-subtle">La IA no encontró antecedentes citables esta vez.</p>}
+      ) : <p className="mt-2 text-body text-ink-subtle">La IA no encontró antecedentes citables esta vez.</p>}
       {pack.no_encontrado.length > 0 && (
         <div className="mt-2">
-          <p className="label text-[0.8125rem] font-semibold text-ink">No encontrado</p>
-          <ul className="list-disc pl-5 text-[0.8125rem] text-ink-muted">{pack.no_encontrado.map((n, i) => <li key={i}>{n}</li>)}</ul>
+          <p className="label text-body font-semibold text-ink">No encontrado</p>
+          <ul className="list-disc pl-5 text-body text-ink-muted">{pack.no_encontrado.map((n, i) => <li key={i}>{n}</li>)}</ul>
         </div>
       )}
       {pack.traza.length > 0 && (
-        <details className="mt-2 text-[0.8125rem]">
+        <details className="mt-2 text-body">
           <summary className="cursor-pointer font-semibold text-ink-muted">Qué consultó la IA ({pack.traza.length})</summary>
           <ul className="mt-1">
             {pack.traza.map((t, i) => (
               <li key={i} className="flex items-baseline gap-2 border-b border-line py-1 text-ink-muted">
-                <span className="min-w-0 flex-1">{toolPhrase(t)}{!t.ok && <span className="text-negative"> (no funcionó)</span>}{t.resumen && <span className="block text-[0.75rem] text-ink-subtle">{t.resumen}</span>}</span>
-                <span className="num text-[0.75rem] text-ink-subtle">{t.ms} ms</span>
+                <span className="min-w-0 flex-1">{toolPhrase(t)}{!t.ok && <span className="text-negative"> (no funcionó)</span>}{t.resumen && <span className="block text-meta text-ink-subtle">{t.resumen}</span>}</span>
+                <span className="num text-meta text-ink-subtle">{t.ms} ms</span>
               </li>
             ))}
           </ul>
         </details>
       )}
-      <p className="mt-2 text-[0.75rem] text-ink-subtle">Siguiente paso: usa «Revisar supuestos con Inkling» en el panel Tarea; la revisión toma este paquete como contexto.</p>
+      <p className="mt-2 text-meta text-ink-subtle">Siguiente paso: usa «Revisar supuestos con Inkling» en el panel Tarea; la revisión toma este paquete como contexto.</p>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function PackView({ pack }: { pack: EvidencePack }) {
 export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onLoad: () => void; pack: EvidencePack | null; gathering: boolean; onGather: () => void }) {
   return (
     <div>
-      <p className="text-[0.8125rem] text-ink-muted">Recorridos, paraderos y normativa publicados por fuentes oficiales chilenas, con fecha y enlace. No incluye aforos ni pérdidas contables. <HelpTip label="evidencia pública" text={GLOSSARY.evidence} /></p>
+      <p className="text-body text-ink-muted">Recorridos, paraderos y normativa publicados por fuentes oficiales chilenas, con fecha y enlace. No incluye aforos ni pérdidas contables. <HelpTip label="evidencia pública" text={GLOSSARY.evidence} /></p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={p.onGather} disabled={p.gathering} aria-busy={p.gathering} className="btn btn-secondary btn-sm">
           {p.gathering && <Spinner />}
@@ -95,9 +95,9 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
       {p.records.length > 0 ? (
         <ul aria-label="Registros de evidencia Croma" className="mt-3 border-t border-line">
           {p.records.map((r) => (
-            <li key={r.id} className="border-b border-line py-2.5 text-[0.8125rem]">
+            <li key={r.id} className="border-b border-line py-2.5 text-body">
               <p className="flex flex-wrap items-center gap-2"><span className="font-semibold text-ink">{r.metric}</span><StatusBadge status={r.status} />
-                {r.cached && <span className="label rounded-full border border-line-strong px-1.5 text-2xs text-ink-muted">guardado en caché</span>}</p>
+                {r.cached && <span className="label rounded-full border border-line-strong px-1.5 text-micro text-ink-muted">guardado en caché</span>}</p>
               <p className="mt-0.5 text-ink">{r.value} <span className="text-ink-subtle">{r.unit} · {r.period} · {r.geography}</span></p>
               <p className="mt-0.5 text-ink-muted" title={r.source_name}>{cleanSource(r.source_name)} · <a href={r.source_url} target="_blank" rel="noreferrer" title={r.source_url}>{host(r.source_url)}</a></p>
               <p className="mt-0.5 text-ink-subtle">Obtenido {r.fetched_at} vía {r.via}</p>
@@ -105,7 +105,7 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
             </li>
           ))}
         </ul>
-      ) : <p className="mt-3 text-[0.8125rem] text-ink-subtle">Aún no hay registros. El informe ejecutivo cita los que consultes.</p>}
+      ) : <p className="mt-3 text-body text-ink-subtle">Aún no hay registros. El informe ejecutivo cita los que consultes.</p>}
     </div>
   );
 }

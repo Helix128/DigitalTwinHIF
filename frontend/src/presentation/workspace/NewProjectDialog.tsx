@@ -54,7 +54,7 @@ interface Props {
 }
 
 const Field = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => (
-  <div className="mt-3"><label htmlFor={id} className="label block text-[0.8125rem] font-semibold text-ink">{label}</label><div className="mt-1">{children}</div></div>
+  <div className="mt-3"><label htmlFor={id} className="label block text-body font-semibold text-ink">{label}</label><div className="mt-1">{children}</div></div>
 );
 
 const DOCUMENT_FILTERS_UNUSED = false;
@@ -108,7 +108,7 @@ function DocumentResults({ hits, docs, loadingDoc, addingMany = false, onAdd, on
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] text-ink-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-meta text-ink-muted">
         <p aria-live="polite">
           {visible.length === 0
             ? "Sin obras ni proyectos para mostrar."
@@ -123,8 +123,8 @@ function DocumentResults({ hits, docs, loadingDoc, addingMany = false, onAdd, on
             return (
               <li key={hit.url} className="flex flex-wrap items-start gap-3 py-2.5">
                 <div className="min-w-0 flex-1 basis-52">
-                  <p className="text-[0.875rem] font-semibold leading-snug text-ink">{hit.title}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
+                  <p className="text-title font-semibold leading-snug text-ink">{hit.title}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-meta">
                     <span className="rounded-full border border-line-strong bg-surface-elevated px-2 py-0.5 font-semibold text-ink">{hit.organismo}</span>
                     <span className="text-ink-subtle">{hit.is_pdf ? "PDF oficial" : "Ficha de concesión / proyecto"}</span>
                     <span className="rounded-full border border-line px-2 py-0.5 text-ink-muted">
@@ -135,9 +135,9 @@ function DocumentResults({ hits, docs, loadingDoc, addingMany = false, onAdd, on
                     </span>
                   </div>
                   {hit.snippet ? (
-                    <p className="mt-1.5 line-clamp-2 text-[0.75rem] leading-relaxed text-ink-muted">{hit.snippet}</p>
+                    <p className="mt-1.5 line-clamp-2 text-meta leading-relaxed text-ink-muted">{hit.snippet}</p>
                   ) : hit.why_category ? (
-                    <p className="mt-1.5 text-[0.75rem] text-ink-muted">{hit.why_category}</p>
+                    <p className="mt-1.5 text-meta text-ink-muted">{hit.why_category}</p>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -219,24 +219,24 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
       </div>
 
       <header className="space-y-2 rounded-panel border border-line bg-surface p-4">
-        <div className="flex flex-wrap items-center gap-1.5 text-[0.75rem]">
+        <div className="flex flex-wrap items-center gap-1.5 text-meta">
           <span className="rounded-full border border-line-strong bg-surface-elevated px-2.5 py-0.5 font-semibold text-ink">{preview.data?.organismo || preview.hit.organismo}</span>
           <span className="rounded-full border border-line px-2.5 py-0.5 text-ink-muted">{preview.hit.doc_category ? CATEGORY_LABELS[preview.hit.doc_category] : "Sin categoría"}</span>
           <span className={`rounded-full px-2.5 py-0.5 ${level ? level.color : "border border-line text-ink-muted"}`}>{level ? level.label : "Por verificar"}</span>
         </div>
-        <h3 className="text-[1.125rem] font-semibold leading-snug text-ink">{preview.data?.title || preview.hit.title}</h3>
-        {preview.data?.note && <p className="text-[0.75rem] text-ink-subtle">{preview.data.note}</p>}
+        <h3 className="text-title font-semibold leading-snug text-ink">{preview.data?.title || preview.hit.title}</h3>
+        {preview.data?.note && <p className="text-meta text-ink-subtle">{preview.data.note}</p>}
       </header>
 
       <div aria-live="polite" className="rounded-panel border border-line bg-surface p-4">
-        <p className="label mb-2 text-[0.75rem] font-semibold uppercase tracking-wide text-ink-muted">Extracto / Vista previa</p>
+        <p className="label mb-2 text-meta font-semibold uppercase tracking-wide text-ink-muted">Extracto / Vista previa</p>
         {preview.loading ? (
           <div className="space-y-3">
             <LoadingBar label="Cargando vista previa" />
             <SkeletonLines lines={4} />
           </div>
         ) : (
-          <div className="space-y-2 text-[0.8125rem] leading-relaxed text-ink-muted">
+          <div className="space-y-2 text-body leading-relaxed text-ink-muted">
             {preview.error && <p role="alert" className="text-negative">{preview.error}</p>}
             <p className="max-h-[14rem] overflow-y-auto whitespace-pre-line pr-1">{preview.data?.summary || preview.hit.snippet || "No hay resumen disponible para esta URL. Puedes abrir el documento original o agregarlo para lectura OCR con Mistral."}</p>
           </div>
@@ -245,7 +245,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
 
       {preview.hit.is_pdf && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface p-3.5">
-          <p className="text-[0.8125rem] text-ink-muted">
+          <p className="text-body text-ink-muted">
             {addedSelf ? "Este PDF ya está en tu lista de extracción." : "Si este documento corresponde a la obra, agrégalo para extraer datos con Mistral + Inkling."}
           </p>
           <button type="button" className="btn btn-primary btn-sm" disabled={addedSelf || loadingDoc !== null || addingMany} aria-busy={loadingDoc === preview.hit.url} onClick={() => onAdd(preview.hit.url)}>
@@ -258,8 +258,8 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
         <div className="space-y-3 rounded-panel border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="label text-[0.9375rem] font-semibold text-ink">PDFs oficiales de esta concesión ({linked.length})</h4>
-              <p className="text-[0.75rem] text-ink-muted">Agrega todos los PDFs de la concesión de una vez o abre la vista previa individual de cada documento.</p>
+              <h4 className="label text-title font-semibold text-ink">PDFs oficiales de esta concesión ({linked.length})</h4>
+              <p className="text-meta text-ink-muted">Agrega todos los PDFs de la concesión de una vez o abre la vista previa individual de cada documento.</p>
             </div>
             {pendingUrls.length > 0 ? (
               <button type="button" className="btn btn-primary btn-sm" disabled={addingMany || loadingDoc !== null} aria-busy={addingMany} onClick={() => onAddMany(pendingUrls)}>
@@ -267,7 +267,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
                 {addingMany ? "Agregando todos…" : `Agregar todos los PDFs (${pendingUrls.length})`}
               </button>
             ) : (
-              <span className="text-[0.75rem] font-semibold text-positive">Todos agregados ✓ · Pulsa Continuar abajo</span>
+              <span className="text-meta font-semibold text-positive">Todos agregados ✓ · Pulsa Continuar abajo</span>
             )}
           </div>
           {addingMany && batchProgress && (
@@ -281,7 +281,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
               const addedPdf = docs.some((d) => d.url === pdf.url);
               return (
                 <li key={pdf.url} className="flex flex-wrap items-center gap-2 py-2.5">
-                  <span className="min-w-0 flex-1 text-[0.8125rem] text-ink">{pdf.title}</span>
+                  <span className="min-w-0 flex-1 text-body text-ink">{pdf.title}</span>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => onPreviewPdf(pdf)}>
                     Vista previa<span className="sr-only"> de {pdf.title}</span>
                   </button>
@@ -570,10 +570,10 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
   const renderList = (k: string, label: string) => (
     <div key={k} className="mt-2.5">
-      <p className="label text-[0.8125rem] font-semibold text-ink">{label}</p>
-      {(edit?.[k] ?? []).length === 0 ? <p className="text-[0.8125rem] text-ink-subtle">No aparece en los documentos.</p> : (
+      <p className="label text-body font-semibold text-ink">{label}</p>
+      {(edit?.[k] ?? []).length === 0 ? <p className="text-body text-ink-subtle">No aparece en los documentos.</p> : (
         <ul className="border-t border-line">{edit![k].map((c, j) => (
-          <li key={j} className="flex items-start gap-2 border-b border-line py-1.5 text-[0.8125rem]">
+          <li key={j} className="flex items-start gap-2 border-b border-line py-1.5 text-body">
             <span className="min-w-0 flex-1">
               <input value={c.value} onChange={(e) => setItem(k, j, e.target.value)} aria-label={`${label} ${j + 1}`} className="field w-full px-1.5 py-1" />
               <span className="mt-0.5 block text-ink-subtle">{c.citation ? `${docTitle(c.citation.doc_id)}, p. ${c.citation.page}` : "sin cita"}</span>
@@ -586,7 +586,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   );
   const renderPlanList = (k: "preguntas_clave" | "medidas_iniciales" | "datos_faltantes", label: string) => (
     <Field key={k} id={`pl-${k}`} label={`${label} (una por línea)`}>
-      <textarea id={`pl-${k}`} rows={3} className="field w-full p-2 text-[0.8125rem]" value={(plan?.[k] ?? []).join("\n")} onChange={(e) => setPlanList(k, e.target.value.split("\n"))} onBlur={(e) => setPlanList(k, e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} />
+      <textarea id={`pl-${k}`} rows={3} className="field w-full p-2 text-body" value={(plan?.[k] ?? []).join("\n")} onChange={(e) => setPlanList(k, e.target.value.split("\n"))} onBlur={(e) => setPlanList(k, e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} />
     </Field>
   );
 
@@ -613,7 +613,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
         className="mx-auto flex h-[100dvh] w-full max-w-[90rem] flex-col border border-line-strong bg-surface-elevated sm:h-full sm:rounded-panel">
         <div className="shrink-0 border-b border-line px-4 py-2.5">
           <div className="flex items-center gap-3">
-            <h2 id="np-title" className="label text-[1rem] font-semibold">Nuevo proyecto{mode && <span className="font-normal text-ink-subtle"> · paso {i + 1} de {total}</span>}</h2>
+            <h2 id="np-title" className="label text-title font-semibold">Nuevo proyecto{mode && <span className="font-normal text-ink-subtle"> · paso {i + 1} de {total}</span>}</h2>
             <button type="button" className="btn btn-ghost btn-sm ml-auto" onClick={onClose} aria-label="Cerrar asistente"><IconClose /></button>
           </div>
           {mode && <div aria-hidden className="mt-2 h-1 bg-line"><div className="h-full origin-left bg-accent" style={{ transform: `scaleX(${(i + 1) / total})` }} /></div>}
@@ -630,12 +630,12 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           {step === "inicio" && (
             <div>
               <p className="label font-semibold text-ink">¿Cómo quieres partir?</p>
-              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Elige un camino. Al final, REMUS compara Base y Propuesta con los mismos viajes.</p>
+              <p className="mt-0.5 text-body text-ink-muted">Elige un camino. Al final, REMUS compara Base y Propuesta con los mismos viajes.</p>
               {ROUTES.map(([m, tab, t, need, get]) => (
                 <button key={t} type="button" onClick={() => pick(m, tab)} className="mt-2.5 block w-full rounded-panel border border-line-strong bg-surface p-3 text-left hover:bg-surface-hover">
-                  <span className="label block text-[0.9375rem] font-semibold text-ink">{t}</span>
-                  <span className="mt-0.5 block text-[0.8125rem] text-ink">{need}</span>
-                  <span className="block text-[0.8125rem] text-ink-muted">{get}</span>
+                  <span className="label block text-title font-semibold text-ink">{t}</span>
+                  <span className="mt-0.5 block text-body text-ink">{need}</span>
+                  <span className="block text-body text-ink-muted">{get}</span>
                 </button>
               ))}
             </div>
@@ -646,9 +646,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           {step === "docs" && extractingDocs && (
             <section aria-label="Extracción de documentos" className="space-y-4">
               <header className="space-y-1 border-b border-line pb-3">
-                <p className="label text-[0.75rem] font-semibold uppercase tracking-wide text-ink-muted">Procesando proyecto</p>
-                <h3 className="text-[1.125rem] font-semibold text-ink">Preparando borrador del proyecto</h3>
-                <p className="text-[0.8125rem] text-ink-muted">
+                <p className="label text-meta font-semibold uppercase tracking-wide text-ink-muted">Procesando proyecto</p>
+                <h3 className="text-title font-semibold text-ink">Preparando borrador del proyecto</h3>
+                <p className="text-body text-ink-muted">
                   Extrayendo ubicación, costos y parámetros desde {docs.length} documento(s).
                 </p>
               </header>
@@ -657,10 +657,10 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                 detail="Sin porcentaje: el servidor no informa etapas. El tiempo depende del tamaño de los documentos."
               />
               <div className="rounded-panel border border-line bg-surface p-3.5">
-                <p className="label text-[0.8125rem] font-semibold text-ink">Documentos incluidos ({docs.length})</p>
+                <p className="label text-body font-semibold text-ink">Documentos incluidos ({docs.length})</p>
                 <ul className="mt-2 divide-y divide-line border-t border-line">
                   {docs.map((d) => (
-                    <li key={d.id} className="flex items-center gap-2 py-2 text-[0.8125rem]">
+                    <li key={d.id} className="flex items-center gap-2 py-2 text-body">
                       <span className="min-w-0 flex-1 truncate text-ink" title={d.title}>{d.title}</span>
                       <StatusBadge status={d.status} />
                     </li>
@@ -689,7 +689,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             <div className="space-y-3">
               <div>
                 <p className="label font-semibold text-ink">Antecedentes del proyecto</p>
-                <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Busca una obra o proyecto publicado, sube un PDF o pega una URL oficial.</p>
+                <p className="mt-0.5 text-body text-ink-muted">Busca una obra o proyecto publicado, sube un PDF o pega una URL oficial.</p>
               </div>
 
               <TabList id="doc-origin" label="Origen de documentos" tabs={[{ key: "buscar", label: "Buscar proyecto" }, { key: "subir", label: "Subir PDF / URL" }, { key: "catalogo", label: `Sugeridos (${CATALOG_RESULTS.length})` }] as { key: DocTab; label: string }[]}
@@ -700,7 +700,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                   <div className="flex flex-wrap gap-2">
                     <input type="search" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void runSearch(); } }}
                       placeholder="Ej.: Iquique, Costanera, Teleférico, Condominio" aria-label="Buscar proyecto público"
-                      className="field min-w-[12rem] flex-1 px-2.5 py-1.5 text-[0.8125rem]" />
+                      className="field min-w-[12rem] flex-1 px-2.5 py-1.5 text-body" />
                     <button type="button" className="btn btn-secondary btn-sm" disabled={searching || searchQ.trim().length < 2} aria-busy={searching} onClick={() => void runSearch()}>
                       {searching && <Spinner />}
                       {searching ? "Buscando…" : "Buscar"}
@@ -711,7 +711,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                   {searchRes && (
                     <div className="space-y-2">
                       {searchRes.hits.length === 0 && (
-                        <p className="text-[0.8125rem] text-ink-muted">Sin obras encontradas en dominios verificados. Prueba otra ciudad o nombre de proyecto.</p>
+                        <p className="text-body text-ink-muted">Sin obras encontradas en dominios verificados. Prueba otra ciudad o nombre de proyecto.</p>
                       )}
                       <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} addingMany={addingMany}
                         onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))}
@@ -724,7 +724,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               {docTab === "subir" && (
                 <div id="doc-origin-panel-subir" role="tabpanel" aria-labelledby="doc-origin-tab-subir" className={`${PANEL} space-y-2.5`}>
                   <div className="flex gap-2">
-                    <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Pegar URL oficial (MOP, SEA, Diario Oficial)" aria-label="URL oficial" className="field min-w-0 flex-1 px-2 py-1.5 text-[0.8125rem]" />
+                    <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Pegar URL oficial (MOP, SEA, Diario Oficial)" aria-label="URL oficial" className="field min-w-0 flex-1 px-2 py-1.5 text-body" />
                     <button type="button" className="btn btn-secondary btn-sm" disabled={!url.trim() || loadingDoc !== null} onClick={() => addDoc("url", () => api.fetchDocument(url.trim())).then(() => setUrl(""))}>Traer</button>
                   </div>
                   <label className="btn btn-ghost btn-sm cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]">
@@ -743,14 +743,14 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
               {docs.length > 0 && (
                 <div className={PANEL}>
-                  <p className="label text-[0.8125rem] font-semibold">Documentos listos para extraer ({docs.length})</p>
+                  <p className="label text-body font-semibold">Documentos listos para extraer ({docs.length})</p>
                   <ul className="mt-1">{docs.map((d) => (
-                    <li key={d.id} className="flex items-center gap-2 border-t border-line py-1.5 text-[0.8125rem]">
+                    <li key={d.id} className="flex items-center gap-2 border-t border-line py-1.5 text-body">
                       <span className="min-w-0 flex-1 truncate" title={d.title}>{d.title}</span><StatusBadge status={d.status} />
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDocs((x) => x.filter((y) => y.id !== d.id))} aria-label={`Quitar ${d.title}`}>Quitar</button>
                     </li>))}</ul>
                   <Field id="np-instr" label="Indicaciones de extracción (opcional)">
-                    <textarea id="np-instr" value={instr} onChange={(e) => setInstr(e.target.value)} rows={2} className="field w-full p-2 text-[0.8125rem]" placeholder="p. ej.: extrae rango horario, horizonte, supuestos de ocupación y mitigaciones en Holanda" />
+                    <textarea id="np-instr" value={instr} onChange={(e) => setInstr(e.target.value)} rows={2} className="field w-full p-2 text-body" placeholder="p. ej.: extrae rango horario, horizonte, supuestos de ocupación y mitigaciones en Holanda" />
                   </Field>
                 </div>
               )}
@@ -761,15 +761,15 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           {step === "revisar" && mode === "existente" && edit && (
             <div>
               <p className="label font-semibold text-ink">Revisa y corrige lo extraído</p>
-              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">{provenance(pipeline)}. La IA no calcula cifras. Todo es un supuesto hasta que lo verifiques.</p>
+              <p className="mt-0.5 text-body text-ink-muted">{provenance(pipeline)}. La IA no calcula cifras. Todo es un supuesto hasta que lo verifiques.</p>
               <Field id="np-name-e" label="Nombre del proyecto"><input id="np-name-e" value={name} onChange={(e) => setName(e.target.value)} className="field w-full px-2 py-1.5" /></Field>
               <Field id="np-addr-e" label="Ubicación (se confirma en el mapa)"><input id="np-addr-e" value={address} onChange={(e) => setAddress(e.target.value)} className="field w-full px-2 py-1.5" />
-                {edit.ubicacion?.[0] && <p className="mt-0.5 text-[0.75rem] text-ink-subtle">{edit.ubicacion[0].citation ? `${docTitle(edit.ubicacion[0].citation.doc_id)}, p. ${edit.ubicacion[0].citation.page}` : "sin cita"} · {edit.ubicacion[0].status}</p>}</Field>
+                {edit.ubicacion?.[0] && <p className="mt-0.5 text-meta text-ink-subtle">{edit.ubicacion[0].citation ? `${docTitle(edit.ubicacion[0].citation.doc_id)}, p. ${edit.ubicacion[0].citation.page}` : "sin cita"} · {edit.ubicacion[0].status}</p>}</Field>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field id="np-rango-e" label="Rango horario"><input id="np-rango-e" value={rangoHorario} onChange={(e) => setRangoHorario(e.target.value)} placeholder="p. ej.: punta mañana 07:30-09:30" className="field w-full px-2 py-1.5" />
-                  {edit.rango_horario?.[0] && <p className="mt-0.5 text-[0.75rem] text-ink-subtle">{edit.rango_horario[0].citation ? `${docTitle(edit.rango_horario[0].citation.doc_id)}, p. ${edit.rango_horario[0].citation.page}` : "sin cita"} · {edit.rango_horario[0].status}</p>}</Field>
+                  {edit.rango_horario?.[0] && <p className="mt-0.5 text-meta text-ink-subtle">{edit.rango_horario[0].citation ? `${docTitle(edit.rango_horario[0].citation.doc_id)}, p. ${edit.rango_horario[0].citation.page}` : "sin cita"} · {edit.rango_horario[0].status}</p>}</Field>
                 <Field id="np-horizonte-e" label="Horizonte del estudio"><input id="np-horizonte-e" value={horizonte} onChange={(e) => setHorizonte(e.target.value)} placeholder="p. ej.: 2030 / 10 años" className="field w-full px-2 py-1.5" />
-                  {edit.horizonte?.[0] && <p className="mt-0.5 text-[0.75rem] text-ink-subtle">{edit.horizonte[0].citation ? `${docTitle(edit.horizonte[0].citation.doc_id)}, p. ${edit.horizonte[0].citation.page}` : "sin cita"} · {edit.horizonte[0].status}</p>}</Field>
+                  {edit.horizonte?.[0] && <p className="mt-0.5 text-meta text-ink-subtle">{edit.horizonte[0].citation ? `${docTitle(edit.horizonte[0].citation.doc_id)}, p. ${edit.horizonte[0].citation.page}` : "sin cita"} · {edit.horizonte[0].status}</p>}</Field>
               </div>
               {EDIT_GROUPS.map(([k, label]) => renderList(k, label))}
             </div>
@@ -777,9 +777,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           {step === "revisar" && mode === "planificar" && (
             <div>
               <p className="label font-semibold text-ink">Plan inicial</p>
-              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">{plan ? (pipeline?.text_model ? `${provenance(pipeline)}. Es una propuesta de trabajo, no una medida aprobada.` : "Plan genérico, sin IA: edítalo con tu información. No es una medida aprobada.") : "Sin plan de la IA: puedes escribir el tuyo."}</p>
+              <p className="mt-0.5 text-body text-ink-muted">{plan ? (pipeline?.text_model ? `${provenance(pipeline)}. Es una propuesta de trabajo, no una medida aprobada.` : "Plan genérico, sin IA: edítalo con tu información. No es una medida aprobada.") : "Sin plan de la IA: puedes escribir el tuyo."}</p>
               <Field id="np-name-p" label="Nombre del proyecto"><input id="np-name-p" value={name} onChange={(e) => setName(e.target.value)} className="field w-full px-2 py-1.5" /></Field>
-              <Field id="np-res" label="Resumen"><textarea id="np-res" rows={3} className="field w-full p-2 text-[0.8125rem]" value={plan?.resumen ?? ""} onChange={(e) => setPlan((p) => ({ ...(p ?? {}), resumen: e.target.value }))} /></Field>
+              <Field id="np-res" label="Resumen"><textarea id="np-res" rows={3} className="field w-full p-2 text-body" value={plan?.resumen ?? ""} onChange={(e) => setPlan((p) => ({ ...(p ?? {}), resumen: e.target.value }))} /></Field>
               {renderPlanList("preguntas_clave", "Preguntas clave")}
               {renderPlanList("medidas_iniciales", "Medidas iniciales a probar")}
               {renderPlanList("datos_faltantes", "Datos que faltan")}
@@ -789,17 +789,17 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           {step === "ubicacion" && (
             <div>
               <p className="label font-semibold text-ink">¿Dónde está?</p>
-              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">{mode === "existente" ? "Confirma la ubicación que leyó la IA (o corrígela en el mapa)." : "Busca arriba en el mapa o haz clic en cualquier punto de Chile."} La zona se prepara sola.</p>
-              {locationSearch === "searching" && <p role="status" className="mt-2 text-[0.8125rem] text-ink-muted">Buscando una ubicación aproximada…</p>}
-              {locationSearch === "empty" && <p role="status" className="mt-2 text-[0.8125rem] text-ink-muted">No encontramos esa ubicación. Busca otro lugar o selecciona un punto en el mapa.</p>}
-              {locationSearch === "error" && <p role="status" className="mt-2 text-[0.8125rem] text-ink-muted">No se pudo buscar la ubicación. Intenta buscarla en el mapa o selecciona un punto.</p>}
-              {locationSuggestion && <div className="mt-2 border-l-2 border-warning bg-warning-soft px-3 py-2 text-[0.8125rem]" role="status">
+              <p className="mt-0.5 text-body text-ink-muted">{mode === "existente" ? "Confirma la ubicación que leyó la IA (o corrígela en el mapa)." : "Busca arriba en el mapa o haz clic en cualquier punto de Chile."} La zona se prepara sola.</p>
+              {locationSearch === "searching" && <p role="status" className="mt-2 text-body text-ink-muted">Buscando una ubicación aproximada…</p>}
+              {locationSearch === "empty" && <p role="status" className="mt-2 text-body text-ink-muted">No encontramos esa ubicación. Busca otro lugar o selecciona un punto en el mapa.</p>}
+              {locationSearch === "error" && <p role="status" className="mt-2 text-body text-ink-muted">No se pudo buscar la ubicación. Intenta buscarla en el mapa o selecciona un punto.</p>}
+              {locationSuggestion && <div className="mt-2 border-l-2 border-warning bg-warning-soft px-3 py-2 text-body" role="status">
                 <p><b>Ubicación aproximada para revisar:</b> {locationSuggestion.label}. {locationSuggestion.onlyComuna ? "Solo se encontró la comuna; este punto no identifica la obra." : "El resultado puede no coincidir exactamente con la obra."}</p>
                 <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => { setPt({ lat: locationSuggestion.lat, lon: locationSuggestion.lon }); setAddress((a) => a || locationSuggestion.label); setComuna((c) => c || locationSuggestion.comuna); setLocationSuggestion(null); }}>Usar punto aproximado</button>
               </div>}
               {mode === "existente" && (
                 <div className="mt-2">
-                  <label htmlFor="np-tipo-sel" className="label block text-[0.8125rem] font-semibold">Tipo de lugar</label>
+                  <label htmlFor="np-tipo-sel" className="label block text-body font-semibold">Tipo de lugar</label>
                   <select id="np-tipo-sel" className="field mt-1 w-full px-2 py-1.5" value={chosen?.catalogId ?? ""} onChange={(e) => { const t = typeById(e.target.value); if (t) setChosen(fromType(t)); }}>
                     {!chosen?.catalogId && <option value="">{chosen?.label ?? "Elige un tipo"}</option>}
                     {GROUPS.map((g) => <optgroup key={g} label={g}>{PROJECT_TYPES.filter((p) => p.group === g).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>)}
@@ -807,10 +807,10 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                 </div>
               )}
               <AreaPanel z={z} pt={pt} address={address} onAddress={setAddress} />
-              <label htmlFor="np-com" className="label mt-3 block text-[0.8125rem] font-semibold">Comuna</label>
+              <label htmlFor="np-com" className="label mt-3 block text-body font-semibold">Comuna</label>
               <input id="np-com" value={comuna} onChange={(e) => setComuna(e.target.value)} placeholder="Providencia" className="field mt-1 w-full px-2 py-1.5" />
               {!z.chosen && pt && near && (
-                <p className={`mt-2 border-l-2 px-2 py-1.5 text-[0.8125rem] ${far ? "border-warning bg-warning-soft text-ink" : "border-line-strong text-ink-muted"}`}>
+                <p className={`mt-2 border-l-2 px-2 py-1.5 text-body ${far ? "border-warning bg-warning-soft text-ink" : "border-line-strong text-ink-muted"}`}>
                   {near.failed ? "No pude buscar la red más cercana; se usará una red de plantilla (supuesto)."
                     : <>Red simulable más cercana: <b className="font-semibold">{baseName()}</b>{near.base?.distancia_m != null && <> a {Math.round(near.base.distancia_m).toLocaleString("es-CL")} m</>}.{" "}
                       {far ? (near.base?.aviso ?? "Queda lejos: se usa la red de plantilla (supuesto), no la red real del lugar.") : ""}</>}
@@ -822,7 +822,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           {step === "plan" && (
             <div>
               <p className="label font-semibold text-ink">¿Qué quieres lograr?</p>
-              <Field id="np-obj" label="Objetivo"><textarea id="np-obj" rows={3} value={objetivo} onChange={(e) => setObjetivo(e.target.value)} className="field w-full p-2 text-[0.8125rem]" placeholder="p. ej.: que la fila de entrada al estacionamiento no bloquee la calle en hora punta" /></Field>
+              <Field id="np-obj" label="Objetivo"><textarea id="np-obj" rows={3} value={objetivo} onChange={(e) => setObjetivo(e.target.value)} className="field w-full p-2 text-body" placeholder="p. ej.: que la fila de entrada al estacionamiento no bloquee la calle en hora punta" /></Field>
               {working && <LoadingBanner compact className="mt-2" title="Redactando plan inicial…" />}
             </div>
           )}
@@ -831,7 +831,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             <div>
               <p className="label font-semibold text-ink">Listo para crear</p>
               <Field id="np-name" label="Nombre del proyecto"><input id="np-name" value={name} onChange={(e) => setName(e.target.value)} className="field w-full px-2 py-1.5" placeholder="p. ej.: Acceso mall, mitigación Holanda" /></Field>
-              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.8125rem]">
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body">
                 <dt className="text-ink-subtle">Ubicación</dt><dd>{address}{comuna ? `, ${comuna}` : ""}</dd>
                 {rangoHorario.trim() && <><dt className="text-ink-subtle">Rango</dt><dd>{rangoHorario}</dd></>}
                 {horizonte.trim() && <><dt className="text-ink-subtle">Horizonte</dt><dd>{horizonte}</dd></>}
@@ -841,14 +841,14 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                 )}
               </dl>
               {hasAi && (
-                <label className="mt-3 flex items-start gap-2 text-[0.8125rem] font-medium">
+                <label className="mt-3 flex items-start gap-2 text-body font-medium">
                   <input type="checkbox" className="mt-0.5" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
                   Revisé lo que propuso la IA: queda guardado como notas y como supuesto, no como dato verificado
                 </label>
               )}
             </div>
           )}
-          {err && <p role="alert" className="mt-3 border-l-2 border-negative bg-negative-soft px-2 py-1.5 text-[0.8125rem] text-ink">{err}</p>}
+          {err && <p role="alert" className="mt-3 border-l-2 border-negative bg-negative-soft px-2 py-1.5 text-body text-ink">{err}</p>}
         </main>
         {footer}
           </div>

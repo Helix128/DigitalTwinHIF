@@ -10,7 +10,7 @@ export const PANEL = cardClass("default", "sm");
 export function Panel({ label, children, className = "" }: { label?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <Card as="section" padding="sm" className={className}>
-      {label && <h3 className="label mb-2 text-[0.875rem] font-semibold text-ink">{label}</h3>}
+      {label && <h3 className="label mb-2 text-title font-semibold text-ink">{label}</h3>}
       {children}
     </Card>
   );

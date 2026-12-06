@@ -33,21 +33,21 @@ export function ExplainBox({ c }: { c: ComparisonResult }) {
       {!r && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void go()} disabled={loading} aria-busy={loading}>{loading && <Spinner />}{loading ? "Explicando…" : "Explícamelo simple"}</button>}
       <div aria-live="polite">
         {loading && <LoadingBanner compact className="mt-2" title="Redactando explicación en lenguaje claro…" />}
-        {err && <p role="alert" className="mt-1 border-l-2 border-negative bg-negative-soft px-2 py-1 text-[0.8125rem] text-ink">{err}</p>}
+        {err && <p role="alert" className="mt-1 border-l-2 border-negative bg-negative-soft px-2 py-1 text-body text-ink">{err}</p>}
         {r && (
-          <div className="border-l-2 border-accent bg-surface-sunken px-3 py-2 text-[0.8125rem]">
-            <p className="label text-2xs font-semibold uppercase tracking-wider text-ink-muted">Borrador de IA · revísalo antes de usarlo</p>
+          <div className="border-l-2 border-accent bg-surface-sunken px-3 py-2 text-body">
+            <p className="label text-micro font-semibold uppercase tracking-wider text-ink-muted">Borrador de IA · revísalo antes de usarlo</p>
             <p className="mt-1 font-semibold text-ink">{r.titular}</p>
             <p className="mt-1 text-ink-muted">{r.resumen}</p>
             {r.puntos.length > 0 && <ul className="mt-1.5 list-disc pl-5 text-ink-muted">{r.puntos.slice(0, 3).map((x, i) => <li key={i}>{x}</li>)}</ul>}
             {r.que_hacer && <p className="mt-1.5 text-ink"><span className="font-semibold">Siguiente paso: </span>{r.que_hacer}</p>}
             {r.advertencias.length > 0 && (
               <details className="mt-1.5 text-warning">
-                <summary className="cursor-pointer text-[0.75rem]">Ten en cuenta ({r.advertencias.length})</summary>
+                <summary className="cursor-pointer text-meta">Ten en cuenta ({r.advertencias.length})</summary>
                 <ul className="mt-1 list-disc pl-5">{r.advertencias.slice(0, 2).map((x, i) => <li key={i}>{x}</li>)}</ul>
               </details>
             )}
-            <p className="mt-1.5 text-[0.6875rem] text-ink-subtle">{sourceText(r.source)}</p>
+            <p className="mt-1.5 text-meta text-ink-subtle">{sourceText(r.source)}</p>
           </div>
         )}
       </div>

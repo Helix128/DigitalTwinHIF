@@ -24,4 +24,4 @@ export const cardClass = (tone: CardTone = "default", padding: CardPadding = "md
   join("rounded-panel border border-line", CARD_TONE[tone], CARD_PAD[padding], extra);
 
 export const badgeClass = (tone: BadgeTone = "neutral", extra?: string) =>
-  join("label inline-flex items-center whitespace-nowrap rounded-control px-1.5 py-0.5 text-[0.75rem] font-semibold", BADGE_TONE[tone], extra);
+  join("label inline-flex items-center whitespace-nowrap rounded-control px-1.5 py-0.5 text-meta font-semibold", BADGE_TONE[tone], extra);

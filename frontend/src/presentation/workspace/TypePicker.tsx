@@ -65,7 +65,7 @@ export function TypePicker({ value, onChange }: { value: Chosen | null; onChange
       <label key={p.id} className={`flex cursor-pointer items-start gap-2 border p-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)] ${on ? "border-accent bg-accent-soft" : "border-line-strong hover:bg-surface-hover"}`}>
         <input type="radio" name="tp-type" className="sr-only" checked={on} onChange={() => onChange(fromType(p))} />
         <Icon width={20} height={20} className="mt-0.5 shrink-0 text-accent" />
-        <span className="min-w-0"><span className="label block text-[0.875rem] font-semibold leading-tight text-ink">{p.label}</span><span className="block text-[0.75rem] leading-snug text-ink-muted">{p.line}</span></span>
+        <span className="min-w-0"><span className="label block text-title font-semibold leading-tight text-ink">{p.label}</span><span className="block text-meta leading-snug text-ink-muted">{p.line}</span></span>
       </label>
     );
   };
@@ -75,9 +75,9 @@ export function TypePicker({ value, onChange }: { value: Chosen | null; onChange
   return (
     <div>
       <p className="label font-semibold text-ink">¿Qué quieres estudiar?</p>
-      <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Describe tu proyecto o elige un tipo. Con esto armamos la zona del mapa.</p>
+      <p className="mt-0.5 text-body text-ink-muted">Describe tu proyecto o elige un tipo. Con esto armamos la zona del mapa.</p>
       <label htmlFor="tp-q" className="sr-only">Describe tu proyecto o busca un tipo</label>
-      <input id="tp-q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void ask(true); } }} autoComplete="off" placeholder="Describe tu proyecto o busca un tipo (colegio, rotonda, mall…)" className="field mt-2 w-full px-3 py-2.5 text-[1rem]" />
+      <input id="tp-q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void ask(true); } }} autoComplete="off" placeholder="Describe tu proyecto o busca un tipo (colegio, rotonda, mall…)" className="field mt-2 w-full px-3 py-2.5 text-body" />
 
       {(ai.status !== "idle" || eligible) && ai.forText !== undefined || ai.status === "error" ? (
         <div className="mt-2" aria-live="polite" aria-busy={ai.status === "loading"}>
@@ -92,30 +92,30 @@ export function TypePicker({ value, onChange }: { value: Chosen | null; onChange
                     <label key={i} className={`flex cursor-pointer items-start gap-2 border p-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)] ${on ? "border-accent bg-accent-soft" : "border-line-strong hover:bg-surface-hover"}`}>
                       <input type="radio" name="tp-type" className="sr-only" checked={on} onChange={() => onChange({ key: id, label: o.label, descripcion: o.descripcion || cat?.line, base: o.base_tipo, catalogId: cat?.id ?? null })} />
                       <Icon width={20} height={20} className="mt-0.5 shrink-0 text-accent" />
-                      <span className="min-w-0"><span className="label block text-[0.875rem] font-semibold leading-tight text-ink">{o.label}</span><span className="block text-[0.75rem] leading-snug text-ink-muted">{o.descripcion}</span></span>
+                      <span className="min-w-0"><span className="label block text-title font-semibold leading-tight text-ink">{o.label}</span><span className="block text-meta leading-snug text-ink-muted">{o.descripcion}</span></span>
                     </label>
                   );
                 })}
               </div>
-              <p className="mt-1 text-[0.6875rem] text-ink-subtle">{aiMark(ai.res.source)}. Puedes corregirlo.</p>
+              <p className="mt-1 text-meta text-ink-subtle">{aiMark(ai.res.source)}. Puedes corregirlo.</p>
             </>
           )}
-          {ai.status === "error" && <p className="border-l-2 border-warning bg-warning-soft px-2 py-1 text-[0.8125rem] text-ink">{ai.msg}</p>}
+          {ai.status === "error" && <p className="border-l-2 border-warning bg-warning-soft px-2 py-1 text-body text-ink">{ai.msg}</p>}
         </div>
       ) : null}
 
       {text.length >= 3 && (
         <button type="button" className={`btn btn-secondary btn-sm mt-2 ${value?.key === "libre" ? "border-accent" : ""}`} aria-pressed={value?.key === "libre"} onClick={() => onChange({ key: "libre", label: text, base: bestBase(), catalogId: null })}>Usar mi descripción tal cual</button>
       )}
-      {value?.key === "libre" && <p className="mt-1 text-[0.75rem] text-ink-subtle">Se preparará la zona como {BASE_WORD[value.base]} alrededor del punto que elijas.</p>}
+      {value?.key === "libre" && <p className="mt-1 text-meta text-ink-subtle">Se preparará la zona como {BASE_WORD[value.base]} alrededor del punto que elijas.</p>}
 
       <div className="mt-3">
         {searching ? (
-          matches.length ? (<><p className="label text-[0.8125rem] font-semibold text-ink-muted">Tipos que coinciden ({matches.length})</p>{grid(matches)}</>) : <p className="text-[0.8125rem] text-ink-muted">Ningún tipo del catálogo coincide{eligible ? "; espera la sugerencia o usa tu descripción." : ". Sigue escribiendo o usa tu descripción."}</p>
+          matches.length ? (<><p className="label text-body font-semibold text-ink-muted">Tipos que coinciden ({matches.length})</p>{grid(matches)}</>) : <p className="text-body text-ink-muted">Ningún tipo del catálogo coincide{eligible ? "; espera la sugerencia o usa tu descripción." : ". Sigue escribiendo o usa tu descripción."}</p>
         ) : all ? (
-          GROUPS.map((g) => <section key={g} className="mb-3"><h3 className="label text-[0.8125rem] font-semibold text-ink-muted">{g}</h3>{grid(PROJECT_TYPES.filter((p) => p.group === g))}</section>)
+          GROUPS.map((g) => <section key={g} className="mb-3"><h3 className="label text-body font-semibold text-ink-muted">{g}</h3>{grid(PROJECT_TYPES.filter((p) => p.group === g))}</section>)
         ) : (
-          <><p className="label text-[0.8125rem] font-semibold text-ink-muted">Más comunes</p>{grid(featured)}</>
+          <><p className="label text-body font-semibold text-ink-muted">Más comunes</p>{grid(featured)}</>
         )}
         {!searching && <button type="button" className="btn btn-ghost btn-sm mt-1" aria-expanded={all} onClick={() => setAll((x) => !x)}>{all ? "Ver menos" : `Ver todos los tipos (${PROJECT_TYPES.length})`}</button>}
       </div>

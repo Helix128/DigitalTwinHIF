@@ -208,6 +208,12 @@
   --text-2xs--line-height: 1rem;
 }
 
+/* Escala tipográfica de interfaz (manual de marca, aprobada 2026-12-06): cuatro roles; no usar text-[…] en presentation/. */
+@utility text-title { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
+@utility text-body { font-size: 0.8125rem; line-height: 1.5; }
+@utility text-meta { font-size: 0.75rem; line-height: 1.45; }
+@utility text-micro { font-size: 0.6875rem; font-weight: 600; line-height: 1.4; }
+
 @layer base {
   html { background: var(--surface); scrollbar-gutter: stable; }
   body {

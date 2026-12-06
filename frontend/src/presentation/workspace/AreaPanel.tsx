@@ -124,20 +124,20 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
   return (
     <div>
       {!pt ? (
-        <p className="mt-3 border-l-2 border-line-strong px-2 py-1.5 text-[0.8125rem] text-ink-muted">Aún no eliges un punto. Busca arriba en el mapa o haz clic en cualquier lugar de Chile.</p>
+        <p className="mt-3 border-l-2 border-line-strong px-2 py-1.5 text-body text-ink-muted">Aún no eliges un punto. Busca arriba en el mapa o haz clic en cualquier lugar de Chile.</p>
       ) : (
         <>
           <div className="mt-3">
-            <label htmlFor="np-addr" className="label block text-[0.8125rem] font-semibold">Dirección o nombre del lugar</label>
+            <label htmlFor="np-addr" className="label block text-body font-semibold">Dirección o nombre del lugar</label>
             <input id="np-addr" value={address} onChange={(e) => onAddress(e.target.value)} placeholder="p. ej.: Av. Andrés Bello 2425, Providencia" className="field mt-1 w-full px-2 py-1.5" />
-            <p className="mt-0.5 text-[0.75rem] text-ink-subtle">Punto: {pt.lat.toFixed(5)}, {pt.lon.toFixed(5)}. Puedes arrastrar el marcador.</p>
+            <p className="mt-0.5 text-meta text-ink-subtle">Punto: {pt.lat.toFixed(5)}, {pt.lon.toFixed(5)}. Puedes arrastrar el marcador.</p>
           </div>
 
           {build.phase === "building" && (
-            <div role="status" aria-live="polite" className="loading-rail mt-3 border-l-2 border-l-accent px-3 py-2.5 text-[0.8125rem]">
+            <div role="status" aria-live="polite" className="loading-rail mt-3 border-l-2 border-l-accent px-3 py-2.5 text-body">
               <div className="flex items-center justify-between gap-2">
                 <p className="flex items-center gap-2 font-semibold text-ink"><Spinner className="text-accent" />Preparando la zona… {STAGES[build.stage]}</p>
-                <span className="num shrink-0 text-[0.75rem] font-semibold text-accent">{build.stage + 1}/{STAGES.length} · {build.stage === 0 ? "45" : "85"} %</span>
+                <span className="num shrink-0 text-meta font-semibold text-accent">{build.stage + 1}/{STAGES.length} · {build.stage === 0 ? "45" : "85"} %</span>
               </div>
               <LoadingBar value={build.stage === 0 ? 45 : 85} label="Preparando zona OSM" className="my-2" />
               <ol className="mt-1 text-ink-subtle">{STAGES.map((s, i) => <li key={s} className={i <= build.stage ? "text-ink-muted" : ""}>{i < build.stage ? "✓" : i === build.stage ? "…" : "·"} {s.replace("…", "")}</li>)}</ol>
@@ -146,18 +146,18 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
             </div>
           )}
 
-          {build.phase === "idle" && !match && !z.unavailable && <p role="status" className="mt-3 text-[0.8125rem] text-ink-muted">La zona se prepara sola cuando dejas de mover el punto.</p>}
+          {build.phase === "idle" && !match && !z.unavailable && <p role="status" className="mt-3 text-body text-ink-muted">La zona se prepara sola cuando dejas de mover el punto.</p>}
 
           {match && build.phase !== "building" && (
-            <div className="mt-3 border-l-2 border-positive bg-positive-soft px-2.5 py-2 text-[0.8125rem] text-ink">
+            <div className="mt-3 border-l-2 border-positive bg-positive-soft px-2.5 py-2 text-body text-ink">
               <p className="font-semibold">Zona lista · preparada el {fmtDate(match.fetched_at)}</p>
               <p className="mt-0.5 text-ink-muted">{match.name}. {statsText(match)}; {n(match.stats.links)} calles y {n(match.stats.stops)} paraderos.</p>
               {match.advice?.rationale && <p className="mt-1 text-ink-muted">{match.advice.rationale}</p>}
               {match.adapted_reason && <p className="mt-1 text-ink-muted">{match.adapted_reason}.</p>}
-              <p className="mt-0.5 text-[0.75rem] text-ink-subtle">Radio de la zona: ~{n(match.radius_m)} m.</p>
+              <p className="mt-0.5 text-meta text-ink-subtle">Radio de la zona: ~{n(match.radius_m)} m.</p>
               {done && <p className="mt-1">{done.cacheHit ? "Ya estaba preparada por otra persona: se reutiliza." : "Zona nueva preparada ahora y guardada para todos."}</p>}
               {match.stale && <p className="mt-1 border-l-2 border-warning bg-warning-soft px-2 py-1">Datos de hace más de 30 días. Conviene actualizar la zona.</p>}
-              <p className="mt-1 text-[0.75rem] text-ink-muted">Al crear el proyecto podrás ver las capas OSM/paraderos en el mapa y ajustar pistas, semáforos o demanda manualmente.</p>
+              <p className="mt-1 text-meta text-ink-muted">Al crear el proyecto podrás ver las capas OSM/paraderos en el mapa y ajustar pistas, semáforos o demanda manualmente.</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {z.chosen && <span className="inline-flex items-center border border-positive px-2 py-1 font-semibold">Se usará esta zona ✓</span>}
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => void z.refresh(match)} disabled={z.refreshing} aria-busy={z.refreshing}>{z.refreshing ? "Actualizando…" : "Actualizar zona"}</button>
@@ -166,7 +166,7 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
           )}
 
           {build.phase === "error" && (
-            <div role="alert" className="mt-3 border-l-2 border-negative bg-negative-soft px-2.5 py-2 text-[0.8125rem] text-ink">
+            <div role="alert" className="mt-3 border-l-2 border-negative bg-negative-soft px-2.5 py-2 text-body text-ink">
               <p>{build.msg}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {build.kind !== "unavailable" && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void z.prepare()}>Reintentar</button>}
@@ -174,19 +174,19 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
               </div>
             </div>
           )}
-          {z.skip && <p className="mt-2 text-[0.8125rem] text-ink-muted">Se usará una red de plantilla (supuesto), no la red real del lugar.</p>}
-          {z.unavailable && build.phase === "idle" && !match && <p className="mt-3 text-[0.8125rem] text-ink-muted">Preparar zonas aún no está disponible en el servidor: se usará la red simulable más cercana o una plantilla (supuesto).</p>}
+          {z.skip && <p className="mt-2 text-body text-ink-muted">Se usará una red de plantilla (supuesto), no la red real del lugar.</p>}
+          {z.unavailable && build.phase === "idle" && !match && <p className="mt-3 text-body text-ink-muted">Preparar zonas aún no está disponible en el servidor: se usará la red simulable más cercana o una plantilla (supuesto).</p>}
 
           {!z.unavailable && (
             <details className="mt-3 border border-line">
-              <summary className="label cursor-pointer px-2 py-1.5 text-[0.8125rem] font-semibold">Ajustar tamaño de la zona</summary>
+              <summary className="label cursor-pointer px-2 py-1.5 text-body font-semibold">Ajustar tamaño de la zona</summary>
               <fieldset className="px-2 pb-2">
                 <legend className="sr-only">Tamaño de la zona</legend>
                 {TAMANOS.map((t) => (
-                  <label key={t.v} className="flex cursor-pointer items-center gap-2 py-1 text-[0.8125rem] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]">
+                  <label key={t.v} className="flex cursor-pointer items-center gap-2 py-1 text-body has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]">
                     <input type="radio" name="np-tamano" checked={z.tamano === t.v} onChange={() => z.setTamano(t.v)} />
                     <span className={z.tamano === t.v ? "font-semibold text-ink" : "text-ink-muted"}>{t.label}{t.v === "recomendado" && " (recomendado)"}</span>
-                    {z.zone && <span className="ml-auto text-[0.6875rem] text-ink-subtle">{z.tamano === t.v && z.match ? `~${n(z.zone.r)} m` : ""}</span>}
+                    {z.zone && <span className="ml-auto text-meta text-ink-subtle">{z.tamano === t.v && z.match ? `~${n(z.zone.r)} m` : ""}</span>}
                   </label>
                 ))}
               </fieldset>
@@ -195,7 +195,7 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
         </>
       )}
 
-      <p className="mt-4 border-t border-line pt-2 text-[0.75rem] text-ink-subtle">{hint}</p>
+      <p className="mt-4 border-t border-line pt-2 text-meta text-ink-subtle">{hint}</p>
     </div>
   );
 }

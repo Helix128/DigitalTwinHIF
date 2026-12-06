@@ -85,7 +85,7 @@ function Bubble({ id, text, f }: { id: string; text: ReactNode; f: ReturnType<ty
   return createPortal(
     <div ref={f.bubble} id={id} role="tooltip" onMouseEnter={f.show} onMouseLeave={f.hide}
       style={{ position: "fixed", left: f.pos?.left ?? -9999, top: f.pos?.top ?? -9999, width: "max-content", maxWidth: `min(${MAX_W}px, calc(100vw - ${MARGIN * 2}px))`, maxHeight: `calc(100vh - ${MARGIN * 2}px)`, overflowY: "auto", zIndex: 60 }}
-      className="rounded-control border border-line-strong bg-surface-elevated px-3 py-2 text-[0.8125rem] leading-relaxed text-ink shadow-[0_6px_18px_oklch(0.25_0.03_258/0.18)]">
+      className="rounded-control border border-line-strong bg-surface-elevated px-3 py-2 text-body leading-relaxed text-ink shadow-[0_6px_18px_oklch(0.25_0.03_258/0.18)]">
       {text}
     </div>,
     document.body,

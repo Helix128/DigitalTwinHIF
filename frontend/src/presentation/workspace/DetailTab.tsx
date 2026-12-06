@@ -23,7 +23,7 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
   return (
     <div className="space-y-4">
       <div>
-        <p className="label mb-1 text-[0.875rem] font-semibold">Máximo en el horizonte, por calle <span className="font-normal text-ink-subtle">(vehículos en cola / capacidad de almacenamiento; no es el estado a una hora)</span> <HelpTip label="capacidad de almacenamiento" text={GLOSSARY.storageCapacity} /> <HelpTip label="calle transversal" text={GLOSSARY.transversal} /></p>
+        <p className="label mb-1 text-title font-semibold">Máximo en el horizonte, por calle <span className="font-normal text-ink-subtle">(vehículos en cola / capacidad de almacenamiento; no es el estado a una hora)</span> <HelpTip label="capacidad de almacenamiento" text={GLOSSARY.storageCapacity} /> <HelpTip label="calle transversal" text={GLOSSARY.transversal} /></p>
         <table className="data-table" onMouseLeave={() => onHoverLink(null)}>
           <thead><tr><th scope="col" className="!pl-0">Calle</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="!pr-0">Alerta en el horizonte</th></tr></thead>
           <tbody>
@@ -32,7 +32,7 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
               return (
                 <tr key={b.link_id} onMouseEnter={() => onHoverLink(b.link_id)}
                   className={`${highlightId === b.link_id ? "bg-accent-soft" : a ? "bg-negative-soft" : "hover:bg-surface-sunken"}`}>
-                  <th scope="row" className="!pl-0 font-normal text-[0.8125rem]">
+                  <th scope="row" className="!pl-0 font-normal text-body">
                     <button type="button" aria-pressed={selectedLinkId === b.link_id} onClick={() => onSelectLink(selectedLinkId === b.link_id ? null : b.link_id)}
                       onFocus={() => onHoverLink(b.link_id)} onBlur={() => onHoverLink(null)} className={`rounded-control text-left underline-offset-2 hover:underline ${selectedLinkId === b.link_id ? "font-semibold underline decoration-2" : ""}`}>
                       {selectedLinkId === b.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label mr-1 font-semibold text-ink">{codes.get(b.link_id)}</span>{b.link_name}{b.is_transversal ? <span className="text-ink-subtle"> (transversal)</span> : ""}
@@ -40,7 +40,7 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
                   </th>
                   <td className="num">{fmt(b.max_queue_veh, 0)}/{fmt(b.storage_capacity_veh, 0)}</td>
                   <td className="num">{q ? `${fmt(q.max_queue_veh, 0)}/${fmt(q.storage_capacity_veh, 0)}` : "—"}</td>
-                  <td className={`!pr-0 text-[0.8125rem] ${a ? "font-semibold text-negative" : "text-ink-subtle"}`}>{a?.spillback_worsened ? "más derrame" : a?.is_transversal ? "traslado de cola" : a ? "cola mayor" : "sin alerta"}</td>
+                  <td className={`!pr-0 text-body ${a ? "font-semibold text-negative" : "text-ink-subtle"}`}>{a?.spillback_worsened ? "más derrame" : a?.is_transversal ? "traslado de cola" : a ? "cola mayor" : "sin alerta"}</td>
                 </tr>
               );
             })}
@@ -48,8 +48,8 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
         </table>
       </div>
 
-      <details className="text-[0.8125rem]">
-        <summary className="label cursor-pointer text-[0.875rem] font-semibold text-ink">Sensibilidad a la carga de tráfico</summary>
+      <details className="text-body">
+        <summary className="label cursor-pointer text-title font-semibold text-ink">Sensibilidad a la carga de tráfico</summary>
         <p className="mt-1 text-ink-muted">Compara cómo cambia el resultado según la carga. <HelpTip label="sensibilidad a la carga" text={GLOSSARY.loadSensitivity} /></p>
         <table className="data-table mt-2">
           <thead><tr><th scope="col" className="!pl-0">Carga</th><th scope="col" className="num">Dif. demora</th><th scope="col" className="num">Dif. completados</th><th scope="col" className="!pr-0">Estado</th></tr></thead>
@@ -82,8 +82,8 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
         </figure>
       </details>
 
-      <details className="text-[0.8125rem]">
-        <summary className="label cursor-pointer text-[0.875rem] font-semibold text-ink">Detalle técnico</summary>
+      <details className="text-body">
+        <summary className="label cursor-pointer text-title font-semibold text-ink">Detalle técnico</summary>
         <p className="mt-1.5 text-ink-muted"><b className="label font-semibold text-ink">Lectura del modelo:</b> {c.recommendation}</p>
         <p className="mt-1 text-ink-subtle">Huella de demanda <HelpTip label="huella de demanda" text={GLOSSARY.fingerprint} /> base: {c.base.demand_fingerprint.slice(0, 12)}… · propuesta: {c.proposal.demand_fingerprint.slice(0, 12)}…</p>
       </details>

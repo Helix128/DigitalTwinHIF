@@ -35,10 +35,10 @@ export function CostTab(p: {
   const lo = Math.min(...losses), hi = Math.max(...losses);
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-ink-muted">VPN del atraso: cuánto valor se pierde hoy si la obra se atrasa o se rediseña. <HelpTip label="VPN del atraso" text={GLOSSARY.delayVpn} /> Valores ilustrativos <StatusBadge status="supuesto" />.</p>
+      <p className="text-body text-ink-muted">VPN del atraso: cuánto valor se pierde hoy si la obra se atrasa o se rediseña. <HelpTip label="VPN del atraso" text={GLOSSARY.delayVpn} /> Valores ilustrativos <StatusBadge status="supuesto" />.</p>
       {vpn ? (
         <div className={stale ? "opacity-60" : ""}>
-          <p className="text-[1.0625rem] font-semibold leading-snug">
+          <p className="text-title font-semibold leading-snug">
             {hi > 0 ? <>Pérdida estimada hoy: entre {fmt(Math.max(lo, 0), 2)} y {fmt(hi, 2)} <span className="font-normal text-ink-muted">{vpn.currency}</span></> : "Sin pérdida estimada con estos supuestos"}
           </p>
           <table className="data-table mt-1" aria-label="Lectura numérica del VPN">
@@ -50,15 +50,15 @@ export function CostTab(p: {
               ))}
             </tbody>
           </table>
-          <p className="mt-1 text-[0.75rem] text-ink-subtle">{vpn.currency}. VPN: valor presente neto. <StatusBadge status={vpn.data_status} /> {vpn.assumptions_summary}</p>
+          <p className="mt-1 text-meta text-ink-subtle">{vpn.currency}. VPN: valor presente neto. <StatusBadge status={vpn.data_status} /> {vpn.assumptions_summary}</p>
         </div>
-      ) : <p className="text-[0.8125rem] text-ink-subtle">Calcula para ver entre qué valores queda el proyecto si se atrasa.</p>}
+      ) : <p className="text-body text-ink-subtle">Calcula para ver entre qué valores queda el proyecto si se atrasa.</p>}
       <button type="button" onClick={p.onCompute} disabled={p.loading} aria-busy={p.loading} className="btn btn-secondary btn-sm w-full">
         {p.loading ? "Calculando…" : "Calcular pérdida estimada"}
       </button>
-      {stale && <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-warning"><IconInfo className="shrink-0" /> Cambiaste los supuestos: vuelve a calcular.</p>}
-      <details className="text-[0.8125rem]">
-        <summary className="label cursor-pointer text-[0.875rem] font-semibold text-ink">Supuestos que puedes cambiar</summary>
+      {stale && <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-body font-medium text-warning"><IconInfo className="shrink-0" /> Cambiaste los supuestos: vuelve a calcular.</p>}
+      <details className="text-body">
+        <summary className="label cursor-pointer text-title font-semibold text-ink">Supuestos que puedes cambiar</summary>
         <div className="mt-2 space-y-2.5">
           {FIELDS.map((f) => {
             const displayValue = f.k === "discount_rate_annual" ? fmt(r[f.k] * 100, 1) : fmt(r[f.k], f.d);

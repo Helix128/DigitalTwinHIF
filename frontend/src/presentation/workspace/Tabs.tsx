@@ -25,7 +25,7 @@ export function TabList<K extends string>({ id, label, tabs, value, onChange, cl
           <button key={t.key} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" id={`${id}-tab-${t.key}`}
             aria-selected={sel} aria-controls={sel ? controls?.[t.key] ?? `${id}-panel-${t.key}` : undefined}
             tabIndex={sel ? 0 : -1} title={t.title} onClick={() => onChange(t.key)}
-            className={tabClass ? tabClass(sel) : `label -mb-px border-b-2 py-2 text-[0.8125rem] ${sel ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>
+            className={tabClass ? tabClass(sel) : `label -mb-px border-b-2 py-2 text-body ${sel ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>
             {t.label}
           </button>
         );

@@ -91,10 +91,10 @@ export function LoadingBanner({
         <Spinner size={compact ? 13 : 15} className="mt-0.5 text-accent" />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <p className={`label font-semibold text-ink ${compact ? "text-[0.8125rem]" : "text-[0.875rem]"}`}>{title}</p>
-            {metric && <span className="num shrink-0 text-[0.75rem] font-semibold text-accent">{metric}</span>}
+            <p className={`label font-semibold text-ink ${compact ? "text-body" : "text-title"}`}>{title}</p>
+            {metric && <span className="num shrink-0 text-meta font-semibold text-accent">{metric}</span>}
           </div>
-          {detail && <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-muted">{detail}</p>}
+          {detail && <p className="mt-0.5 text-meta leading-relaxed text-ink-muted">{detail}</p>}
         </div>
       </div>
       <LoadingBar value={progress} label={title} className="mt-2" />
