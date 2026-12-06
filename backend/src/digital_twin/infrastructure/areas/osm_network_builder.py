@@ -305,15 +305,21 @@ def generate(
             "outgoing_link_ids": [links[i]["id"] for i in out[n]],
         })
 
+    routes = _routes(links, link_meta, xy, lat, lon)
+    if not routes:
+        raise DomainValidationError(INSUFFICIENT_MSG)
+    route_links = {lid for r in routes for lid in r}
+
     # --- planes semafóricos de plantilla (ciclo 90 s, 2 fases) en nodos con semáforo ---
-    plans = []
-    for n in sorted(inter_nodes & set(signals)):
+    def _build_plan(n: int, *, fallback: bool = False) -> dict[str, Any] | None:
         ins = inc[n]
         if len(ins) < 2:
-            continue
+            return None
+
         def last_bearing(i: int) -> float:
             co = link_meta[i][0]["coordinates"]
             return _bearing(tuple(co[-2]), tuple(co[-1]))  # type: ignore[arg-type]
+
         ref_i = max(ins, key=lambda i: (link_meta[i][3], link_meta[i][0]["lanes"]))
         ref = last_bearing(ref_i) % 180
         ga, gb = [], []
@@ -327,12 +333,17 @@ def generate(
         green_a = int(min(55, max(25, round(CYCLE_GREEN_TOTAL_S * la / (la + lb)))))
         green_b = CYCLE_GREEN_TOTAL_S - green_a
         iname = next(x["name"] for x in intersections if x["id"] == f"int_{n}")
-        plans.append({
+        desc = (
+            "Sin semáforo etiquetado en OSM: ciclo de plantilla de 90 s en 2 fases en la intersección principal (supuesto)."
+            if fallback
+            else "Ciclo de plantilla de 90 s repartido en 2 fases (supuesto: no hay programación real)."
+        )
+        return {
             "id": f"plan_int_{n}",
             "name": f"Plan de plantilla · {iname}",
             "intersection_id": f"int_{n}",
             "offset_s": 0,
-            "description": "Ciclo de plantilla de 90 s repartido en 2 fases (supuesto: no hay programación real).",
+            "description": desc,
             "data_status": "supuesto",
             "phases": [
                 {"id": "ph_a", "name": "Verde eje principal", "green_s": green_a, "yellow_s": 3,
@@ -340,11 +351,36 @@ def generate(
                 {"id": "ph_b", "name": "Verde eje transversal", "green_s": green_b, "yellow_s": 3,
                  "all_red_s": 2, "served_link_ids": [links[i]["id"] for i in gb], "pedestrian_phase": False},
             ],
-        })
+        }
 
-    routes = _routes(links, link_meta, xy, lat, lon)
-    if not routes:
-        raise DomainValidationError(INSUFFICIENT_MSG)
+    plans: list[dict[str, Any]] = []
+    fallback_signal_gap: str | None = None
+    for n in sorted(inter_nodes & set(signals)):
+        plan = _build_plan(n)
+        if plan is not None:
+            plans.append(plan)
+
+    if not plans:
+        fallback_cands = [n for n in inter_nodes if len(inc[n]) >= 2]
+        if fallback_cands:
+            main_n = min(
+                fallback_cands,
+                key=lambda n: (
+                    -sum(1 for i in inc[n] if links[i]["id"] in route_links),
+                    -max(link_meta[i][3] for i in inc[n]),
+                    -len(inc[n]),
+                    d_center(xy[n]),
+                    n,
+                ),
+            )
+            plan = _build_plan(main_n, fallback=True)
+            if plan is not None:
+                plans.append(plan)
+                iname = next(x["name"] for x in intersections if x["id"] == f"int_{main_n}")
+                fallback_signal_gap = (
+                    f"Sin semáforos etiquetados en OSM: se asumió plan semafórico de plantilla "
+                    f"(ciclo 90 s) en la intersección principal '{iname}' (supuesto)."
+                )
 
     # --- demanda de plantilla escalada por capacidad ---
     by_entry: dict[str, int] = defaultdict(int)
@@ -372,15 +408,38 @@ def generate(
     # --- propuesta de ejemplo: +6 s al eje principal del semáforo más cercano al centro ---
     overrides = []
     if plans:
-        p0 = min(plans, key=lambda p: haversine_m(
-            lat, lon, next(x for x in intersections if x["id"] == p["intersection_id"])["location"][1],
-            next(x for x in intersections if x["id"] == p["intersection_id"])["location"][0]))
+        def _plan_priority(p: dict[str, Any]) -> tuple[int, float]:
+            inter = next(x for x in intersections if x["id"] == p["intersection_id"])
+            served_active = any(
+                lid in route_links for ph in p["phases"] for lid in ph["served_link_ids"]
+            )
+            return (0 if served_active else 1, haversine_m(lat, lon, inter["location"][1], inter["location"][0]))
+
+        p0 = min(plans, key=_plan_priority)
         pa, pb = p0["phases"]
-        if pb["green_s"] > 30:
+        if pb["green_s"] >= 21:
             overrides = [
                 {"intersection_id": p0["intersection_id"], "phase_id": "ph_a", "green_s": pa["green_s"] + 6},
                 {"intersection_id": p0["intersection_id"], "phase_id": "ph_b", "green_s": pb["green_s"] - 6},
             ]
+        elif pa["green_s"] >= 21:
+            overrides = [
+                {"intersection_id": p0["intersection_id"], "phase_id": "ph_a", "green_s": pa["green_s"] - 6},
+                {"intersection_id": p0["intersection_id"], "phase_id": "ph_b", "green_s": pb["green_s"] + 6},
+            ]
+        else:
+            delta = min(6, max(1, pb["green_s"] - 5))
+            overrides = [
+                {"intersection_id": p0["intersection_id"], "phase_id": "ph_a", "green_s": pa["green_s"] + delta},
+                {"intersection_id": p0["intersection_id"], "phase_id": "ph_b", "green_s": pb["green_s"] - delta},
+            ]
+    data_gaps = [
+        "Sin aforos observados: la demanda es de plantilla (supuesto).",
+        "Sin programación real de semáforos: ciclo de plantilla de 90 s (supuesto).",
+        "Carriles y velocidades por defecto cuando OSM no los etiqueta (supuesto).",
+    ]
+    if fallback_signal_gap is not None:
+        data_gaps.append(fallback_signal_gap)
     display_name = name or _auto_name(links, lat, lon)
     cid = f"area:{area_id}"
     case_raw = {
@@ -418,11 +477,7 @@ def generate(
             "status": "publicado", "via": "direct", "fetched_at": fetched_at,
             "notes": "Geometría real de OSM; todo lo derivado (capacidades, demanda, semáforos) es supuesto.",
         }],
-        "data_gaps": [
-            "Sin aforos observados: la demanda es de plantilla (supuesto).",
-            "Sin programación real de semáforos: ciclo de plantilla de 90 s (supuesto).",
-            "Carriles y velocidades por defecto cuando OSM no los etiqueta (supuesto).",
-        ],
+        "data_gaps": data_gaps,
     }
 
     # --- capas GeoJSON ---

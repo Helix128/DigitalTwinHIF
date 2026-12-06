@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Callable, Protocol
 
 from digital_twin.domain.errors import DomainValidationError
-from digital_twin.domain.project import Location, Project, RunSummary, SavedProposal
+from digital_twin.domain.project import DocumentRef, Location, Project, RunSummary, SavedProposal
 
 
 class ProjectNotFoundError(DomainValidationError):
@@ -100,6 +100,7 @@ class CreateProjectFromUseCase(_Base):
         name: str,
         location: Location | None = None,
         mode: str | None = None,
+        documents: tuple[DocumentRef, ...] = (),
     ) -> Project:
         if from_id is None:
             if location is None:
@@ -122,6 +123,7 @@ class CreateProjectFromUseCase(_Base):
             updated_at=now,
             location=location or src.location,
             mode=mode or src.mode,
+            documents=(*src.documents, *documents),
         )
         self._repo.save(project)
         return project

@@ -19,7 +19,7 @@ from digital_twin.application.ai_calibration import (
     DocLookup,
     ExplainResultUseCase,
 )
-from digital_twin.application.assumptions import OverriddenCaseRepository, apply_overrides
+from digital_twin.application.assumptions import OverriddenCaseRepository, apply_overrides, catalog
 from digital_twin.application.documents import ReadDocumentUseCase
 from digital_twin.application.projects import GetProjectUseCase, ProjectNotFoundError
 from digital_twin.application.use_cases import CompareScenariosUseCase, OptimizeSignalPlanUseCase
@@ -218,6 +218,28 @@ def effective_case(project_id: str) -> dict:
         return asdict(repo.get_case(base_id))
     except (CaseNotFoundError, DomainValidationError) as exc:
         raise _http(exc) from exc
+
+
+@router.get("/api/projects/{project_id}/assumptions")
+def project_assumptions(project_id: str) -> dict:
+    """Catálogo editable de parámetros del caso efectivo del proyecto (edición manual sin IA)."""
+    try:
+        base_id, repo = _resolve(None, project_id)
+        case = repo.get_case(base_id)
+    except (CaseNotFoundError, DomainValidationError) as exc:
+        raise _http(exc) from exc
+    return {
+        "project_id": project_id,
+        "case_id": base_id,
+        "assumptions": [
+            {
+                **spec.to_dict(),
+                "etiqueta": spec.descripcion,
+                "entero": spec.entero,
+            }
+            for spec in catalog(case)
+        ],
+    }
 
 
 @router.post("/api/ai/explain")

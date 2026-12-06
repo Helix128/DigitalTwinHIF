@@ -6,7 +6,7 @@ Rutas de parámetro:
 - ``signal_plans.<plan_id>.offset_s``
 - ``demand.<demand_id>.flows[<link_id>]`` (un solo modo en el origen) o ``flows[<link_id>:<modo>]``
 - ``occupancy.<modo>``
-- ``links.<link_id>.saturation_flow_vph|free_flow_speed_kmh``
+- ``links.<link_id>.lanes|saturation_flow_vph|free_flow_speed_kmh``
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ CYCLE_MIN_S, CYCLE_MAX_S = 40, 180
 YELLOW_MIN_S, YELLOW_MAX_S = 3, 6
 ALL_RED_MIN_S, ALL_RED_MAX_S = 0, 8
 FLOW_CAPACITY_FACTOR = 1.2
+LANES_MIN, LANES_MAX = 1, 6
 SAT_FLOW_PER_LANE = (900.0, 2200.0)
 SPEED_KMH = (10.0, 80.0)
 OCCUPANCY_LIMITS = {"auto": (1.0, 4.0), "bus": (10.0, 90.0)}
@@ -117,6 +118,11 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
                              "personas/veh", lo, hi, f"Ocupación media de '{mode}'"))
     for lk in case.network.links:
         if lk.lanes >= 1:
+            out.append(ParamSpec(
+                f"links.{lk.id}.lanes", float(lk.lanes), "pistas",
+                float(LANES_MIN), float(LANES_MAX),
+                f"Pistas de '{lk.name}'", True,
+            ))
             out.append(ParamSpec(
                 f"links.{lk.id}.saturation_flow_vph", lk.saturation_flow_vph, "veh/h",
                 SAT_FLOW_PER_LANE[0] * lk.lanes, SAT_FLOW_PER_LANE[1] * lk.lanes,
@@ -241,7 +247,18 @@ def _apply_one(case: CaseStudy, parametro: str, v: float, touched: set[str]) -> 
     lk_id, fld = parts[1], parts[2]
 
     def edit_link(lk: Link) -> Link:
-        return replace(lk, **{fld: v}) if lk.id == lk_id else lk
+        if lk.id != lk_id:
+            return lk
+        if fld == "lanes":
+            new_lanes = int(v)
+            ratio = (new_lanes / lk.lanes) if lk.lanes > 0 else 1.0
+            return replace(
+                lk,
+                lanes=new_lanes,
+                saturation_flow_vph=round(lk.saturation_flow_vph * ratio, 1),
+                storage_capacity_veh=max(1, round(lk.storage_capacity_veh * ratio)),
+            )
+        return replace(lk, **{fld: v})
 
     net = replace(case.network, links=tuple(edit_link(lk) for lk in case.network.links))
     return replace(case, network=net)

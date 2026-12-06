@@ -25,7 +25,7 @@ from digital_twin.application.projects import (
 )
 from digital_twin.domain.errors import DomainValidationError
 from digital_twin.domain.models import LaneOverride, ProposalPatch, SignalPhaseOverride
-from digital_twin.domain.project import Location, Project, RunSummary, SavedProposal
+from digital_twin.domain.project import DocumentRef, Location, Project, RunSummary, SavedProposal
 from digital_twin.interfaces.http.dependencies import get_project_repository
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -38,6 +38,14 @@ class LocationDTO(BaseModel):
     comuna: str = ""
 
 
+class DocumentRefDTO(BaseModel):
+    title: str = Field(min_length=1)
+    url: str = ""
+    source: str = ""
+    fetched_at: str = ""
+    status: str = "publicado"
+
+
 class CreateProjectDTO(BaseModel):
     from_id: str | None = None
     template_id: str | None = None
@@ -45,6 +53,7 @@ class CreateProjectDTO(BaseModel):
     name: str = Field(min_length=1)
     location: LocationDTO | None = None
     mode: Literal["existente", "planificar"] | None = None
+    documents: list[DocumentRefDTO] = Field(default_factory=list)
 
 
 class UpdateProjectDTO(BaseModel):
@@ -152,12 +161,23 @@ def get_project(project_id: str) -> dict:
 def create_project(body: CreateProjectDTO) -> dict:
     repo = get_project_repository()
     loc = Location(**body.location.model_dump()) if body.location else None
+    now = _now()
+    docs = tuple(
+        DocumentRef(
+            title=d.title.strip(),
+            url=d.url,
+            source=d.source,
+            fetched_at=d.fetched_at or now,
+            status=d.status,
+        )
+        for d in body.documents
+    )
     try:
         project = CreateProjectFromUseCase(repo).execute(
             body.from_id
             or body.template_id
             or (f"area:{body.area_id}" if body.area_id else None),
-            body.name, location=loc, mode=body.mode
+            body.name, location=loc, mode=body.mode, documents=docs,
         )
         out = _dump(project)
         try:
