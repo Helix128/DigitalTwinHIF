@@ -40,7 +40,10 @@ Faltan aforos UOCT por giro, programación semafórica vigente y plan de etapas 
 
 ## Casos y funciones fuera del MVP
 
-- **Presets futuros (reutilizan el mismo motor por JSON):** Chacabuco (Gran Concepción), El Cortijo (Conchalí, Patagónica), ASAT (San Antonio), Ñuñoa (`MOV-Dcs-04`), Avenida España.
+- **Escenario extra ya implementado (reutilización del motor, no caso principal):** El Cortijo (Conchalí, Patagónica — `cases/el_cortijo_patagonica.json`).
+- **Casos investigados en carpeta (presets futuros con el mismo motor por JSON):** Chacabuco (Gran Concepción), ASAT (San Antonio), Ñuñoa (`MOV-Dcs-04`), Puente Industrial, Ruta 78/68, Alerce, Avenida España.
 - **Fuera de alcance de hackathon:** simulación calibrada de cualquier calle de Chile, telemetría en vivo de tránsito, predicción de desvíos de Waze, editor 3D, certificación o emisión formal de IMIV/RCA, y atribución contable de pérdidas históricas no publicadas.
 
 Los antecedentes de evaluación previa de los 20 casos se mantienen en [MATRIZ.md](../../MATRIZ.md) y [finalistas.md](../evidencia/finalistas.md).
+
+**Enfoque del pitch:** amplitud (50 → 20 → motor reutilizable); Costanera Center como caso principal; Patagónica / El Cortijo solo como extra.
