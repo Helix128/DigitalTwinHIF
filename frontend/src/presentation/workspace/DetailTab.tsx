@@ -5,10 +5,13 @@ import { token } from "../ui/token";
 import { HelpTip } from "../ui/HelpTip";
 import { GLOSSARY } from "../../application/glossary";
 
-interface Props { comparisons: ComparisonResult[]; selected: number; codes: Map<string, string>; highlightId: string | null; onHoverLink: (id: string | null) => void }
+interface Props {
+  comparisons: ComparisonResult[]; selected: number; codes: Map<string, string>; highlightId: string | null; onHoverLink: (id: string | null) => void;
+  selectedLinkId: string | null; onSelectLink: (id: string | null) => void;
+}
 
 /** Pestaña Detalle: colas por calle (T1…Tn) y sensibilidad a la carga; lo técnico va plegado. */
-export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLink }: Props) {
+export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLink, selectedLinkId, onSelectLink }: Props) {
   const c = comparisons[Math.min(selected, comparisons.length - 1)];
   const alertMap = new Map(c.spillover_alerts.map((a) => [a.link_id, a]));
   const prop = new Map(c.proposal.link_metrics.map((m) => [m.link_id, m]));
@@ -20,17 +23,21 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
   return (
     <div className="space-y-4">
       <div>
-        <p className="label mb-1 text-[0.875rem] font-semibold">Fila máxima por calle <span className="font-normal text-ink-subtle">(vehículos en cola / capacidad de almacenamiento)</span> <HelpTip label="capacidad de almacenamiento" text={GLOSSARY.storageCapacity} /> <HelpTip label="calle transversal" text={GLOSSARY.transversal} /></p>
+        <p className="label mb-1 text-[0.875rem] font-semibold">Máximo en el horizonte, por calle <span className="font-normal text-ink-subtle">(vehículos en cola / capacidad de almacenamiento; no es el estado a una hora)</span> <HelpTip label="capacidad de almacenamiento" text={GLOSSARY.storageCapacity} /> <HelpTip label="calle transversal" text={GLOSSARY.transversal} /></p>
         <table className="data-table" onMouseLeave={() => onHoverLink(null)}>
-          <thead><tr><th scope="col" className="!pl-0">Calle</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="!pr-0">Estado</th></tr></thead>
+          <thead><tr><th scope="col" className="!pl-0">Calle</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="!pr-0">Alerta en el horizonte</th></tr></thead>
           <tbody>
             {c.base.link_metrics.map((b) => {
               const q = prop.get(b.link_id), a = alertMap.get(b.link_id);
               return (
-                <tr key={b.link_id} tabIndex={0} onMouseEnter={() => onHoverLink(b.link_id)} onFocus={() => onHoverLink(b.link_id)} onBlur={() => onHoverLink(null)}
-                  aria-label={`${codes.get(b.link_id) ?? ""} ${b.link_name}`}
-                  className={`cursor-default ${highlightId === b.link_id ? "bg-accent-soft" : a ? "bg-negative-soft" : "hover:bg-surface-sunken"}`}>
-                  <th scope="row" className="!pl-0 font-normal text-[0.8125rem]"><span className="label mr-1 font-semibold text-ink">{codes.get(b.link_id)}</span>{b.link_name}{b.is_transversal ? <span className="text-ink-subtle"> (transversal)</span> : ""}</th>
+                <tr key={b.link_id} onMouseEnter={() => onHoverLink(b.link_id)}
+                  className={`${highlightId === b.link_id ? "bg-accent-soft" : a ? "bg-negative-soft" : "hover:bg-surface-sunken"}`}>
+                  <th scope="row" className="!pl-0 font-normal text-[0.8125rem]">
+                    <button type="button" aria-pressed={selectedLinkId === b.link_id} onClick={() => onSelectLink(selectedLinkId === b.link_id ? null : b.link_id)}
+                      onFocus={() => onHoverLink(b.link_id)} onBlur={() => onHoverLink(null)} className="rounded-control text-left underline-offset-2 hover:underline">
+                      <span className="label mr-1 font-semibold text-ink">{codes.get(b.link_id)}</span>{b.link_name}{b.is_transversal ? <span className="text-ink-subtle"> (transversal)</span> : ""}
+                    </button>
+                  </th>
                   <td className="num">{fmt(b.max_queue_veh, 0)}/{fmt(b.storage_capacity_veh, 0)}</td>
                   <td className="num">{q ? `${fmt(q.max_queue_veh, 0)}/${fmt(q.storage_capacity_veh, 0)}` : "—"}</td>
                   <td className={`!pr-0 text-[0.8125rem] ${a ? "font-semibold text-negative" : "text-ink-subtle"}`}>{a?.spillback_worsened ? "más derrame" : a?.is_transversal ? "traslado de cola" : a ? "cola mayor" : "sin alerta"}</td>

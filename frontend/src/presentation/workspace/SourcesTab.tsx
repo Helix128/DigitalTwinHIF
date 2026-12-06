@@ -1,12 +1,9 @@
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
-import { useEffect, useState } from "react";
 import type { EvidencePack, EvidenceRecord, PackTrace } from "../../domain/types";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { cleanSource, host } from "../../application/labels";
 import { LoadingBanner, Spinner } from "../ui/Loading";
-
-const STAGES = ["Buscando en fuentes oficiales…", "Leyendo documentos y normas…", "Armando el paquete con sus enlaces…"];
 
 /** Herramienta del agente en palabras simples. */
 function toolPhrase(t: PackTrace): string {
@@ -29,14 +26,10 @@ function toolPhrase(t: PackTrace): string {
   return "Usó una herramienta de consulta";
 }
 
+/** Sin etapas reales del servidor: progreso indeterminado con texto honesto (hallazgo #14). */
 function Progress() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const a = window.setTimeout(() => setI(1), 15000), b = window.setTimeout(() => setI(2), 45000);
-    return () => { window.clearTimeout(a); window.clearTimeout(b); };
-  }, []);
   return (
-    <LoadingBanner compact className="mt-2" title={STAGES[i]} detail="Puede tardar hasta un minuto y medio." />
+    <LoadingBanner compact className="mt-2" title="Buscando evidencia pública…" detail="El servidor no informa etapas ni porcentaje. Puede tardar un minuto o más." />
   );
 }
 
@@ -88,7 +81,7 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
     <div>
       <p className="text-[0.8125rem] text-ink-muted">Recorridos, paraderos y normativa publicados por fuentes oficiales chilenas, con fecha y enlace. No incluye aforos ni pérdidas contables. <HelpTip label="evidencia pública" text={GLOSSARY.evidence} /></p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={p.onGather} disabled={p.gathering} aria-busy={p.gathering} className="btn btn-primary btn-sm">
+        <button type="button" onClick={p.onGather} disabled={p.gathering} aria-busy={p.gathering} className="btn btn-secondary btn-sm">
           {p.gathering && <Spinner />}
           {p.gathering ? "Buscando…" : "Buscar evidencia con Inkling"}
         </button>

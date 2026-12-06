@@ -1,10 +1,12 @@
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { DraftPipeline, ProjectDetail, ProposalPatch, SavedProposal } from "../../domain/types";
 import { EditableStudyButton } from "../user/EditableStudyButton";
 import { IconInfo, IconPlay } from "../ui/icons";
 import { LoadingBanner, SkeletonLines, Spinner } from "../ui/Loading";
+import { PANEL, Tag } from "./Surface";
+import { TabList, TabPanel } from "./Tabs";
 
 const PLACEHOLDER = "Describe qué quieres probar, p. ej.: más verde para salir por Nueva Tajamar en hora punta. Las cifras las calcula el simulador.";
 
@@ -47,115 +49,28 @@ export function TaskPanel(p: Props) {
   const [refineText, setRefineText] = useState("");
   const [refining, setRefining] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const [stage, setStage] = useState(0);
-  useEffect(() => {
-    setStage(0);
-    if (!p.drafting || !pdf) return;
-    const t = window.setTimeout(() => setStage(1), 3000);
-    return () => window.clearTimeout(t);
-  }, [p.drafting, pdf]);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const hasText = prompt.trim().length > 0;
   const primary: "draft" | "simDraft" | "default" | null = p.draft ? (p.confirmed ? "simDraft" : null) : hasText ? "draft" : p.hasResult ? null : "default";
   const cls = (k: string) => `btn ${primary === k ? "btn-primary" : "btn-secondary"} w-full`;
   const dp = p.defaultProposal;
   const usedName = p.usedProposal === "default_proposal" ? dp?.name ?? "propuesta del estudio" : p.usedProposal;
-  const stageText = p.drafting ? (pdf && stage === 0 ? "Leyendo PDF con Mistral…" : "Redactando borrador con Inkling 2 Mini…") : null;
+  // Sin etapas reales: texto único y progreso indeterminado (hallazgo #14).
+  const stageText = p.drafting ? (pdf ? "Leyendo el PDF y redactando el borrador…" : "Redactando el borrador…") : null;
+  const showAi = aiOpen || hasText || !!p.draft || p.drafting;
 
   return (
     <div className="flex flex-col">
-      <div role="tablist" aria-label="Secciones de intervención" className="grid grid-cols-3 border-b border-line bg-surface px-2">
-        {([["probar", "Probar"], ["ajustar", "Ajustar"], ["proyecto", "Proyecto"]] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={`label -mb-px border-b-2 py-2 text-[0.8125rem] ${tab === k ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <TabList id="task" label="Secciones de intervención" tabs={[{ key: "probar", label: "Probar" }, { key: "ajustar", label: "Ajustar" }, { key: "proyecto", label: "Proyecto" }] as { key: TaskTab; label: string }[]}
+        value={tab} onChange={setTab} className="grid grid-cols-3 border-b border-line bg-surface px-2" />
 
-      <div className="space-y-4 p-3.5">
-        {p.caseSummary && <p className="line-clamp-3 rounded-[4px] border border-line bg-surface px-2.5 py-2 text-[0.75rem] leading-relaxed text-ink-muted" title={p.caseSummary}>{p.caseSummary}</p>}
+      <TabPanel id="task" tabKey={tab} className="space-y-4 p-3.5">
+        {p.caseSummary && <p className="line-clamp-2 rounded-control border border-line bg-surface px-2.5 py-2 text-[0.75rem] leading-relaxed text-ink-muted" title={p.caseSummary}>{p.caseSummary}</p>}
 
         {tab === "probar" && (
           <div className="space-y-4">
-            <section aria-labelledby="task-step-define" className="rounded-[6px] border border-line bg-surface p-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 id="task-step-define" className="label text-[0.875rem] font-semibold text-ink">Intervención con IA</h3>
-                <span className="text-[0.6875rem] text-ink-subtle">Mistral + Inkling</span>
-              </div>
-              <label htmlFor="ai-prompt" className="mt-1 block text-[0.75rem] text-ink-muted">¿Qué quieres probar en esta red?</label>
-              <textarea id="ai-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} placeholder={PLACEHOLDER}
-                disabled={!p.caseReady}
-                className="field mt-1.5 min-h-[5.5rem] w-full p-2 text-[0.8125rem] leading-relaxed" />
-
-              <div className="mt-2" aria-label="Sugerencias">
-                {p.suggestions.loading ? (
-                  <SkeletonLines lines={3} />
-                ) : (
-                  <div className="flex flex-wrap gap-1">
-                    {p.suggestions.items.map((t) => (
-                      <button key={t} type="button" onClick={() => setPrompt(t)} disabled={!p.caseReady}
-                        className="rounded-control border border-line-strong px-2 py-1 text-left text-[0.75rem] leading-snug text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-45">{t}</button>
-                    ))}
-                  </div>
-                )}
-                {p.suggestions.label && !p.suggestions.loading && <p className="mt-1 text-[0.6875rem] text-ink-subtle">{p.suggestions.label}</p>}
-              </div>
-
-              <div className="mt-2.5 flex items-center gap-2 text-[0.75rem]">
-                <label className="btn btn-ghost btn-sm cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]">
-                  <input ref={file} type="file" accept="application/pdf" className="sr-only" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} />
-                  Adjuntar PDF <span className="sr-only">(opcional, documento de respaldo)</span>
-                </label>
-                <span className="min-w-0 flex-1 truncate text-ink-subtle" title={pdf?.name}>{pdf ? pdf.name : "Sin archivo"}</span>
-                {pdf && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPdf(null)} aria-label="Quitar PDF">Quitar</button>}
-              </div>
-
-              {!p.draft && (
-                <button type="button" className={`${cls("draft")} mt-2.5`} disabled={p.drafting || !hasText || !p.caseReady} aria-busy={p.drafting}
-                  onClick={() => p.onDraft(prompt, pdf)}>
-                  {p.drafting && <Spinner />}
-                  {p.drafting ? "Redactando…" : "Redactar borrador"}
-                </button>
-              )}
-              <div aria-live="polite" className="min-h-0">
-                {stageText && <LoadingBanner compact className="mt-2.5" title={stageText} detail="Los cálculos de tráfico se ejecutan luego en el simulador." />}
-              </div>
-
-              {p.draft && (
-                <div className="mt-3 space-y-2 border-t border-line pt-2.5">
-                  <div>
-                    <p className="text-[0.875rem] font-semibold text-ink">{p.draft.name}</p>
-                    <p className="label mt-0.5 inline-block rounded-[3px] bg-warning-soft px-1.5 text-[0.6875rem] font-semibold text-warning">Borrador de IA, no aprobado</p>
-                  </div>
-                  <p className="text-[0.8125rem] text-ink-muted">{p.draft.summary}</p>
-                  <p className="text-[0.75rem] text-ink-subtle">
-                    {p.draft.signal_overrides.length} cambios de verde, {p.draft.lane_overrides.length} de pistas.
-                    Desfases <HelpTip label="desfase" text={GLOSSARY.offset} />: {Object.entries(p.draft.offset_overrides).map(([k, v]) => `${k}=${v}s`).join(", ") || "sin cambios"}
-                  </p>
-                  <p className="text-[0.75rem] text-ink-subtle">{provenance(p.pipeline)} · la IA no calcula cifras: las calcula el simulador.</p>
-                  <details open className="space-y-1.5">
-                    <summary className="label cursor-pointer text-[0.75rem] font-semibold text-ink">Supuestos y brechas a revisar</summary>
-                    <div className="mt-1 space-y-1.5">
-                      <List title="Supuestos" items={p.draft.assumptions} />
-                      <List title="Brechas de datos" items={p.draft.data_gaps} />
-                      <List title="Páginas fuente" items={p.draft.source_pages} />
-                    </div>
-                  </details>
-                  <label className="flex items-start gap-2 text-[0.8125rem] font-medium">
-                    <input type="checkbox" className="mt-0.5" checked={p.confirmed} onChange={(e) => p.onConfirm(e.target.checked)} />
-                    Confirmo revisión humana de supuestos y brechas
-                  </label>
-                  <button type="button" className={cls("simDraft")} onClick={p.onSimulateDraft} disabled={!p.confirmed || p.simulating} aria-busy={p.simulating}>
-                    {p.simulating && <Spinner />}
-                    {p.simulating ? "Simulando…" : "Simular borrador confirmado"}
-                  </button>
-                  {!p.confirmed && <p className="flex items-center gap-1.5 text-[0.75rem] text-warning"><IconInfo className="shrink-0" /> Requiere tu confirmación antes de simular.</p>}
-                </div>
-              )}
-            </section>
-
-            <section aria-labelledby="task-step-simulate" className="rounded-[6px] border border-line bg-surface p-3">
+            <section id="propuesta" aria-labelledby="task-step-simulate" className={`${PANEL} scroll-mt-12`}>
               <h3 id="task-step-simulate" className="label text-[0.875rem] font-semibold text-ink">Propuesta del estudio</h3>
               {dp && <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted"><b className="font-semibold text-ink">{dp.name}</b>. {dp.summary}</p>}
               <button type="button" className={`${cls("default")} mt-2.5`} disabled={!p.caseReady || p.simulating} aria-busy={p.simulating} onClick={p.onSimulateDefault}>
@@ -168,8 +83,89 @@ export function TaskPanel(p: Props) {
               </button>
             </section>
 
+            <section aria-labelledby="task-step-define" className={PANEL}>
+              <div className="flex items-center justify-between gap-2">
+                <h3 id="task-step-define" className="label text-[0.875rem] font-semibold text-ink">Otra intervención (opcional)</h3>
+                {!showAi && <button type="button" className="btn btn-secondary btn-sm" aria-expanded={false} aria-controls="ai-box" onClick={() => setAiOpen(true)} disabled={!p.caseReady}>Redactar con IA o documento</button>}
+              </div>
+              {!showAi && <p className="mt-1 text-[0.75rem] text-ink-muted">Describe un cambio o adjunta un PDF y la IA redacta un borrador que tú revisas. Las cifras las calcula el simulador.</p>}
+              <div id="ai-box" hidden={!showAi}>
+                <span className="mt-1 block text-[0.6875rem] text-ink-subtle">Borrador asistido por IA (Mistral + Inkling)</span>
+                <label htmlFor="ai-prompt" className="mt-1 block text-[0.75rem] text-ink-muted">¿Qué quieres probar en esta red?</label>
+                <textarea id="ai-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} placeholder={PLACEHOLDER}
+                  disabled={!p.caseReady}
+                  className="field mt-1.5 min-h-[5.5rem] w-full p-2 text-[0.8125rem] leading-relaxed" />
+
+                <div className="mt-2" aria-label="Sugerencias">
+                  {p.suggestions.loading ? (
+                    <SkeletonLines lines={3} />
+                  ) : (
+                    <div className="flex flex-wrap gap-1">
+                      {p.suggestions.items.map((t) => (
+                        <button key={t} type="button" onClick={() => setPrompt(t)} disabled={!p.caseReady}
+                          className="rounded-control border border-line-strong px-2 py-1 text-left text-[0.75rem] leading-snug text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-45">{t}</button>
+                      ))}
+                    </div>
+                  )}
+                  {p.suggestions.label && !p.suggestions.loading && <p className="mt-1 text-[0.6875rem] text-ink-subtle">{p.suggestions.label}</p>}
+                </div>
+
+                <div className="mt-2.5 flex items-center gap-2 text-[0.75rem]">
+                  <label className="btn btn-ghost btn-sm cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]">
+                    <input ref={file} type="file" accept="application/pdf" className="sr-only" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} />
+                    Adjuntar PDF <span className="sr-only">(opcional, documento de respaldo)</span>
+                  </label>
+                  <span className="min-w-0 flex-1 truncate text-ink-subtle" title={pdf?.name}>{pdf ? pdf.name : "Sin archivo"}</span>
+                  {pdf && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPdf(null)} aria-label="Quitar PDF">Quitar</button>}
+                </div>
+
+                {!p.draft && (
+                  <button type="button" className={`${cls("draft")} mt-2.5`} disabled={p.drafting || !hasText || !p.caseReady} aria-busy={p.drafting}
+                    onClick={() => p.onDraft(prompt, pdf)}>
+                    {p.drafting && <Spinner />}
+                    {p.drafting ? "Redactando…" : "Redactar borrador"}
+                  </button>
+                )}
+                <div aria-live="polite" className="min-h-0">
+                  {stageText && <LoadingBanner compact className="mt-2.5" title={stageText} detail="Sin porcentaje: el servidor no informa etapas. Los cálculos de tráfico se ejecutan luego en el simulador." />}
+                </div>
+
+                {p.draft && (
+                  <div className="mt-3 space-y-2 border-t border-line pt-2.5">
+                    <div>
+                      <p className="text-[0.875rem] font-semibold text-ink">{p.draft.name}</p>
+                      <Tag tone="warning" className="mt-0.5 text-[0.6875rem]">Borrador de IA, no aprobado</Tag>
+                    </div>
+                    <p className="text-[0.8125rem] text-ink-muted">{p.draft.summary}</p>
+                    <p className="text-[0.75rem] text-ink-subtle">
+                      {p.draft.signal_overrides.length} cambios de verde, {p.draft.lane_overrides.length} de pistas.
+                      Desfases <HelpTip label="desfase" text={GLOSSARY.offset} />: {Object.entries(p.draft.offset_overrides).map(([k, v]) => `${k}=${v}s`).join(", ") || "sin cambios"}
+                    </p>
+                    <p className="text-[0.75rem] text-ink-subtle">{provenance(p.pipeline)} · la IA no calcula cifras: las calcula el simulador.</p>
+                    <details open className="space-y-1.5">
+                      <summary className="label cursor-pointer text-[0.75rem] font-semibold text-ink">Supuestos y brechas a revisar</summary>
+                      <div className="mt-1 space-y-1.5">
+                        <List title="Supuestos" items={p.draft.assumptions} />
+                        <List title="Brechas de datos" items={p.draft.data_gaps} />
+                        <List title="Páginas fuente" items={p.draft.source_pages} />
+                      </div>
+                    </details>
+                    <label className="flex items-start gap-2 text-[0.8125rem] font-medium">
+                      <input type="checkbox" className="mt-0.5" checked={p.confirmed} onChange={(e) => p.onConfirm(e.target.checked)} />
+                      Confirmo revisión humana de supuestos y brechas
+                    </label>
+                    <button type="button" className={cls("simDraft")} onClick={p.onSimulateDraft} disabled={!p.confirmed || p.simulating} aria-busy={p.simulating}>
+                      {p.simulating && <Spinner />}
+                      {p.simulating ? "Simulando…" : "Simular borrador confirmado"}
+                    </button>
+                    {!p.confirmed && <p className="flex items-center gap-1.5 text-[0.75rem] text-warning"><IconInfo className="shrink-0" /> Requiere tu confirmación antes de simular.</p>}
+                  </div>
+                )}
+              </div>
+            </section>
+
             {p.caseReady && (p.hasResult || p.draft) && (
-              <section aria-label="Refinar propuesta" className="rounded-[6px] border border-line bg-surface p-3">
+              <section aria-label="Refinar propuesta" className={PANEL}>
                 {!refining ? (
                   <button type="button" className="btn btn-ghost btn-sm w-full" onClick={() => setRefining(true)} disabled={p.drafting}>Refinar con IA la propuesta actual</button>
                 ) : (
@@ -195,13 +191,13 @@ export function TaskPanel(p: Props) {
         {tab === "proyecto" && (
           <div className="space-y-4">
             {p.project && !p.project.editable && (
-              <section aria-label="Guardar el estudio" className="space-y-2 rounded-[6px] border border-line bg-surface p-3">
+              <section aria-label="Guardar el estudio" className={`${PANEL} space-y-2`}>
                 <p className="text-[0.8125rem] text-ink-muted">Crea una copia editable para guardar propuestas, corridas y calibraciones de este estudio.</p>
                 <EditableStudyButton key={p.project.id} study={p.project} />
               </section>
             )}
 
-            <section aria-label="Documentos del proyecto" className="rounded-[6px] border border-line bg-surface p-3">
+            <section aria-label="Documentos del proyecto" className={PANEL}>
               <p className="label text-[0.875rem] font-semibold text-ink">Documentos del proyecto</p>
               {p.project && p.project.documents.length > 0 ? (
                 <ul className="mt-2 space-y-2 text-[0.8125rem]">
@@ -216,7 +212,7 @@ export function TaskPanel(p: Props) {
             </section>
 
             {p.project?.editable && (
-              <section aria-label="Propuestas probadas" className="rounded-[6px] border border-line bg-surface p-3">
+              <section aria-label="Propuestas probadas" className={PANEL}>
                 <p className="label text-[0.875rem] font-semibold text-ink">Propuestas probadas</p>
                 {p.project.saved_proposals.length === 0 ? <p className="mt-1 text-[0.75rem] text-ink-subtle">Aún ninguna. Cada propuesta que simules se guarda aquí con su corrida.</p> : (
                   <ul className="mt-1.5 border-t border-line">
@@ -233,7 +229,7 @@ export function TaskPanel(p: Props) {
             )}
 
             {!!p.project?.runs.length && (
-              <section aria-label="Historial de corridas" className="rounded-[6px] border border-line bg-surface p-3">
+              <section aria-label="Historial de corridas" className={PANEL}>
                 <p className="label text-[0.875rem] font-semibold text-ink">Historial de corridas ({p.project.runs.length})</p>
                 <ul className="mt-1.5 space-y-1.5 text-[0.75rem]">
                   {[...p.project.runs].reverse().map((run) => (
@@ -247,7 +243,7 @@ export function TaskPanel(p: Props) {
             )}
           </div>
         )}
-      </div>
+      </TabPanel>
     </div>
   );
 }
