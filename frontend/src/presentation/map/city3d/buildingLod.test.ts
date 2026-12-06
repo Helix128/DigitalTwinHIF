@@ -1,5 +1,6 @@
-import type { Feature } from "geojson";
-import { describe, expect, it } from "vitest";
+import type { Feature, FeatureCollection } from "geojson";
+import type { Map as MlMap } from "maplibre-gl";
+import { describe, expect, it, vi } from "vitest";
 import {
   BuildingLifecycleAnimator,
   ENTER_DURATION_MS,
@@ -11,6 +12,7 @@ import {
   applyBuildingLod,
   easeOutExpo,
 } from "./buildingLod";
+import { CITY_SOURCES, ensureCityLayers, removeCityLayers, setCityData } from "./extrusion";
 
 const CENTER = { lon: -70.606, lat: -33.418 };
 
@@ -172,5 +174,154 @@ describe("BuildingLifecycleAnimator", () => {
     // Con animate=false borra inmediatamente al faltar.
     animator.sync([], 2000, false);
     expect(animator.size).toBe(0);
+  });
+
+  it("reutiliza exactamente la referencia Feature de edificios settled entre llamadas toFeatureCollection", () => {
+    const animator = new BuildingLifecycleAnimator();
+    const b1 = makePolyAtOffset("b1", 100, 20);
+    const b2 = makePolyAtOffset("b2", 200, 30);
+
+    animator.sync([b1, b2], 0, false);
+    const fc1 = animator.toFeatureCollection();
+    const fc2 = animator.toFeatureCollection();
+
+    expect(fc1.features[0]).toBe(fc2.features[0]);
+    expect(fc1.features[1]).toBe(fc2.features[1]);
+
+    // Tras completar entrada con animate=true también reutiliza settledFeature.
+    animator.clear();
+    animator.sync([b1], 0, true);
+    const enteringFc1 = animator.toFeatureCollection();
+    animator.step(ENTER_DURATION_MS * 0.5);
+    const enteringFc2 = animator.toFeatureCollection();
+    expect(enteringFc1.features[0]).not.toBe(enteringFc2.features[0]);
+
+    animator.step(ENTER_DURATION_MS);
+    const settledFc1 = animator.toFeatureCollection();
+    const settledFc2 = animator.toFeatureCollection();
+    expect(settledFc1.features[0]).toBe(settledFc2.features[0]);
+  });
+});
+
+describe("extrusion: caché compartida entre mapas Base y Propuesta", () => {
+  function mockMap() {
+    const images = new Map<string, unknown>();
+    const layers = new Map<string, Record<string, unknown>>();
+    const sources = new Map<string, { setData: ReturnType<typeof vi.fn> }>();
+
+    const map = {
+      hasImage: vi.fn((id: string) => images.has(id)),
+      addImage: vi.fn((id: string, img: unknown) => {
+        images.set(id, img);
+      }),
+      getSource: vi.fn((id: string) => sources.get(id)),
+      addSource: vi.fn((id: string) => {
+        sources.set(id, { setData: vi.fn() });
+      }),
+      removeSource: vi.fn((id: string) => {
+        sources.delete(id);
+      }),
+      getLayer: vi.fn((id: string) => layers.get(id)),
+      addLayer: vi.fn((spec: { id: string } & Record<string, unknown>) => {
+        layers.set(spec.id, spec);
+      }),
+      removeLayer: vi.fn((id: string) => {
+        layers.delete(id);
+      }),
+      getStyle: vi.fn(() => ({ glyphs: "local" })),
+    } as unknown as MlMap;
+
+    return { map, sources };
+  }
+
+  it("comparte preparación de fachadas y LoD cuando dos mapas reciben la misma referencia y centro", () => {
+    const m1 = mockMap();
+    const m2 = mockMap();
+    ensureCityLayers(m1.map);
+    ensureCityLayers(m2.map);
+
+    const farSkyline = makePolyAtOffset("skyline-far", (LOD_MID_M + LOD_FAR_M) / 2, 20, true);
+    const buildings: FeatureCollection = { type: "FeatureCollection", features: [farSkyline] };
+    const parks: FeatureCollection = { type: "FeatureCollection", features: [] };
+
+    setCityData(m1.map, buildings, parks, { center: CENTER, animate: false });
+    setCityData(m2.map, buildings, parks, { center: CENTER, animate: false });
+
+    const passed1 = m1.sources.get(CITY_SOURCES.buildings)!.setData.mock.calls[0][0] as FeatureCollection;
+    const passed2 = m2.sources.get(CITY_SOURCES.buildings)!.setData.mock.calls[0][0] as FeatureCollection;
+
+    expect(passed1.features).toHaveLength(1);
+    expect(passed1.features[0].geometry).toBe(passed2.features[0].geometry);
+    expect(passed1.features[0].properties?.facade_variant).toBe(passed2.features[0].properties?.facade_variant);
+
+    removeCityLayers(m1.map);
+    removeCityLayers(m2.map);
+  });
+
+  it("usa un único ticker RAF compartido a 50ms para múltiples mapas y se detiene al asentarse", () => {
+    const callbacks = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+    const rafSpy = vi.fn((cb: FrameRequestCallback) => {
+      const id = nextId++;
+      callbacks.set(id, cb);
+      return id;
+    });
+    const cafSpy = vi.fn((id: number) => {
+      callbacks.delete(id);
+    });
+    vi.stubGlobal("requestAnimationFrame", rafSpy);
+    vi.stubGlobal("cancelAnimationFrame", cafSpy);
+
+    try {
+      const m1 = mockMap();
+      const m2 = mockMap();
+      ensureCityLayers(m1.map);
+      ensureCityLayers(m2.map);
+
+      const b = makePolyAtOffset("b-anim", 100, 25);
+      const buildings: FeatureCollection = { type: "FeatureCollection", features: [b] };
+      const parks: FeatureCollection = { type: "FeatureCollection", features: [] };
+
+      const t0 = performance.now();
+      setCityData(m1.map, buildings, parks, { center: CENTER, animate: true });
+      setCityData(m2.map, buildings, parks, { center: CENTER, animate: true });
+
+      // Solo un RAF compartido para ambos mapas.
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+
+      const src1 = m1.sources.get(CITY_SOURCES.buildings)!.setData;
+      const src2 = m2.sources.get(CITY_SOURCES.buildings)!.setData;
+      expect(src1).toHaveBeenCalledTimes(1);
+      expect(src2).toHaveBeenCalledTimes(1);
+
+      // Tick antes de 50ms no empuja datos nuevos.
+      const firstEntry = Array.from(callbacks.entries())[0];
+      callbacks.delete(firstEntry[0]);
+      firstEntry[1](t0 + 20);
+      expect(src1).toHaveBeenCalledTimes(1);
+      expect(src2).toHaveBeenCalledTimes(1);
+      expect(callbacks.size).toBe(1);
+
+      // Tick >= 50ms avanza ambos mapas.
+      const midEntry = Array.from(callbacks.entries())[0];
+      callbacks.delete(midEntry[0]);
+      midEntry[1](t0 + 60);
+      expect(src1).toHaveBeenCalledTimes(2);
+      expect(src2).toHaveBeenCalledTimes(2);
+      expect(callbacks.size).toBe(1);
+
+      // Tick pasado ENTER_DURATION_MS asienta y detiene el ticker sin programar más RAF.
+      const endEntry = Array.from(callbacks.entries())[0];
+      callbacks.delete(endEntry[0]);
+      endEntry[1](t0 + ENTER_DURATION_MS + 100);
+      expect(src1).toHaveBeenCalledTimes(3);
+      expect(src2).toHaveBeenCalledTimes(3);
+      expect(callbacks.size).toBe(0);
+
+      removeCityLayers(m1.map);
+      removeCityLayers(m2.map);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
