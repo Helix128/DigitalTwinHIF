@@ -13,8 +13,20 @@ import {
 
 export const SPARSE_BUILDING_THRESHOLD = 8;
 export const VIEWPORT_MIN_ZOOM = 13.5;
+export const BUILDING_STREAM_RADIUS_M = 650;
 export const MAX_VIEWPORT_TILES = 36;
 export const MAX_ACTIVE_TILES = 48;
+
+export function fixedRadiusBbox(
+  lon: number,
+  lat: number,
+  radiusM = BUILDING_STREAM_RADIUS_M,
+): [number, number, number, number] {
+  const dLat = radiusM / 110540;
+  const cosLat = Math.max(1e-6, Math.abs(Math.cos((lat * Math.PI) / 180)));
+  const dLon = radiusM / (111320 * cosLat);
+  return [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
+}
 
 export type OsmPhase = "idle" | "loading" | "done" | "partial" | "fallback" | "unavailable";
 
@@ -266,7 +278,6 @@ export class OsmCitySession {
       this.onUpdate(EMPTY_SCENE, { ...IDLE_PROGRESS, phase: "unavailable", message: "sin fuente OSM" });
       return;
     }
-    if (viewport.zoom < VIEWPORT_MIN_ZOOM) return;
 
     const desiredTiles = tilesForBbox(viewport.bbox, MAX_VIEWPORT_TILES);
     if (!desiredTiles.length) return;
