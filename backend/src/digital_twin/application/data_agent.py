@@ -22,7 +22,7 @@ from digital_twin.application.bounded_agent import (
     AgentLimits, AssistantTurn, BoundedAgent, ChatModelPort, ToolCall, ToolResult,
 )
 from digital_twin.application.city_context import (
-    ERROR, FirecrawlFallback, need_of_endpoint, outcome_of,
+    ERROR, FirecrawlFallback, FuentesCatalog, outcome_of,
 )
 from digital_twin.application.documents import (
     FetchDocumentUseCase,
@@ -441,8 +441,10 @@ class DataToolbox:
         self, *, croma: CromaGateway, overpass: OverpassSummaryPort | None, fetcher: FetchDocumentUseCase,
         reader: ReadDocumentUseCase, registry: OrganismRegistryPort, secrets: tuple[str, ...] = (),
         clock: Callable[[], float] = time.monotonic, web_search: Any | None = None, web_scrape: Any | None = None,
+        fuentes: FuentesCatalog | None = None,
     ) -> None:
-        self._fallback = FirecrawlFallback(web_search, web_scrape)
+        self.fuentes = fuentes or FuentesCatalog(())
+        self._fallback = FirecrawlFallback(web_search, web_scrape, self.fuentes)
         self._croma, self._overpass, self._fetch, self._read = croma, overpass, fetcher, reader
         self._registry, self._secrets, self._clock = registry, secrets, clock
 
@@ -498,7 +500,7 @@ class DataToolbox:
     async def _dispatch(self, call: ToolCall, budget: Budget, state: RunState) -> tuple[Any, str]:
         a = call.arguments
         if call.name == "croma_call":
-            need = need_of_endpoint(str(a.get("endpoint", "")))
+            need = self.fuentes.need_of_endpoint(str(a.get("endpoint", "")))
             try:
                 data, cached = await self._croma.call(a.get("endpoint", ""), a.get("params"), budget)
             except ToolError:

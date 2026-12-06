@@ -12,29 +12,14 @@ Sin I/O propio: usa puertos inyectados (búsqueda y lectura web) y solo importa 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import Any
 from urllib.parse import urlparse
 
 from digital_twin.application.documents import validate_document_url
 from digital_twin.application.organismos import host_matches
 from digital_twin.domain.errors import DomainError
-
-# Necesidad -> dominios del organismo que la publica (subdominios incluidos). Todos están en el registro verificado.
-NEED_DOMAINS: dict[str, tuple[str, ...]] = {
-    "transporte": ("red.cl", "dtpm.cl", "metro.cl"),
-    "normativa": ("bcn.cl", "contraloria.cl"),
-    "censo": ("ine.gob.cl",),
-    "salud": ("minsal.cl",),
-    "educacion": ("datosabiertos.mineduc.cl",),
-    "aire": ("mma.gob.cl",),
-}
-# Necesidades que Croma sí cubre (prefijos de endpoint). El resto no tiene endpoint en el catálogo de Croma.
-CROMA_PREFIX_NEED: tuple[tuple[str, str], ...] = (
-    ("/cl/red-movilidad/", "transporte"),
-    ("/cl/leychile/", "normativa"),
-    ("/cl/contraloria-cl/", "normativa"),
-)
-CROMA_NEEDS = frozenset(n for _, n in CROMA_PREFIX_NEED)
+from digital_twin.domain.fuentes import FuenteWeb
 
 FIRECRAWL_MAX_PER_RUN = 2
 FIRECRAWL_SCRAPE_CHARS = 3000
@@ -48,11 +33,6 @@ class CityToolError(DomainError):
     """Rechazo de la herramienta de respaldo (orden, dominio o tope)."""
 
 
-def need_of_endpoint(endpoint: str) -> str | None:
-    ep = endpoint.strip()
-    return next((need for prefix, need in CROMA_PREFIX_NEED if ep.startswith(prefix)), None)
-
-
 def outcome_of(data: Any) -> str:
     """`ok` si la respuesta trae al menos un resultado; `vacio` si no."""
     if isinstance(data, dict):
@@ -63,22 +43,56 @@ def outcome_of(data: Any) -> str:
     return OK if data else VACIO
 
 
-def on_domains(url: str, need: str) -> bool:
-    host = (urlparse(str(url).strip()).hostname or "").lower()
-    return bool(host) and any(host_matches(host, d) for d in NEED_DOMAINS[need])
+class FuentesCatalog:
+    """Fuentes de Firecrawl por necesidad. Las reglas del servidor (dominios, orden con Croma) salen de aquí."""
 
+    def __init__(self, fuentes: Sequence[FuenteWeb]) -> None:
+        self._fuentes = tuple(fuentes)
+        self._domains: dict[str, tuple[str, ...]] = {}
+        for need in dict.fromkeys(f.necesidad for f in self._fuentes):
+            self._domains[need] = tuple(dict.fromkeys(d for f in self._fuentes if f.necesidad == need for d in f.dominios))
+        self._prefixes: tuple[tuple[str, str], ...] = tuple(
+            (p, f.necesidad) for f in self._fuentes for p in f.croma_prefijos)
 
-def check_order(need: str, croma_outcome: dict[str, str]) -> None:
-    """Croma primero para lo que Croma cubre. Lanza CityToolError si no corresponde usar Firecrawl todavía."""
-    if need not in NEED_DOMAINS:
-        raise CityToolError(f"Necesidad desconocida: {need!r}. Válidas: {', '.join(NEED_DOMAINS)}.")
-    if need not in CROMA_NEEDS:
-        return
-    outcome = croma_outcome.get(need)
-    if outcome is None:
-        raise CityToolError(f"Consulta Croma primero para «{need}» (croma_call); Firecrawl es solo respaldo.")
-    if outcome == OK:
-        raise CityToolError(f"Croma ya respondió para «{need}»: usa esos datos, no hace falta Firecrawl.")
+    def __bool__(self) -> bool:
+        return bool(self._fuentes)
+
+    @property
+    def needs(self) -> tuple[str, ...]:
+        return tuple(self._domains)
+
+    @property
+    def croma_needs(self) -> frozenset[str]:
+        return frozenset(n for _, n in self._prefixes)
+
+    def domains(self, need: str) -> tuple[str, ...]:
+        return self._domains[need]
+
+    def need_of_endpoint(self, endpoint: str) -> str | None:
+        ep = endpoint.strip()
+        return next((need for prefix, need in self._prefixes if ep.startswith(prefix)), None)
+
+    def on_domains(self, url: str, need: str) -> bool:
+        host = (urlparse(str(url).strip()).hostname or "").lower()
+        return bool(host) and any(host_matches(host, d) for d in self._domains[need])
+
+    def check_order(self, need: str, croma_outcome: dict[str, str]) -> None:
+        """Croma primero para lo que Croma cubre. Lanza CityToolError si no corresponde usar Firecrawl todavía."""
+        if need not in self._domains:
+            raise CityToolError(f"Necesidad desconocida: {need!r}. Válidas: {', '.join(self._domains)}.")
+        if need not in self.croma_needs:
+            return
+        outcome = croma_outcome.get(need)
+        if outcome is None:
+            raise CityToolError(f"Consulta Croma primero para «{need}» (croma_call); Firecrawl es solo respaldo.")
+        if outcome == OK:
+            raise CityToolError(f"Croma ya respondió para «{need}»: usa esos datos, no hace falta Firecrawl.")
+
+    def public(self) -> list[dict[str, Any]]:
+        """Lo que ve el modelo: fuentes a la mano con sus páginas semilla (solo lectura)."""
+        return [{"necesidad": f.necesidad, "fuente": f.nombre, "datos": f.datos,
+                 "cobertura_croma": bool(f.croma_prefijos), "semillas": [s.url for s in f.semillas]}
+                for f in self._fuentes]
 
 
 _SITE = re.compile(r"\bsite:\S+", re.I)
@@ -87,16 +101,17 @@ _SITE = re.compile(r"\bsite:\S+", re.I)
 class FirecrawlFallback:
     """Herramienta `firecrawl_fallback`: buscar o leer una página, solo en dominios de la necesidad declarada."""
 
-    def __init__(self, search: Any | None, scrape: Any | None, *, max_calls: int = FIRECRAWL_MAX_PER_RUN) -> None:
-        self._search, self._scrape, self._max = search, scrape, max_calls
+    def __init__(self, search: Any | None, scrape: Any | None, catalog: FuentesCatalog,
+                 *, max_calls: int = FIRECRAWL_MAX_PER_RUN) -> None:
+        self._search, self._scrape, self._cat, self._max = search, scrape, catalog, max_calls
 
     @property
     def available(self) -> bool:
-        return self._search is not None or self._scrape is not None
+        return bool(self._cat) and (self._search is not None or self._scrape is not None)
 
     async def run(self, args: dict[str, Any], state: Any) -> tuple[dict[str, Any], str]:
         need = str(args.get("necesidad") or "").strip()
-        check_order(need, state.croma_outcome)
+        self._cat.check_order(need, state.croma_outcome)
         query, url = str(args.get("query") or "").strip(), str(args.get("url") or "").strip()
         if bool(query) == bool(url):
             raise CityToolError("Pasa solo `query` (buscar) o solo `url` (leer una página).")
@@ -106,8 +121,8 @@ class FirecrawlFallback:
             if self._scrape is None:
                 raise CityToolError("Lectura de páginas no disponible.")
             validate_document_url(url)  # https y organismo verificado
-            if not on_domains(url, need):
-                raise CityToolError(f"La URL no pertenece a los dominios de «{need}»: {', '.join(NEED_DOMAINS[need])}.")
+            if not self._cat.on_domains(url, need):
+                raise CityToolError(f"La URL no pertenece a los dominios de «{need}»: {', '.join(self._cat.domains(need))}.")
             state.firecrawl_calls += 1
             page = await self._scrape.scrape(url)
             text = " ".join(str(page.get("markdown") or "").split())[:FIRECRAWL_SCRAPE_CHARS]
@@ -119,7 +134,7 @@ class FirecrawlFallback:
             raise CityToolError("Búsqueda no disponible.")
         if len(query) > 200:
             raise CityToolError("`query` demasiado larga (máx. 200 caracteres).")
-        sites = " OR ".join(f"site:{d}" for d in NEED_DOMAINS[need])
+        sites = " OR ".join(f"site:{d}" for d in self._cat.domains(need))
         state.firecrawl_calls += 1
         raw = await self._search.search(f"{_SITE.sub('', query).strip()} ({sites})", limit=FIRECRAWL_SEARCH_LIMIT)
         kept: list[dict[str, str]] = []
@@ -129,7 +144,7 @@ class FirecrawlFallback:
                 validate_document_url(u)
             except DomainError:
                 continue
-            if on_domains(u, need):
+            if self._cat.on_domains(u, need):
                 kept.append({"url": u, "titulo": " ".join(str(r.get("title") or "").split())[:140],
                              "extracto": " ".join(str(r.get("description") or r.get("snippet") or "").split())[:240]})
         for k in kept:
@@ -138,17 +153,17 @@ class FirecrawlFallback:
                 "descartados_fuera_de_dominio": len(raw) - len(kept)}, f"{len(kept)} resultados de {len(raw)}"
 
 
-def firecrawl_tool_schema() -> dict[str, Any]:
-    needs = list(NEED_DOMAINS)
+def firecrawl_tool_schema(catalog: FuentesCatalog) -> dict[str, Any]:
     return {"type": "function", "function": {
         "name": "firecrawl_fallback",
         "description": (
-            "Respaldo cuando Croma no sirve el dato: busca (`query`) o lee (`url`) en el organismo oficial de la "
-            "`necesidad`. Croma no tiene censo, salud, educación ni aire: esas van directo aquí. Transporte y "
-            "normativa solo después de que Croma respondió vacío o con error. Máx. 2 llamadas por corrida; solo "
-            "dominios oficiales: " + "; ".join(f"{n}: {', '.join(d)}" for n, d in NEED_DOMAINS.items())),
+            "Respaldo cuando Croma no sirve el dato: busca (`query`) o lee (`url`) en las fuentes oficiales de la "
+            "`necesidad` (las fuentes y sus páginas semilla vienen en `fuentes_firecrawl`). Croma no tiene censo, "
+            "salud, educación ni aire: esas van directo aquí. Transporte y normativa solo después de que Croma "
+            "respondió vacío o con error. Máx. 2 llamadas por corrida; solo dominios de la lista: "
+            + "; ".join(f"{n}: {', '.join(catalog.domains(n))}" for n in catalog.needs)),
         "parameters": {"type": "object", "properties": {
-            "necesidad": {"type": "string", "enum": needs},
+            "necesidad": {"type": "string", "enum": list(catalog.needs)},
             "query": {"type": "string", "description": "Texto a buscar (no incluyas site:)."},
-            "url": {"type": "string", "description": "Página https del organismo a leer."},
+            "url": {"type": "string", "description": "Página https de una fuente de la lista (idealmente una semilla)."},
         }, "required": ["necesidad"], "additionalProperties": False}}}

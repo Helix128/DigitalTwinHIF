@@ -236,6 +236,7 @@ Las variables del registro son perillas del motor vial (como hiperparámetros). 
 
 - Antes de que el modelo piense, el servidor consulta Croma con un paquete fijo y barato (`stops-search` alrededor del centro de la red, con caché y cupo). El resultado entra al contexto como dato y sus URLs son citables.
 - Firecrawl se ofrece como herramienta `firecrawl_fallback` con una `necesidad` (`transporte`, `normativa`, `censo`, `salud`, `educacion`, `aire`). Para las necesidades que Croma cubre (`transporte`, `normativa`) se rechaza hasta que Croma haya respondido vacío o con error; para las que Croma no cubre se permite directo y la traza lo registra.
+- **Lista de fuentes a la mano:** `backend/data/fuentes_firecrawl.json`. Cada fuente declara necesidad, organismo, dominios, páginas semilla (verificadas con 200 el 2026-12-06), qué datos sirve y qué endpoints de Croma la cubren. Al cargar, el servidor exige que cada dominio pertenezca a su organismo **verificado** del registro y que cada semilla sea https dentro de esos dominios; si no, no arranca. Las reglas de dominio y de orden con Croma salen de esta lista (`FuentesCatalog`), no de código. El modelo ve la lista (`fuentes_firecrawl`) pero no la edita: agregar una fuente es un cambio de archivo con revisión.
 - Solo dominios verificados (`validate_document_url`), tope propio de llamadas por corrida, llamadas repetidas rechazadas por `BoundedAgent` y citas solo de URLs devueltas.
 
 ### Qué se puede calcular y qué no

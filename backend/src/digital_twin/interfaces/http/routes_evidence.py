@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from digital_twin.application.city_context import FuentesCatalog
 from digital_twin.application.data_agent import (
     CromaGateway,
     DataToolbox,
@@ -21,6 +22,7 @@ from digital_twin.domain.errors import (
     ExternalIntegrationError,
 )
 from digital_twin.infrastructure.ai.prompt_library import default_library
+from digital_twin.infrastructure.fuentes.json_fuentes import load_fuentes
 from digital_twin.infrastructure.ai.tools.croma_cache import FileCromaCache
 from digital_twin.infrastructure.ai.tools.croma_transport import HttpCromaTransport
 from digital_twin.infrastructure.ai.tools.inkling_tool_model import InklingToolModel
@@ -65,6 +67,7 @@ def build_toolbox() -> DataToolbox:
         registry=registry,
         secrets=(s.croma_api_key, s.inkling_api_key, s.mistral_api_key, s.firecrawl_api_key),
         web_search=firecrawl, web_scrape=firecrawl,
+        fuentes=FuentesCatalog(load_fuentes(registry)),
     )
 
 

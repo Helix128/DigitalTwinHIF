@@ -12,14 +12,13 @@ import pytest
 from digital_twin.application import documents
 from digital_twin.application import variable_selection as vs
 from digital_twin.application.bounded_agent import AssistantTurn, ToolCall
-from digital_twin.application.city_context import (
-    CROMA_NEEDS, NEED_DOMAINS, CityToolError, FirecrawlFallback, check_order, need_of_endpoint, outcome_of,
-)
+from digital_twin.application.city_context import CityToolError, FirecrawlFallback, FuentesCatalog, outcome_of
 from digital_twin.application.data_agent import Budget, CromaGateway, DataToolbox, RunState
 from digital_twin.application.documents import FetchDocumentUseCase, ReadDocumentUseCase
 from digital_twin.domain.errors import ExternalIntegrationError
 from digital_twin.domain.project import Project
 from digital_twin.infrastructure.ai.tools.croma_cache import FileCromaCache
+from digital_twin.infrastructure.fuentes.json_fuentes import load_fuentes
 from digital_twin.infrastructure.organismos.json_registry import JsonOrganismRegistry
 from digital_twin.infrastructure.persistence.json_case_repository import JsonCaseRepository
 from digital_twin.infrastructure.config.settings import REPO_ROOT
@@ -88,12 +87,16 @@ class _NoOcr:
     async def read(self, *a, **k): return []
 
 
+def catalog(registry) -> FuentesCatalog:  # type: ignore[no-untyped-def]
+    return FuentesCatalog(load_fuentes(registry))
+
+
 def toolbox(tmp_path: Path, registry, transport=None, web=None) -> tuple[DataToolbox, FakeTransport]:
     transport = transport or FakeTransport()
     gw = CromaGateway(transport, FileCromaCache(tmp_path / "c"), registry)
     tb = DataToolbox(croma=gw, overpass=None, fetcher=FetchDocumentUseCase(_NoFetcher(), _NoStore()),
                      reader=ReadDocumentUseCase(_NoStore(), _NoOcr()), registry=registry, secrets=(SECRET,),
-                     web_search=web, web_scrape=web)
+                     web_search=web, web_scrape=web, fuentes=catalog(registry))
     return tb, transport
 
 
@@ -107,29 +110,60 @@ def fc(name: str = "firecrawl_fallback", **args: Any) -> ToolCall:
 
 # --- reglas puras ---------------------------------------------------------------------------------
 
-def test_cada_necesidad_tiene_dominios_que_la_lista_blanca_acepta() -> None:
-    for need, domains in NEED_DOMAINS.items():
-        for d in domains:
-            assert documents.validate_document_url(f"https://{d}/x"), (need, d)
+def test_catalogo_se_valida_contra_el_registro_y_cada_semilla_es_https_de_sus_dominios(_registry) -> None:
+    fuentes = load_fuentes(_registry)
+    assert {f.necesidad for f in fuentes} == {"transporte", "normativa", "censo", "salud", "educacion", "aire"}
+    for f in fuentes:
+        for d in f.dominios:
+            assert documents.validate_document_url(f"https://{d}/x")  # el registro verificado lo acepta
+        assert f.semillas, f.id
 
 
-def test_croma_solo_cubre_transporte_y_normativa() -> None:
-    assert CROMA_NEEDS == {"transporte", "normativa"}
-    assert need_of_endpoint(STOPS) == "transporte" and need_of_endpoint(LEY) == "normativa"
-    assert need_of_endpoint("/global/web-search/v1") is None
+def test_catalogo_rechaza_dominio_ajeno_al_organismo_y_semilla_fuera_de_dominio(tmp_path, _registry) -> None:
+    def write(**over: Any) -> Path:
+        f = {"id": "x", "necesidad": "salud", "organismo_id": "minsal", "nombre": "n", "dominios": ["minsal.cl"],
+             "datos": "d", "semillas": [{"url": "https://deis.minsal.cl/", "descripcion": "d"}], **over}
+        p = tmp_path / f"{len(list(tmp_path.iterdir()))}.json"
+        p.write_text(json.dumps({"fuentes": [f]}), encoding="utf-8")
+        return p
+
+    assert load_fuentes(_registry, write())
+    with pytest.raises(ValueError, match="no pertenece"):
+        load_fuentes(_registry, write(dominios=["ine.gob.cl"]))  # dominio de otro organismo
+    with pytest.raises(ValueError, match="no pertenece"):
+        load_fuentes(_registry, write(dominios=["conaset.cl"]))  # organismo no verificado
+    with pytest.raises(ValueError, match="semilla"):
+        load_fuentes(_registry, write(semillas=[{"url": "https://evil.example/", "descripcion": "d"}]))
+    with pytest.raises(ValueError, match="semilla"):
+        load_fuentes(_registry, write(semillas=[{"url": "http://deis.minsal.cl/", "descripcion": "d"}]))
 
 
-def test_salud_censo_educacion_y_aire_no_exigen_croma_primero() -> None:
+def test_croma_solo_cubre_transporte_y_normativa(_registry) -> None:
+    cat = catalog(_registry)
+    assert cat.croma_needs == {"transporte", "normativa"}
+    assert cat.need_of_endpoint(STOPS) == "transporte" and cat.need_of_endpoint(LEY) == "normativa"
+    assert cat.need_of_endpoint("/global/web-search/v1") is None
+
+
+def test_salud_censo_educacion_y_aire_no_exigen_croma_primero(_registry) -> None:
+    cat = catalog(_registry)
     for need in ("salud", "censo", "educacion", "aire"):
-        check_order(need, {})
+        cat.check_order(need, {})
     with pytest.raises(CityToolError, match="Croma primero"):
-        check_order("transporte", {})
+        cat.check_order("transporte", {})
     with pytest.raises(CityToolError, match="ya respondió"):
-        check_order("transporte", {"transporte": "ok"})
-    check_order("transporte", {"transporte": "vacio"})
-    check_order("normativa", {"normativa": "error"})
+        cat.check_order("transporte", {"transporte": "ok"})
+    cat.check_order("transporte", {"transporte": "vacio"})
+    cat.check_order("normativa", {"normativa": "error"})
     with pytest.raises(CityToolError, match="desconocida"):
-        check_order("clima", {})
+        cat.check_order("clima", {})
+
+
+def test_el_modelo_ve_las_fuentes_a_la_mano_pero_no_las_edita(_registry) -> None:
+    pub = catalog(_registry).public()
+    salud = next(p for p in pub if p["necesidad"] == "salud")
+    assert salud["semillas"] == ["https://deis.minsal.cl/"] and salud["cobertura_croma"] is False
+    assert next(p for p in pub if p["necesidad"] == "transporte")["cobertura_croma"] is True
 
 
 def test_outcome_de_distingue_vacio() -> None:
@@ -251,7 +285,8 @@ def test_sin_firecrawl_configurado_no_se_ofrece_ni_funciona(tmp_path, _registry)
     assert not tb.has_firecrawl
     body = json.loads(run(tb.run(fc(necesidad="salud", query="x"), Budget(max_steps=6, per_endpoint=2, timeout_s=30), RunState())))
     assert "no disponible" in body["error"]
-    assert FirecrawlFallback(FakeWeb(), None).available
+    assert FirecrawlFallback(FakeWeb(), None, catalog(_registry)).available
+    assert not FirecrawlFallback(FakeWeb(), None, FuentesCatalog(())).available  # sin catálogo no hay respaldo
 
 
 # --- el agente: pre-fetch en ambos caminos, tope con un modelo que no para ------------------------
@@ -298,6 +333,9 @@ def test_razonado_hace_el_prefetch_antes_del_modelo_y_lo_pone_en_el_contexto(tmp
     ctx = json.loads(model.first_user)
     assert ctx["entorno"]["estado"] == "ok" and ctx["entorno"]["paraderos"][0]["stop_id"] == "PC207"
     assert "firecrawl_fallback" in (model.offered[0] or [])  # respaldo ofrecido porque hay Firecrawl
+    fuentes = ctx["fuentes_firecrawl"]  # fuentes a la mano, con semillas
+    assert {f["necesidad"] for f in fuentes} >= {"censo", "salud", "educacion", "aire"}
+    assert "https://censo2024.ine.gob.cl" in next(f for f in fuentes if f["necesidad"] == "censo")["semillas"]
     assert out.entorno == {"fuente": "Croma · Red Movilidad", "estado": "ok", "desde_cache": False, "cantidad": 1}
     assert out.reasoning["croma_calls"] == {STOPS: 1} and out.reasoning["firecrawl_calls"] == 0
 
@@ -307,6 +345,7 @@ def test_razonado_sin_firecrawl_no_ofrece_el_respaldo(tmp_path, _registry, proje
     model = ScriptedModel([AssistantTurn(json.dumps(OK_FINAL))])
     run(vs.ReasonedSelectVariablesUseCase(model, tb, "sys", timeout_s=60).execute(project, case))
     assert "firecrawl_fallback" not in (model.offered[0] or [])
+    assert json.loads(model.first_user)["fuentes_firecrawl"] == []  # sin Firecrawl no se anuncian fuentes
 
 
 def test_cita_de_firecrawl_vale_solo_si_la_url_volvio_de_una_herramienta(tmp_path, _registry, project, case) -> None:
