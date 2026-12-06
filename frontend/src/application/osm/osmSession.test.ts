@@ -3,7 +3,7 @@ import { osmTileKey, type OsmFeature, type OsmTile } from "../../domain/osm";
 import type { Network } from "../../domain/types";
 import type { OsmSource } from "../../application/osm/ports";
 import { CityAccumulator, tilesForBbox } from "../../application/osm/osmCity";
-import { OsmCitySession } from "../../application/osm/osmSession";
+import { BUILDING_STREAM_RADIUS_M, fixedRadiusBbox, OsmCitySession } from "../../application/osm/osmSession";
 import { progressLabel } from "../../application/osm/useOsmCity";
 
 const MOCK_NETWORK: Network = {
@@ -172,5 +172,57 @@ describe("OsmCitySession dynamic viewport streaming & fallback labels", () => {
     expect(lastLabel).toContain("datos públicos Chile");
     expect(lastLabel).toContain("2 edificios");
     expect(lastLabel).toContain("5 vías");
+  });
+
+  it("keeps exact same tiles with 0 evictions across zooms 11, 15, 19 for same fixedRadiusBbox, while panning loads & evicts", async () => {
+    const fetchedBatches: OsmTile[][] = [];
+    const source: OsmSource = {
+      async load(tiles, onBatch, signal) {
+        fetchedBatches.push(tiles);
+        if (signal.aborted) return { done: 0, failed: 0 };
+        const tileFeatures = tiles.map((t) => ({
+          tileKey: osmTileKey(t.bbox),
+          features: [bldg(`${t.id}-0`, t.bbox.west + 0.0002, t.bbox.south + 0.0002)],
+        }));
+        onBatch({
+          features: tileFeatures.flatMap((tf) => tf.features),
+          tileFeatures,
+          done: tiles.length,
+          failed: 0,
+          total: tiles.length,
+          cached: 0,
+        });
+        return { done: tiles.length, failed: 0 };
+      },
+    };
+
+    const session = new OsmCitySession(source, () => undefined);
+    const centerBbox = fixedRadiusBbox(-70.606, -33.418, BUILDING_STREAM_RADIUS_M);
+
+    // Zoom 11 (< former VIEWPORT_MIN_ZOOM) still streams normally
+    await session.updateViewport({ bbox: centerBbox, zoom: 11 });
+    expect(fetchedBatches.length).toBe(1);
+    const initialCount = session.loadedTileCount;
+    const initialKeys = [...session.activeTileKeys].sort();
+    expect(initialCount).toBeGreaterThan(0);
+
+    // Zooming to 15 and 19 with identical horizontal bbox triggers 0 re-fetches and 0 evictions
+    await session.updateViewport({ bbox: centerBbox, zoom: 15 });
+    await session.updateViewport({ bbox: centerBbox, zoom: 19 });
+    expect(fetchedBatches.length).toBe(1);
+    expect(session.loadedTileCount).toBe(initialCount);
+    expect([...session.activeTileKeys].sort()).toEqual(initialKeys);
+
+    // Horizontal pan far away loads new tiles and evicts distant ones
+    const farBbox = fixedRadiusBbox(-70.720, -33.490, BUILDING_STREAM_RADIUS_M);
+    await session.updateViewport({ bbox: farBbox, zoom: 11 });
+    expect(fetchedBatches.length).toBe(2);
+    const farExpected = new Set(tilesForBbox(farBbox, 36).map((t) => osmTileKey(t.bbox)));
+    for (const k of session.activeTileKeys) {
+      expect(farExpected.has(k)).toBe(true);
+    }
+    for (const k of initialKeys) {
+      expect(session.activeTileKeys).not.toContain(k);
+    }
   });
 });

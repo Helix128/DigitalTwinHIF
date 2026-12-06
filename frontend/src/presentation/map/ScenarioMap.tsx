@@ -11,7 +11,7 @@ import type { FeatureCollection } from "geojson";
 import type { Network } from "../../domain/types";
 import { LOCAL_STYLE, REMOTE_STYLE, type MapFrame } from "./mapData";
 import { flowPalette, type FlowPalette } from "./flow/colors";
-import { CONTEXT_THEME, MAP, trafficPalette } from "./palette";
+import { ASTRA_PALETTE, CONTEXT_THEME, MAP, trafficPalette } from "./palette";
 import { CityController } from "./city3d/controller";
 import type { CityScene } from "../../application/osm/osmCity";
 import { SIMULATION_STATUS } from "../../application/labels";
@@ -223,6 +223,26 @@ function ensureLayers(map: MlMap, offline: boolean) {
   map.addLayer({ id: "ctx-bus-line", type: "line", source: CTX_SRC.bus, layout: { visibility: "none", "line-cap": "round" },
     // Color oficial del recorrido si viene en la capa (Red Movilidad); si no, amarillo.
     paint: { "line-color": ["coalesce", ["get", "color"], MAP.busDefault], "line-width": 3, "line-dasharray": [2, 1.5], "line-opacity": 0.95 } });
+  // Calzada asfáltica 1:1 en vista 2.5D (visible solo con view3d activo, debajo de links-casing).
+  map.addLayer({
+    id: "city-road-asphalt",
+    type: "line",
+    source: "links",
+    layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+    paint: {
+      "line-color": ASTRA_PALETTE.asphalt,
+      "line-opacity": 0.9,
+      "line-width": [
+        "interpolate",
+        ["exponential", 2],
+        ["zoom"],
+        13, ["+", 0.6, ["*", 0.225, ["coalesce", ["get", "lanes"], 2]]],
+        16, ["+", 1.0, ["*", 1.80, ["coalesce", ["get", "lanes"], 2]]],
+        19, ["+", 8.0, ["*", 14.4, ["coalesce", ["get", "lanes"], 2]]],
+        21, ["+", 32.0, ["*", 57.6, ["coalesce", ["get", "lanes"], 2]]],
+      ],
+    },
+  });
   // Casing bajo los tramos: adapta el ancho en calzadas bidireccionales para que no se solapen.
   map.addLayer({ id: "links-casing", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
     paint: {
@@ -384,6 +404,7 @@ export function ScenarioMap(props: Props) {
     map.on("style.load", () => {
       styleReady = true; lastPushed.delete(map); ensureLayers(map, fellBack); push(map); pushContext(map); applyHighlight(map, hiRef.current); applySelection(map, selRef.current);
       if (map.getLayer("particles")) map.setLayoutProperty("particles", "visibility", view3dRef.current ? "none" : "visible");
+      if (map.getLayer("city-road-asphalt")) map.setLayoutProperty("city-road-asphalt", "visibility", view3dRef.current ? "visible" : "none");
       cityRef.current?.onStyle();
     });
     map.on("click", "ctx-stops-circle", (e: MapLayerMouseEvent) => {
@@ -480,6 +501,7 @@ export function ScenarioMap(props: Props) {
     if (!map) return;
     cityRef.current?.setEnabled(view3d);
     if (map.getLayer("particles")) map.setLayoutProperty("particles", "visibility", view3d ? "none" : "visible");
+    if (map.getLayer("city-road-asphalt")) map.setLayoutProperty("city-road-asphalt", "visibility", view3d ? "visible" : "none");
     const pitch = view3d ? CITY_PITCH : 0;
     if (Math.abs(map.getPitch() - pitch) < 0.5) return;
     if (reduced) map.jumpTo({ pitch }); else map.easeTo({ pitch, duration: 600 });

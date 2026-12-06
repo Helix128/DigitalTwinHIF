@@ -1,11 +1,17 @@
 import type { GeoJSONSource, Map as MlMap, StyleImageSource } from "maplibre-gl";
-import type { FeatureCollection } from "geojson";
-import { MAP } from "../palette";
-import { createBuildingFacadeImage } from "./textures";
+import type { Feature, FeatureCollection, Geometry } from "geojson";
+import { ASTRA_PALETTE, MAP } from "../palette";
+import { createBuildingFacadeImage, type BuildingFacadeVariant } from "./textures";
 
 /** Capas 2.5D nativas de MapLibre: parques (fill), AO/sombras y edificios (fill-extrusion). Los autos/árboles/semáforos van en la capa three. */
 export const CITY_SOURCES = { buildings: "city-buildings", parks: "city-parks", spill: "city-spill" } as const;
-export const FACADE_IMAGE_IDS = { tagged: "building-facade-tagged", assumed: "building-facade-assumed" } as const;
+export const FACADE_IMAGE_IDS = {
+  tagged: "building-facade-tagged",
+  assumed: "building-facade-assumed",
+  "stone-a": "building-facade-stone-a",
+  "stone-b": "building-facade-stone-b",
+  "stone-c": "building-facade-stone-c",
+} as const;
 export const CITY_LAYER_IDS = [
   "city-parks-fill",
   "city-buildings-ao-halo",
@@ -16,20 +22,56 @@ export const CITY_LAYER_IDS = [
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /** Tonos de edificio: alturas con tag (publicado) vs supuestas (más claro y translúcido). Leyenda en ComparisonMap. */
-export const BUILDING_TONES = { tagged: MAP.buildingTagged, assumed: MAP.buildingAssumed, park: MAP.park } as const;
+export const BUILDING_TONES = { tagged: MAP.buildingTagged, assumed: MAP.buildingAssumed, park: ASTRA_PALETTE.park } as const;
 export const SPILL_LABEL = "Derrame: la fila llega al inicio del tramo";
 
-let cachedTaggedFacade: StyleImageSource | null = null;
-let cachedAssumedFacade: StyleImageSource | null = null;
+const FACADE_VARIANTS: readonly BuildingFacadeVariant[] = ["tagged", "assumed", "stone-a", "stone-b", "stone-c"];
+const STONE_VARIANTS = ["stone-a", "stone-b", "stone-c"] as const;
+const cachedFacades = new Map<BuildingFacadeVariant, StyleImageSource>();
+
+function hashString(value: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function firstCoordKey(geometry: Geometry | null | undefined): string {
+  if (!geometry) return "";
+  if (geometry.type === "Point") return `${geometry.coordinates[0].toFixed(5)},${geometry.coordinates[1].toFixed(5)}`;
+  if (geometry.type === "Polygon") {
+    const c = geometry.coordinates[0]?.[0];
+    return c ? `${c[0].toFixed(5)},${c[1].toFixed(5)}` : "";
+  }
+  if (geometry.type === "MultiPolygon") {
+    const c = geometry.coordinates[0]?.[0]?.[0];
+    return c ? `${c[0].toFixed(5)},${c[1].toFixed(5)}` : "";
+  }
+  return "";
+}
+
+function resolveFacadeVariant(feature: Feature): BuildingFacadeVariant {
+  const props = feature.properties;
+  if (props?.height_source === "assumed") return "assumed";
+  const idPart = feature.id ?? props?.id;
+  const coordPart = firstCoordKey(feature.geometry);
+  const key = idPart != null ? `${String(idPart)}:${coordPart}` : coordPart;
+  return STONE_VARIANTS[hashString(key) % STONE_VARIANTS.length];
+}
 
 export function ensureFacadeImages(map: MlMap): void {
-  if (!map.hasImage(FACADE_IMAGE_IDS.tagged)) {
-    cachedTaggedFacade ??= createBuildingFacadeImage("tagged") as StyleImageSource;
-    map.addImage(FACADE_IMAGE_IDS.tagged, cachedTaggedFacade);
-  }
-  if (!map.hasImage(FACADE_IMAGE_IDS.assumed)) {
-    cachedAssumedFacade ??= createBuildingFacadeImage("assumed") as StyleImageSource;
-    map.addImage(FACADE_IMAGE_IDS.assumed, cachedAssumedFacade);
+  for (const variant of FACADE_VARIANTS) {
+    const id = FACADE_IMAGE_IDS[variant];
+    if (!map.hasImage(id)) {
+      let img = cachedFacades.get(variant);
+      if (!img) {
+        img = createBuildingFacadeImage(variant) as StyleImageSource;
+        cachedFacades.set(variant, img);
+      }
+      map.addImage(id, img);
+    }
   }
 }
 
@@ -38,17 +80,17 @@ export function ensureCityLayers(map: MlMap): void {
   for (const id of Object.values(CITY_SOURCES)) if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: EMPTY });
   const before = map.getLayer("links-casing") ? "links-casing" : undefined;
   if (!map.getLayer("city-parks-fill")) {
-    map.addLayer({ id: "city-parks-fill", type: "fill", source: CITY_SOURCES.parks, paint: { "fill-color": BUILDING_TONES.park, "fill-opacity": 0.5 } }, before);
+    map.addLayer({ id: "city-parks-fill", type: "fill", source: CITY_SOURCES.parks, paint: { "fill-color": ASTRA_PALETTE.park, "fill-opacity": 0.58 } }, before);
   }
   if (!map.getLayer("city-buildings-ao-halo")) {
     map.addLayer({
-      id: "city-buildings-ao-halo", type: "line", source: CITY_SOURCES.buildings, minzoom: 13.5,
+      id: "city-buildings-ao-halo", type: "line", source: CITY_SOURCES.buildings,
       paint: { "line-color": "#050709", "line-blur": 5, "line-width": 6, "line-opacity": 0.32 },
     }, before);
   }
   if (!map.getLayer("city-buildings-blob-shadow")) {
     map.addLayer({
-      id: "city-buildings-blob-shadow", type: "fill", source: CITY_SOURCES.buildings, minzoom: 13.5,
+      id: "city-buildings-blob-shadow", type: "fill", source: CITY_SOURCES.buildings,
       paint: {
         "fill-color": "#050709",
         "fill-translate": [4, 5],
@@ -58,11 +100,19 @@ export function ensureCityLayers(map: MlMap): void {
   }
   if (!map.getLayer("city-buildings-3d")) {
     map.addLayer({
-      id: "city-buildings-3d", type: "fill-extrusion", source: CITY_SOURCES.buildings, minzoom: 13.5,
+      id: "city-buildings-3d", type: "fill-extrusion", source: CITY_SOURCES.buildings,
       paint: {
         "fill-extrusion-height": ["get", "height"], "fill-extrusion-base": 0,
-        "fill-extrusion-pattern": ["match", ["get", "height_source"], "assumed", FACADE_IMAGE_IDS.assumed, FACADE_IMAGE_IDS.tagged],
-        "fill-extrusion-opacity": ["match", ["get", "height_source"], "assumed", 0.78, 0.92],
+        "fill-extrusion-pattern": [
+          "match",
+          ["get", "facade_variant"],
+          "stone-a", FACADE_IMAGE_IDS["stone-a"],
+          "stone-b", FACADE_IMAGE_IDS["stone-b"],
+          "stone-c", FACADE_IMAGE_IDS["stone-c"],
+          "assumed", FACADE_IMAGE_IDS.assumed,
+          FACADE_IMAGE_IDS.tagged,
+        ],
+        "fill-extrusion-opacity": ["match", ["get", "height_source"], "assumed", 0.78, 0.94],
         "fill-extrusion-vertical-gradient": true,
       },
     }, before);
@@ -84,7 +134,17 @@ export function removeCityLayers(map: MlMap): void {
 
 export function setCityData(map: MlMap, buildings: FeatureCollection, parks: FeatureCollection): void {
   ensureFacadeImages(map);
-  (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(buildings);
+  const enrichedBuildings: FeatureCollection = {
+    ...buildings,
+    features: buildings.features.map((feature) => ({
+      ...feature,
+      properties: {
+        ...(feature.properties ?? {}),
+        facade_variant: resolveFacadeVariant(feature),
+      },
+    })),
+  };
+  (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(enrichedBuildings);
   (map.getSource(CITY_SOURCES.parks) as GeoJSONSource | undefined)?.setData(parks);
 }
 

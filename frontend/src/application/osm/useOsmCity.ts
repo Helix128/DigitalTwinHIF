@@ -98,7 +98,7 @@ export function useOsmCity(opts: UseOsmCityOptions): { scene: CityScene; progres
   }, [network.id, enabled, source]);
 
   const vpKey = viewport
-    ? `${viewport.bbox.map((n) => (Number.isFinite(n) ? n.toFixed(5) : "nan")).join(",")}:${viewport.zoom.toFixed(2)}`
+    ? viewport.bbox.map((n) => (Number.isFinite(n) ? n.toFixed(4) : "nan")).join(",")
     : "";
 
   useEffect(() => {
