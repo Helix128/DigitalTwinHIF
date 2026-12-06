@@ -86,7 +86,7 @@ export function TaskPanel(p: Props) {
 
   return (
     <div className="flex flex-col">
-      {p.caseSummary && <p className="line-clamp-2 border-b border-line px-3.5 py-2 text-meta text-ink-muted" title={p.caseSummary}>{p.caseSummary}</p>}
+      {p.caseSummary && <div className="border-b border-line px-3.5 py-2"><p className="line-clamp-2 text-meta text-ink-muted" title={p.caseSummary}>{p.caseSummary}</p></div>}
       <TabList id="task" label={copy.tabs.label} tabs={[{ key: "probar", label: copy.tabs.probar }, { key: "ajustar", label: copy.tabs.ajustar }, { key: "proyecto", label: copy.tabs.proyecto }] as { key: TaskTab; label: string }[]}
         value={tab} onChange={setTab} className="grid grid-cols-3 border-b border-line bg-surface px-2" />
 
