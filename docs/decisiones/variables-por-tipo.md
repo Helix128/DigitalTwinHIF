@@ -216,3 +216,25 @@ Verificado en el código: `pedestrian_phase` no lo lee el motor (`signal.pedestr
 - Escalonar horarios como palanca de propuesta (ver arriba: invariante, costo de desplazamiento y marca).
 - Tasas de generación de viajes por tipo (`demand.trip_rate`): falta una fuente publicada con fecha y URL; no se asumen de memoria. Sigue registrada como «no simulada».
 - Fase peatonal, prioridad al bus, giros prohibidos, desvío, búsqueda de estacionamiento, cambio de modo, cartel, ruido y emisiones: el motor no las representa.
+
+## Qué variables vienen activas (sin IA ni elección manual)
+
+`VariableSpec.default_for` separa «aplicable» de «activa por defecto»: todas las simuladas se pueden encender a mano, pero cada familia arranca con su receta (`domain.variables.default_active`).
+
+| Familia | Activas por defecto (además de verdes, amarillo, todo rojo y desfase si el caso tiene planes) |
+|---|---|
+| cruce | tiempo perdido, pistas, capacidad de servicio, velocidad libre, flujo, ocupación |
+| acceso | pistas, capacidad de servicio, flujo, ocupación, peso por vehículo, pérdida por ventana, escalonar |
+| corredor | tiempo perdido, pistas, capacidad de servicio, velocidad libre, flujo, ocupación, peso por vehículo, pérdida por ventana |
+| barrio | pistas, capacidad de servicio, flujo, ocupación, peso por vehículo, escalonar |
+
+Un proyecto **sin tipo** y sin selección guardada (los demos, proyectos antiguos) ve exactamente las variables que existían antes del paso 4 (`LEGACY_IDS`). Al cambiar el tipo de un proyecto se descarta la selección automática (se eligió para otro tipo); la manual se respeta.
+
+## Verificación en vivo
+
+Con las claves de `.env` se probó `POST /api/projects/{id}/variables/select` sobre proyectos de prueba creados desde el demo de Escenario 1:
+
+- Tipo del catálogo («colegio», sin razonamiento): Inkling respondió en 5,5 s, 0 ids descartados, 6 de 13 variables simuladas activas.
+- Tipo fuera del catálogo («Terminal de pasajeros de aeropuerto», con razonamiento): respondió en 5,9 s, el agente decidió no usar herramientas (0 llamadas a Croma, 1 paso), 0 ids descartados, 10 de 13 activas.
+
+El camino con herramientas de Croma (consultas, citas verificadas, autorrevisión) está probado solo con modelos y herramientas falsos; en esta corrida en vivo el agente no llegó a consultar fuentes.

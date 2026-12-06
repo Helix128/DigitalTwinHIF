@@ -14,6 +14,7 @@ from digital_twin.application.projects import CreateProjectFromUseCase
 from digital_twin.application.variable_selection import (
     SelectVariablesUseCase,
     candidates,
+    default_selection,
     heuristic_selection,
     panel_items,
     validate_selection,
@@ -85,7 +86,7 @@ def test_ia_elige_y_se_descarta_lo_inventado(project, case) -> None:  # type: ig
 def test_respaldo_heuristico_si_la_respuesta_no_sirve(project, case, reply) -> None:  # type: ignore[no-untyped-def]
     out = _run(FakeModel(reply), project, case)
     assert not out.used_model and out.selection.source == "heuristica"
-    assert out.selection.ids == heuristic_selection(candidates("acceso", "mall", case)).ids
+    assert out.selection.ids == heuristic_selection(default_selection(project, case)).ids
 
 
 def test_respaldo_si_el_modelo_falla(project, case) -> None:  # type: ignore[no-untyped-def]
@@ -98,10 +99,36 @@ def test_validate_exige_palanca(case) -> None:  # type: ignore[no-untyped-def]
     assert validate_selection({"variables": [{"id": "demand.flow", "activar": True}]}, cands)[0] == []
 
 
-def test_sin_seleccion_todo_lo_aplicable_esta_activo(project, case) -> None:  # type: ignore[no-untyped-def]
+def test_sin_seleccion_un_proyecto_con_tipo_ve_la_receta_de_su_familia(project, case) -> None:  # type: ignore[no-untyped-def]
     items = panel_items(project, case)
-    assert all(i["active"] for i in items if i["applicable"])
+    active = {i["id"] for i in items if i["active"]}
+    assert active == {v.id for v in default_selection(project, case)}
+    assert "link.free_speed" not in active and "link.free_speed" in {i["id"] for i in items if i["applicable"]}  # se puede encender a mano
+    assert {"link.service_rate", "fleet.pce", "demand.stagger", "curb.window_capacity_loss"} <= active
     assert any(i["level"] == "B" and not i["active"] and not i["applicable"] for i in items)
+
+
+def _defaults(project, case, tipo, base):  # type: ignore[no-untyped-def]
+    return {v.id for v in default_selection(replace(project, tipo=tipo, base_tipo=base), case)}
+
+
+def test_la_receta_por_defecto_cambia_con_la_familia(project, case) -> None:  # type: ignore[no-untyped-def]
+    acceso, cruce, corredor, barrio = (_defaults(project, case, t, b) for t, b in
+                                       (("mall", "acceso"), ("cruce_semaforizado", "cruce"), ("ciclovia", "corredor"), ("parque", "barrio")))
+    assert len({frozenset(x) for x in (acceso, cruce, corredor, barrio)}) == 4
+    assert "signal.lost_time" in cruce and "signal.lost_time" not in acceso
+    assert "demand.stagger" in acceso and "demand.stagger" not in cruce and "demand.stagger" not in corredor
+    assert "link.free_speed" in corredor and "link.free_speed" not in barrio
+    assert "signal.green" in acceso  # con planes de semáforo en el caso, las variables de semáforo siguen disponibles
+
+
+def test_proyecto_sin_tipo_ve_exactamente_las_variables_de_antes(project, case) -> None:  # type: ignore[no-untyped-def]
+    from digital_twin.domain.variables import LEGACY_IDS
+
+    sin_tipo = replace(project, tipo="", base_tipo="")
+    active = {i["id"] for i in panel_items(sin_tipo, case) if i["active"]}
+    assert active == LEGACY_IDS
+    assert not {"fleet.pce", "signal.lost_time", "curb.window_capacity_loss", "demand.stagger"} & active
 
 
 @pytest.fixture
@@ -273,3 +300,22 @@ def test_http_usa_el_razonamiento_si_responde_y_cae_a_la_seleccion_simple_si_no(
     r = client.post(f"/api/projects/{pid}/variables/select")
     assert r.status_code == 200 and r.json()["pipeline"]["source"] == "inkling" and r.json()["pipeline"]["razonamiento"] is None
     assert simple.calls == 1
+
+
+def test_http_tipo_libre_largo_se_recorta_en_vez_de_rechazar(client: TestClient) -> None:
+    r = client.post("/api/projects", json={"from_id": f"demo:{CASE}", "name": "Largo", "tipo": "x" * 150, "base_tipo": "acceso"})
+    assert r.status_code == 201 and len(r.json()["tipo"]) == 60
+    pid = r.json()["id"]
+    assert client.patch(f"/api/projects/{pid}", json={"tipo": "y" * 200, "base_tipo": "barrio"}).status_code == 200
+
+
+def test_cambiar_el_tipo_descarta_la_seleccion_automatica_pero_no_la_manual(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(routes_documents, "get_text_model", lambda: FakeModel({"variables": [
+        {"id": "link.service_rate", "activar": True}, {"id": "demand.flow", "activar": True}]}))
+    pid = _new(client, tipo="mall")
+    assert client.post(f"/api/projects/{pid}/variables/select").json()["selection"]["source"] == "inkling"
+    client.patch(f"/api/projects/{pid}", json={"tipo": "ciclovia"})
+    assert client.get(f"/api/projects/{pid}/variables").json()["selection"] is None  # elegida para otro tipo
+    client.put(f"/api/projects/{pid}/variables", json={"active": ["link.lanes", "demand.flow"]})
+    client.patch(f"/api/projects/{pid}", json={"tipo": "mall"})
+    assert client.get(f"/api/projects/{pid}/variables").json()["selection"]["source"] == "manual"  # la manual se respeta

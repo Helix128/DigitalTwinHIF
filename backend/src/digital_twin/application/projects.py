@@ -185,6 +185,9 @@ class RenameProjectUseCase(_Base):
             t, b = resolve_tipo(tipo if tipo is not None else project.tipo, base_tipo)
             if not b:
                 raise DomainValidationError("Indica el tipo o su familia")
+            if (t, b) != (project.tipo, project.base_tipo) and project.variable_selection is not None \
+                    and project.variable_selection.source != "manual":
+                project = replace(project, variable_selection=None)  # se eligió para otro tipo: se vuelve a la receta
             project = project.with_tipo(t, b, now)
         if name is not None:
             project = project.renamed(name, now)

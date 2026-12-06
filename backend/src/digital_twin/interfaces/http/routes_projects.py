@@ -54,14 +54,14 @@ class CreateProjectDTO(BaseModel):
     location: LocationDTO | None = None
     mode: Literal["existente", "planificar"] | None = None
     documents: list[DocumentRefDTO] = Field(default_factory=list)
-    tipo: str | None = Field(default=None, max_length=60)
+    tipo: str | None = None  # el dominio lo recorta a 60: una descripción libre larga no debe impedir crear el proyecto
     base_tipo: Literal["cruce", "acceso", "corredor", "barrio"] | None = None
 
 
 class UpdateProjectDTO(BaseModel):
     name: str | None = None
     notes: str | None = None
-    tipo: str | None = Field(default=None, max_length=60)
+    tipo: str | None = None  # el dominio lo recorta a 60: una descripción libre larga no debe impedir crear el proyecto
     base_tipo: Literal["cruce", "acceso", "corredor", "barrio"] | None = None
 
 

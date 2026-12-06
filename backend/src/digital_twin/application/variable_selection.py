@@ -21,7 +21,7 @@ from digital_twin.application.projects import GetProjectUseCase, ProjectReposito
 from digital_twin.domain.errors import DomainValidationError
 from digital_twin.domain.models import CaseStudy
 from digital_twin.domain.project import ActiveVariable, Project, VariableSelection
-from digital_twin.domain.variables import REGISTRY, VariableSpec, variable
+from digital_twin.domain.variables import REGISTRY, VariableSpec, default_active, variable
 
 MAX_REASON = 160
 TIMEOUT_S = 25.0
@@ -54,9 +54,15 @@ def candidates(family: str, tipo: str, case: CaseStudy) -> list[VariableSpec]:
     return out
 
 
-def heuristic_selection(cands: list[VariableSpec], now: str = "") -> VariableSelection:
+def default_selection(project: Project, case: CaseStudy) -> list[VariableSpec]:
+    """Variables activas sin IA ni elección manual: la receta de la familia (o la histórica si el proyecto no tiene tipo)."""
+    family = effective_family(project.base_tipo, case)
+    return default_active(candidates(family, project.tipo, case), family, typed=bool(project.base_tipo))
+
+
+def heuristic_selection(chosen: list[VariableSpec], now: str = "") -> VariableSelection:
     return VariableSelection(
-        active=tuple(ActiveVariable(v.id, "Aplica a este tipo de proyecto.") for v in cands),
+        active=tuple(ActiveVariable(v.id, "Es lo habitual en este tipo de proyecto.") for v in chosen),
         source="heuristica", selected_at=now,
     )
 
@@ -135,7 +141,7 @@ class SelectVariablesUseCase:
         now = self._clock()
         if not cands:
             raise DomainValidationError("Este caso no emite variables ajustables para su tipo de proyecto.")
-        fallback = heuristic_selection(cands, now)
+        fallback = heuristic_selection(default_selection(project, case), now)
         user = json.dumps({
             "proyecto": {"nombre": project.name, "descripcion": project.description[:300], "tipo": project.tipo or None,
                          "familia": family},
@@ -191,6 +197,7 @@ def panel_items(project: Project, case: CaseStudy) -> list[dict[str, Any]]:
     family = effective_family(project.base_tipo, case)
     cands = {v.id for v in candidates(family, project.tipo, case)}
     sel = project.variable_selection
+    defaults = {v.id for v in default_selection(project, case)}
     reasons = {a.id: a.reason for a in sel.active} if sel else {}
     cites = {a.id: list(a.citas) for a in sel.active} if sel else {}
     out = []
@@ -199,7 +206,7 @@ def panel_items(project: Project, case: CaseStudy) -> list[dict[str, Any]]:
         out.append({
             "id": v.id, "label": v.label_for(family), "role": v.role, "mechanism": v.mechanism, "unit": v.unit,
             "level": v.level, "note": v.note, "proposable": v.proposable, "applicable": applicable,
-            "active": applicable and (sel is None or v.id in sel.ids),
+            "active": applicable and (v.id in defaults if sel is None else v.id in sel.ids),
             "reason": reasons.get(v.id, ""), "citas": cites.get(v.id, []),
         })
     return out

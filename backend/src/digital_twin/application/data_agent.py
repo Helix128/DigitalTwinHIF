@@ -662,7 +662,7 @@ class GatherEvidenceUseCase:
             timeout_label="Tiempo total agotado (90 s) esperando al modelo.",
             nudge="Entrega ahora SOLO el JSON final con items, no_encontrado y resumen.",
         )
-        warnings.extend(outcome.warnings)
+        warnings.extend(str(redact(w)) for w in outcome.warnings)
         final = outcome.final
         items: list[EvidenceItem] = []
         no_enc: list[str] = []
