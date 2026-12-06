@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 import random
 from typing import Any
 
-from digital_twin.domain.errors import CaseNotFoundError
+from digital_twin.domain.errors import CaseNotFoundError, DomainValidationError
 from digital_twin.domain.models import (
     CaseStudy,
     DemandSet,
@@ -235,6 +236,16 @@ def parse_case(raw: dict[str, Any]) -> CaseStudy:
     )
 
 
+def _read_pce(raw: dict[str, Any], where: str) -> float:
+    """`pce` opcional: ausente = 1.0 (un auto); debe ser un número finito > 0."""
+    if "pce" not in raw:
+        return 1.0
+    value = raw["pce"]
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        raise DomainValidationError(f"{where}: pce debe ser un número mayor que 0 (recibido {value!r})")
+    return float(value)
+
+
 def _build_demand_set(raw_demand: dict[str, Any]) -> DemandSet:
     horizon_s = int(raw_demand["horizon_s"])
     seed = int(raw_demand["seed"])
@@ -251,6 +262,7 @@ def _build_demand_set(raw_demand: dict[str, Any]) -> DemandSet:
                     path_link_ids=tuple(t["path_link_ids"]),
                     mode=t.get("mode", "auto"),
                     occupancy=float(t.get("occupancy", 1.3)),
+                    pce=_read_pce(t, f"Viaje {t.get('id', '?')}"),
                 )
             )
     else:
@@ -263,6 +275,7 @@ def _build_demand_set(raw_demand: dict[str, Any]) -> DemandSet:
             count = max(1, int(round(vph * (horizon_s / 3600.0))))
             mode = flow.get("mode", "auto")
             occ = float(flow.get("occupancy", 1.3))
+            pce = _read_pce(flow, f"Flujo de ruta {mode}")
             interval = horizon_s / count
             for i in range(count):
                 jitter = rng.uniform(-0.35 * interval, 0.35 * interval)
@@ -276,6 +289,7 @@ def _build_demand_set(raw_demand: dict[str, Any]) -> DemandSet:
                         path_link_ids=path,
                         mode=mode,
                         occupancy=occ,
+                        pce=pce,
                     )
                 )
         trips.sort(key=lambda tr: (tr.depart_s, tr.id))
