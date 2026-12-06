@@ -16,3 +16,6 @@ export const shortLoad = (l: string) => l.split("(")[0].trim();
 export const cleanSource = (name: string) => name.replace(/\s*\([^)]*\/[^)]*\)/g, "").trim();
 /** Host corto para el texto del enlace (la URL completa va en href/title). */
 export const host = (url: string) => { try { return new URL(url).host.replace(/^www\./, ""); } catch { return url; } };
+/** Procedencia por defecto de datos de aplicación (AGENTS.md): salida del modelo = estimado; demanda/ocupación sin fuente = supuesto. */
+export const SIMULATION_STATUS: DataStatus = "estimado";
+export const DEMAND_STATUS: DataStatus = "supuesto";
