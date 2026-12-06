@@ -15,6 +15,7 @@ import { cleanSource, host, linkCodes } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
 import { Disclosure } from "../ui/Disclosure";
+import { BUILDING_STREAM_RADIUS_M, fixedRadiusBbox } from "../../application/osm/osmSession";
 import { progressLabel, useOsmCity, type OsmProgress } from "../../application/osm/useOsmCity";
 import { SIMULATION_STATUS } from "../../application/labels";
 import { BUILDING_TONES } from "./city3d/extrusion";
@@ -32,12 +33,10 @@ export const CAMERA_PRESETS: readonly { key: CameraPresetKey; label: string; pit
 ];
 
 export function readMapViewport(m: MlMap): MapViewport | null {
-  const b = m.getBounds?.();
-  if (!b) return null;
-  const sw = b.getSouthWest(), ne = b.getNorthEast();
-  const zoom = m.getZoom();
-  if (!Number.isFinite(sw.lng) || !Number.isFinite(sw.lat) || !Number.isFinite(ne.lng) || !Number.isFinite(ne.lat) || !Number.isFinite(zoom)) return null;
-  return { bbox: [sw.lng, sw.lat, ne.lng, ne.lat], zoom };
+  const c = m.getCenter?.();
+  const zoom = m.getZoom?.();
+  if (!c || !Number.isFinite(c.lng) || !Number.isFinite(c.lat) || !Number.isFinite(zoom)) return null;
+  return { bbox: fixedRadiusBbox(c.lng, c.lat, BUILDING_STREAM_RADIUS_M), zoom };
 }
 
 export function countFrameCars(frame: MapFrame): number {
@@ -193,7 +192,7 @@ export function ComparisonMap(props: Props) {
       return next;
     });
   };
-  const scheduleViewport = (m: MlMap, delayMs = 280) => {
+  const scheduleViewport = (m: MlMap, delayMs = 120) => {
     if (vpTimer.current !== null) window.clearTimeout(vpTimer.current);
     if (viewRef.current !== "city") return;
     if (delayMs <= 0) { vpTimer.current = null; commitViewport(m); return; }

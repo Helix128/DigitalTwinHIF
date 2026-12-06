@@ -81,7 +81,7 @@ def test_sensibilidad_mover_la_variable_cambia_el_resultado(var: VariableSpec, c
     changed = False
     for case in cases.values():
         base_sha = None
-        for spec in [s for s in catalog(case) if var.matches(s.parametro)][:6]:
+        for spec in [s for s in catalog(case) if var.matches(s.parametro)]:
             for target in _targets(spec):
                 try:
                     moved = apply_overrides(case, [(spec.parametro, target)])
@@ -103,10 +103,16 @@ def test_para_familia_filtra_y_marca_no_activables() -> None:
     assert any(v.id == "link.service_rate" for v in acceso)
     assert any(not v.activable for v in acceso)  # p. ej. cartel: visible como «no simulado»
     assert all("cruce" in v.families for v in for_family("cruce"))
-    assert "signal.lost_time" not in {v.id for v in for_family("acceso")}
+    assert "signal.cycle" not in {v.id for v in for_family("acceso")}
 
 
 def test_etiqueta_propia_por_familia() -> None:
     v = variable("link.service_rate")
     assert v is not None
     assert "barrera" in v.label_for("acceso") and v.label_for("cruce") != v.label_for("acceso")
+
+
+def test_proposable_solo_las_palancas_que_el_proposal_patch_expresa() -> None:
+    """ProposalPatch solo sabe cambiar verdes, desfases y pistas/capacidad: nada más puede marcarse proposable."""
+    assert {v.id for v in REGISTRY if v.proposable} == {"signal.green", "signal.offset", "link.lanes", "link.service_rate"}
+    assert all(v.role == "palanca" and v.level == "A" for v in REGISTRY if v.proposable)

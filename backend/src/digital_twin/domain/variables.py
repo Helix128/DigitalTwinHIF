@@ -16,6 +16,7 @@ La IA solo elige ids de este registro; nunca define variables nuevas. Puro: sin 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -44,6 +45,10 @@ class VariableSpec:
     family_labels: tuple[tuple[str, str], ...] = ()
     # Solo tiene sentido si el caso tiene planes de semáforo.
     needs_signals: bool = False
+    # ¿Puede cambiarla hoy una propuesta (`ProposalPatch`) o el optimizador? Si no, solo es un supuesto del caso.
+    proposable: bool = False
+    # Familias para las que viene activa por defecto (aplicable != activa): el resto se puede encender a mano.
+    default_for: tuple[str, ...] = _ALL
     note: str = ""
 
     def __post_init__(self) -> None:
@@ -51,7 +56,7 @@ class VariableSpec:
             raise ValueError(f"{self.id}: una variable simulada necesita param_pattern")
         if self.level == "B" and self.param_pattern:
             raise ValueError(f"{self.id}: una variable sin modelo no puede enlazar parámetros")
-        if not set(self.families) <= set(FAMILIES):
+        if not set(self.families) <= set(FAMILIES) or not set(self.default_for) <= set(FAMILIES):
             raise ValueError(f"{self.id}: familia inválida")
 
     @property
@@ -80,14 +85,17 @@ def _b(id: str, label: str, mech: str, role: VariableRole, unit: str, note: str,
 REGISTRY: tuple[VariableSpec, ...] = (
     # --- Nivel A: lo que el motor lee hoy -------------------------------------------------------
     _a("signal.green", "Verde de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.green_s",
-       needs_signals=True),
+       needs_signals=True, proposable=True),
     _a("signal.yellow", "Amarillo de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.yellow_s",
        needs_signals=True),
     _a("signal.all_red", "Todo rojo de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.all_red_s",
        needs_signals=True),
-    _a("signal.offset", "Desfase del plan", "M3", "palanca", "s", r"signal_plans\.[^.]+\.offset_s", needs_signals=True),
+    _a("signal.lost_time", "Tiempo perdido al partir en la fase", "M6", "palanca", "s",
+       r"signal_plans\.[^.]+\.phases\.[^.]+\.lost_time_s", needs_signals=True, default_for=("cruce", "corredor"),
+       note="Segundos del inicio del verde en que la cola aún no descarga a flujo pleno. No suma al ciclo."),
+    _a("signal.offset", "Desfase del plan", "M3", "palanca", "s", r"signal_plans\.[^.]+\.offset_s", needs_signals=True, proposable=True),
     _a("link.lanes", "Pistas del tramo", "M1", "palanca", "pistas", r"links\.[^.]+\.lanes",
-       family_labels=(("acceso", "Pistas de ingreso o salida"), ("corredor", "Pistas del tramo"))),
+       family_labels=(("acceso", "Pistas de ingreso o salida"), ("corredor", "Pistas del tramo")), proposable=True),
     _a("link.service_rate", "Capacidad de servicio del tramo", "M1", "palanca", "veh/h",
        r"links\.[^.]+\.saturation_flow_vph",
        family_labels=(
@@ -96,23 +104,28 @@ REGISTRY: tuple[VariableSpec, ...] = (
            ("corredor", "Capacidad del tramo"),
            ("barrio", "Capacidad de cada acceso del sector"),
        ),
-       note="Es el cuello de botella de un acceso sin semáforo: cuántos vehículos por hora se atienden."),
-    _a("link.free_speed", "Velocidad libre del tramo", "M1", "palanca", "km/h", r"links\.[^.]+\.free_flow_speed_kmh"),
+       note="Es el cuello de botella de un acceso sin semáforo: cuántos vehículos por hora se atienden.", proposable=True),
+    _a("curb.window_capacity_loss", "Pérdida de capacidad en una ventana horaria (carga y descarga, buses, faena)", "M5",
+       "palanca", "%", r"links\.[^.]+\.window_(?:loss_pct|start_s|end_s)", default_for=("acceso", "corredor"),
+       note="La capacidad del tramo baja ese porcentaje entre el inicio y el fin de la ventana."),
+    _a("link.free_speed", "Velocidad libre del tramo", "M1", "palanca", "km/h", r"links\.[^.]+\.free_flow_speed_kmh",
+       default_for=("cruce", "corredor")),
     _a("demand.flow", "Flujo que entra por el acceso", "M8", "calibracion", "veh/h",
        r"demand\.[^.\[\]]+\.flows\[.+\]",
        note="Cambia cuántos viajes hay: se aplica igual a base y propuesta."),
+    _a("demand.stagger", "Dispersión de las salidas por el acceso (escalonar horarios)", "M7", "calibracion", "min",
+       r"demand\.[^.\[\]]+\.stagger_min\[.+\]", default_for=("acceso", "barrio"),
+       note="Reparte las salidas en al menos esos minutos, con los mismos viajes. Hoy es un supuesto del caso, igual en Base "
+            "y Propuesta; como palanca de una propuesta falta medir el costo de mover a las personas de hora."),
+    _a("fleet.pce", "Peso de cada vehículo del modo (camión o bus pesan más que un auto)", "M4", "calibracion",
+       "veh equiv.", r"pce\.[^.]+", default_for=("acceso", "corredor", "barrio"),
+       note="Un vehículo pesado ocupa más cola y tarda más en salir. Se aplica igual a base y propuesta."),
     _a("demand.occupancy", "Personas por vehículo", "M9", "calibracion", "personas/veh", r"occupancy\.[^.]+"),
     # --- Nivel B: registradas, aún sin mecanismo en el motor ------------------------------------
-    _b("fleet.heavy_share", "Proporción de camiones o buses (peso en cola y descarga)", "M4", "calibracion",
-       "%", "Requiere peso por tipo de vehículo (PCE) en el motor."),
-    _b("curb.window_capacity_loss", "Pérdida de capacidad por ventana horaria (carga, detención de buses, faena)", "M5",
-       "palanca", "%", "Requiere capacidad variable en el tiempo."),
-    _b("signal.lost_time", "Tiempo perdido por fase", "M6", "palanca", "s", "Requiere tiempo perdido en la descarga.",
+    _b("fleet.heavy_share", "Proporción de camiones o buses en la demanda", "M4", "calibracion",
+       "%", "El motor ya pesa cada vehículo (`fleet.pce`), pero la demanda aún no trae un modo de carga o bus separado."),
+    _b("signal.cycle", "Largo de ciclo", "M6", "palanca", "s", "El ciclo es la suma de las fases: se cambia con sus verdes.",
        families=("cruce", "corredor")),
-    _b("signal.cycle", "Largo de ciclo", "M6", "palanca", "s", "Hoy el ciclo sale de la suma de fases.",
-       families=("cruce", "corredor")),
-    _b("demand.stagger", "Escalonar la hora de entrada o salida", "M7", "palanca", "min",
-       "Requiere desplazar `depart_s` conservando el número de viajes."),
     _b("demand.trip_rate", "Viajes generados por unidad del proyecto (m², camas, matrícula, departamentos)", "M8",
        "calibracion", "viajes/unidad", "Falta fuente publicada por tipo; no se asume de memoria.",
        families=("acceso", "barrio")),
@@ -148,3 +161,20 @@ def for_family(family: str, tipo: str = "") -> tuple[VariableSpec, ...]:
 def spec_for_param(parametro: str) -> VariableSpec | None:
     """Entrada de nivel A que cubre un parámetro del catálogo, o None si no está registrado."""
     return next((v for v in REGISTRY if v.matches(parametro)), None)
+
+
+# Variables que ya existían antes de los mecanismos M4 a M7: un proyecto sin tipo (demos, proyectos antiguos) y sin
+# selección guardada muestra exactamente este conjunto, como antes.
+LEGACY_IDS = frozenset({
+    "signal.green", "signal.yellow", "signal.all_red", "signal.offset", "link.lanes", "link.service_rate",
+    "link.free_speed", "demand.flow", "demand.occupancy",
+})
+
+
+def default_active(candidates: Sequence[VariableSpec], family: str, typed: bool) -> list[VariableSpec]:
+    """Selección por defecto (sin IA ni elección manual): la receta de la familia, o la histórica si no hay tipo.
+
+    Si el filtro dejara el panel sin variables, se muestran todas las aplicables.
+    """
+    chosen = [v for v in candidates if (family in v.default_for if typed else v.id in LEGACY_IDS)]
+    return chosen or list(candidates)

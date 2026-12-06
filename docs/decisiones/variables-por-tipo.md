@@ -7,9 +7,9 @@ Estado: **en implementación** (rama `diego`).
 | 1. Persistir tipo y familia en el proyecto; «Ajustar» ordena por familia | Hecho |
 | 2. Registro (`domain/variables.py`), compuerta de admisión y de regresión | Hecho |
 | 3. Selector Inkling con heurística de respaldo (`application/variable_selection.py`, `/api/projects/{id}/variables`) | Hecho |
-| 4. Mecanismos de motor M4 a M7 | Pendiente |
-| 5. Ejecutor acotado con razonamiento y herramientas | Pendiente |
-| 6. Candidatos del optimizador sin semáforo | Pendiente |
+| 4. Mecanismos de motor M4 a M7 | Hecho (M7 solo como supuesto de entrada) |
+| 5. Ejecutor acotado con razonamiento y herramientas (`application/bounded_agent.py`) | Hecho |
+| 6. Candidatos del optimizador sin semáforo (`service_moves`) | Hecho (escalonar como palanca queda pendiente) |
 
 ## Problema
 
@@ -153,8 +153,88 @@ Se extrae el bucle de `application/data_agent.py` (`Budget`, `MAX_STEPS`, `TIMEO
 5. Ejecutor acotado con razonamiento y herramientas.
 6. Candidatos del optimizador para tipos sin semáforo (ajuste de servicio y escalonamiento).
 
-## Pendientes de verificar antes de codificar
+## Pendientes de verificar antes de codificar (resueltos al implementar)
 
 - Si el motor usa `pedestrian_phase` hoy.
 - Qué devuelve `build_pool` cuando no hay semáforos.
 - Fuente y fecha de cada tasa de generación de viajes antes de ponerla como `publicado`.
+
+## Estado de los mecanismos (paso 4)
+
+| Mecanismo | Variable | Cómo entra | Nota |
+|---|---|---|---|
+| M4 peso por vehículo | `pce.<modo>` (`fleet.pce`) | Supuesto de entrada | Cola y descarga en equivalentes de auto, con deuda para que un vehículo pesado no bloquee. |
+| M6 tiempo perdido | `...phases.<fase>.lost_time_s` (`signal.lost_time`) | Supuesto de entrada | Descuenta presupuesto en el primer paso del verde y se perdona al cerrar; no suma al ciclo. |
+| M5 pérdida por ventana | `links.<id>.window_*` (`curb.window_capacity_loss`) | Supuesto de entrada | Con 0 % devuelve la capacidad exacta. |
+| M7 escalonar | `demand.<id>.stagger_min[<acceso>]` (`demand.stagger`) | Supuesto de entrada | Nunca comprime; mismos viajes, solo cambia `depart_s`. |
+
+Con todo en valor neutro, `tests/test_regression_gate.py` confirma que Costanera no cambia.
+
+### Escalonar como palanca de propuesta: pendiente
+
+No se implementó como palanca. Dos razones del código: `DemandSet.fingerprint()` incluye `depart_s` y `ComparisonResult.validate_invariants()` exige huella igual entre Base y Propuesta; y la demora se mide desde `depart_s`, así que mover a las personas más tarde borraría su espera y el optimizador «ganaría» gratis. Para habilitarla hacen falta las tres cosas:
+
+1. Un segundo invariante en `ComparisonResult`: mismos ids, orígenes, rutas, modos, ocupación y conteo; solo puede diferir `depart_s`, y solo en los orígenes que nombra la propuesta. La huella estricta sigue valiendo para toda propuesta sin escalonar.
+2. Un costo de desplazamiento informado (veh·min movidos) que cuenten los criterios de opciones.
+3. Una marca visible en el resultado de que se movieron las salidas.
+
+### Qué puede cambiar hoy una propuesta (`proposable`)
+
+Verdes, desfases, pistas y capacidad de servicio del tramo (vía `LaneOverride` con la misma cantidad de pistas). El resto de las variables simuladas se ajusta como supuesto del caso y afecta por igual a Base y Propuesta.
+
+## Razonamiento acotado (paso 5)
+
+`application/bounded_agent.py` es el bucle reutilizable. `data_agent.py` ya lo usa (sus 27 tests siguen verdes) y la selección de variables también. Límites que aplica:
+
+| Límite | Valor en la selección de variables |
+|---|---|
+| Pasos y tiempo total | 6 pasos y 45 s (presupuesto compartido con las herramientas) |
+| Herramientas por turno / por corrida | 2 / 6 |
+| Llamadas repetidas (herramienta + hash de argumentos) | Rechazadas sin ejecutarse |
+| Falta de progreso | Tras 2 turnos sin URLs ni documentos nuevos se fuerza el cierre sin herramientas |
+| Autorrevisión | Una sola, con la lista de errores de validación (ids inexistentes, ids sin responder, sin palanca) |
+| Herramientas ofrecidas | Solo `croma_call` y `list_organismos`; cualquier otra se rechaza |
+| Cupo de Croma | El de `CromaGateway` (caché, tope diario y por hora) más 2 llamadas por endpoint |
+
+Un enrutador (`needs_reasoning`) decide cuándo se razona: tipo fuera del catálogo o proyecto con documentos. Un tipo del catálogo, o sin tipo, usa la selección simple con JSON, sin gastar herramientas. Si el agente no entrega una selección válida, se cae a la selección simple y luego a la heurística. Las citas solo se conservan si la URL apareció en un resultado de herramienta de esa corrida. `tests/test_bounded_agent.py` incluye un modelo falso que pide herramientas sin parar y demuestra que el bucle termina.
+
+`data_agent` conserva sus propios topes (12 pasos, 90 s, 3 llamadas por endpoint de Croma) y ahora también rechaza repeticiones y se corta tras 3 turnos sin progreso.
+
+## Candidatos del optimizador sin semáforo (paso 6)
+
+Verificado en el código: `pedestrian_phase` no lo lee el motor (`signal.pedestrian` sigue como «no simulado»), y `build_pool` sin planes de semáforo solo daba «pista adicional» por tramo.
+
+`option_candidates.service_moves` agrega, para cada acceso de entrada **sin semáforo**, +20 % y +40 % de capacidad de servicio con la misma cantidad de pistas (`LaneOverride` con `saturation_flow_vph`, sin pasar el tope de `SAT_FLOW_PER_LANE` del catálogo). Detalles:
+
+- Tipo de intervención nuevo `ACCESS_SERVICE_CAPACITY` (requiere obra). No hay licitaciones comparables de «control de acceso», así que el CAPEX sale **sin valor y como supuesto**, no en cero.
+- `_signature` ahora incluye `saturation_flow_vph`; sin eso +20 % y +40 % se habrían deduplicado como la misma propuesta.
+- La interfaz ya convertía `saturation_flow_vph` de una opción en el ajuste `links.<id>.saturation_flow_vph`, así que «Usar esta opción» funciona sin cambios.
+- Efecto en los casos actuales: solo Escenario 2 (Holanda–Hospital Metropolitano) recibe 2 opciones nuevas (pool de 16, bajo el tope de 40). Escenario 1 y El Cortijo no cambian. La simulación de Base y Propuesta de los tres casos es idéntica (huella de regresión).
+
+## Pendiente
+
+- Escalonar horarios como palanca de propuesta (ver arriba: invariante, costo de desplazamiento y marca).
+- Tasas de generación de viajes por tipo (`demand.trip_rate`): falta una fuente publicada con fecha y URL; no se asumen de memoria. Sigue registrada como «no simulada».
+- Fase peatonal, prioridad al bus, giros prohibidos, desvío, búsqueda de estacionamiento, cambio de modo, cartel, ruido y emisiones: el motor no las representa.
+
+## Qué variables vienen activas (sin IA ni elección manual)
+
+`VariableSpec.default_for` separa «aplicable» de «activa por defecto»: todas las simuladas se pueden encender a mano, pero cada familia arranca con su receta (`domain.variables.default_active`).
+
+| Familia | Activas por defecto (además de verdes, amarillo, todo rojo y desfase si el caso tiene planes) |
+|---|---|
+| cruce | tiempo perdido, pistas, capacidad de servicio, velocidad libre, flujo, ocupación |
+| acceso | pistas, capacidad de servicio, flujo, ocupación, peso por vehículo, pérdida por ventana, escalonar |
+| corredor | tiempo perdido, pistas, capacidad de servicio, velocidad libre, flujo, ocupación, peso por vehículo, pérdida por ventana |
+| barrio | pistas, capacidad de servicio, flujo, ocupación, peso por vehículo, escalonar |
+
+Un proyecto **sin tipo** y sin selección guardada (los demos, proyectos antiguos) ve exactamente las variables que existían antes del paso 4 (`LEGACY_IDS`). Al cambiar el tipo de un proyecto se descarta la selección automática (se eligió para otro tipo); la manual se respeta.
+
+## Verificación en vivo
+
+Con las claves de `.env` se probó `POST /api/projects/{id}/variables/select` sobre proyectos de prueba creados desde el demo de Escenario 1:
+
+- Tipo del catálogo («colegio», sin razonamiento): Inkling respondió en 5,5 s, 0 ids descartados, 6 de 13 variables simuladas activas.
+- Tipo fuera del catálogo («Terminal de pasajeros de aeropuerto», con razonamiento): respondió en 5,9 s, el agente decidió no usar herramientas (0 llamadas a Croma, 1 paso), 0 ids descartados, 10 de 13 activas.
+
+El camino con herramientas de Croma (consultas, citas verificadas, autorrevisión) está probado solo con modelos y herramientas falsos; en esta corrida en vivo el agente no llegó a consultar fuentes.

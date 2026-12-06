@@ -4,6 +4,7 @@ import type { VectorTileQueryFeature, VectorTileQueryLike } from "../../applicat
 export const SPARSE_BUILDING_THRESHOLD = 8;
 export const DEFAULT_VECTOR_BUILDING_HEIGHT_M = 9;
 export const CENTROID_DEDUP_METERS = 6;
+export const CENTROID_CELL_DEG = 0.00012;
 
 const DEFAULT_VECTOR_SOURCES = ["openmaptiles", "osm", "composite", "basemap", "protomaps"] as const;
 const BUILDING_LAYERS = ["building", "building:part"] as const;
@@ -154,12 +155,85 @@ function resolveVectorBuildingHeight(
   return { h: defaultHeightM, hs: "assumed", height_source: "assumed", provenance: "supuesto" };
 }
 
-function isDuplicateCentroid(
+const CELL_OFFSET = 2_000_000;
+const CELL_STRIDE = 4_000_000;
+
+/**
+ * O(1) amortized spatial hash grid for [lon, lat] centroids (~13 m cells at default 0.00012 deg),
+ * checking the 3x3 neighborhood around a query point.
+ */
+export class SpatialCentroidIndex {
+  private readonly buckets = new Map<number | string, [number, number][]>();
+  private count = 0;
+
+  constructor(readonly cellDeg: number = CENTROID_CELL_DEG) {
+    if (!Number.isFinite(cellDeg) || cellDeg <= 0) {
+      throw new RangeError(`cellDeg must be positive, got ${cellDeg}`);
+    }
+  }
+
+  get size(): number {
+    return this.count;
+  }
+
+  private cellCoords(lon: number, lat: number): [number, number] {
+    return [Math.floor(lon / this.cellDeg), Math.floor(lat / this.cellDeg)];
+  }
+
+  private bucketKey(ix: number, iy: number): number | string {
+    if (ix >= -CELL_OFFSET && ix < CELL_OFFSET && iy >= -CELL_OFFSET && iy < CELL_OFFSET) {
+      return (ix + CELL_OFFSET) * CELL_STRIDE + (iy + CELL_OFFSET);
+    }
+    return `${ix}:${iy}`;
+  }
+
+  add(lon: number, lat: number): void {
+    const [ix, iy] = this.cellCoords(lon, lat);
+    const key = this.bucketKey(ix, iy);
+    let list = this.buckets.get(key);
+    if (!list) {
+      list = [];
+      this.buckets.set(key, list);
+    }
+    list.push([lon, lat]);
+    this.count++;
+  }
+
+  hasNear(lon: number, lat: number, maxMeters: number): boolean {
+    const [ix, iy] = this.cellCoords(lon, lat);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const list = this.buckets.get(this.bucketKey(ix + dx, iy + dy));
+        if (!list) continue;
+        for (let i = 0; i < list.length; i++) {
+          const pt = list[i];
+          if (approxDistanceMeters(lon, lat, pt[0], pt[1]) <= maxMeters) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  static fromCentroids(centroids: readonly [number, number][], cellDeg: number = CENTROID_CELL_DEG): SpatialCentroidIndex {
+    const index = new SpatialCentroidIndex(cellDeg);
+    for (let i = 0; i < centroids.length; i++) {
+      index.add(centroids[i][0], centroids[i][1]);
+    }
+    return index;
+  }
+}
+
+export function isDuplicateCentroid(
   lon: number,
   lat: number,
-  existingCentroids: readonly [number, number][],
+  existingCentroids: SpatialCentroidIndex | readonly [number, number][],
   dedupMeters: number,
 ): boolean {
+  if (existingCentroids instanceof SpatialCentroidIndex) {
+    return existingCentroids.hasNear(lon, lat, dedupMeters);
+  }
   for (const [exLon, exLat] of existingCentroids) {
     if (approxDistanceMeters(lon, lat, exLon, exLat) <= dedupMeters) {
       return true;
@@ -196,7 +270,7 @@ export function extractVectorTileFallback(
   const dedupMeters = opts.dedupMeters ?? CENTROID_DEDUP_METERS;
   const defaultHeightM = opts.defaultHeightM ?? DEFAULT_VECTOR_BUILDING_HEIGHT_M;
   const sourceIdsToCheck = discoverVectorSourceIds(map, opts.candidateSourceIds);
-  const centroids = collectBuildingCentroids(existingFeatures);
+  const centroidIndex = SpatialCentroidIndex.fromCentroids(collectBuildingCentroids(existingFeatures));
 
   const buildings: VectorBuildingFeature[] = [];
   const roads: VectorTileRoadFeature[] = [];
@@ -229,12 +303,12 @@ export function extractVectorTileFallback(
           if (!centroid) return;
           if (!inBbox(centroid[0], centroid[1], opts.bbox)) return;
 
-          if (isDuplicateCentroid(centroid[0], centroid[1], centroids, dedupMeters)) {
+          if (centroidIndex.hasNear(centroid[0], centroid[1], dedupMeters)) {
             deduplicatedCount++;
             return;
           }
 
-          centroids.push(centroid);
+          centroidIndex.add(centroid[0], centroid[1]);
           buildings.push({
             k: "b",
             id: `vt:${sourceId}:${layer}:${String(baseId)}:${pIdx}`,

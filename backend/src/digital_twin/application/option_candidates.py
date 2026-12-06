@@ -6,6 +6,7 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from digital_twin.application.assumptions import SAT_FLOW_PER_LANE
 from digital_twin.domain.interventions import Intervention, InterventionType
 from digital_twin.domain.models import (
     CaseStudy,
@@ -18,6 +19,7 @@ from digital_twin.domain.models import (
 GREEN_SHIFT_S = 10
 MIN_GREEN_S = 10
 MAX_GREEN_S = 120
+SERVICE_STEPS = (0.2, 0.4)  # +20 % y +40 % de capacidad de servicio del acceso
 
 
 @dataclass(frozen=True)
@@ -32,7 +34,7 @@ class Candidate:
 def _signature(p: ProposalPatch) -> tuple:
     return (
         tuple(sorted((o.intersection_id, o.phase_id, o.green_s) for o in p.signal_overrides)),
-        tuple(sorted((o.link_id, o.lanes) for o in p.lane_overrides)),
+        tuple(sorted((o.link_id, o.lanes, o.saturation_flow_vph) for o in p.lane_overrides)),
         tuple(sorted(p.offset_overrides.items())),
     )
 
@@ -134,6 +136,31 @@ def lane_moves(case: CaseStudy) -> list[Candidate]:
     return out
 
 
+def service_moves(case: CaseStudy) -> list[Candidate]:
+    """Más capacidad de servicio en accesos SIN semáforo (barrera, pórtico o caja adicional): misma cantidad de pistas.
+
+    Es la palanca de un acceso que no tiene verde que repartir. El costo no tiene comparables en el catálogo, así
+    que el CAPEX sale sin valor (supuesto), nunca en cero.
+    """
+    controlled = {p.intersection_id for p in case.base_plans if p.phases}
+    out: list[Candidate] = []
+    for link in case.network.links:
+        if not link.is_external_entry or link.lanes < 1 or link.saturation_flow_vph <= 0 or link.to_node in controlled:
+            continue
+        cap = SAT_FLOW_PER_LANE[1] * link.lanes
+        for step in SERVICE_STEPS:
+            new = round(min(link.saturation_flow_vph * (1.0 + step), cap), 1)
+            if new <= link.saturation_flow_vph:
+                continue
+            cid = f"service:{link.id}:+{round(step * 100)}"
+            desc = f"Capacidad de servicio de {link.name} +{round(step * 100)} % ({link.saturation_flow_vph:g}→{new:g} veh/h)"
+            iv = Intervention(InterventionType.ACCESS_SERVICE_CAPACITY, desc, params={"link_id": link.id})
+            out.append(Candidate(cid, desc, "catalog", (iv,), _patch(
+                cid, desc, "Más capacidad de servicio del acceso, sin cambiar pistas (supuesto de modelación).",
+                lane_overrides=(LaneOverride(link.id, link.lanes, saturation_flow_vph=new),))))
+    return out
+
+
 def merge(a: Candidate, b: Candidate) -> Candidate | None:
     """Combina dos candidatos; None si colisionan en fase, tramo o cruce."""
     sa = {(o.intersection_id, o.phase_id) for o in a.patch.signal_overrides}
@@ -162,10 +189,11 @@ def build_pool(
     """
     prio = priority_moves(case)
     timing, coord, lanes = timing_moves(case), coordination_moves(case), lane_moves(case)
+    service = service_moves(case)
     pairs = [
         m for x in (*timing, *coord, *prio) for y in lanes if (m := merge(x, y)) is not None
     ]
-    rest = [*timing, *coord, *lanes, *pairs]
+    rest = [*timing, *coord, *lanes, *service, *pairs]
     random.Random(seed).shuffle(rest)
     if prioritized_ids:
         rank = {cid: k for k, cid in enumerate(prioritized_ids)}

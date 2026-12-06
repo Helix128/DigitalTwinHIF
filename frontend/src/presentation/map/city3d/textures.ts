@@ -1,5 +1,5 @@
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from "three";
-import { MAP } from "../palette";
+import { ASTRA_PALETTE, MAP } from "../palette";
 
 export interface UvRect {
   readonly u0: number;
@@ -146,16 +146,36 @@ export function createCarAtlasTexture(): DataTexture {
 }
 
 export type FacadeImageData = ImageData | { readonly width: number; readonly height: number; readonly data: Uint8ClampedArray };
+export type BuildingFacadeVariant = "tagged" | "assumed" | "stone-a" | "stone-b" | "stone-c";
+
+const FACADE_BASE_HEX: Record<BuildingFacadeVariant, string> = {
+  tagged: MAP.buildingTagged,
+  assumed: MAP.buildingAssumed,
+  "stone-a": ASTRA_PALETTE.stoneA,
+  "stone-b": ASTRA_PALETTE.stoneB,
+  "stone-c": ASTRA_PALETTE.stoneC,
+};
+
+const FACADE_GRAIN_SEED: Record<BuildingFacadeVariant, number> = {
+  tagged: 43,
+  assumed: 43,
+  "stone-a": 59,
+  "stone-b": 73,
+  "stone-c": 97,
+};
 
 /**
  * Textura arquitectónica tileable 128x128 (4x4 módulos de 32px) para MapLibre `fill-extrusion-pattern`.
- * Pilastras de albañilería/hormigón según `MAP.buildingTagged` / `MAP.buildingAssumed`,
- * vanos acristalados oscuros hundidos, antepechos y desgaste sutil.
+ * Pilastras de albañilería/piedra mineral Astra o `MAP.buildingTagged` / `MAP.buildingAssumed`,
+ * vanos acristalados oscuros hundidos (`#50666A` en variantes Astra), antepechos y grano de mampostería.
  */
-export function createBuildingFacadeImage(kind: "tagged" | "assumed"): FacadeImageData {
-  const [br, bg, bb] = hexToRgb(kind === "assumed" ? MAP.buildingAssumed : MAP.buildingTagged);
+export function createBuildingFacadeImage(kind: BuildingFacadeVariant): FacadeImageData {
+  const [br, bg, bb] = hexToRgb(FACADE_BASE_HEX[kind]);
+  const [wr, wg, wb] = hexToRgb(ASTRA_PALETTE.window);
   const data = new Uint8ClampedArray(FACADE_SIZE * FACADE_SIZE * 4);
   const isAssumed = kind === "assumed";
+  const isStone = kind === "stone-a" || kind === "stone-b" || kind === "stone-c";
+  const seed = FACADE_GRAIN_SEED[kind];
 
   for (let y = 0; y < FACADE_SIZE; y++) {
     const by = y & 31;
@@ -163,7 +183,7 @@ export function createBuildingFacadeImage(kind: "tagged" | "assumed"): FacadeIma
     for (let x = 0; x < FACADE_SIZE; x++) {
       const bx = x & 31;
       const bay = Math.floor(x / 32);
-      const grain = (hash2d(x & 127, y & 127, 43) - 0.5) * 8;
+      const grain = (hash2d(x & 127, y & 127, seed) - 0.5) * (isStone ? 10 : 8);
       // Desgaste vertical suave periódico (tileable en 128px).
       const streak = Math.sin((x / FACADE_SIZE) * Math.PI * 8 + bay * 1.3) * 2.5 - (by < 9 ? (9 - by) * 0.9 : 0);
 
@@ -184,15 +204,22 @@ export function createBuildingFacadeImage(kind: "tagged" | "assumed"): FacadeIma
           const u = (bx - 6) / 19;
           const v = (by - 9) / 15;
           const diag = Math.exp(-Math.pow((u * 0.8 - v * 0.6 - 0.15 + ((bay + floorBand) % 2) * 0.12) / 0.18, 2));
-          const glassMix = isAssumed ? 0.46 : 0.3;
-          const gr = lerp(42, br, glassMix) + diag * 24 + grain * 0.35;
-          const gg = lerp(58, bg, glassMix) + diag * 28 + grain * 0.35;
-          const gb = lerp(68, bb, glassMix) + diag * 30 + grain * 0.35;
-          setPx(data, FACADE_SIZE, x, y, gr, gg, gb);
+          if (isStone) {
+            const gr = wr * 0.72 + diag * 22 + grain * 0.3;
+            const gg = wg * 0.72 + diag * 26 + grain * 0.3;
+            const gb = wb * 0.72 + diag * 28 + grain * 0.3;
+            setPx(data, FACADE_SIZE, x, y, gr, gg, gb);
+          } else {
+            const glassMix = isAssumed ? 0.46 : 0.3;
+            const gr = lerp(42, br, glassMix) + diag * 24 + grain * 0.35;
+            const gg = lerp(58, bg, glassMix) + diag * 28 + grain * 0.35;
+            const gb = lerp(68, bb, glassMix) + diag * 30 + grain * 0.35;
+            setPx(data, FACADE_SIZE, x, y, gr, gg, gb);
+          }
         }
       } else {
         // Pilastras y bandas de antepecho en hormigón/mampostería.
-        const isJoint = by === 0 || bx === 0;
+        const isJoint = by === 0 || bx === 0 || (isStone && by === 16 && !inWindowX);
         const isSill = by === 25 && inWindowX;
         const isBevel = bx === 5 && inWindowY;
         const spandrel = by < 7 || by > 24 ? 0.95 : 1.0;
@@ -208,7 +235,7 @@ export function createBuildingFacadeImage(kind: "tagged" | "assumed"): FacadeIma
 }
 
 /**
- * Sombra de contacto elíptica gaussiana 128x128 (alfa suave sin borde duro).
+ * Sombra de contacto cuadrada redondeada difuminada 128x128 (SDF suave sin borde duro).
  */
 export function createBlobShadowTexture(): DataTexture {
   const data = new Uint8Array(SHADOW_SIZE * SHADOW_SIZE * 4);
@@ -216,9 +243,11 @@ export function createBlobShadowTexture(): DataTexture {
     const ny = ((y + 0.5) / SHADOW_SIZE) * 2 - 1;
     for (let x = 0; x < SHADOW_SIZE; x++) {
       const nx = ((x + 0.5) / SHADOW_SIZE) * 2 - 1;
-      const r2 = Math.pow(Math.abs(nx), 2.3) + Math.pow(Math.abs(ny), 2.3);
-      const edgeFade = 1 - smoothstep(0.72, 0.98, Math.max(Math.abs(nx), Math.abs(ny)));
-      const alpha = Math.exp(-3.4 * r2) * edgeFade * 255;
+      const qx = Math.max(0, Math.abs(nx) - 0.56);
+      const qy = Math.max(0, Math.abs(ny) - 0.56);
+      const d = Math.hypot(qx, qy);
+      const blur = 1 - smoothstep(0.02, 0.4, d);
+      const alpha = Math.pow(blur, 1.35) * 240;
       setPx(data, SHADOW_SIZE, x, y, 6, 9, 13, alpha);
     }
   }

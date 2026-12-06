@@ -1,5 +1,5 @@
 import type { Network } from "../../domain/types";
-import { osmTileKey, type Bbox, type OsmTile } from "../../domain/osm";
+import { osmTileKey, type Bbox, type OsmFeature, type OsmTile } from "../../domain/osm";
 import type { GeodataSourceId, OsmBatch, OsmSource, VectorTileQueryLike } from "./ports";
 import {
   CityAccumulator,
@@ -13,8 +13,20 @@ import {
 
 export const SPARSE_BUILDING_THRESHOLD = 8;
 export const VIEWPORT_MIN_ZOOM = 13.5;
-export const MAX_VIEWPORT_TILES = 36;
-export const MAX_ACTIVE_TILES = 48;
+export const BUILDING_STREAM_RADIUS_M = 1800;
+export const MAX_VIEWPORT_TILES = 48;
+export const MAX_ACTIVE_TILES = 72;
+
+export function fixedRadiusBbox(
+  lon: number,
+  lat: number,
+  radiusM = BUILDING_STREAM_RADIUS_M,
+): [number, number, number, number] {
+  const dLat = radiusM / 110540;
+  const cosLat = Math.max(1e-6, Math.abs(Math.cos((lat * Math.PI) / 180)));
+  const dLon = radiusM / (111320 * cosLat);
+  return [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
+}
 
 export type OsmPhase = "idle" | "loading" | "done" | "partial" | "fallback" | "unavailable";
 
@@ -66,6 +78,45 @@ export function mergeSources(list: readonly GeodataSourceId[]): GeodataSourceId[
     }
   }
   return out;
+}
+
+function featureCentroid(f: OsmFeature): { lon: number; lat: number } | null {
+  if (f.k === "t" || f.k === "s") return { lon: f.x, lat: f.y };
+  if (f.r.length < 2) return null;
+  let sumLon = 0;
+  let sumLat = 0;
+  let count = 0;
+  for (let i = 0; i + 1 < f.r.length; i += 2) {
+    const lon = f.r[i];
+    const lat = f.r[i + 1];
+    if (Number.isFinite(lon) && Number.isFinite(lat)) {
+      sumLon += lon;
+      sumLat += lat;
+      count++;
+    }
+  }
+  return count > 0 ? { lon: sumLon / count, lat: sumLat / count } : null;
+}
+
+function tileKeyForFeature(
+  f: OsmFeature,
+  desiredTiles: readonly OsmTile[],
+  fallbackKey: string,
+): string {
+  const c = featureCentroid(f);
+  if (c) {
+    for (const t of desiredTiles) {
+      if (
+        c.lon >= t.bbox.west &&
+        c.lon <= t.bbox.east &&
+        c.lat >= t.bbox.south &&
+        c.lat <= t.bbox.north
+      ) {
+        return osmTileKey(t.bbox);
+      }
+    }
+  }
+  return fallbackKey;
 }
 
 function addBatchFeatures(
@@ -137,6 +188,29 @@ export class OsmCitySession {
   dispose(): void {
     this.disposed = true;
     this.cancelInflight();
+  }
+
+  private addToMatchingTiles(
+    features: readonly OsmFeature[],
+    desiredTiles: readonly OsmTile[],
+    fallbackKey: string,
+    respectKeepKeys: boolean,
+  ): void {
+    const grouped = new Map<string, OsmFeature[]>();
+    for (const f of features) {
+      const k = tileKeyForFeature(f, desiredTiles, fallbackKey);
+      let arr = grouped.get(k);
+      if (!arr) {
+        arr = [];
+        grouped.set(k, arr);
+      }
+      arr.push(f);
+    }
+    for (const [k, feats] of grouped) {
+      if (!respectKeepKeys || !this.keepKeys || this.keepKeys.has(k)) {
+        this.acc.addForTile(k, feats);
+      }
+    }
   }
 
   private emit(
@@ -266,7 +340,6 @@ export class OsmCitySession {
       this.onUpdate(EMPTY_SCENE, { ...IDLE_PROGRESS, phase: "unavailable", message: "sin fuente OSM" });
       return;
     }
-    if (viewport.zoom < VIEWPORT_MIN_ZOOM) return;
 
     const desiredTiles = tilesForBbox(viewport.bbox, MAX_VIEWPORT_TILES);
     if (!desiredTiles.length) return;
@@ -314,6 +387,32 @@ export class OsmCitySession {
       return;
     }
 
+    const vpBbox: Bbox = {
+      west: viewport.bbox[0],
+      south: viewport.bbox[1],
+      east: viewport.bbox[2],
+      north: viewport.bbox[3],
+    };
+
+    // Siembra síncrona a 0 ms desde teselas vectoriales ya cargadas en MapLibre antes de esperar a Overpass.
+    if (this.source.seedFromVectorTiles && this.getVectorMap?.()) {
+      try {
+        const seed = this.source.seedFromVectorTiles({
+          bbox: vpBbox,
+          existingFeatures: this.acc.buildingFeatures(),
+          getVectorMap: () => this.getVectorMap?.(),
+        });
+        if (seed.features.length > 0) {
+          this.addToMatchingTiles(seed.features, desiredTiles, osmTileKey(missingTiles[0].bbox), false);
+          this.extraSources.add("vector_tiles");
+          for (const s of seed.sources) this.extraSources.add(s);
+          if (seed.roadsCount) this.vectorRoads = Math.max(this.vectorRoads, seed.roadsCount);
+        }
+      } catch {
+        /* graceful fail */
+      }
+    }
+
     const ac = new AbortController();
     const missingKeys = missingTiles.map((t) => osmTileKey(t.bbox));
     const batchEntry: InflightBatch = { ac, keys: missingKeys };
@@ -322,14 +421,8 @@ export class OsmCitySession {
 
     const desiredCount = desiredTiles.length;
     const loadedAlready = desiredCount - missingTiles.length;
-    const vpBbox: Bbox = {
-      west: viewport.bbox[0],
-      south: viewport.bbox[1],
-      east: viewport.bbox[2],
-      north: viewport.bbox[3],
-    };
 
-    // Emit immediate eviction update + loading progress.
+    // Emit immediate eviction update + instant vector-tile seed + loading progress.
     this.emit(loadedAlready, 0, desiredCount, 0, "loading", mergeSources(["overpass", ...this.extraSources]));
 
     let lastCached = 0;
@@ -349,21 +442,35 @@ export class OsmCitySession {
       const hasOverpass =
         !overpassFailedAll &&
         (cBefore.buildings > 0 || cBefore.trees > 0 || cBefore.parks > 0 || done > failed);
+      const sparseTiles = missingTiles.filter((t) => this.acc.tileBuildingCount(osmTileKey(t.bbox)) < 3);
 
-      if ((overpassFailedAll || cBefore.buildings < SPARSE_BUILDING_THRESHOLD) && this.source?.loadFallback) {
-        try {
-          const fb = await this.source.loadFallback({
-            bbox: vpBbox,
-            existingFeatures: this.acc.buildingFeatures(),
-            getVectorMap: () => this.getVectorMap?.(),
-            signal: ac.signal,
-          });
+      if ((overpassFailedAll || cBefore.buildings < SPARSE_BUILDING_THRESHOLD || sparseTiles.length > 0) && this.source?.loadFallback) {
+        const targets: { bbox: Bbox; fallbackKey: string }[] = overpassFailedAll
+          ? [{ bbox: vpBbox, fallbackKey: osmTileKey(missingTiles[0].bbox) }]
+          : (sparseTiles.length > 0 ? sparseTiles.slice(0, 6) : [{ bbox: vpBbox, fallbackKey: osmTileKey(missingTiles[0].bbox) }]).map(
+              (entry) => ("id" in entry ? { bbox: entry.bbox, fallbackKey: osmTileKey(entry.bbox) } : entry),
+            );
+
+        for (const target of targets) {
           if (ac.signal.aborted || this.disposed) return;
-          if (fb.features.length > 0) this.acc.add(fb.features);
-          for (const s of fb.sources) this.extraSources.add(s);
-          if (fb.roadsCount) this.vectorRoads = Math.max(this.vectorRoads, fb.roadsCount);
-        } catch {
-          /* graceful fail */
+          try {
+            const fb = await this.source.loadFallback({
+              bbox: target.bbox,
+              existingFeatures: this.acc.buildingFeatures(),
+              getVectorMap: () => this.getVectorMap?.(),
+              signal: ac.signal,
+            });
+            if (ac.signal.aborted || this.disposed) return;
+            if (fb.features.length > 0) {
+              this.addToMatchingTiles(fb.features, desiredTiles, target.fallbackKey, true);
+            }
+            for (const s of fb.sources) this.extraSources.add(s);
+            if (fb.roadsCount) this.vectorRoads = Math.max(this.vectorRoads, fb.roadsCount);
+          } catch {
+            /* graceful fail */
+          }
+          // Yield cooperatively to the browser main thread between sparse tiles for 60fps responsiveness.
+          await new Promise<void>((r) => setTimeout(r, 0));
         }
       }
 

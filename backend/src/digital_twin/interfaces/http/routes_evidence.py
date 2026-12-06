@@ -41,10 +41,9 @@ class GatherRequest(BaseModel):
     temas: list[str] = Field(default_factory=list, max_length=8)
 
 
-def build_use_case() -> GatherEvidenceUseCase:
+def build_toolbox() -> DataToolbox:
+    """Herramientas del agente (Croma con lista blanca y cupo, OSM, documentos oficiales); compartidas con otros agentes."""
     s = dependencies.get_settings()
-    if not s.inkling_api_key:
-        raise ExternalIntegrationError("INKLING_API_KEY no configurada: el agente de datos requiere Inkling.")
     registry = dependencies.get_organism_registry()
     store = routes_documents.get_store()
     from pathlib import Path
@@ -57,7 +56,7 @@ def build_use_case() -> GatherEvidenceUseCase:
         registry,
         plan=s.croma_plan, paid_daily=s.croma_daily_budget_per_endpoint,
     )
-    toolbox = DataToolbox(
+    return DataToolbox(
         croma=croma,
         overpass=OverpassSummaryAdapter(OverpassAreaSource(OverpassClient(url=s.overpass_url.split(",")))),
         fetcher=FetchDocumentUseCase(routes_documents.get_fetcher(), store),
@@ -65,6 +64,13 @@ def build_use_case() -> GatherEvidenceUseCase:
         registry=registry,
         secrets=(s.croma_api_key, s.inkling_api_key, s.mistral_api_key),
     )
+
+
+def build_use_case() -> GatherEvidenceUseCase:
+    s = dependencies.get_settings()
+    if not s.inkling_api_key:
+        raise ExternalIntegrationError("INKLING_API_KEY no configurada: el agente de datos requiere Inkling.")
+    toolbox = build_toolbox()
     return GatherEvidenceUseCase(
         model=InklingToolModel(api_key=s.inkling_api_key, base_url=s.inkling_base_url, model=s.inkling_model),
         toolbox=toolbox,

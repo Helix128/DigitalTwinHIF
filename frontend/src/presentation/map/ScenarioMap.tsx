@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { usePrefersReducedMotion } from "./flow/useFlowPlayback";
 import { LngLatBounds, Map as MapLibreMap, Marker, Popup, setWorkerUrl } from "maplibre-gl";
 // MapLibre 6 deriva la URL del worker de import.meta.url (./maplibre-gl-worker.mjs), que no existe tras el bundle:
@@ -11,7 +11,7 @@ import type { FeatureCollection } from "geojson";
 import type { Network } from "../../domain/types";
 import { LOCAL_STYLE, REMOTE_STYLE, type MapFrame } from "./mapData";
 import { flowPalette, type FlowPalette } from "./flow/colors";
-import { CONTEXT_THEME, MAP, trafficPalette } from "./palette";
+import { ASTRA_PALETTE, CONTEXT_THEME, MAP, trafficPalette } from "./palette";
 import { CityController } from "./city3d/controller";
 import type { CityScene } from "../../application/osm/osmCity";
 import { SIMULATION_STATUS } from "../../application/labels";
@@ -126,6 +126,13 @@ function featureTipNode(layer: "links" | "nodes", p: Record<string, unknown>): H
 const ramp = (pal: FlowPalette): ExpressionSpecification =>
   ["match", ["get", "level"], "libre", pal.ok, "medio", pal.warn, "derrame", pal.bad, pal.neutral];
 
+const LINKS_2D_WIDTH: ExpressionSpecification = [
+  "case",
+  ["get", "bidirectional"],
+  ["+", 2.4, ["*", 4.2, ["get", "ratio"]]],
+  ["+", 3.4, ["*", 6.5, ["get", "ratio"]]],
+];
+
 /** Genera un icono 2× DPR en canvas sin depender de sprites remotos (funciona también offline). */
 function makeIcon(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void): { width: number; height: number; data: Uint8ClampedArray } {
   const c = document.createElement("canvas");
@@ -223,6 +230,46 @@ function ensureLayers(map: MlMap, offline: boolean) {
   map.addLayer({ id: "ctx-bus-line", type: "line", source: CTX_SRC.bus, layout: { visibility: "none", "line-cap": "round" },
     // Color oficial del recorrido si viene en la capa (Red Movilidad); si no, amarillo.
     paint: { "line-color": ["coalesce", ["get", "color"], MAP.busDefault], "line-width": 3, "line-dasharray": [2, 1.5], "line-opacity": 0.95 } });
+  // Calzada asfáltica 1:1 en vista 2.5D (visible solo con view3d activo, debajo de links-casing).
+  map.addLayer({
+    id: "city-road-asphalt",
+    type: "line",
+    source: "links",
+    layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+    paint: {
+      "line-color": ASTRA_PALETTE.asphalt,
+      "line-opacity": 0.20,
+      "line-width": [
+        "interpolate",
+        ["exponential", 2],
+        ["zoom"],
+        13, ["+", 0.6, ["*", 0.225, ["coalesce", ["get", "lanes"], 2]]],
+        16, ["+", 1.0, ["*", 1.80, ["coalesce", ["get", "lanes"], 2]]],
+        19, ["+", 8.0, ["*", 14.4, ["coalesce", ["get", "lanes"], 2]]],
+        21, ["+", 32.0, ["*", 57.6, ["coalesce", ["get", "lanes"], 2]]],
+      ],
+    },
+  });
+  map.addLayer({
+    id: "city-road-edges",
+    type: "line",
+    source: "links",
+    layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+    paint: {
+      "line-color": ramp(pal),
+      "line-width": 1.6,
+      "line-opacity": 0.78,
+      "line-gap-width": [
+        "interpolate",
+        ["exponential", 2],
+        ["zoom"],
+        13, ["*", 0.225, ["coalesce", ["get", "lanes"], 2]],
+        16, ["*", 1.80, ["coalesce", ["get", "lanes"], 2]],
+        19, ["*", 14.4, ["coalesce", ["get", "lanes"], 2]],
+        21, ["*", 57.6, ["coalesce", ["get", "lanes"], 2]],
+      ],
+    },
+  });
   // Casing bajo los tramos: adapta el ancho en calzadas bidireccionales para que no se solapen.
   map.addLayer({ id: "links-casing", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
     paint: {
@@ -243,7 +290,7 @@ function ensureLayers(map: MlMap, offline: boolean) {
     paint: { "line-color": pal.bad, "line-width": 16, "line-opacity": 0.55, "line-blur": 2 } });
   map.addLayer({ id: "links", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-width": ["case", ["get", "bidirectional"], ["+", 2.4, ["*", 4.2, ["get", "ratio"]]], ["+", 3.4, ["*", 6.5, ["get", "ratio"]]]],
+      "line-width": LINKS_2D_WIDTH,
       "line-color": ramp(pal),
     } });
   // Fila real: desde la línea de detención (fin del tramo) hacia atrás, largo = ocupación × largo del tramo.
@@ -307,11 +354,24 @@ function selectionMarker(map: MlMap, network: Network, id: string, label: string
   return new Marker({ element: el, anchor: "bottom", offset: [0, -14] }).setLngLat([mid.lon, mid.lat]).addTo(map);
 }
 
+/** Alterna los overlays viales entre tinta translúcida 3D (bordes + línea central fina) y modo plano 2D. */
+function applyRoadOverlayMode(map: MlMap, is3d: boolean) {
+  const vis3d = is3d ? "visible" : "none";
+  if (map.getLayer("city-road-asphalt")) map.setLayoutProperty("city-road-asphalt", "visibility", vis3d);
+  if (map.getLayer("city-road-edges")) map.setLayoutProperty("city-road-edges", "visibility", vis3d);
+  if (map.getLayer("links-casing")) map.setPaintProperty("links-casing", "line-opacity", is3d ? 0 : 0.85);
+  if (map.getLayer("links")) {
+    map.setPaintProperty("links", "line-width", is3d ? 1.8 : LINKS_2D_WIDTH);
+    map.setPaintProperty("links", "line-opacity", is3d ? 0.72 : 1);
+  }
+  if (map.getLayer("links-queue")) map.setPaintProperty("links-queue", "line-opacity", is3d ? 0.26 : 0.95);
+}
+
 /** Tramo gemelo: el tramo bajo el cursor se lee a plena tinta y el resto baja a 30 %. */
-function applyHighlight(map: MlMap, id: string | null) {
+function applyHighlight(map: MlMap, id: string | null, is3d = false) {
   if (!map.getLayer("links")) return;
-  map.setPaintProperty("links", "line-opacity", id ? ["case", ["==", ["get", "id"], id], 1, 0.3] : 1);
-  if (map.getLayer("links-queue")) map.setPaintProperty("links-queue", "line-opacity", id ? ["case", ["==", ["get", "id"], id], 0.98, 0.28] : 0.95);
+  map.setPaintProperty("links", "line-opacity", id ? ["case", ["==", ["get", "id"], id], 1, 0.3] : is3d ? 0.72 : 1);
+  if (map.getLayer("links-queue")) map.setPaintProperty("links-queue", "line-opacity", id ? ["case", ["==", ["get", "id"], id], 0.98, 0.28] : is3d ? 0.26 : 0.95);
   if (map.getLayer("links-arrows")) map.setPaintProperty("links-arrows", "icon-opacity", id ? ["case", ["==", ["get", "id"], id], 1, 0.35] : 0.9);
   map.setPaintProperty("links-casing", "line-width", id
     ? ["case", ["==", ["get", "id"], id],
@@ -382,8 +442,9 @@ export function ScenarioMap(props: Props) {
     const timer = window.setTimeout(fallback, 4000);
     map.on("error", fallback);
     map.on("style.load", () => {
-      styleReady = true; lastPushed.delete(map); ensureLayers(map, fellBack); push(map); pushContext(map); applyHighlight(map, hiRef.current); applySelection(map, selRef.current);
+      styleReady = true; lastPushed.delete(map); ensureLayers(map, fellBack); push(map); pushContext(map); applyHighlight(map, hiRef.current, view3dRef.current); applySelection(map, selRef.current);
       if (map.getLayer("particles")) map.setLayoutProperty("particles", "visibility", view3dRef.current ? "none" : "visible");
+      applyRoadOverlayMode(map, view3dRef.current);
       cityRef.current?.onStyle();
     });
     map.on("click", "ctx-stops-circle", (e: MapLayerMouseEvent) => {
@@ -422,16 +483,32 @@ export function ScenarioMap(props: Props) {
     map.on("mouseleave", "ctx-stops-circle", () => { map.getCanvas().style.cursor = ""; });
     map.on("move", (e: { originalEvent?: unknown }) => { if (e.originalEvent) cb.current.onUserMove?.(map); });
     // El contenedor cambia de tamaño al alternar lado-a-lado ↔ alternar (o al pasar de display:none a visible):
-    // sin resize() MapLibre queda con canvas 0×0 o estirado.
-    let raf = 0;
+    // sin resize() MapLibre queda con canvas 0×0 o estirado. Debounce de 240 ms evita limpiar WebGL en cada rAF durante el barrido de 200 ms del panel lateral.
+    let lastW = el.clientWidth, lastH = el.clientHeight, resizeTimer = 0;
     const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => { if (el.clientWidth > 0 && el.clientHeight > 0) { map.resize(); } });
+      if (el.clientWidth === 0 || el.clientHeight === 0) return;
+      if (lastW === 0 || lastH === 0) {
+        window.clearTimeout(resizeTimer);
+        lastW = el.clientWidth;
+        lastH = el.clientHeight;
+        map.resize();
+        map.triggerRepaint();
+        return;
+      }
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (el.clientWidth > 0 && el.clientHeight > 0) {
+          lastW = el.clientWidth;
+          lastH = el.clientHeight;
+          map.resize();
+          map.triggerRepaint();
+        }
+      }, 240);
     });
     ro.observe(el);
     cb.current.onReady?.(map);
     return () => {
-      ro.disconnect(); cancelAnimationFrame(raf);
+      ro.disconnect(); window.clearTimeout(resizeTimer);
       window.clearTimeout(timer); city.dispose(); cityRef.current = null; map.remove(); mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -443,16 +520,17 @@ export function ScenarioMap(props: Props) {
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
-  // Pulso del halo de derrame: solo con movimiento permitido (reacciona a cambios de prefers-reduced-motion).
+  // Pulso del halo de derrame: solo con movimiento permitido y si hay al menos un tramo con derrame activo.
   // La información del derrame no depende del pulso: halo ancho + color + ficha textual.
+  const hasSpill = useMemo(() => frame.links.features.some((f) => f.properties?.spill === true), [frame.links]);
   useEffect(() => {
     const setOpacity = (v: number) => { const m = mapRef.current; if (m?.getLayer("links-alert")) m.setPaintProperty("links-alert", "line-opacity", v); };
     setOpacity(0.55);
-    if (reduced) return;
+    if (reduced || !hasSpill) return;
     const blink = window.setInterval(() => setOpacity(Math.floor(Date.now() / 500) % 2 === 0 ? 0.7 : 0.15), 500);
     return () => { window.clearInterval(blink); setOpacity(0.55); };
-  }, [reduced]);
-  useEffect(() => { if (mapRef.current) applyHighlight(mapRef.current, highlightId); }, [highlightId]);
+  }, [reduced, hasSpill]);
+  useEffect(() => { if (mapRef.current) applyHighlight(mapRef.current, highlightId, view3dRef.current); }, [highlightId]);
   const selRef = useRef(props.selectedId ?? null);
   selRef.current = props.selectedId ?? null;
   useEffect(() => {
@@ -480,6 +558,8 @@ export function ScenarioMap(props: Props) {
     if (!map) return;
     cityRef.current?.setEnabled(view3d);
     if (map.getLayer("particles")) map.setLayoutProperty("particles", "visibility", view3d ? "none" : "visible");
+    applyRoadOverlayMode(map, view3d);
+    if (hiRef.current) applyHighlight(map, hiRef.current, view3d);
     const pitch = view3d ? CITY_PITCH : 0;
     if (Math.abs(map.getPitch() - pitch) < 0.5) return;
     if (reduced) map.jumpTo({ pitch }); else map.easeTo({ pitch, duration: 600 });
@@ -504,7 +584,7 @@ export function ScenarioMap(props: Props) {
       <div className="relative min-h-0 flex-1 overflow-hidden border border-ink/70 bg-surface-sunken">
         {/* Inline a propósito: maplibre-gl.css (sin @layer) fija `.maplibregl-map{position:relative}` y vence a las
             utilidades de Tailwind 4 (en @layer) → `absolute inset-0` quedaba anulado y el mapa medía 0 px de alto. */}
-        <div ref={box} style={{ position: "absolute", inset: 0 }} />
+        <div ref={box} style={{ position: "absolute", inset: 0, backgroundColor: view3d ? ASTRA_PALETTE.fog : "var(--surface-sunken)" }} />
         {view3d && (
           <p className="pointer-events-none absolute bottom-1 left-1 z-10 rounded-control bg-surface/85 px-1.5 py-0.5 text-micro text-ink-muted">
             © colaboradores de OpenStreetMap (ODbL)

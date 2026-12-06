@@ -3,10 +3,14 @@
 Puro: no calcula métricas de resultado (eso es del simulador); solo describe y reemplaza ENTRADAS.
 Rutas de parámetro:
 - ``signal_plans.<plan_id>.phases.<phase_id>.green_s|yellow_s|all_red_s``
+- ``signal_plans.<plan_id>.phases.<phase_id>.lost_time_s`` (tiempo perdido al partir; no suma al ciclo)
 - ``signal_plans.<plan_id>.offset_s``
 - ``demand.<demand_id>.flows[<link_id>]`` (un solo modo en el origen) o ``flows[<link_id>:<modo>]``
+- ``demand.<demand_id>.stagger_min[<link_id>]`` (dispersión mínima de las salidas por un acceso; 0 = sin cambio)
 - ``occupancy.<modo>``
+- ``pce.<modo>`` (peso de un vehículo del modo en equivalentes de auto: espacio de cola y capacidad de descarga)
 - ``links.<link_id>.lanes|saturation_flow_vph|free_flow_speed_kmh``
+- ``links.<link_id>.window_loss_pct|window_start_s|window_end_s`` (pérdida de capacidad en una ventana horaria)
 """
 
 from __future__ import annotations
@@ -25,14 +29,18 @@ GREEN_MIN_S, GREEN_MAX_S = 5, 180
 CYCLE_MIN_S, CYCLE_MAX_S = 40, 180
 YELLOW_MIN_S, YELLOW_MAX_S = 3, 6
 ALL_RED_MIN_S, ALL_RED_MAX_S = 0, 8
+LOST_TIME_MIN_S, LOST_TIME_MAX_S = 0, 6
 FLOW_CAPACITY_FACTOR = 1.2
 LANES_MIN, LANES_MAX = 1, 6
 SAT_FLOW_PER_LANE = (900.0, 2200.0)
 SPEED_KMH = (10.0, 80.0)
 OCCUPANCY_LIMITS = {"auto": (1.0, 4.0), "bus": (10.0, 90.0)}
 OCCUPANCY_OTHER = (1.0, 90.0)
+PCE_LIMITS = (1.0, 6.0)
+WINDOW_LOSS_PCT = (0.0, 90.0)
 
 _FLOWS = re.compile(r"^demand\.([^.\[\]]+)\.flows\[(.+)\]$")
+_STAGGER = re.compile(r"^demand\.([^.\[\]]+)\.stagger_min\[(.+)\]$")
 
 
 @dataclass(frozen=True)
@@ -91,7 +99,10 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
                                  f"Amarillo de '{ph.name}'", True))
             out.append(ParamSpec(f"{base}.all_red_s", ph.all_red_s, "s", ALL_RED_MIN_S,
                                  ALL_RED_MAX_S, f"Todo rojo de '{ph.name}'", True))
+            out.append(ParamSpec(f"{base}.lost_time_s", ph.lost_time_s, "s", LOST_TIME_MIN_S,
+                                 LOST_TIME_MAX_S, f"Tiempo perdido al partir en '{ph.name}'", True))
     links = {lk.id: lk for lk in case.network.links}
+    horizon_s = float(max((d.horizon_s for d in case.demand_profiles), default=3600))
     for d in case.demand_profiles:
         counts = _origin_trips(d)
         modes_by_origin: dict[str, list[str]] = {}
@@ -100,6 +111,10 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
         for origin, modes in modes_by_origin.items():
             lk = links.get(origin)
             cap = lk.saturation_flow_vph if lk else 0.0
+            out.append(ParamSpec(
+                f"demand.{d.id}.stagger_min[{origin}]", 0.0, "min", 0.0, round(d.horizon_s / 60.0, 1),
+                f"Dispersión mínima de las salidas por '{lk.name if lk else origin}' (0 = sin cambio; perfil '{d.label}')",
+            ))
             for mode in modes:
                 key = origin if len(modes) == 1 else f"{origin}:{mode}"
                 name = lk.name if lk else origin
@@ -116,6 +131,13 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
         lo, hi = _occ_limits(mode)
         out.append(ParamSpec(f"occupancy.{mode}", round(sum(vals) / len(vals), 2),
                              "personas/veh", lo, hi, f"Ocupación media de '{mode}'"))
+    pce: dict[str, list[float]] = {}
+    for d in case.demand_profiles:
+        for t in d.trips:
+            pce.setdefault(t.mode, []).append(t.pce)
+    for mode, vals in sorted(pce.items()):
+        out.append(ParamSpec(f"pce.{mode}", round(sum(vals) / len(vals), 2), "veh equiv.", PCE_LIMITS[0], PCE_LIMITS[1],
+                             f"Peso de un vehículo '{mode}' (equivalente en autos)"))
     for lk in case.network.links:
         if lk.lanes >= 1:
             out.append(ParamSpec(
@@ -130,6 +152,13 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
             ))
         out.append(ParamSpec(f"links.{lk.id}.free_flow_speed_kmh", lk.free_flow_speed_kmh,
                              "km/h", SPEED_KMH[0], SPEED_KMH[1], f"Velocidad libre de '{lk.name}'"))
+        if lk.saturation_flow_vph > 0:
+            out.append(ParamSpec(f"links.{lk.id}.window_loss_pct", lk.window_loss_pct, "%", WINDOW_LOSS_PCT[0],
+                                 WINDOW_LOSS_PCT[1], f"Pérdida de capacidad de '{lk.name}' en una ventana horaria"))
+            out.append(ParamSpec(f"links.{lk.id}.window_start_s", float(lk.window_start_s), "s", 0.0, horizon_s,
+                                 f"Inicio de la ventana de pérdida en '{lk.name}'", True))
+            out.append(ParamSpec(f"links.{lk.id}.window_end_s", float(lk.window_end_s), "s", 0.0, horizon_s,
+                                 f"Fin de la ventana de pérdida en '{lk.name}' (0 = todo el horizonte)", True))
     return out
 
 
@@ -209,6 +238,25 @@ def _rescale_trips(
     return replace(d, trips=trips)
 
 
+def _stagger_trips(d: DemandSet, origin: str, spread_min: float) -> DemandSet:
+    """Reparte las salidas de un acceso en al menos `spread_min` minutos. Mismos viajes, solo cambia `depart_s`.
+
+    Nunca comprime: si las salidas ya cubren esa ventana, no cambia nada. Primera y última salida conservan su
+    posición relativa y el resto se reparte uniformemente entre ellas.
+    """
+    sel = sorted((t for t in d.trips if t.origin_link_id == origin), key=lambda t: (t.depart_s, t.id))
+    n = len(sel)
+    spread_s = int(round(spread_min * 60.0))
+    if n < 2 or spread_s <= sel[-1].depart_s - sel[0].depart_s:
+        return d
+    t0 = sel[0].depart_s
+    moved = {
+        t.id: replace(t, depart_s=min(d.horizon_s - 1, t0 + int(round(k * spread_s / (n - 1))))) for k, t in enumerate(sel)
+    }
+    trips = tuple(sorted((moved.get(t.id, t) for t in d.trips), key=lambda t: (t.depart_s, t.id)))
+    return replace(d, trips=trips)
+
+
 def _map_plan(case: CaseStudy, plan_id: str, fn: Any) -> CaseStudy:
     return replace(case, base_plans=tuple(fn(p) if p.id == plan_id else p for p in case.base_plans))
 
@@ -228,6 +276,11 @@ def _apply_one(case: CaseStudy, parametro: str, v: float, touched: set[str]) -> 
             ))
 
         return _map_plan(case, plan_id, edit)
+    if parts[0] == "demand" and (ms := _STAGGER.match(parametro)):
+        dem_id, origin = ms.group(1), ms.group(2)
+        return replace(case, demand_profiles=tuple(
+            _stagger_trips(d, origin, v) if d.id == dem_id else d for d in case.demand_profiles
+        ))
     if parts[0] == "demand":
         m = _FLOWS.match(parametro)
         assert m is not None
@@ -244,6 +297,12 @@ def _apply_one(case: CaseStudy, parametro: str, v: float, touched: set[str]) -> 
                 replace(t, occupancy=v) if t.mode == mode else t for t in d.trips
             )) for d in case.demand_profiles
         ))
+    if parts[0] == "pce":
+        mode = parts[1]
+        return replace(case, demand_profiles=tuple(
+            replace(d, trips=tuple(replace(t, pce=v) if t.mode == mode else t for t in d.trips))
+            for d in case.demand_profiles
+        ))
     lk_id, fld = parts[1], parts[2]
 
     def edit_link(lk: Link) -> Link:
@@ -258,6 +317,8 @@ def _apply_one(case: CaseStudy, parametro: str, v: float, touched: set[str]) -> 
                 saturation_flow_vph=round(lk.saturation_flow_vph * ratio, 1),
                 storage_capacity_veh=max(1, round(lk.storage_capacity_veh * ratio)),
             )
+        if fld in ("window_start_s", "window_end_s"):
+            return replace(lk, **{fld: int(v)})
         return replace(lk, **{fld: v})
 
     net = replace(case.network, links=tuple(edit_link(lk) for lk in case.network.links))

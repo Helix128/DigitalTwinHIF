@@ -1,0 +1,465 @@
+import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
+
+export const LOD_NEAR_M = 320;
+export const LOD_MID_M = 680;
+export const LOD_FAR_M = 1350;
+export const LOD_HORIZON_M = 2300;
+export const ENTER_DURATION_MS = 520;
+export const EXIT_DURATION_MS = 420;
+export const LOD_TRANSITION_MS = 240;
+export const MAX_ANIMATING_BUILDINGS = 120;
+
+export type BuildingLodTier = 0 | 1 | 2 | 3;
+
+export function easeOutExpo(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return 1 - Math.pow(2, -10 * t);
+}
+
+function collectBounds(geometry: Geometry | null | undefined): [number, number, number, number] | null {
+  if (!geometry) return null;
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+
+  const visit = (pos: Position) => {
+    const lon = pos[0];
+    const lat = pos[1];
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  };
+
+  if (geometry.type === "Point") {
+    visit(geometry.coordinates);
+  } else if (geometry.type === "LineString" || geometry.type === "MultiPoint") {
+    for (const p of geometry.coordinates) visit(p);
+  } else if (geometry.type === "Polygon" || geometry.type === "MultiLineString") {
+    for (const ring of geometry.coordinates) for (const p of ring) visit(p);
+  } else if (geometry.type === "MultiPolygon") {
+    for (const poly of geometry.coordinates) for (const ring of poly) for (const p of ring) visit(p);
+  } else {
+    return null;
+  }
+
+  return Number.isFinite(minLon) ? [minLon, minLat, maxLon, maxLat] : null;
+}
+
+function coordKeyFromGeometry(geometry: Geometry | null | undefined): string {
+  if (!geometry) return "";
+  if (geometry.type === "Point") return `${geometry.coordinates[0].toFixed(5)},${geometry.coordinates[1].toFixed(5)}`;
+  if (geometry.type === "Polygon") {
+    const c = geometry.coordinates[0]?.[0];
+    return c ? `${c[0].toFixed(5)},${c[1].toFixed(5)}` : "";
+  }
+  if (geometry.type === "MultiPolygon") {
+    const c = geometry.coordinates[0]?.[0]?.[0];
+    return c ? `${c[0].toFixed(5)},${c[1].toFixed(5)}` : "";
+  }
+  return "";
+}
+
+export function buildingFeatureKey(feature: Feature): string {
+  const idPart = feature.id ?? feature.properties?.id;
+  if (idPart != null) return String(idPart);
+  return coordKeyFromGeometry(feature.geometry);
+}
+
+function horizontalDistanceM(lon: number, lat: number, center: { lon: number; lat: number }): number {
+  const cosLat = Math.cos((center.lat * Math.PI) / 180);
+  const dx = (lon - center.lon) * 111320 * cosLat;
+  const dy = (lat - center.lat) * 110540;
+  return Math.hypot(dx, dy);
+}
+
+function boundingPolygon(bounds: readonly [number, number, number, number]): Geometry {
+  const [minLon, minLat, maxLon, maxLat] = bounds;
+  return {
+    type: "Polygon",
+    coordinates: [
+      [
+        [minLon, minLat],
+        [maxLon, minLat],
+        [maxLon, maxLat],
+        [minLon, maxLat],
+        [minLon, minLat],
+      ],
+    ],
+  };
+}
+
+const CLUSTER_CELL_LON = 0.00052;
+const CLUSTER_CELL_LAT = 0.00044;
+
+interface FarCluster {
+  tier: 2 | 3;
+  clusterId: string;
+  bounds: [number, number, number, number];
+  maxHeight: number;
+  tallestFeature: Feature;
+}
+
+/**
+ * Aplica 4 niveles de LoD horizontales con ajuste agresivo por zoom en los anillos internos
+ * (manteniendo fijo el horizonte de 2300 m) y agrupación espacial (~48x48 m) en Tiers 2 y 3.
+ */
+export function applyBuildingLod(
+  features: readonly Feature[],
+  center?: { lon: number; lat: number },
+  zoom?: number,
+): Feature[] {
+  if (!center) {
+    return features.map((feature) => ({
+      ...feature,
+      properties: {
+        ...(feature.properties ?? {}),
+        lod_tier: 0 satisfies BuildingLodTier,
+      },
+    }));
+  }
+
+  const zoomScale = Math.min(1.35, Math.max(0.3, Math.pow(2, (zoom ?? 16) - 16)));
+  const nearM = LOD_NEAR_M * zoomScale;
+  const midM = LOD_MID_M * zoomScale;
+  const farM = LOD_FAR_M * zoomScale;
+
+  const result: Feature[] = [];
+  const clusters = new Map<string, FarCluster>();
+
+  for (const feature of features) {
+    const bounds = collectBounds(feature.geometry);
+    if (!bounds) continue;
+
+    const cLon = (bounds[0] + bounds[2]) * 0.5;
+    const cLat = (bounds[1] + bounds[3]) * 0.5;
+    const distM = horizontalDistanceM(cLon, cLat, center);
+    if (distM > LOD_HORIZON_M) continue;
+
+    const height = Number(feature.properties?.height ?? 9);
+
+    if (distM <= nearM) {
+      result.push({
+        ...feature,
+        properties: {
+          ...(feature.properties ?? {}),
+          lod_tier: 0 satisfies BuildingLodTier,
+        },
+      });
+      continue;
+    }
+
+    if (distM <= midM) {
+      if (height < 5) continue;
+      result.push({
+        ...feature,
+        properties: {
+          ...(feature.properties ?? {}),
+          lod_tier: 1 satisfies BuildingLodTier,
+        },
+      });
+      continue;
+    }
+
+    const tier: 2 | 3 = distM <= farM ? 2 : 3;
+    if (tier === 2 && height < 10) continue;
+    if (tier === 3 && height < 18) continue;
+
+    const cellLon = Math.floor(cLon / CLUSTER_CELL_LON);
+    const cellLat = Math.floor(cLat / CLUSTER_CELL_LAT);
+    const clusterId = `cluster:${tier}:${cellLon}:${cellLat}`;
+    const existing = clusters.get(clusterId);
+
+    if (!existing) {
+      clusters.set(clusterId, {
+        tier,
+        clusterId,
+        bounds: [bounds[0], bounds[1], bounds[2], bounds[3]],
+        maxHeight: height,
+        tallestFeature: feature,
+      });
+    } else {
+      if (bounds[0] < existing.bounds[0]) existing.bounds[0] = bounds[0];
+      if (bounds[1] < existing.bounds[1]) existing.bounds[1] = bounds[1];
+      if (bounds[2] > existing.bounds[2]) existing.bounds[2] = bounds[2];
+      if (bounds[3] > existing.bounds[3]) existing.bounds[3] = bounds[3];
+      if (height > existing.maxHeight) {
+        existing.maxHeight = height;
+        existing.tallestFeature = feature;
+      }
+    }
+  }
+
+  for (const cluster of clusters.values()) {
+    const baseProps = cluster.tallestFeature.properties ?? {};
+    result.push({
+      type: "Feature",
+      id: cluster.clusterId,
+      geometry: boundingPolygon(cluster.bounds),
+      properties: {
+        ...baseProps,
+        height: cluster.maxHeight,
+        lod_tier: cluster.tier,
+      },
+    });
+  }
+
+  return result;
+}
+
+interface BuildingTrack {
+  feature: Feature;
+  targetHeight: number;
+  currentScale: number;
+  fromScale: number;
+  phase: "entering" | "settled" | "exiting";
+  startMs: number;
+  durationMs: number;
+  settledFeature?: Feature;
+}
+
+/**
+ * Anima aparición (crecimiento Ease-Out Expo), transición sutil de LoD y desaparición (encogimiento y borrado) por edificio.
+ */
+export class BuildingLifecycleAnimator {
+  private tracks = new Map<string, BuildingTrack>();
+  private settledDirty = false;
+  private cachedSettled: FeatureCollection = { type: "FeatureCollection", features: [] };
+
+  get size(): number {
+    return this.tracks.size;
+  }
+
+  isActive(): boolean {
+    for (const track of this.tracks.values()) {
+      if (track.phase !== "settled") return true;
+    }
+    return false;
+  }
+
+  sync(incomingFeatures: readonly Feature[], nowMs: number, animate: boolean): boolean {
+    const incoming = new Map<string, Feature>();
+    for (const feature of incomingFeatures) {
+      incoming.set(buildingFeatureKey(feature), feature);
+    }
+
+    let changed = false;
+    let activeAnimCount = 0;
+    if (animate) {
+      for (const track of this.tracks.values()) {
+        if (track.phase !== "settled") activeAnimCount++;
+      }
+    }
+
+    for (const [key, feature] of incoming) {
+      const targetHeight = Math.max(0, Number(feature.properties?.height ?? 0));
+      const existing = this.tracks.get(key);
+      if (existing) {
+        const prevTier = existing.feature.properties?.lod_tier;
+        const nextTier = feature.properties?.lod_tier;
+        const featureChanged = existing.feature !== feature || existing.targetHeight !== targetHeight;
+        if (featureChanged) {
+          existing.feature = feature;
+          existing.targetHeight = targetHeight;
+          existing.settledFeature = undefined;
+          if (existing.phase === "settled") {
+            this.settledDirty = true;
+          }
+        }
+        if (existing.phase === "exiting") {
+          if (animate) {
+            existing.phase = "entering";
+            existing.fromScale = existing.currentScale;
+            existing.startMs = nowMs;
+            existing.durationMs = ENTER_DURATION_MS;
+          } else {
+            existing.phase = "settled";
+            existing.fromScale = 1;
+            existing.currentScale = 1;
+            this.settledDirty = true;
+          }
+          existing.settledFeature = undefined;
+          changed = true;
+        } else if (
+          existing.phase === "settled" &&
+          animate &&
+          prevTier !== undefined &&
+          nextTier !== undefined &&
+          prevTier !== nextTier &&
+          activeAnimCount < MAX_ANIMATING_BUILDINGS
+        ) {
+          existing.phase = "entering";
+          existing.fromScale = 0.92;
+          existing.currentScale = 0.92;
+          existing.startMs = nowMs;
+          existing.durationMs = LOD_TRANSITION_MS;
+          existing.settledFeature = undefined;
+          this.settledDirty = true;
+          activeAnimCount++;
+          changed = true;
+        } else if (!animate && existing.phase !== "settled") {
+          existing.phase = "settled";
+          existing.fromScale = 1;
+          existing.currentScale = 1;
+          existing.settledFeature = undefined;
+          this.settledDirty = true;
+          changed = true;
+        }
+      } else {
+        const shouldAnimate = animate && activeAnimCount < MAX_ANIMATING_BUILDINGS;
+        if (shouldAnimate) {
+          activeAnimCount++;
+        } else {
+          this.settledDirty = true;
+        }
+        this.tracks.set(key, {
+          feature,
+          targetHeight,
+          currentScale: shouldAnimate ? 0 : 1,
+          fromScale: shouldAnimate ? 0 : 1,
+          phase: shouldAnimate ? "entering" : "settled",
+          startMs: nowMs,
+          durationMs: ENTER_DURATION_MS,
+        });
+        changed = true;
+      }
+    }
+
+    for (const [key, track] of this.tracks) {
+      if (incoming.has(key)) continue;
+      if (animate && (track.phase === "exiting" || activeAnimCount < MAX_ANIMATING_BUILDINGS)) {
+        if (track.phase !== "exiting") {
+          if (track.phase === "settled") {
+            this.settledDirty = true;
+          }
+          track.phase = "exiting";
+          track.fromScale = track.currentScale;
+          track.startMs = nowMs;
+          track.durationMs = EXIT_DURATION_MS;
+          track.settledFeature = undefined;
+          activeAnimCount++;
+          changed = true;
+        }
+      } else {
+        if (track.phase === "settled") {
+          this.settledDirty = true;
+        }
+        this.tracks.delete(key);
+        changed = true;
+      }
+    }
+
+    return changed;
+  }
+
+  step(nowMs: number): boolean {
+    let advanced = false;
+
+    for (const [key, track] of this.tracks) {
+      if (track.phase === "settled") continue;
+      advanced = true;
+
+      if (track.phase === "entering") {
+        const t = (nowMs - track.startMs) / track.durationMs;
+        if (t >= 1) {
+          track.currentScale = 1;
+          track.fromScale = 1;
+          track.phase = "settled";
+          track.settledFeature = undefined;
+          this.settledDirty = true;
+        } else {
+          const e = easeOutExpo(t);
+          track.currentScale = track.fromScale + (1 - track.fromScale) * e;
+        }
+      } else {
+        const t = (nowMs - track.startMs) / EXIT_DURATION_MS;
+        if (t >= 1) {
+          this.tracks.delete(key);
+        } else {
+          const e = easeOutExpo(t);
+          track.currentScale = track.fromScale * (1 - e);
+        }
+      }
+    }
+
+    return advanced;
+  }
+
+  private buildSettledFeature(track: BuildingTrack): Feature {
+    track.settledFeature ??= {
+      ...track.feature,
+      properties: {
+        ...(track.feature.properties ?? {}),
+        render_height: Math.max(0, track.targetHeight),
+      },
+    };
+    return track.settledFeature;
+  }
+
+  private buildAnimatingFeature(track: BuildingTrack): Feature {
+    return {
+      ...track.feature,
+      properties: {
+        ...(track.feature.properties ?? {}),
+        render_height: Math.max(0, track.targetHeight * track.currentScale),
+      },
+    };
+  }
+
+  /**
+   * Separa edificios asentados (fuente estática) de los que están entrando o saliendo (fuente animada).
+   * `settledChanged` solo es true cuando cambia el conjunto asentado, evitando re-triangular la ciudad en cada tick.
+   */
+  splitFeatureCollections(): {
+    settled: FeatureCollection;
+    animating: FeatureCollection;
+    settledChanged: boolean;
+  } {
+    const settledChanged = this.settledDirty;
+    const settledFeatures: Feature[] | null = settledChanged ? [] : null;
+    const animatingFeatures: Feature[] = [];
+
+    for (const track of this.tracks.values()) {
+      if (track.phase === "settled") {
+        if (settledFeatures) {
+          settledFeatures.push(this.buildSettledFeature(track));
+        }
+      } else {
+        animatingFeatures.push(this.buildAnimatingFeature(track));
+      }
+    }
+
+    if (settledFeatures) {
+      this.cachedSettled = { type: "FeatureCollection", features: settledFeatures };
+      this.settledDirty = false;
+    }
+
+    return {
+      settled: this.cachedSettled,
+      animating: { type: "FeatureCollection", features: animatingFeatures },
+      settledChanged,
+    };
+  }
+
+  toFeatureCollection(): FeatureCollection {
+    const features: Feature[] = [];
+    for (const track of this.tracks.values()) {
+      features.push(
+        track.phase === "settled"
+          ? this.buildSettledFeature(track)
+          : this.buildAnimatingFeature(track),
+      );
+    }
+    return { type: "FeatureCollection", features };
+  }
+
+  clear(): void {
+    if (this.tracks.size > 0) {
+      this.settledDirty = true;
+    }
+    this.tracks.clear();
+    this.cachedSettled = { type: "FeatureCollection", features: [] };
+  }
+}

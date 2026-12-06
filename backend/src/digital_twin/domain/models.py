@@ -56,8 +56,25 @@ class Link:
     is_external_entry: bool = False
     is_transversal: bool = False
     data_status: EvidenceStatus = EvidenceStatus.SUPUESTO
+    # Pérdida de capacidad en una ventana (carga y descarga, detención de buses, faena): la capacidad de servicio baja
+    # `window_loss_pct` % entre `window_start_s` y `window_end_s`; si el fin no supera al inicio, rige todo el horizonte.
+    # 0 % = sin pérdida (comportamiento previo).
+    window_loss_pct: float = 0.0
+    window_start_s: int = 0
+    window_end_s: int = 0
+
+    def effective_saturation_flow(self, time_s: int) -> float:
+        """Capacidad de servicio vigente en `time_s`. Sin pérdida devuelve exactamente `saturation_flow_vph`."""
+        if self.window_loss_pct <= 0.0:
+            return self.saturation_flow_vph
+        in_window = self.window_end_s <= self.window_start_s or self.window_start_s <= time_s < self.window_end_s
+        return self.saturation_flow_vph * (1.0 - self.window_loss_pct / 100.0) if in_window else self.saturation_flow_vph
 
     def __post_init__(self) -> None:
+        if not 0.0 <= self.window_loss_pct < 100.0:
+            raise DomainValidationError(f"Link {self.id}: window_loss_pct debe estar en [0, 100)")
+        if self.window_start_s < 0 or self.window_end_s < 0:
+            raise DomainValidationError(f"Link {self.id}: la ventana no puede tener tiempos negativos")
         if self.length_m <= 0:
             raise DomainValidationError(f"Link {self.id}: length_m debe ser > 0")
         if self.lanes < 0:
@@ -86,9 +103,12 @@ class SignalPhase:
     all_red_s: int
     served_link_ids: tuple[str, ...]
     pedestrian_phase: bool = False
+    # Tiempo perdido al partir: segundos del inicio del verde en que la cola aún no descarga a flujo de saturación.
+    # No suma al ciclo ni a la duración de la fase. 0 = sin pérdida (comportamiento previo).
+    lost_time_s: int = 0
 
     def __post_init__(self) -> None:
-        if self.green_s < 0 or self.yellow_s < 0 or self.all_red_s < 0:
+        if self.green_s < 0 or self.yellow_s < 0 or self.all_red_s < 0 or self.lost_time_s < 0:
             raise DomainValidationError(f"Fase {self.id}: tiempos deben ser >= 0")
 
     @property
@@ -125,8 +145,12 @@ class Trip:
     path_link_ids: tuple[str, ...]
     mode: str = "auto"
     occupancy: float = 1.3
+    # Equivalente en autos: cuánto espacio de cola y capacidad de descarga ocupa (bus, camión). 1.0 = un auto.
+    pce: float = 1.0
 
     def __post_init__(self) -> None:
+        if not self.pce > 0:
+            raise DomainValidationError(f"Trip {self.id}: pce debe ser > 0")
         if self.depart_s < 0:
             raise DomainValidationError(f"Trip {self.id}: depart_s debe ser >= 0")
         if not self.path_link_ids or self.path_link_ids[0] != self.origin_link_id:
@@ -153,6 +177,7 @@ class DemandSet:
             "seed": self.seed,
             "trips": [
                 (t.id, t.depart_s, t.origin_link_id, t.path_link_ids, t.mode, t.occupancy)
+                + ((t.pce,) if t.pce != 1.0 else ())  # solo si cambia: la huella de los casos previos no se altera
                 for t in self.trips
             ],
         }

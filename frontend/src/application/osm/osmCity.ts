@@ -139,6 +139,13 @@ export class CityAccumulator {
   }
 
   tileKeys(): string[] { return [...this.tileBuckets.keys()]; }
+  tileBuildingCount(tileKey: string): number {
+    const bucket = this.tileBuckets.get(tileKey);
+    if (!bucket) return 0;
+    let count = 0;
+    for (const f of bucket) if (f.k === "b") count++;
+    return count;
+  }
   buildingFeatures(): readonly Extract<OsmFeature, { k: "b" }>[] { return this.bRaw; }
   get counts(): CityCounts { return { buildings: this.b.length, parks: this.p.length, trees: this.t.length, signals: this.s.length, assumedHeights: this.assumed }; }
   scene(): CityScene {

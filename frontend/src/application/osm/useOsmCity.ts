@@ -24,6 +24,7 @@ export const GEODATA_SOURCE_LABELS: Record<GeodataSourceId, string> = {
   overpass: "OSM (Overpass)",
   vector_tiles: "teselas vectoriales",
   chile_open_data: "datos públicos Chile",
+  inferred_blocks: "bloques inferidos (supuesto)",
   case_layer: "capa del caso",
 };
 
@@ -98,7 +99,7 @@ export function useOsmCity(opts: UseOsmCityOptions): { scene: CityScene; progres
   }, [network.id, enabled, source]);
 
   const vpKey = viewport
-    ? `${viewport.bbox.map((n) => (Number.isFinite(n) ? n.toFixed(5) : "nan")).join(",")}:${viewport.zoom.toFixed(2)}`
+    ? viewport.bbox.map((n) => (Number.isFinite(n) ? n.toFixed(4) : "nan")).join(",")
     : "";
 
   useEffect(() => {

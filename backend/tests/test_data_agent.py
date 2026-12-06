@@ -475,3 +475,19 @@ def test_cl_endpoints_get_official_portal_url(tmp_path, _registry):
     state = RunState()
     run(tb.run(tc(1, "croma_call", endpoint="/cl/red-movilidad/stops-search/v1", params={"latitude": -33.4, "longitude": -70.6}), Budget(), state))
     assert "https://www.red.cl/planifica-tu-viaje/cuando-llega/" in state.seen_urls
+
+
+def test_advertencia_de_modelo_caido_sale_redactada(tmp_path, _registry):
+    """El error del modelo puede traer un token en el cuerpo de la respuesta: la advertencia al cliente va redactada."""
+    from digital_twin.domain.errors import ExternalIntegrationError
+
+    class Boom:
+        model_name = "boom"
+
+        async def chat(self, messages, tools):
+            raise ExternalIntegrationError("Inkling devolvió HTTP 401: Authorization: Bearer abc123xyz-secreto")
+
+    uc, _ = make_use_case(tmp_path, _registry, Boom())
+    pack = run(uc.execute(case_id="costanera_nueva_tajamar"))
+    texto = " ".join(pack.advertencias)
+    assert "Modelo no disponible" in texto and "abc123xyz" not in texto

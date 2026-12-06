@@ -66,6 +66,10 @@ class DiscreteQueueTrafficSimulator:
         link_queues: dict[str, deque[_ActiveVehicle]] = {lid: deque() for lid in links}
         external_queues: dict[str, deque[Trip]] = {lid: deque() for lid in links}
         discharge_budget: dict[str, float] = {lid: 0.0 for lid in links}
+        # Carga de cada tramo en equivalentes en autos (== largo de cola cuando todo pesa 1.0).
+        load: dict[str, float] = {lid: 0.0 for lid in links}
+        # Parte de la deuda de presupuesto que viene del tiempo perdido al partir (se perdona al terminar el verde).
+        lost_debt: dict[str, float] = {lid: 0.0 for lid in links}
 
         # Acumuladores de métricas
         max_queue: dict[str, int] = {lid: 0 for lid in links}
@@ -100,8 +104,9 @@ class DiscreteQueueTrafficSimulator:
             for lid, ext_q in external_queues.items():
                 link = links[lid]
                 in_q = link_queues[lid]
-                while ext_q and len(in_q) < link.storage_capacity_veh:
+                while ext_q and load[lid] < link.storage_capacity_veh:
                     trip = ext_q.popleft()
+                    load[lid] += trip.pce
                     in_q.append(
                         _ActiveVehicle(
                             trip=trip,
@@ -116,22 +121,29 @@ class DiscreteQueueTrafficSimulator:
             for lid, link in links.items():
                 q = link_queues[lid]
                 if not q:
-                    discharge_budget[lid] = 0.0
+                    discharge_budget[lid] = self._settle(discharge_budget[lid], lost_debt[lid])
+                    lost_debt[lid] = 0.0
                     continue
 
-                if not self._is_link_green(lid, t, green_lookup.get(lid)):
-                    discharge_budget[lid] = 0.0
+                green, lost_s = self._green_state(lid, t, dt_s, green_lookup.get(lid))
+                if not green:
+                    discharge_budget[lid] = self._settle(discharge_budget[lid], lost_debt[lid])
+                    lost_debt[lid] = 0.0
                     continue
 
                 # Flujo de saturación en vehículos por paso step_duration_s
-                discharge_budget[lid] += (link.saturation_flow_vph / 3600.0) * step_duration_s
-                can_release = int(discharge_budget[lid])
-                if can_release <= 0:
+                sat_now = link.effective_saturation_flow(t)
+                discharge_budget[lid] += (sat_now / 3600.0) * step_duration_s
+                if lost_s > 0:  # primer paso del verde: la cola parte con retraso
+                    owed = lost_s * sat_now / 3600.0
+                    discharge_budget[lid] -= owed
+                    lost_debt[lid] += owed
+                if discharge_budget[lid] < 1.0:
                     continue
 
-                released = 0
                 blocked_by_downstream = False
-                while released < can_release and q:
+                # Cada vehículo gasta `pce` del presupuesto; con todo en 1.0 equivale a soltar int(presupuesto).
+                while discharge_budget[lid] >= 1.0 and q:
                     veh = q[0]
                     if veh.ready_to_exit_at_s > t:
                         break
@@ -139,9 +151,10 @@ class DiscreteQueueTrafficSimulator:
                     if next_idx >= len(veh.trip.path_link_ids):
                         # Completa viaje saliendo de la red
                         q.popleft()
+                        load[lid] -= veh.trip.pce
                         completed_trips += 1
                         throughput[lid] += 1
-                        released += 1
+                        discharge_budget[lid] -= veh.trip.pce
                         free_total = sum(free_flow_time_by_link[p] for p in veh.trip.path_link_ids)
                         actual_total = min(demand.horizon_s, t + step_duration_s) - veh.trip.depart_s
                         trip_delay_s = max(0, actual_total - free_total)
@@ -150,11 +163,13 @@ class DiscreteQueueTrafficSimulator:
                     else:
                         next_lid = veh.trip.path_link_ids[next_idx]
                         next_link = links[next_lid]
-                        if len(link_queues[next_lid]) >= next_link.storage_capacity_veh:
+                        if load[next_lid] >= next_link.storage_capacity_veh:
                             # Bloqueo físico aguas arriba (spillback)
                             blocked_by_downstream = True
                             break
                         q.popleft()
+                        load[lid] -= veh.trip.pce
+                        load[next_lid] += veh.trip.pce
                         link_queues[next_lid].append(
                             _ActiveVehicle(
                                 trip=veh.trip,
@@ -164,9 +179,8 @@ class DiscreteQueueTrafficSimulator:
                             )
                         )
                         throughput[lid] += 1
-                        released += 1
+                        discharge_budget[lid] -= veh.trip.pce
 
-                discharge_budget[lid] = max(0.0, discharge_budget[lid] - released)
                 if blocked_by_downstream:
                     spillback_steps[lid] += 1
                     step_spill_links.append(lid)
@@ -256,13 +270,22 @@ class DiscreteQueueTrafficSimulator:
         return result
 
     @staticmethod
-    def _is_link_green(link_id: str, time_s: int, plan: SignalPlan | None) -> bool:
+    def _settle(budget: float, lost_debt: float) -> float:
+        """Al cortar la descarga: el sobrante se pierde; la deuda por peso se arrastra y la de tiempo perdido se perdona."""
+        b = min(0.0, budget)
+        return b + min(lost_debt, -b) if b < 0.0 and lost_debt > 0.0 else b
+
+    @staticmethod
+    def _green_state(link_id: str, time_s: int, dt_s: int, plan: SignalPlan | None) -> tuple[bool, int]:
+        """(¿verde para el tramo?, tiempo perdido a aplicar en este paso: solo en el primer paso del verde)."""
         if plan is None:
-            return True
+            return True, 0
         pos = (time_s - plan.offset_s) % plan.cycle_s
         cursor = 0
         for phase in plan.phases:
             if cursor <= pos < cursor + phase.green_s:
-                return link_id in phase.served_link_ids
+                if link_id not in phase.served_link_ids:
+                    return False, 0
+                return True, (phase.lost_time_s if pos - cursor < dt_s else 0)
             cursor += phase.duration_s
-        return False
+        return False, 0

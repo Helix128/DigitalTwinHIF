@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { osmTileKey, type OsmFeature, type OsmTile } from "../../domain/osm";
 import type { Network } from "../../domain/types";
-import type { OsmSource } from "../../application/osm/ports";
+import type { OsmSource, VectorTileQueryLike } from "../../application/osm/ports";
 import { CityAccumulator, tilesForBbox } from "../../application/osm/osmCity";
-import { OsmCitySession } from "../../application/osm/osmSession";
+import {
+  BUILDING_STREAM_RADIUS_M,
+  fixedRadiusBbox,
+  MAX_ACTIVE_TILES,
+  MAX_VIEWPORT_TILES,
+  OsmCitySession,
+} from "../../application/osm/osmSession";
 import { progressLabel } from "../../application/osm/useOsmCity";
 
 const MOCK_NETWORK: Network = {
@@ -172,5 +178,128 @@ describe("OsmCitySession dynamic viewport streaming & fallback labels", () => {
     expect(lastLabel).toContain("datos públicos Chile");
     expect(lastLabel).toContain("2 edificios");
     expect(lastLabel).toContain("5 vías");
+  });
+
+  it("keeps exact same tiles with 0 evictions across zooms 11, 15, 19 for same fixedRadiusBbox, while panning loads & evicts", async () => {
+    const fetchedBatches: OsmTile[][] = [];
+    const source: OsmSource = {
+      async load(tiles, onBatch, signal) {
+        fetchedBatches.push(tiles);
+        if (signal.aborted) return { done: 0, failed: 0 };
+        const tileFeatures = tiles.map((t) => ({
+          tileKey: osmTileKey(t.bbox),
+          features: [bldg(`${t.id}-0`, t.bbox.west + 0.0002, t.bbox.south + 0.0002)],
+        }));
+        onBatch({
+          features: tileFeatures.flatMap((tf) => tf.features),
+          tileFeatures,
+          done: tiles.length,
+          failed: 0,
+          total: tiles.length,
+          cached: 0,
+        });
+        return { done: tiles.length, failed: 0 };
+      },
+    };
+
+    const session = new OsmCitySession(source, () => undefined);
+    expect(BUILDING_STREAM_RADIUS_M).toBe(1800);
+    expect(MAX_VIEWPORT_TILES).toBe(48);
+    expect(MAX_ACTIVE_TILES).toBe(72);
+    const centerBbox = fixedRadiusBbox(-70.606, -33.418, BUILDING_STREAM_RADIUS_M);
+
+    // Zoom 11 (< former VIEWPORT_MIN_ZOOM) still streams normally
+    await session.updateViewport({ bbox: centerBbox, zoom: 11 });
+    expect(fetchedBatches.length).toBe(1);
+    const initialCount = session.loadedTileCount;
+    const initialKeys = [...session.activeTileKeys].sort();
+    expect(initialCount).toBeGreaterThan(0);
+
+    // Zooming to 15 and 19 with identical horizontal bbox triggers 0 re-fetches and 0 evictions
+    await session.updateViewport({ bbox: centerBbox, zoom: 15 });
+    await session.updateViewport({ bbox: centerBbox, zoom: 19 });
+    expect(fetchedBatches.length).toBe(1);
+    expect(session.loadedTileCount).toBe(initialCount);
+    expect([...session.activeTileKeys].sort()).toEqual(initialKeys);
+
+    // Horizontal pan far away loads new tiles and evicts distant ones
+    const farBbox = fixedRadiusBbox(-70.720, -33.490, BUILDING_STREAM_RADIUS_M);
+    await session.updateViewport({ bbox: farBbox, zoom: 11 });
+    expect(fetchedBatches.length).toBe(2);
+    const farExpected = new Set(tilesForBbox(farBbox, MAX_VIEWPORT_TILES).map((t) => osmTileKey(t.bbox)));
+    for (const k of session.activeTileKeys) {
+      expect(farExpected.has(k)).toBe(true);
+    }
+    for (const k of initialKeys) {
+      expect(session.activeTileKeys).not.toContain(k);
+    }
+  });
+
+  it("seeds buildings synchronously from seedFromVectorTiles before async source.load() resolves and evicts them on far pan", async () => {
+    let resolveLoad!: (res: { done: number; failed: number }) => void;
+    let loadStarted = false;
+    const seededAtCall: number[] = [];
+    const updates: { buildings: number; phase: string; sources: string[] }[] = [];
+
+    const mockVectorMap: VectorTileQueryLike = {
+      querySourceFeatures: () => [],
+    };
+
+    const source: OsmSource = {
+      seedFromVectorTiles() {
+        return {
+          features: [
+            bldg("vt-seed-1", -70.606, -33.418),
+            bldg("vt-seed-2", -70.605, -33.417),
+          ],
+          roadsCount: 7,
+          sources: ["vector_tiles"],
+        };
+      },
+      load() {
+        loadStarted = true;
+        seededAtCall.push(updates.at(-1)?.buildings ?? 0);
+        return new Promise((resolve) => {
+          resolveLoad = resolve;
+        });
+      },
+    };
+
+    const session = new OsmCitySession(
+      source,
+      (scene, prog) => {
+        updates.push({
+          buildings: scene.counts.buildings,
+          phase: prog.phase,
+          sources: prog.sources ?? [],
+        });
+      },
+      () => mockVectorMap,
+    );
+
+    const bbox1 = fixedRadiusBbox(-70.606, -33.418, BUILDING_STREAM_RADIUS_M);
+    const pending = session.updateViewport({ bbox: bbox1, zoom: 15 });
+
+    // Synchronously populated before async load resolves
+    expect(loadStarted).toBe(true);
+    expect(seededAtCall[0]).toBe(2);
+    expect(updates[0]?.buildings).toBe(2);
+    expect(updates[0]?.phase).toBe("loading");
+    expect(updates[0]?.sources).toContain("vector_tiles");
+    expect(session.activeTileKeys.length).toBeGreaterThan(0);
+
+    resolveLoad({ done: 0, failed: 0 });
+    await pending;
+
+    // Panning far away evicts the seeded buildings because they were attached to desiredTiles keys
+    const farBbox = fixedRadiusBbox(-70.720, -33.490, BUILDING_STREAM_RADIUS_M);
+    const pendingFar = session.updateViewport({ bbox: farBbox, zoom: 15 });
+    resolveLoad({ done: 0, failed: 0 });
+    await pendingFar;
+
+    const farExpected = new Set(tilesForBbox(farBbox, MAX_VIEWPORT_TILES).map((t) => osmTileKey(t.bbox)));
+    for (const k of session.activeTileKeys) {
+      expect(farExpected.has(k)).toBe(true);
+    }
   });
 });

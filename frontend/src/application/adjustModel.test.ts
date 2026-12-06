@@ -26,6 +26,33 @@ describe("buildAdjustModel", () => {
     expect(dem.elements.map((e) => e.name)).toEqual(["Entrada por Calle Norte (entrada)", "Personas por vehículo"]);
     expect(dem.elements[0].specs).toHaveLength(2);
   });
+  it("el peso por vehículo es un parámetro simulado de demanda, no «no modelado»", () => {
+    const m = buildAdjustModel([spec("pce.bus", 2, { entero: false })], caso());
+    expect(m.readOnly).toHaveLength(0);
+    expect(m.groups.find((g) => g.group === "demand")!.elements[0].name).toBe("Peso de cada vehículo");
+    expect(shortParamLabel(spec("pce.bus", 2), caso())).toBe("Peso de un bus (en autos)");
+  });
+  it("el tiempo perdido al partir se edita junto a los verdes de su cruce", () => {
+    const m = buildAdjustModel([spec("signal_plans.pl1.phases.f1.lost_time_s", 0, { limites: [0, 6] })], caso());
+    expect(m.readOnly).toHaveLength(0);
+    expect(m.groups[0].group).toBe("intersections");
+    expect(shortParamLabel(spec("signal_plans.pl1.phases.f1.lost_time_s"), caso())).toBe("Tiempo perdido al partir · Verde norte");
+  });
+  it("la pérdida de capacidad por ventana se edita en «Calles y pistas»", () => {
+    const m = buildAdjustModel([spec("links.a.window_loss_pct", 0, { entero: false, unidad: "%" }), spec("links.a.window_start_s", 0), spec("links.a.window_end_s", 0)], caso());
+    expect(m.readOnly).toHaveLength(0);
+    expect(m.groups[0].group).toBe("links");
+    expect(m.groups[0].elements[0].specs).toHaveLength(3);
+    expect(shortParamLabel(spec("links.a.window_loss_pct"), caso())).toBe("Pérdida de capacidad en la ventana");
+  });
+  it("escalonar salidas se edita junto al flujo del mismo acceso", () => {
+    const m = buildAdjustModel([spec("demand.d1.flows[a]", 900), spec("demand.d1.stagger_min[a]", 0, { unidad: "min" })], caso());
+    expect(m.readOnly).toHaveLength(0);
+    const dem = m.groups.find((g) => g.group === "demand")!;
+    expect(dem.elements).toHaveLength(1);
+    expect(dem.elements[0].specs.map((s) => s.parametro)).toEqual(["demand.d1.flows[a]", "demand.d1.stagger_min[a]"]);
+    expect(shortParamLabel(spec("demand.d1.stagger_min[a]"), caso())).toBe("Dispersión de las salidas");
+  });
   it("lo que el modelo no simula queda solo como lectura, nunca editable", () => {
     const m = buildAdjustModel([spec("paraderos.pc207.frecuencia"), spec("links.a.lanes", 2)], caso());
     expect(m.readOnly.map((s) => s.parametro)).toEqual(["paraderos.pc207.frecuencia"]);

@@ -35,6 +35,22 @@ export const MAP = {
   fallbackSpill: "#EF4444",
 } as const;
 
+/** Paleta mineral Astra para fachadas, parques, asfalto y atmósfera 3D. */
+export const ASTRA_PALETTE = {
+  stoneA: "#ACB8B3",
+  stoneB: "#C2BCAA",
+  stoneC: "#899D9E",
+  tower: "#7A9199",
+  window: "#50666A",
+  park: "#769081",
+  asphalt: "#394349",
+  curb: "#AFB5AA",
+  sun: "#FFE2BD",
+  sky: "#C9DCE8",
+  horizon: "#E5E3D8",
+  fog: "#DDE1DC",
+} as const;
+
 /** Tema de capas contextuales: `positron` (teselas claras) y `paper` (respaldo offline Grafito). */
 export const CONTEXT_THEME = {
   positron: { censo: "#0369A1", censoFill: 0.1, redCov: "#0F766E", redCovPc207: "#0D9488", redCovFill: 0.08, ways: "#334155", bld: "#64748B", bldOutline: "#334155", bldFill: 0.28, casing: MAP.casing },

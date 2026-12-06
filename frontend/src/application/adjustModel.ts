@@ -22,7 +22,7 @@ export interface AdjustModel { groups: AdjustGroup[]; readOnly: AssumptionSpec[]
 
 const sig = /^signal_plans\.([^.]+)\./;
 const lnk = /^links\.([^.]+)\./;
-const dem = /^demand\.[^.]+\.flows\[([^\]:]+)(?::[^\]]*)?\]$/;
+const dem = /^demand\.[^.]+\.(?:flows|stagger_min)\[([^\]:]+)(?::[^\]]*)?\]$/;
 
 /** Función pura: de dónde viene el parámetro (grupo + clave de elemento + nombre) o null si el modelo no lo simula como elemento vial. */
 function classify(spec: AssumptionSpec, d: CaseDetail | null): { group: ElementGroup; key: string; name: string; linkId?: string } | null {
@@ -38,6 +38,7 @@ function classify(spec: AssumptionSpec, d: CaseDetail | null): { group: ElementG
   m = dem.exec(p);
   if (m) return { group: "demand", key: `acceso:${m[1]}`, name: `Entrada por ${d?.network.links.find((l) => l.id === m![1])?.name ?? m[1]}` };
   if (p.startsWith("occupancy.")) return { group: "demand", key: "ocupacion", name: "Personas por vehículo" };
+  if (p.startsWith("pce.")) return { group: "demand", key: "peso", name: "Peso de cada vehículo" };
   return null;
 }
 
@@ -89,19 +90,22 @@ const MODE: Record<string, string> = { auto: "Autos", bus: "Buses", camion: "Cam
 /** Etiqueta corta de un parámetro dentro del editor de su elemento (el nombre del elemento ya está en el encabezado). */
 export function shortParamLabel(spec: AssumptionSpec, d: CaseDetail | null): string {
   const p = spec.parametro;
-  let m = /^signal_plans\.([^.]+)\.(?:phases\.([^.]+)\.)?(green_s|yellow_s|all_red_s|offset_s)$/.exec(p);
+  let m = /^signal_plans\.([^.]+)\.(?:phases\.([^.]+)\.)?(green_s|yellow_s|all_red_s|lost_time_s|offset_s)$/.exec(p);
   if (m) {
     const plan = plansOf(d).find((x) => x.id === m![1]);
     const phase = m[2] ? plan?.phases?.find((x) => x.id === m![2])?.name ?? m[2] : null;
-    const what = { green_s: "Verde", yellow_s: "Amarillo", all_red_s: "Todo rojo", offset_s: "Desfase" }[m[3] as "green_s"];
+    const what = { green_s: "Verde", yellow_s: "Amarillo", all_red_s: "Todo rojo", lost_time_s: "Tiempo perdido al partir", offset_s: "Desfase" }[m[3] as "green_s"];
     return phase ? `${what} · ${phase}` : what;
   }
-  m = /^links\.[^.]+\.(lanes|saturation_flow_vph|free_flow_speed_kmh)$/.exec(p);
-  if (m) return { lanes: "Pistas", saturation_flow_vph: "Flujo de saturación", free_flow_speed_kmh: "Velocidad libre" }[m[1] as "lanes"];
+  m = /^links\.[^.]+\.(lanes|saturation_flow_vph|free_flow_speed_kmh|window_loss_pct|window_start_s|window_end_s)$/.exec(p);
+  if (m) return { lanes: "Pistas", saturation_flow_vph: "Flujo de saturación", free_flow_speed_kmh: "Velocidad libre", window_loss_pct: "Pérdida de capacidad en la ventana", window_start_s: "Inicio de la ventana", window_end_s: "Fin de la ventana (0 = todo el horizonte)" }[m[1] as "lanes"];
+  if (/^demand\.[^.]+\.stagger_min\[[^\]]+\]$/.test(p)) return "Dispersión de las salidas";
   m = /^demand\.[^.]+\.flows\[[^\]:]+(?::([^\]]*))?\]$/.exec(p);
   if (m) return `${m[1] ? MODE[m[1]] ?? m[1] : "Autos"} por hora`;
   m = /^occupancy\.(.+)$/.exec(p);
   if (m) return `Personas por ${m[1] === "auto" ? "auto" : m[1].startsWith("bus") ? "bus" : m[1]}`;
+  m = /^pce\.(.+)$/.exec(p);
+  if (m) return `Peso de un ${m[1] === "auto" ? "auto" : m[1].startsWith("bus") ? "bus" : m[1]} (en autos)`;
   return describeManualParam(p, d);
 }
 
