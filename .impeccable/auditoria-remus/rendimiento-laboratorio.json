@@ -1,0 +1,22 @@
+{
+  "chrome": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "durations": [
+    136,
+    176,
+    152,
+    72,
+    48,
+    88,
+    128,
+    216
+  ],
+  "longTasks": 116,
+  "longestTask": 184,
+  "nonInputLayoutShifts": [],
+  "notes": "Servidor Vite desarrollo, comparación Tajamar media, 6 pulsaciones y dos gestos de scrub. Duraciones de Event Timing por interactionId, umbral 16 ms; movimientos continuos evaluados mediante long tasks.",
+  "prefersReducedMotion": false,
+  "viewport": [
+    1440,
+    900
+  ]
+}

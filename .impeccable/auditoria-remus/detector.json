@@ -1,0 +1,51 @@
+[
+  {
+    "antipattern": "side-tab",
+    "name": "Side-tab accent border",
+    "description": "Thick colored border on one side of a card — the most recognizable tell of AI-generated UIs. Use a subtler accent or remove it entirely.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "/home/usuario/Proyectos/Otros/DigitalTwinHIF/frontend/src/application/executiveBrief.ts",
+    "line": 259,
+    "snippet": "border-left:3px solid #0F766E",
+    "importedBy": [
+      "ExecutiveBriefButton.tsx"
+    ]
+  },
+  {
+    "antipattern": "layout-transition",
+    "name": "Layout property animation",
+    "description": "Animating width, height, padding, or margin causes layout thrash and janky performance. Use transform and opacity instead, or grid-template-rows for height animations.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "/home/usuario/Proyectos/Otros/DigitalTwinHIF/frontend/src/index.css",
+    "line": 331,
+    "snippet": "transition: width"
+  },
+  {
+    "antipattern": "side-tab",
+    "name": "Side-tab accent border",
+    "description": "Thick colored border on one side of a card — the most recognizable tell of AI-generated UIs. Use a subtler accent or remove it entirely.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "/home/usuario/Proyectos/Otros/DigitalTwinHIF/frontend/src/presentation/workspace/AnswerPanel.tsx",
+    "line": 106,
+    "snippet": "border-l-2",
+    "importedBy": [
+      "Workspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "side-tab",
+    "name": "Side-tab accent border",
+    "description": "Thick colored border on one side of a card — the most recognizable tell of AI-generated UIs. Use a subtler accent or remove it entirely.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "/home/usuario/Proyectos/Otros/DigitalTwinHIF/frontend/src/presentation/workspace/AnswerPanel.tsx",
+    "line": 151,
+    "snippet": "border-l-2",
+    "importedBy": [
+      "Workspace.tsx"
+    ]
+  }
+]
