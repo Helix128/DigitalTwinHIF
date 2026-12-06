@@ -4,11 +4,26 @@
  * Material sin luces con sombreado horneado. Marco de modelo: Y-arriba, +X adelante, metros. La matriz de MapLibre (mercator) se compone en doble precisión en la CPU
  * (origen + escala) y el grupo solo aplica la reflexión (x,y,z)→(x,z,y), de modo que three invierte la orientación de caras.
  */
-import { Camera, Color, DynamicDrawUsage, Group, InstancedMesh, LinearSRGBColorSpace, Matrix4, MeshBasicMaterial, Object3D, Scene, WebGLRenderer, type BufferGeometry } from "three";
+import {
+  Camera,
+  Color,
+  DoubleSide,
+  DynamicDrawUsage,
+  Group,
+  InstancedMesh,
+  LinearSRGBColorSpace,
+  Matrix4,
+  MeshBasicMaterial,
+  Object3D,
+  Scene,
+  WebGLRenderer,
+  type BufferGeometry,
+} from "three";
 import type { CustomLayerInterface, Map as MlMap } from "maplibre-gl";
 import type { LonLat } from "../../../domain/osm";
-import { busGeometry, carGeometry, externalQueueGeometry, shelterGeometry, signalGeometry, treeGeometry } from "./models";
+import { blobShadowGeometry, busGeometry, carGeometry, externalQueueGeometry, shelterGeometry, signalGeometry, treeGeometry } from "./models";
 import { CAR_TINTS, MAX_CARS, MAX_SIGNALS, MAX_TREES, lerpPlaced, mercatorOf, type DynamicScene, type Placed, type StaticScene } from "./placement";
+import { createBlobShadowTexture, createCarAtlasTexture } from "./textures";
 
 export const CITY_LAYER_ID = "city-3d";
 const MAX_EXT = 64;
@@ -52,12 +67,22 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
   const base = new Matrix4().makeTranslation(om.x, om.y, 0).multiply(new Matrix4().makeScale(om.meter, om.meter, om.meter));
   const mvp = new Matrix4(), main = new Matrix4();
 
+  const carAtlas = createCarAtlasTexture();
+  const blobShadowTex = createBlobShadowTexture();
   const material = new MeshBasicMaterial({ vertexColors: true });
+  const carMaterial = new MeshBasicMaterial({ map: carAtlas, vertexColors: true });
+  const shadowMaterial = new MeshBasicMaterial({
+    map: blobShadowTex,
+    transparent: true,
+    opacity: 0.58,
+    depthWrite: false,
+    side: DoubleSide, // group.matrix refleja y<->z
+  });
   const geos: BufferGeometry[] = [];
-  const mk = (g: BufferGeometry, max: number) => {
-    bakeShade(g);
+  const mk = (g: BufferGeometry, max: number, mat: MeshBasicMaterial = material, shade = true) => {
+    if (shade) bakeShade(g);
     geos.push(g);
-    const m = new InstancedMesh(g, material, max);
+    const m = new InstancedMesh(g, mat, max);
     m.instanceMatrix.setUsage(DynamicDrawUsage);
     m.frustumCulled = false; m.count = 0;
     m.setColorAt(0, new Color(1, 1, 1));
@@ -65,11 +90,13 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
     group.add(m);
     return m;
   };
-  const car = mk(carGeometry(), MAX_CARS), tree0 = mk(treeGeometry(0), MAX_TREES), tree1 = mk(treeGeometry(1), MAX_TREES);
+  const carShadow = mk(blobShadowGeometry(), MAX_CARS, shadowMaterial, false);
+  const car = mk(carGeometry(), MAX_CARS, carMaterial, true);
+  const tree0 = mk(treeGeometry(0), MAX_TREES), tree1 = mk(treeGeometry(1), MAX_TREES);
   const signal = mk(signalGeometry(), MAX_SIGNALS), shelter = mk(shelterGeometry(), 1), ext = mk(externalQueueGeometry(), MAX_EXT);
   const busRef = busGeometry(); geos.push(busRef); // modelo disponible (sin datos de buses en la red modelada)
 
-  const dummy = new Object3D(), tmp = new Color();
+  const dummy = new Object3D(), tmp = new Color(), white = new Color(1, 1, 1);
   const put = (m: InstancedMesh, i: number, p: Placed | { e: number; n: number; heading: number }, color: Color, sx = 1, sy = 1, sz = 1) => {
     dummy.position.set(p.e, 0, -p.n); dummy.rotation.set(0, p.heading, 0); dummy.scale.set(sx, sy, sz);
     dummy.updateMatrix();
@@ -83,10 +110,22 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
 
   const writeCars = (mv: readonly Placed[]) => {
     const nq = Math.min(queue.length, MAX_CARS);
-    if (dirtyCars) for (let i = 0; i < nq; i++) put(car, i, queue[i], carColor(queue[i].seed));
+    if (dirtyCars) {
+      for (let i = 0; i < nq; i++) {
+        put(car, i, queue[i], carColor(queue[i].seed));
+        put(carShadow, i, queue[i], white);
+      }
+    }
     const nm = movingVisible ? Math.min(mv.length, MAX_CARS - nq) : 0;
-    for (let i = 0; i < nm; i++) put(car, nq + i, mv[i], carColor(mv[i].seed));
-    car.count = nq + nm; touch(car); dirtyCars = false;
+    for (let i = 0; i < nm; i++) {
+      put(car, nq + i, mv[i], carColor(mv[i].seed));
+      put(carShadow, nq + i, mv[i], white);
+    }
+    car.count = nq + nm;
+    carShadow.count = nq + nm;
+    touch(car);
+    touch(carShadow);
+    dirtyCars = false;
   };
 
   const handle: CityLayerHandle = {
@@ -115,8 +154,9 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
       },
       onRemove() {
         for (const g of geos) g.dispose();
-        material.dispose();
-        for (const m of [car, tree0, tree1, signal, shelter, ext]) m.dispose();
+        for (const mat of [material, carMaterial, shadowMaterial]) mat.dispose();
+        for (const tex of [carAtlas, blobShadowTex]) tex.dispose();
+        for (const m of [carShadow, car, tree0, tree1, signal, shelter, ext]) m.dispose();
         renderer?.dispose(); renderer = null; map = null;
       },
     },
@@ -151,7 +191,7 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
       writeCars(moving); map?.triggerRepaint();
     },
     stats() {
-      const meshes = [car, tree0, tree1, signal, shelter, ext];
+      const meshes = [carShadow, car, tree0, tree1, signal, shelter, ext];
       const calls = meshes.filter((m) => m.count > 0).length;
       const tri = meshes.reduce((a, m) => a + m.count * ((m.geometry.getAttribute("position").count) / 3), 0);
       return { cars: car.count, trees: tree0.count + tree1.count, signals: signal.count, drawCalls: calls, triangles: tri };
