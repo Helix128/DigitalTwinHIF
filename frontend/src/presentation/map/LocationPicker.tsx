@@ -248,27 +248,27 @@ export function LocationPicker({ value, zone, areas, onChange, onPlace }: {
       <div className="absolute left-3 top-3 z-10 w-[min(24rem,calc(100%-1.5rem))]">
         <div className="flex border border-line-strong bg-surface-elevated">
           <label htmlFor="lp-search" className="sr-only">Busca una dirección o ciudad de Chile</label>
-          <input id="lp-search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} role="combobox" aria-expanded={!!results?.length} aria-controls="lp-list" aria-autocomplete="list" aria-activedescendant={active >= 0 ? `lp-opt-${active}` : undefined} autoComplete="off" placeholder="Busca una dirección o ciudad de Chile" className="min-w-0 flex-1 bg-transparent px-3 py-3 text-[1rem] text-ink outline-offset-[-2px] placeholder:text-ink-subtle" />
-          <button type="button" onClick={() => void search()} disabled={busy} className="border-l border-line-strong bg-accent px-3 text-[0.8125rem] font-semibold text-accent-ink disabled:opacity-60">{busy ? "Buscando…" : "Buscar"}</button>
+          <input id="lp-search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} role="combobox" aria-expanded={!!results?.length} aria-controls="lp-list" aria-autocomplete="list" aria-activedescendant={active >= 0 ? `lp-opt-${active}` : undefined} autoComplete="off" placeholder="Busca una dirección o ciudad de Chile" className="min-w-0 flex-1 bg-transparent px-3 py-3 text-body text-ink outline-offset-[-2px] placeholder:text-ink-subtle" />
+          <button type="button" onClick={() => { if (!busy) void search(); }} aria-disabled={busy || undefined} aria-busy={busy || undefined} className="border-l border-line-strong bg-accent px-3 text-body font-semibold text-accent-ink aria-disabled:opacity-60">{busy ? "Buscando…" : "Buscar"}</button>
         </div>
         {results && results.length > 0 && (
           <ul id="lp-list" role="listbox" aria-label="Resultados de la búsqueda" className="max-h-56 overflow-auto border border-t-0 border-line-strong bg-surface-elevated">
             {results.map((r, i) => (
-              <li key={`${r.lat},${r.lon},${i}`} id={`lp-opt-${i}`} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)} onMouseEnter={() => setActive(i)} className={`cursor-pointer px-2.5 py-1.5 text-[0.8125rem] ${i === active ? "bg-accent-soft text-ink" : "text-ink-muted"}`}>
+              <li key={`${r.lat},${r.lon},${i}`} id={`lp-opt-${i}`} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)} onMouseEnter={() => setActive(i)} className={`cursor-pointer px-2.5 py-1.5 text-body ${i === active ? "bg-accent-soft text-ink" : "text-ink-muted"}`}>
                 <span className="font-semibold text-ink">{shortLabel(r.label)}</span>
-                {(r.comuna || r.region) && <span className="block text-[0.75rem] text-ink-subtle">{[r.comuna, r.region].filter(Boolean).join(" · ")}</span>}
+                {(r.comuna || r.region) && <span className="block text-meta text-ink-subtle">{[r.comuna, r.region].filter(Boolean).join(" · ")}</span>}
               </li>
             ))}
           </ul>
         )}
-        {note && <p role="status" className="border border-t-0 border-line-strong bg-surface-elevated px-2.5 py-1.5 text-[0.75rem] text-ink-muted">{note}</p>}
+        {note && <p role="status" className="border border-t-0 border-line-strong bg-surface-elevated px-2.5 py-1.5 text-meta text-ink-muted">{note}</p>}
       </div>
 
       <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2">
-        {toast && <p className="border border-negative bg-negative-soft px-3 py-1.5 text-[0.8125rem] font-semibold text-ink">{toast}</p>}
+        {toast && <p className="border border-negative bg-negative-soft px-3 py-1.5 text-body font-semibold text-ink">{toast}</p>}
       </div>
 
-      <ul className="pointer-events-none absolute bottom-6 left-3 z-10 hidden gap-0.5 border border-line-strong bg-surface-elevated px-2 py-1.5 text-[0.75rem] text-ink-muted sm:grid" aria-label="Leyenda del mapa">
+      <ul className="pointer-events-none absolute bottom-6 left-3 z-10 hidden gap-0.5 border border-line-strong bg-surface-elevated px-2 py-1.5 text-meta text-ink-muted sm:grid h-fit w-max" aria-label="Leyenda del mapa">
         <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-4 border-2 border-accent bg-accent-soft" />Zona elegida</li>
         <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-4 border border-dashed border-accent" />Zona ya preparada</li>
         <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-4 bg-ink opacity-55" />Fuera de Chile</li>
