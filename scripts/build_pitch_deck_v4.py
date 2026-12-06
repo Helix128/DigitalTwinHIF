@@ -413,14 +413,14 @@ set_title(s, None, "Ver el barrio completo antes de construir", M, 0.62, 6.8, 1.
 steps = [
     ("01", "Los mismos autos", "Ningún auto desaparece al comparar.", False),
     ("02", "Cabe lo que cabe", "Si la fila tapa al vecino, se descarta.", False),
-    ("03", "Ajuste en <1 s", "Mejora el cruce o avisa si la calle no da.", True),
+    ("03", "Optimiza los semáforos (Karp)", "Simula cientos de combinaciones en <1 s y elige la mejor sin tapar al vecino.", True),
 ]
 for i, (num, ttl, desc, hi) in enumerate(steps):
     sy = 1.92 + i * 1.22
     round_card(s, M, sy, 6.65, 1.08, fill=PANEL, border=ACC if hi else BORDER, bw=1.5 if hi else 1.0, radius=0.06, name=f"Tarjeta paso {num}")
     text(s, M + 0.24, sy + 0.14, 0.58, 0.4, num, size=18, font=MONO, bold=True, color=ACC, name=f"Num {num}")
     text(s, M + 0.85, sy + 0.12, 5.55, 0.36, ttl, size=20, font=DISPLAY, bold=True, color=INK, name=f"Título {num}")
-    text(s, M + 0.85, sy + 0.52, 5.55, 0.45, desc, size=16, color=BODY, line=1.12, name=f"Detalle {num}")
+    text(s, M + 0.85, sy + 0.50, 5.55, 0.50, desc, size=15, color=BODY, line=1.10, name=f"Detalle {num}")
 
 px, py, pw, ph = 7.7, 0.62, 4.93, 4.95
 crop = crop_for(pw / ph, 0.55, 0.52)
@@ -433,7 +433,7 @@ round_card(s, M, 5.82, W - 2 * M, 0.92, fill=PANEL, border=BORDER, bw=1.0, radiu
 text(s, M + 0.28, 5.82, 3.6, 0.92, "US$ 37M a 102M", size=30, font=DISPLAY, bold=True, color=ACC, anchor="m", name="Valor cifra")
 text(s, M + 3.95, 5.82, 8.0, 0.92, "Lo que se pierde en atrasos si no se prueba antes (estimado)", size=17, color=BODY, anchor="m", name="Valor etiqueta")
 footer(s, 4, "RESULTADOS EN MENOS DE 1 SEGUNDO")
-set_notes(s, "AQUÍ aparece REMUS por primera vez: hicimos REMUS para que quien construye pueda ver cómo su obra afecta el microecosistema del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después. En menos de un segundo probamos la esquina con los mismos autos, avisamos si el taco se corre a un hospital o a la calle de al lado y damos el ajuste que funciona.")
+set_notes(s, "AQUÍ aparece REMUS por primera vez: hicimos REMUS para que quien construye pueda ver cómo su obra afecta el microecosistema del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después. Por dentro, nuestro motor Karp combina simulación y optimización: prueba cientos de combinaciones de tiempos de semáforo en menos de un segundo, descarta las que tapan el hospital (8->24) y elige la mejor sin empeorar al vecino.")
 
 # ===== 5 · Así cambia la esquina de Camila =====
 s = S[4]; clear(s); set_bg(s, BG)
