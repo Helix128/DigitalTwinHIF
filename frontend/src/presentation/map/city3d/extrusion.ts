@@ -90,7 +90,12 @@ export function ensureCityLayers(map: MlMap): void {
     map.addLayer({
       id: "city-buildings-ao-halo", type: "line", source: CITY_SOURCES.buildings,
       filter: ["<", ["coalesce", ["get", "lod_tier"], 0], 3],
-      paint: { "line-color": "#050709", "line-blur": 9, "line-width": 11, "line-opacity": 0.34 },
+      paint: {
+        "line-color": "#050709",
+        "line-blur": 9,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 3, 15, 6, 17, 10],
+        "line-opacity": ["match", ["coalesce", ["get", "lod_tier"], 0], 0, 0.28, 1, 0.15, 2, 0.07, 0],
+      },
     }, before);
   }
   if (!map.getLayer("city-buildings-blob-shadow")) {
@@ -100,7 +105,11 @@ export function ensureCityLayers(map: MlMap): void {
       paint: {
         "fill-color": "#050709",
         "fill-translate": [0, 0],
-        "fill-opacity": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0, 0, 3, 0.14, 18, 0.28, 45, 0.38],
+        "fill-opacity": [
+          "*",
+          ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0, 0, 3, 0.14, 18, 0.28, 45, 0.38],
+          ["match", ["coalesce", ["get", "lod_tier"], 0], 0, 1, 1, 0.55, 2, 0.25, 0],
+        ],
       },
     }, before);
   }
