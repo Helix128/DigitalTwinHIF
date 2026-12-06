@@ -35,7 +35,7 @@ const sumPending = (r: SimulationRunResult) => r.pending_in_network + r.pending_
 function BalanceView({ row }: { row: BalanceRow }) {
   const b = row.balance;
   return (
-    <div role="status" className={`px-2.5 py-2 text-[0.75rem] ${b.ok ? "bg-positive-soft" : "bg-negative-soft"}`}>
+    <div role="group" aria-label={`Balance ${row.title}`} className={`px-2.5 py-2 text-[0.75rem] ${b.ok ? "bg-positive-soft" : "bg-negative-soft"}`}>
       <p className="flex items-center justify-between gap-2">
         <span className="label font-semibold text-ink">{row.title}</span>
         <span className={`label font-semibold ${b.ok ? "text-positive" : "text-negative"}`}>{b.ok ? "✓ cuadra" : "✗ no cuadra"}</span>
@@ -108,6 +108,8 @@ export function AnswerPanel(p: Props) {
     </section>
   );
 
+  /** Única región viva del panel: se anuncia solo al terminar la simulación (el resto usa role="note"; alert queda para integridad inválida). */
+  const live = <p role="status" className="sr-only">{view.kind === "valid" ? `Resultado listo: ${view.verdict.text}` : ""}</p>;
   const goEvidence = () => {
     setTab("fuentes");
     requestAnimationFrame(() => document.getElementById("evidencia")?.scrollIntoView({ block: "start" }));
@@ -123,6 +125,7 @@ export function AnswerPanel(p: Props) {
   if (view.kind === "empty" || !c) {
     return (
       <div className="space-y-3.5 p-3.5 text-sm text-ink-muted">
+        {live}
         {anchors}
         {p.simulating ? (
           <LoadingBanner title="Simulando escenario…" detail="Se evalúa la situación base y la propuesta con exactamente los mismos viajes.">
@@ -155,6 +158,7 @@ export function AnswerPanel(p: Props) {
   if (view.kind === "invalid") {
     return (
       <div className="space-y-3.5 p-3.5">
+        {live}
         {anchors}
         {loads}
         <TabPanel id="carga" tabKey={`c${idx}`} className="space-y-3.5 outline-offset-2">
@@ -183,6 +187,7 @@ export function AnswerPanel(p: Props) {
 
   return (
     <div className="space-y-3.5 p-3.5">
+      {live}
       {anchors}
       {loads}
       <TabPanel id="carga" tabKey={`c${idx}`} className="space-y-3.5 outline-offset-2">
@@ -203,7 +208,7 @@ export function AnswerPanel(p: Props) {
 
         {c.spillover_alerts.length > 0 && (
           <Panel label={<span className="inline-flex items-center gap-0.5">Alerta en el horizonte (máx. de la corrida) <HelpTip label="derrame de cola" text={GLOSSARY.spillback} /></span>}>
-            <div role="alert" className="rounded-control border-l-2 border-negative bg-negative-soft px-2.5 py-2 text-[0.75rem]">
+            <div role="note" className="rounded-control border-l-2 border-negative bg-negative-soft px-2.5 py-2 text-[0.75rem]">
               <p className="font-semibold text-negative">Aumentos de cola o más derrame detectados en algún momento de la corrida. Elige un tramo para resaltarlo en el mapa:</p>
               <ul className="mt-1 space-y-1 text-ink-muted">
                 {c.spillover_alerts.map((a) => {
