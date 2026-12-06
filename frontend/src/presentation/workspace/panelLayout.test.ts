@@ -49,6 +49,21 @@ describe("panelLayout", () => {
     expect(1280 - e.leftW - e.rightW).toBeGreaterThanOrEqual(MAP_MIN - 1);
     expect(e.leftW).toBeGreaterThanOrEqual(PANEL_MIN);
   });
+  it("pliega el panel derecho si no caben ambos paneles a 280 px con mapa >= 560 px", () => {
+    // 1024 - 280 - 280 = 464 < 560
+    const narrow = effectiveLayout(DEFAULT_LAYOUT, 1024);
+    expect(narrow.left).toBe(true);
+    expect(narrow.right).toBe(false);
+    expect(1024 - narrow.leftW - RAIL).toBeGreaterThanOrEqual(MAP_MIN);
+    // 1120 - 280 - 280 = 560: caben ambos
+    const fit = effectiveLayout(DEFAULT_LAYOUT, 1120);
+    expect(fit.left && fit.right).toBe(true);
+    expect(1120 - fit.leftW - fit.rightW).toBeGreaterThanOrEqual(MAP_MIN);
+    // lo guardado no se muta
+    expect(DEFAULT_LAYOUT.right).toBe(true);
+    // ventana minúscula: tampoco queda el izquierdo
+    expect(effectiveLayout(DEFAULT_LAYOUT, 800).left).toBe(false);
+  });
   it("persistencia ida y vuelta y datos corruptos", () => {
     const s = mem();
     const l = { ...DEFAULT_LAYOUT, left: false, leftW: 300, prev: { left: true, right: true } };

@@ -18,7 +18,7 @@ export function TabList<K extends string>({ id, label, tabs, value, onChange, cl
     refs.current[n]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className={className} onKeyDown={onKey}>
+    <div role="tablist" aria-orientation="horizontal" aria-label={label} className={className} onKeyDown={onKey}>
       {tabs.map((t, i) => {
         const sel = i === cur;
         return (
