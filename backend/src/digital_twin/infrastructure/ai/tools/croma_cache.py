@@ -109,13 +109,13 @@ class FileCromaCache:
                 finally:
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
-    def try_reserve(self, endpoint: str, per_hour: int | None, per_day: int) -> str | None:
+    def try_reserve(self, endpoint: str, per_hour: int | None, per_day: int | None) -> str | None:
         """Reserva un cupo si cabe en ambas ventanas. None = reservado; str = motivo del rechazo."""
         with self._locked():
             now = self._clock()
             usage = self._load_usage(now)
             stamps = usage.get(endpoint, [])
-            if len(stamps) >= per_day:
+            if per_day is not None and len(stamps) >= per_day:
                 return f"Cupo diario de Croma agotado para {endpoint} ({per_day} por 24 h); reintenta más tarde."
             if per_hour is not None and sum(1 for t in stamps if now - t < HOUR_S) >= per_hour:
                 return f"Cupo por hora de Croma agotado para {endpoint} ({per_hour} por hora); reintenta en unos minutos."
@@ -134,3 +134,31 @@ class FileCromaCache:
 
     def usage(self, endpoint: str) -> tuple[int, int]:
         return self.usage_all().get(endpoint, (0, 0))
+
+    # --- créditos: último saldo informado por Croma en los headers X-RateLimit-* ---------------------
+
+    def _credits_path(self) -> Path:
+        return self._root / "_counters" / "credits.json"
+
+    def record_credits(self, headers: dict[str, str]) -> None:
+        """Guarda el saldo de créditos que Croma informa en cada respuesta (si viene)."""
+        policy = headers.get("ratelimit-policy", "")
+        if "credits" not in policy:
+            return  # ventana horaria u otro bucket: no es el saldo de créditos
+        try:
+            limite = int(headers["x-ratelimit-limit"])
+            restantes = int(headers["x-ratelimit-remaining"])
+        except (KeyError, ValueError):
+            return
+        with self._lock:
+            self._write(self._credits_path(), {
+                "limite": limite, "restantes": restantes,
+                "reinicio": headers.get("x-ratelimit-reset"), "visto": self._clock(),
+            })
+
+    def credits(self) -> dict[str, Any] | None:
+        try:
+            raw = json.loads(self._credits_path().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return raw if isinstance(raw, dict) else None

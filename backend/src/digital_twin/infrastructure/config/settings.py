@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     croma_base_url: str = "https://api.croma.run"
     croma_timeout_seconds: float = 12.0
     croma_fallback_to_cache: bool = True
+    # "paid": el límite real son los créditos; "free": topes por hora/24 h del plan gratis.
+    croma_plan: str = "paid"
+    # Tope de seguridad local por endpoint en 24 h con plan pagado (0 = sin tope).
+    croma_daily_budget_per_endpoint: int = 300
 
     cases_dir: str = str(REPO_ROOT / "cases")
     croma_cache_dir: str = str(REPO_ROOT / "cases" / "cache")

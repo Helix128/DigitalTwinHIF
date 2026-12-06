@@ -49,10 +49,13 @@ def build_use_case() -> GatherEvidenceUseCase:
     store = routes_documents.get_store()
     from pathlib import Path
 
+    croma_cache = FileCromaCache(Path(s.croma_agent_cache_dir))
     croma = CromaGateway(
-        HttpCromaTransport(api_key=s.croma_api_key, base_url=s.croma_base_url),
-        FileCromaCache(Path(s.croma_agent_cache_dir)),
+        HttpCromaTransport(api_key=s.croma_api_key, base_url=s.croma_base_url,
+                           on_headers=croma_cache.record_credits),
+        croma_cache,
         registry,
+        plan=s.croma_plan, paid_daily=s.croma_daily_budget_per_endpoint,
     )
     toolbox = DataToolbox(
         croma=croma,

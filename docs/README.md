@@ -6,6 +6,8 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 
 | Necesitas… | Lee… |
 |---|---|
+| **Retomar el proyecto hoy (estado, historial, pendientes, reglas)** | [Traspaso Claude Code → AGY](proyecto/traspaso-agy.md) |
+| Ver el sitemap, la administración y las cuotas Croma | [Plan sitemap Remus](planes/sitemap-remus.md) |
 | Confirmar qué pide el track y cómo se evalúa | [Track y rúbrica](fundamentos/track.md) · [Material original](../ctx/) |
 | Entender el historial y las ideas iniciales | [Contexto del equipo](../CONTEXTO.md) |
 | Comparar los 20 casos, cifras, puntajes, rankings y fuentes | [Matriz maestra](../MATRIZ.md) |

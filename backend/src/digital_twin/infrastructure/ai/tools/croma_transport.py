@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -13,7 +15,9 @@ class HttpCromaTransport:
     def __init__(
         self, *, api_key: str, base_url: str = "https://api.croma.run", timeout_seconds: float = 25.0,
         transport: httpx.AsyncBaseTransport | None = None,
+        on_headers: Callable[[dict[str, str]], None] | None = None,
     ) -> None:
+        self._on_headers = on_headers
         self._api_key = api_key
         self._base = base_url.rstrip("/")
         self._timeout = timeout_seconds
@@ -29,8 +33,16 @@ class HttpCromaTransport:
                 resp = await client.post(f"{self._base}{endpoint}", headers=headers, json=params)
         except httpx.HTTPError as exc:
             raise ExternalIntegrationError(f"red: {type(exc).__name__}") from exc
+        if self._on_headers is not None:
+            with contextlib.suppress(Exception):  # registrar el saldo nunca debe romper la consulta
+                self._on_headers({k.lower(): v for k, v in resp.headers.items()})
         if resp.status_code == 429:
-            raise RateLimitedError("Croma: límite de consultas alcanzado (429).")
+            wait = resp.headers.get("retry-after")
+            raise RateLimitedError(
+                f"Croma: límite de consultas alcanzado (429){f'; reintenta en {wait} s' if wait else ''}."
+            )
+        if resp.status_code == 402:
+            raise ExternalIntegrationError("Croma: la organización no tiene créditos para este período (402).")
         if resp.status_code >= 400:
             raise ExternalIntegrationError(f"Croma HTTP {resp.status_code}: {resp.text[:200]}")
         try:

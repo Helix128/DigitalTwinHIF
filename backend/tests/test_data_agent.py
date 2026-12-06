@@ -85,10 +85,10 @@ class FakeOcr:
         return ["Pagina 1 texto", "Pagina 2 texto"]
 
 
-def make_toolbox(tmp_path: Path, registry, transport=None, clock=None):
+def make_toolbox(tmp_path: Path, registry, transport=None, clock=None, **gw):
     transport = transport or FakeTransport()
     cache = FileCromaCache(tmp_path / "cache")
-    gateway = CromaGateway(transport, cache, registry)
+    gateway = CromaGateway(transport, cache, registry, **gw)
     store, fetcher = FakeStore(), FakeFetcher()
     tb = DataToolbox(
         croma=gateway, overpass=None, fetcher=FetchDocumentUseCase(fetcher, store),
@@ -165,7 +165,7 @@ def test_cache_hit_avoids_network_and_daily_counter(tmp_path, _registry):
 
 
 def test_daily_cap_rejects(tmp_path, _registry):
-    tb, transport, cache, _ = make_toolbox(tmp_path, _registry)
+    tb, transport, cache, _ = make_toolbox(tmp_path, _registry, plan="free")
     ep = "/cl/leychile/norms-search/v1"
     for _ in range(89):
         assert cache.try_reserve(ep, None, 90) is None
@@ -177,7 +177,7 @@ def test_daily_cap_rejects(tmp_path, _registry):
 
 
 def test_hourly_cap_rejects(tmp_path, _registry):
-    tb, transport, cache, _ = make_toolbox(tmp_path, _registry)
+    tb, transport, cache, _ = make_toolbox(tmp_path, _registry, plan="free")
     for _ in range(9):
         assert cache.try_reserve("/global/research/v1", 9, 90) is None
     assert "hora" in cache.try_reserve("/global/research/v1", 9, 90)
@@ -191,11 +191,55 @@ def test_hourly_cap_rejects(tmp_path, _registry):
 
 
 def test_croma_limits_table():
-    assert croma_limits("/global/web-search/v1") == (90, 90)
-    assert croma_limits("/global/extract/markdown/v1") == (54, 90)
-    assert croma_limits("/global/generate/json/v1") == (54, 90)
-    assert croma_limits("/global/research/v1") == (9, 90)
-    assert croma_limits("/cl/leychile/norm/v1") == (None, 90)
+    assert croma_limits("/global/web-search/v1", "free") == (90, 90)
+    assert croma_limits("/global/extract/markdown/v1", "free") == (54, 90)
+    assert croma_limits("/global/generate/json/v1", "free") == (54, 90)
+    assert croma_limits("/global/research/v1", "free") == (9, 90)
+    assert croma_limits("/cl/leychile/norm/v1", "free") == (None, 90)
+    # plan pagado: el límite real son los créditos; solo tope de seguridad diario configurable
+    assert croma_limits("/global/research/v1") == (None, 300)
+    assert croma_limits("/global/web-search/v1", "paid", 1000) == (None, 1000)
+    assert croma_limits("/global/web-search/v1", "paid", 0) == (None, None)
+
+
+def test_paid_plan_has_no_hourly_cap(tmp_path, _registry):
+    tb, transport, cache, _ = make_toolbox(tmp_path, _registry, paid_daily=0)
+    ep = "/global/extract/markdown/v1"
+    for _ in range(200):
+        assert cache.try_reserve(ep, None, None) is None
+    run(tb._croma.call(ep, {"url": "https://www.mop.gob.cl/p"}, Budget()))
+    assert len(transport.calls) == 1
+
+
+def test_credits_recorded_from_headers(tmp_path):
+    cache = FileCromaCache(tmp_path, clock=lambda: 5.0)
+    assert cache.credits() is None
+    cache.record_credits({"ratelimit-policy": '"web-search";q=100;w=3600',
+                          "x-ratelimit-limit": "100", "x-ratelimit-remaining": "3"})
+    assert cache.credits() is None  # ventana horaria, no saldo
+    cache.record_credits({"ratelimit-policy": '"credits";q=20000;w=2592000', "x-ratelimit-limit": "20000",
+                          "x-ratelimit-remaining": "19990", "x-ratelimit-reset": "2027-01-01T00:00:00.000Z"})
+    assert cache.credits() == {"limite": 20000, "restantes": 19990,
+                               "reinicio": "2027-01-01T00:00:00.000Z", "visto": 5.0}
+
+
+def test_transport_reports_headers_and_402(tmp_path):
+    import httpx
+
+    from digital_twin.domain.errors import ExternalIntegrationError
+    from digital_twin.infrastructure.ai.tools.croma_transport import HttpCromaTransport
+
+    seen = []
+    hdr = {"RateLimit-Policy": '"credits";q=20000;w=2592000', "X-RateLimit-Limit": "20000",
+           "X-RateLimit-Remaining": "0"}
+
+    def handler(req):
+        return httpx.Response(402, headers=hdr, json={"error": {"type": "billing_error"}})
+
+    t = HttpCromaTransport(api_key="k", transport=httpx.MockTransport(handler), on_headers=seen.append)
+    with pytest.raises(ExternalIntegrationError, match="créditos"):
+        run(t.post("/global/web-search/v1", {"query": "a"}))
+    assert seen and seen[0]["x-ratelimit-remaining"] == "0"
 
 
 def test_rolling_window_expiry(tmp_path):

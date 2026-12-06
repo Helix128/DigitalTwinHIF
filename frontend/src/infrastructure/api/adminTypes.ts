@@ -22,7 +22,10 @@ export type PurgeKind = "zonas_vencidas" | "zonas" | "croma" | "evidencia";
 export interface PurgeResult { borrados: number; bytes: number }
 export interface AdminQuotas {
   ia: { por_minuto: number };
-  croma: { endpoint: string; hora: number; dia: number; tope_hora: number | null; tope_dia: number }[];
+  croma_plan: "pagado" | "gratis";
+  /** Último saldo que Croma informó en los headers X-RateLimit-*; null si aún no hubo consultas en vivo. */
+  creditos: { limite: number; restantes: number; reinicio: string | null; visto: number } | null;
+  croma: { endpoint: string; hora: number; dia: number; tope_hora: number | null; tope_dia: number | null }[];
 }
 export interface AdminTechnical {
   plantillas: { id: string; name: string; description: string; base_case_id: string }[];

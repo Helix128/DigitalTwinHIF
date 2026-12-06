@@ -112,7 +112,9 @@ def test_contract_shapes(env):
     assert q["ia"]["por_minuto"] == 40
     rows = {r["endpoint"]: r for r in q["croma"]}
     assert rows["/cl/leychile/norms-search/v1"]["dia"] == 1 and rows["/cl/leychile/norms-search/v1"]["tope_hora"] is None
-    assert rows["/global/web-search/v1"]["tope_hora"] == 90 and rows["/global/web-search/v1"]["tope_dia"] == 90
+    # plan pagado por defecto: sin tope por hora, tope de seguridad diario
+    assert rows["/global/web-search/v1"]["tope_hora"] is None and rows["/global/web-search/v1"]["tope_dia"] == 300
+    assert q["croma_plan"] == "pagado" and q["creditos"] is None
     t = c.get("/api/admin/technical", headers=H).json()
     assert t["plantillas"] and {"id", "nombre", "supuestos"} <= set(t["casos"][0])
     assert t["casos"][0]["supuestos"] and t["config"]["croma_ttl_dias"] == 7

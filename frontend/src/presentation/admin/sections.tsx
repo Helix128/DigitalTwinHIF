@@ -161,10 +161,21 @@ function Cuotas({ onAuthLost }: P) {
       <Loadable state={s}>{(d) => (
         <>
           <Card><p className="text-sm">Límite de IA: <strong>{num(d.ia.por_minuto)}</strong> solicitudes por minuto.</p></Card>
-          <Card title="Croma">
+          <Card title="Créditos de Croma">
+            {d.creditos ? (
+              <div className="max-w-md">
+                <p className="text-sm tabular-nums">Quedan <strong>{num(d.creditos.restantes)}</strong> de {num(d.creditos.limite)} créditos este período{d.creditos.reinicio ? ` (se renuevan el ${fmtDate(d.creditos.reinicio)})` : ""}.</p>
+                <Meter value={d.creditos.limite - d.creditos.restantes} max={d.creditos.limite} label="Créditos de Croma usados" />
+                <p className="mt-2 text-xs text-ink-subtle">Dato informado por Croma en la última consulta en vivo ({fmtDate(new Date(d.creditos.visto * 1000).toISOString(), true)}).</p>
+              </div>
+            ) : <p className="text-sm text-ink-subtle">Aún no hay saldo: aparece después de la primera consulta en vivo a Croma.</p>}
+          </Card>
+          <Card title="Croma por servicio">
             <Table head={[{ label: "Endpoint" }, { label: "Última hora" }, { label: "Últimas 24 h" }]}
               rows={d.croma.map((c) => [c.endpoint, cell(c.hora, c.tope_hora, `${c.endpoint}, última hora`), cell(c.dia, c.tope_dia, `${c.endpoint}, últimas 24 horas`)])} empty="Aún no hay consultas registradas." />
-            <p className="mt-3 text-xs text-ink-subtle">Croma permite 100 consultas cada 24 h por servicio; Remus se detiene en 90 para dejar margen.</p>
+            <p className="mt-3 text-xs text-ink-subtle">{d.croma_plan === "gratis"
+              ? "Plan gratis: Croma permite 100 consultas cada 24 h por servicio (y topes por hora en búsqueda, extracción e investigación); Remus se detiene al 90 % para dejar margen."
+              : "Plan pagado: Croma solo limita por créditos. El tope diario es un freno de seguridad de Remus (CROMA_DAILY_BUDGET_PER_ENDPOINT en .env; 0 = sin tope)."}</p>
           </Card>
         </>
       )}</Loadable>

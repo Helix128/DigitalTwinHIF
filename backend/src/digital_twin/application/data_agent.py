@@ -34,10 +34,13 @@ from digital_twin.domain.project import DocumentRef
 MAX_STEPS = 12
 MAX_CROMA_PER_ENDPOINT = 3
 TIMEOUT_S = 90.0
-CROMA_DAILY_CAP = 90  # el límite real de Croma es 100/24 h por endpoint (margen 10 %)
-CROMA_HOURLY_WEB_SEARCH = 90
-CROMA_HOURLY_HEAVY = 54  # extract/* y generate/json
-CROMA_HOURLY_RESEARCH = 9
+# Topes del plan gratis de Croma (docs.usecroma.com/rate-limits), con margen de 10 %.
+# En planes pagados el único límite de Croma son los créditos: solo se aplica un tope de seguridad local.
+CROMA_FREE_DAILY_CAP = 90
+CROMA_FREE_HOURLY_WEB_SEARCH = 90
+CROMA_FREE_HOURLY_HEAVY = 54  # extract/* y generate/json
+CROMA_FREE_HOURLY_RESEARCH = 9
+CROMA_PAID_DAILY_DEFAULT = 300  # tope de seguridad por endpoint en 24 h (0 = sin tope)
 CROMA_TTL_S = 7 * 24 * 3600
 MAX_TOOL_CALLS_PER_TURN = 4
 MAX_TOOL_RESULT_CHARS = 6000
@@ -48,20 +51,23 @@ WEB_SEARCH = "/global/web-search/v1"
 WEB_EXTRACT = "/global/extract/markdown/v1"
 
 
-def croma_limits(endpoint: str) -> tuple[int | None, int]:
-    """(tope por hora o None, tope por 24 h) del endpoint; catálogo público con margen de 10 %."""
+def croma_limits(
+    endpoint: str, plan: str = "paid", paid_daily: int = CROMA_PAID_DAILY_DEFAULT,
+) -> tuple[int | None, int | None]:
+    """(tope por hora o None, tope por 24 h o None) del endpoint.
+
+    plan="free": topes publicados del plan gratis con margen de 10 %.
+    plan="paid": sin tope por hora; tope diario de seguridad `paid_daily` (0 = sin tope).
+    """
+    if plan != "free":
+        return None, (paid_daily if paid_daily > 0 else None)
     if endpoint == WEB_SEARCH:
-        return CROMA_HOURLY_WEB_SEARCH, CROMA_DAILY_CAP
+        return CROMA_FREE_HOURLY_WEB_SEARCH, CROMA_FREE_DAILY_CAP
     if "/research" in endpoint:
-        return CROMA_HOURLY_RESEARCH, CROMA_DAILY_CAP
+        return CROMA_FREE_HOURLY_RESEARCH, CROMA_FREE_DAILY_CAP
     if endpoint.startswith("/global/extract/") or endpoint.startswith("/global/generate/json"):
-        return CROMA_HOURLY_HEAVY, CROMA_DAILY_CAP
-    return None, CROMA_DAILY_CAP
-
-
-CROMA_LIMITS: dict[str, tuple[int | None, int]] = {
-    ep: croma_limits(ep) for ep in ("/global/web-search/v1", "/global/extract/markdown/v1")
-}
+        return CROMA_FREE_HOURLY_HEAVY, CROMA_FREE_DAILY_CAP
+    return None, CROMA_FREE_DAILY_CAP
 
 
 class ToolError(DomainError):
@@ -96,7 +102,7 @@ class CromaTransportPort(Protocol):
 class CromaCacheStorePort(Protocol):
     def get(self, endpoint: str, params: dict[str, Any], max_age_s: float) -> dict[str, Any] | None: ...
     def put(self, endpoint: str, params: dict[str, Any], response: dict[str, Any]) -> None: ...
-    def try_reserve(self, endpoint: str, per_hour: int | None, per_day: int) -> str | None: ...
+    def try_reserve(self, endpoint: str, per_hour: int | None, per_day: int | None) -> str | None: ...
     def usage(self, endpoint: str) -> tuple[int, int]: ...
     def usage_all(self) -> dict[str, tuple[int, int]]: ...
 
@@ -285,8 +291,10 @@ def _coerce(name: str, kind: str, value: Any) -> Any:
 class CromaGateway:
     def __init__(
         self, transport: CromaTransportPort, cache: CromaCacheStorePort, registry: OrganismRegistryPort,
-        *, ttl_s: float = CROMA_TTL_S,
+        *, ttl_s: float = CROMA_TTL_S, plan: str = "paid", paid_daily: int = CROMA_PAID_DAILY_DEFAULT,
     ) -> None:
+        self._plan = plan
+        self._paid_daily = paid_daily
         self._transport = transport
         self._cache = cache
         self._registry = registry
@@ -361,7 +369,7 @@ class CromaGateway:
         data = self._cache.get(ep, clean, self._ttl)
         cached = data is not None
         if data is None:
-            per_hour, per_day = croma_limits(ep)
+            per_hour, per_day = croma_limits(ep, self._plan, self._paid_daily)
             reason = self._cache.try_reserve(ep, per_hour, per_day)
             if reason:
                 raise ToolError(reason)
