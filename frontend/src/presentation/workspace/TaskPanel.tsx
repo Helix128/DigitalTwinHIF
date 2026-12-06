@@ -1,3 +1,5 @@
+import { GLOSSARY } from "../../application/glossary";
+import { HelpTip } from "../ui/HelpTip";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DraftPipeline, ProjectDetail, ProposalPatch, SavedProposal } from "../../domain/types";
 import { EditableStudyButton } from "../user/EditableStudyButton";
@@ -100,12 +102,12 @@ export function TaskPanel(p: Props) {
           <div className="mt-3 space-y-2.5 border-t border-line pt-3">
             <div>
               <p className="font-semibold text-ink">{p.draft.name}</p>
-              <p className="label mt-0.5 inline-block rounded-[3px] bg-warning-soft px-1.5 text-[0.75rem] font-semibold text-warning">Borrador, no aprobado</p>
+              <p className="label mt-0.5 inline-block rounded-[3px] bg-warning-soft px-1.5 text-[0.75rem] font-semibold text-warning">Borrador de IA, no aprobado</p>
             </div>
             <p className="text-sm text-ink-muted">{p.draft.summary}</p>
             <p className="text-[0.8125rem] text-ink-subtle">
               {p.draft.signal_overrides.length} cambios de verde, {p.draft.lane_overrides.length} de pistas.
-              Desfases: {Object.entries(p.draft.offset_overrides).map(([k, v]) => `${k}=${v}s`).join(", ") || "sin cambios"}
+              Desfases <HelpTip label="desfase" text={GLOSSARY.offset} />: {Object.entries(p.draft.offset_overrides).map(([k, v]) => `${k}=${v}s`).join(", ") || "sin cambios"}
             </p>
             <p className="text-[0.8125rem] text-ink-subtle">{provenance(p.pipeline)} · la IA no calcula cifras: las calcula el simulador.</p>
             <details open className="space-y-1.5">
@@ -172,7 +174,7 @@ export function TaskPanel(p: Props) {
           <ul className="mt-2 space-y-2 text-sm">
             {[...p.project.runs].reverse().map((run) => (
               <li key={run.id}>{run.created_at.slice(0, 10)} · {run.label} · {run.proposal_ref}
-                {run.metrics.delta_delay_veh_min != null && <> · Δ {run.metrics.delta_delay_veh_min.toLocaleString("es-CL", { maximumFractionDigits: 1 })} veh·min (supuesto)</>}
+                {run.metrics.delta_delay_veh_min != null && <> · Δ {run.metrics.delta_delay_veh_min.toLocaleString("es-CL", { maximumFractionDigits: 1 })} veh·min (supuesto) <HelpTip label="vehículo-minuto" text={GLOSSARY.vehicleMinutes} /></>}
               </li>
             ))}
           </ul>
@@ -186,7 +188,7 @@ export function TaskPanel(p: Props) {
               {[...p.project.saved_proposals].reverse().map((sp, i) => (
                 <li key={`${sp.created_at}-${i}`} className="flex items-center gap-2 border-b border-line py-1.5 text-[0.8125rem]">
                   <span className="min-w-0 flex-1"><span className="block truncate text-ink" title={sp.label}>{sp.label}</span>
-                    <span className="text-ink-subtle">{sp.origin === "ia" ? "IA" : sp.origin === "caso" ? "del caso" : sp.origin === "optimizador" ? "optimizador" : "manual"} · {sp.created_at.slice(0, 10)}</span></span>
+                    <span className="text-ink-subtle">{sp.origin === "ia" ? "Borrador de IA" : sp.origin === "caso" ? "del caso" : sp.origin === "optimizador" ? "optimizador" : "manual"} · {sp.created_at.slice(0, 10)}</span></span>
                   <button type="button" className="btn btn-secondary btn-sm" disabled={p.simulating} onClick={() => p.onReload(sp)}>Recargar</button>
                 </li>
               ))}
