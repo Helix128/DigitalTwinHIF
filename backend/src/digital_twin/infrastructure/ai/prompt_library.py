@@ -18,6 +18,7 @@ PROMPT_NAMES = (
     "refine_proposal",
     "explain_result",
     "select_variables",
+    "decision_brief",
     # data_agent.md existe aparte: prompt de bucle con herramientas (no JSON-only, no incluye _base)
 )
 _INCLUDE = re.compile(r"\{\{include:([A-Za-z0-9_.-]+)\}\}")
