@@ -84,146 +84,207 @@ const CATALOG_RESULTS: DocumentResult[] = SUGGESTED_SOURCES.map((source) => ({
   ...source, is_pdf: true, snippet: "",
 })).filter(isWorkCandidate);
 
-function DocumentResults({ hits, docs, loadingDoc, onAdd, onAddMany, addingMany = false, previews = false }: {
+const PAGE_SIZE = 6;
+type PreviewState = { hit: DocumentResult; data?: PublicDocumentPreview; loading?: boolean; error?: string };
+
+function DocumentResults({ hits, docs, loadingDoc, addingMany = false, onAdd, onOpenPreview }: {
   hits: DocumentResult[];
   docs: SourceDocument[];
   loadingDoc: string | null;
-  onAdd: (url: string) => void;
-  onAddMany?: (urls: string[]) => void;
   addingMany?: boolean;
-  previews?: boolean;
+  onAdd: (url: string) => void;
+  onOpenPreview?: (hit: DocumentResult, trigger: HTMLButtonElement | null) => void;
 }) {
-  const previewRequest = useRef(0);
-  const previewPanel = useRef<HTMLElement>(null);
-  const previewTrigger = useRef<HTMLButtonElement | null>(null);
-  const [shown, setShown] = useState(8);
-  const [preview, setPreview] = useState<{ hit: DocumentResult; data?: PublicDocumentPreview; loading?: boolean; error?: string } | null>(null);
-  const [parentPreview, setParentPreview] = useState<{ hit: DocumentResult; data?: PublicDocumentPreview } | null>(null);
-  useEffect(() => { setShown(8); previewRequest.current += 1; setPreview(null); setParentPreview(null); }, [hits]);
-  useEffect(() => { if (preview) previewPanel.current?.focus(); }, [preview?.hit]);
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [hits]);
   const works = hits.filter(isWorkCandidate);
   const visible = works.length > 0 ? works : hits;
-  const openPreview = async (hit: DocumentResult, parent?: { hit: DocumentResult; data?: PublicDocumentPreview } | null) => {
-    const requestId = ++previewRequest.current;
-    setParentPreview(parent ?? null);
-    setPreview({ hit, loading: true });
-    try {
-      const data = await api.previewPublicDocument(hit.url);
-      if (requestId === previewRequest.current) setPreview({ hit, data });
-    } catch (error) {
-      if (requestId !== previewRequest.current) return;
-      if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
-        setPreview({ hit });
-      } else {
-        setPreview({ hit, error: `No se pudo cargar la vista previa: ${msg(error)}` });
-      }
-    }
-  };
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const slice = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
   return (
-    <div className="space-y-2">
-      <p aria-live="polite" className="text-[0.75rem] text-ink-muted">
-        Mostrando {Math.min(shown, visible.length)} de {visible.length} obras y proyectos
-      </p>
-      {visible.length > 0 && (
-        <ul className="border-t border-line">
-          {visible.slice(0, shown).map((hit) => {
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] text-ink-muted">
+        <p aria-live="polite">
+          {visible.length === 0
+            ? "Sin obras ni proyectos para mostrar."
+            : `Página ${currentPage} de ${totalPages} · ${visible.length} obras y proyectos`}
+        </p>
+      </div>
+      {slice.length > 0 && (
+        <ul className="divide-y divide-line border-y border-line">
+          {slice.map((hit) => {
             const added = docs.some((doc) => doc.url === hit.url);
             const level = hit.simulability && SIMULABILITY_LABELS[hit.simulability];
             return (
-              <li key={hit.url} className="flex flex-wrap items-start gap-2 border-b border-line py-2">
-                <div className="min-w-0 flex-1 basis-44">
-                  <p className="text-[0.8125rem] font-medium text-ink">{hit.title}</p>
-                  <p className="mt-1 text-[0.6875rem] text-ink-subtle"><span className="rounded-full border border-line-strong bg-surface-elevated px-2 py-0.5 font-semibold text-ink">{hit.organismo}</span> · {hit.is_pdf ? "PDF oficial" : "Página oficial"}</p>
-                  <div className="mt-1 flex flex-wrap gap-1.5 text-[0.6875rem]">
-                    <span className="rounded-full border border-line px-2 py-0.5">
-                      {hit.doc_category ? CATEGORY_LABELS[hit.doc_category] : "Sin categoría confirmada"}
+              <li key={hit.url} className="flex flex-wrap items-start gap-3 py-2.5">
+                <div className="min-w-0 flex-1 basis-52">
+                  <p className="text-[0.875rem] font-semibold leading-snug text-ink">{hit.title}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
+                    <span className="rounded-full border border-line-strong bg-surface-elevated px-2 py-0.5 font-semibold text-ink">{hit.organismo}</span>
+                    <span className="text-ink-subtle">{hit.is_pdf ? "PDF oficial" : "Ficha de concesión / proyecto"}</span>
+                    <span className="rounded-full border border-line px-2 py-0.5 text-ink-muted">
+                      {hit.doc_category ? CATEGORY_LABELS[hit.doc_category] : "Sin categoría"}
                     </span>
                     <span className={`rounded-full px-2 py-0.5 ${level ? level.color : "border border-line text-ink-muted"}`}>
                       {level ? level.label : "Por verificar"}
                     </span>
                   </div>
-                  {hit.snippet && <p className="mt-1 text-[0.75rem] text-ink-muted">{hit.snippet}</p>}
-                  {hit.why_category && <p className="mt-1 text-[0.75rem] text-ink-muted">{hit.why_category}</p>}
+                  {hit.snippet ? (
+                    <p className="mt-1.5 line-clamp-2 text-[0.75rem] leading-relaxed text-ink-muted">{hit.snippet}</p>
+                  ) : hit.why_category ? (
+                    <p className="mt-1.5 text-[0.75rem] text-ink-muted">{hit.why_category}</p>
+                  ) : null}
                 </div>
-                {previews && !hit.is_pdf && (
-                  <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={(event) => { previewTrigger.current = event.currentTarget; void openPreview(hit); }}>
-                    Elegir concesión (ver PDFs)<span className="sr-only"> de {hit.title}</span>
-                  </button>
-                )}
-                {hit.is_pdf && (
-                  <>
-                    {previews && (
-                      <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={(event) => { previewTrigger.current = event.currentTarget; void openPreview(hit); }}>
-                        Vista previa<span className="sr-only"> de {hit.title}</span>
-                      </button>
-                    )}
-                    <button type="button" className="btn btn-secondary btn-sm shrink-0"
-                      disabled={added || loadingDoc !== null || addingMany} aria-busy={loadingDoc === hit.url}
-                      onClick={() => onAdd(hit.url)}>
-                      {added ? "Agregado" : loadingDoc === hit.url ? "Trayendo…" : "Agregar PDF"}
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  {onOpenPreview && !hit.is_pdf && (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={(e) => onOpenPreview(hit, e.currentTarget)}>
+                      Elegir concesión<span className="sr-only"> ({hit.title})</span>
                     </button>
-                  </>
-                )}
+                  )}
+                  {hit.is_pdf && (
+                    <>
+                      {onOpenPreview && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={(e) => onOpenPreview(hit, e.currentTarget)}>
+                          Vista previa<span className="sr-only"> de {hit.title}</span>
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-secondary btn-sm"
+                        disabled={added || loadingDoc !== null || addingMany} aria-busy={loadingDoc === hit.url}
+                        onClick={() => onAdd(hit.url)}>
+                        {added ? "Agregado ✓" : loadingDoc === hit.url ? "Trayendo…" : "Agregar PDF"}
+                      </button>
+                    </>
+                  )}
+                </div>
               </li>
             );
           })}
         </ul>
       )}
-      {shown < visible.length && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShown((count) => count + 8)}>Ver más resultados</button>}
-      {preview && (
-        <section ref={previewPanel} tabIndex={-1} aria-label="Vista previa del documento" className="space-y-2 rounded-[6px] border border-line-strong bg-surface-elevated p-3">
-          <div className="flex flex-wrap items-start gap-2">
-            {parentPreview && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => { previewRequest.current += 1; setPreview(parentPreview); setParentPreview(null); }}>
-                ← Volver a la concesión
+      {totalPages > 1 && (
+        <nav aria-label="Paginación de resultados" className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button type="button" className="btn btn-secondary btn-sm" disabled={currentPage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            Anterior
+          </button>
+          <div className="flex flex-wrap items-center gap-1">
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((n) => (
+              <button key={n} type="button" aria-current={n === currentPage ? "page" : undefined} onClick={() => setPage(n)}
+                className={`btn btn-sm min-w-8 px-2 ${n === currentPage ? "border-accent bg-accent-soft font-semibold text-ink" : "btn-ghost text-ink-muted"}`}>
+                {n}
               </button>
-            )}
-            <h3 className="min-w-0 flex-1 font-semibold text-ink">{preview.data?.title || preview.hit.title}</h3>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { previewRequest.current += 1; setPreview(null); setParentPreview(null); previewTrigger.current?.focus(); }}>Cerrar vista previa</button>
+            ))}
           </div>
-          <p className="text-[0.75rem] font-semibold text-ink">{preview.data?.organismo || preview.hit.organismo}</p>
-          <p className="text-[0.75rem] text-ink-muted">{preview.hit.doc_category ? CATEGORY_LABELS[preview.hit.doc_category] : "Sin categoría confirmada"} · {preview.hit.simulability ? SIMULABILITY_LABELS[preview.hit.simulability].label : "Por verificar"}</p>
-          <div aria-live="polite" className="text-[0.8125rem] text-ink-muted">
-            {preview.loading ? "Cargando vista previa…" : <>
-              {preview.error && <p role="alert">{preview.error}</p>}
-              <p className="whitespace-pre-line">{preview.data?.summary || preview.hit.snippet || "No hay resumen disponible."}</p>
-              {preview.data?.note && <p className="mt-1">{preview.data.note}</p>}
-            </>}
-          </div>
-          <a className="btn btn-secondary btn-sm" href={preview.hit.url} target="_blank" rel="noopener noreferrer">{preview.hit.is_pdf ? "Abrir PDF" : "Abrir fuente"}<span className="sr-only"> (nueva pestaña)</span></a>
-          {preview.hit.is_pdf && preview.hit.simulability !== "solo_referencia" && (
-            <button type="button" className="btn btn-secondary btn-sm ml-2" disabled={loadingDoc !== null || addingMany || docs.some((doc) => doc.url === preview.hit.url)} onClick={() => onAdd(preview.hit.url)}>
-              {docs.some((doc) => doc.url === preview.hit.url) ? "Agregado" : loadingDoc === preview.hit.url ? "Trayendo…" : "Confirmar y agregar PDF"}
-            </button>
-          )}
-          {!!preview.data?.linked_pdfs?.length && (() => {
-            const pendingUrls = preview.data.linked_pdfs.map((p) => p.url).filter((u) => !docs.some((d) => d.url === u));
-            return (
-              <div className="space-y-2 border-t border-line pt-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-ink">PDFs oficiales de esta concesión ({preview.data.linked_pdfs.length})</p>
-                  {onAddMany && pendingUrls.length > 0 && (
-                    <button type="button" className="btn btn-primary btn-sm" disabled={addingMany || loadingDoc !== null} aria-busy={addingMany}
-                      onClick={() => onAddMany(pendingUrls)}>
-                      {addingMany ? "Agregando todos…" : `Agregar todos los PDFs (${pendingUrls.length})`}
-                    </button>
-                  )}
-                </div>
-                <ul>{preview.data.linked_pdfs.map((pdf) => <li key={pdf.url} className="flex flex-wrap items-center gap-2 border-t border-line py-2">
-                  <span className="min-w-0 flex-1 text-[0.8125rem]">{pdf.title}</span>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void openPreview({ ...pdf }, { hit: preview.hit, data: preview.data })}>
-                    Vista previa<span className="sr-only"> de {pdf.title}</span>
-                  </button>
-                  <button type="button" className="btn btn-secondary btn-sm" disabled={loadingDoc !== null || addingMany || docs.some((doc) => doc.url === pdf.url)} onClick={() => onAdd(pdf.url)}>
-                    {docs.some((doc) => doc.url === pdf.url) ? "Agregado" : loadingDoc === pdf.url ? "Trayendo…" : "Agregar PDF"}<span className="sr-only"> {pdf.title}</span>
-                  </button>
-                </li>)}</ul>
-              </div>
-            );
-          })()}
-        </section>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={currentPage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+            Siguiente
+          </button>
+        </nav>
       )}
     </div>
+  );
+}
+
+function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany, onBack, onAdd, onAddMany, onPreviewPdf }: {
+  preview: PreviewState;
+  hasParent: boolean;
+  docs: SourceDocument[];
+  loadingDoc: string | null;
+  addingMany: boolean;
+  onBack: () => void;
+  onAdd: (url: string) => void;
+  onAddMany: (urls: string[]) => void;
+  onPreviewPdf: (pdf: PublicProjectHit) => void;
+}) {
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => { panelRef.current?.focus(); }, [preview.hit.url]);
+  const addedSelf = docs.some((doc) => doc.url === preview.hit.url);
+  const linked = preview.data?.linked_pdfs ?? [];
+  const pendingUrls = linked.map((p) => p.url).filter((u) => !docs.some((d) => d.url === u));
+  const level = preview.hit.simulability && SIMULABILITY_LABELS[preview.hit.simulability];
+
+  return (
+    <section ref={panelRef} tabIndex={-1} aria-label="Vista previa del documento" className="space-y-4 outline-none">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
+          {hasParent ? "← Volver a la concesión" : "← Volver a resultados"}
+        </button>
+        <a className="btn btn-secondary btn-sm" href={preview.hit.url} target="_blank" rel="noopener noreferrer">
+          {preview.hit.is_pdf ? "Abrir PDF original" : "Abrir ficha oficial"}<span className="sr-only"> (nueva pestaña)</span>
+        </a>
+      </div>
+
+      <header className="space-y-2 rounded-[6px] border border-line bg-surface p-4">
+        <div className="flex flex-wrap items-center gap-1.5 text-[0.75rem]">
+          <span className="rounded-full border border-line-strong bg-surface-elevated px-2.5 py-0.5 font-semibold text-ink">{preview.data?.organismo || preview.hit.organismo}</span>
+          <span className="rounded-full border border-line px-2.5 py-0.5 text-ink-muted">{preview.hit.doc_category ? CATEGORY_LABELS[preview.hit.doc_category] : "Sin categoría"}</span>
+          <span className={`rounded-full px-2.5 py-0.5 ${level ? level.color : "border border-line text-ink-muted"}`}>{level ? level.label : "Por verificar"}</span>
+        </div>
+        <h3 className="text-[1.125rem] font-semibold leading-snug text-ink">{preview.data?.title || preview.hit.title}</h3>
+        {preview.data?.note && <p className="text-[0.75rem] text-ink-subtle">{preview.data.note}</p>}
+      </header>
+
+      <div aria-live="polite" className="rounded-[6px] border border-line bg-surface p-4">
+        <p className="label mb-2 text-[0.75rem] font-semibold uppercase tracking-wide text-ink-muted">Extracto / Vista previa</p>
+        {preview.loading ? (
+          <div aria-hidden className="space-y-2">
+            <div className="h-4 w-11/12 animate-pulse rounded bg-surface-elevated" />
+            <div className="h-4 w-9/12 animate-pulse rounded bg-surface-elevated" />
+            <div className="h-4 w-10/12 animate-pulse rounded bg-surface-elevated" />
+          </div>
+        ) : (
+          <div className="space-y-2 text-[0.8125rem] leading-relaxed text-ink-muted">
+            {preview.error && <p role="alert" className="text-negative">{preview.error}</p>}
+            <p className="max-h-[14rem] overflow-y-auto whitespace-pre-line pr-1">{preview.data?.summary || preview.hit.snippet || "No hay resumen disponible para esta URL. Puedes abrir el documento original o agregarlo para lectura OCR con Mistral."}</p>
+          </div>
+        )}
+      </div>
+
+      {preview.hit.is_pdf && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-line bg-surface p-3.5">
+          <p className="text-[0.8125rem] text-ink-muted">
+            {addedSelf ? "Este PDF ya está en tu lista de extracción." : "Si este documento corresponde a la obra, agrégalo para extraer datos con Mistral + Inkling."}
+          </p>
+          <button type="button" className="btn btn-primary btn-sm" disabled={addedSelf || loadingDoc !== null || addingMany} aria-busy={loadingDoc === preview.hit.url} onClick={() => onAdd(preview.hit.url)}>
+            {addedSelf ? "Agregado al proyecto ✓" : loadingDoc === preview.hit.url ? "Trayendo…" : "Confirmar y agregar PDF"}
+          </button>
+        </div>
+      )}
+
+      {linked.length > 0 && (
+        <div className="space-y-3 rounded-[6px] border border-line bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="label text-[0.9375rem] font-semibold text-ink">PDFs oficiales de esta concesión ({linked.length})</h4>
+              <p className="text-[0.75rem] text-ink-muted">Agrega todos los PDFs de la concesión de una vez o abre la vista previa individual de cada documento.</p>
+            </div>
+            {pendingUrls.length > 0 ? (
+              <button type="button" className="btn btn-primary btn-sm" disabled={addingMany || loadingDoc !== null} aria-busy={addingMany} onClick={() => onAddMany(pendingUrls)}>
+                {addingMany ? "Agregando todos…" : `Agregar todos los PDFs (${pendingUrls.length})`}
+              </button>
+            ) : (
+              <span className="text-[0.75rem] font-semibold text-positive">Todos agregados ✓</span>
+            )}
+          </div>
+          <ul className="divide-y divide-line border-t border-line">
+            {linked.map((pdf) => {
+              const addedPdf = docs.some((d) => d.url === pdf.url);
+              return (
+                <li key={pdf.url} className="flex flex-wrap items-center gap-2 py-2.5">
+                  <span className="min-w-0 flex-1 text-[0.8125rem] text-ink">{pdf.title}</span>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => onPreviewPdf(pdf)}>
+                    Vista previa<span className="sr-only"> de {pdf.title}</span>
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={addedPdf || loadingDoc !== null || addingMany} aria-busy={loadingDoc === pdf.url} onClick={() => onAdd(pdf.url)}>
+                    {addedPdf ? "Agregado ✓" : loadingDoc === pdf.url ? "Trayendo…" : "Agregar PDF"}<span className="sr-only"> {pdf.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -243,6 +304,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [instr, setInstr] = useState("");
   const [loadingDoc, setLoadingDoc] = useState<string | null>(null);
   const [addingMany, setAddingMany] = useState(false);
+  const [previewStack, setPreviewStack] = useState<PreviewState[]>([]);
+  const previewSeq = useRef(0);
+  const previewTrigger = useRef<HTMLButtonElement | null>(null);
   const [working, setWorking] = useState(false);
   const [pipeline, setPipeline] = useState<DraftPipeline | null>(null);
   const [draftDocs, setDraftDocs] = useState<SourceDocument[]>([]);
@@ -304,13 +368,41 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
   const runSearch = async () => {
     if (searchQ.trim().length < 2) return;
-    setSearching(true); setErr(null);
+    setSearching(true); setErr(null); setPreviewStack([]);
     try {
       const r = await api.searchPublicProjects(searchQ.trim(), "todos", 20);
       setSearchRes({ mode: r.mode, note: r.note, hits: r.hits });
     } catch (e) {
       setErr(is404(e) ? "La búsqueda pública no está disponible en el servidor." : `No se pudo buscar: ${msg(e)}`);
     } finally { setSearching(false); }
+  };
+
+  const openPreview = async (hit: DocumentResult, push = false, trigger?: HTMLButtonElement | null) => {
+    if (trigger) previewTrigger.current = trigger;
+    const reqId = ++previewSeq.current;
+    const initial: PreviewState = { hit, loading: true };
+    setPreviewStack((prev) => (push ? [...prev, initial] : [initial]));
+    const replaceTop = (next: PreviewState) => {
+      if (reqId !== previewSeq.current) return;
+      setPreviewStack((prev) => (prev.length ? [...prev.slice(0, -1), next] : [next]));
+    };
+    try {
+      const data = await api.previewPublicDocument(hit.url);
+      replaceTop({ hit, data });
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 405)) replaceTop({ hit });
+      else replaceTop({ hit, error: `No se pudo cargar la vista previa: ${msg(error)}` });
+    }
+  };
+  const closePreviewStep = () => {
+    previewSeq.current += 1;
+    setPreviewStack((prev) => {
+      if (prev.length <= 1) {
+        requestAnimationFrame(() => previewTrigger.current?.focus());
+        return [];
+      }
+      return prev.slice(0, -1);
+    });
   };
 
   const addDoc = async (key: string, fn: () => Promise<SourceDocument>) => {
@@ -445,15 +537,16 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     </Field>
   );
 
+  const activePreview = step === "docs" && previewStack.length > 0 ? previewStack[previewStack.length - 1] : null;
   const isMap = step === "ubicacion";
   const footer = (
     <div className="sticky bottom-0 z-10 flex shrink-0 items-center gap-2 border-t border-line bg-surface-elevated px-4 py-2.5">
-      <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); if (!mode) onClose(); else if (i === 0) setMode(null); else setI(i - 1); }}>{!mode ? "Cancelar" : i === 0 ? "Cambiar camino" : "Atrás"}</button>
+      <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); if (activePreview) closePreviewStep(); else if (!mode) onClose(); else if (i === 0) setMode(null); else setI(i - 1); }}>{activePreview ? (previewStack.length > 1 ? "Volver a concesión" : "Volver a resultados") : !mode ? "Cancelar" : i === 0 ? "Cambiar camino" : "Atrás"}</button>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-        {step === "docs" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(1); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
+        {step === "docs" && !activePreview && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(1); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
         {step === "plan" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(3); }}>Escribir mi plan</button>}
         {mode && step !== "crear" && step !== "docs" && step !== "plan" && <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} disabled={nextDisabled}>Siguiente</button>}
-        {step === "docs" && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working ? "Extrayendo…" : "Leer y extraer con Mistral + Inkling"}</button>}
+        {step === "docs" && !activePreview && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working ? "Extrayendo…" : "Leer y extraer con Mistral + Inkling"}</button>}
         {step === "plan" && <button type="button" className="btn btn-primary" onClick={draftPlan} disabled={working || nextDisabled} aria-busy={working}>{working ? "Redactando…" : "Proponer plan con IA"}</button>}
         {step === "crear" && <button type="button" className="btn btn-primary" onClick={create} disabled={busy || !name.trim() || !locOk || (hasAi && !reviewed)} aria-busy={busy}>{busy ? "Creando…" : "Crear proyecto"}</button>}
       </div>
@@ -512,7 +605,21 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
           {step === "tipo" && <TypePicker value={chosen} onChange={setChosen} />}
 
-          {step === "docs" && (
+          {step === "docs" && activePreview && (
+            <DocumentPreviewPage
+              preview={activePreview}
+              hasParent={previewStack.length > 1}
+              docs={docs}
+              loadingDoc={loadingDoc}
+              addingMany={addingMany}
+              onBack={closePreviewStep}
+              onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))}
+              onAddMany={(urls) => void addManyDocs(urls)}
+              onPreviewPdf={(pdf) => void openPreview(pdf, true)}
+            />
+          )}
+
+          {step === "docs" && !activePreview && (
             <div className="space-y-3">
               <div>
                 <p className="label font-semibold text-ink">Antecedentes del proyecto</p>
@@ -543,9 +650,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                       {searchRes.hits.length === 0 && (
                         <p className="text-[0.8125rem] text-ink-muted">Sin obras encontradas en dominios verificados. Prueba otra ciudad o nombre de proyecto.</p>
                       )}
-                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} addingMany={addingMany} previews
+                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} addingMany={addingMany}
                         onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))}
-                        onAddMany={(urls) => void addManyDocs(urls)} />
+                        onOpenPreview={(hit, trigger) => void openPreview(hit, false, trigger)} />
                     </div>
                   )}
                 </div>
