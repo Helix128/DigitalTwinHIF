@@ -12,6 +12,8 @@ import {
 } from "./placement";
 
 const SCENE_MS = 100; // ≤ 10 setData/s
+interface CachedStaticPlacement { key: string; trees: Placed[]; signals: Placed[] }
+const staticPlacementCache: CachedStaticPlacement[] = [];
 
 /**
  * Orquesta la vista 2.5D de UN mapa: capas nativas (parques, extrusión, rótulo de derrame) + capa three (carga diferida).
@@ -174,6 +176,7 @@ export class CityController {
     const z = this.map.getZoom();
     const mv = lodMoving(z, this.motion), st = lodStatic(z);
     this.handle.setMovingVisible(mv);
+    this.handle.setDetailVisible?.(z >= 14.5);
     if (st !== this.lastLod.stat) { this.lastLod.stat = st; this.staticDirty = true; this.pushStatic(); }
     this.lastLod.moving = mv;
   }
@@ -183,12 +186,21 @@ export class CityController {
     this.staticDirty = false;
     const sc = this.scene, o = this.origin;
     const orient = (e: number, n: number, maxM: number) => { const r = nearestRoad(this.polys, e, n); return r && r.dist <= maxM ? facing(r.toE, r.toN) : 0; };
-    const trees: Placed[] = !this.lastLod.stat ? [] : capInstances(sc?.trees ?? [], MAX_TREES).map((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return { e, n, heading: (hashStr(t.id) % 628) / 100, seed: hashStr(t.id) }; });
-    const signals: Placed[] = capInstances(sc?.signals ?? [], MAX_SIGNALS).map((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return { e, n, heading: orient(e, n, 60), seed: hashStr(t.id) }; });
+    const cacheKey = sc && this.polys.length > 0 ? `${sc.version}:${o.lon.toFixed(5)},${o.lat.toFixed(5)}:${this.lastLod.stat}` : null;
+    let cached = cacheKey ? staticPlacementCache.find((e) => e.key === cacheKey) : undefined;
+    if (!cached) {
+      const trees: Placed[] = !this.lastLod.stat ? [] : capInstances(sc?.trees ?? [], MAX_TREES).map((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return { e, n, heading: (hashStr(t.id) % 628) / 100, seed: hashStr(t.id) }; });
+      const signals: Placed[] = capInstances(sc?.signals ?? [], MAX_SIGNALS).map((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return { e, n, heading: orient(e, n, 60), seed: hashStr(t.id) }; });
+      cached = { key: cacheKey ?? "", trees, signals };
+      if (cacheKey) {
+        staticPlacementCache.push(cached);
+        if (staticPlacementCache.length > 2) staticPlacementCache.shift();
+      }
+    }
     let shelter: Placed | null = null;
     const pc = (this.stops?.features ?? []).find((f) => f.properties?.is_pc207 === true && f.geometry.type === "Point");
     if (pc && pc.geometry.type === "Point") { const [e, n] = toLocal(o, pc.geometry.coordinates[0], pc.geometry.coordinates[1]); shelter = { e, n, heading: orient(e, n, 80), seed: 1 }; }
-    const s: StaticScene = { trees, signals, shelter };
+    const s: StaticScene = { trees: cached.trees, signals: cached.signals, shelter };
     this.handle.setStatic(s);
   }
 }

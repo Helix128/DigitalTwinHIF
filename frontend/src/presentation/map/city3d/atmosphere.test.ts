@@ -123,11 +123,17 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
     expect(bldPaint["fill-extrusion-color"]).toBeDefined();
     expect(bldPaint["fill-extrusion-pattern"]).toBeUndefined();
     expect(bldPaint["fill-extrusion-vertical-gradient"]).toBe(true);
-    expect(bldPaint["fill-extrusion-opacity"]).toEqual(["match", ["get", "height_source"], "assumed", 0.8, 0.96]);
+    expect(bldPaint["fill-extrusion-opacity"]).toBe(1);
+
+    const aoPaint = m.layers.get("city-buildings-ao-halo")?.paint as Record<string, unknown>;
+    expect(aoPaint["line-blur"]).toBe(9);
+    expect(aoPaint["line-width"]).toBe(11);
+    expect(aoPaint["line-opacity"]).toBe(0.34);
 
     expect(m.layers.get("city-buildings-ao-halo")?.filter).toEqual(["==", ["coalesce", ["get", "lod_tier"], 0], 0]);
     expect(m.layers.get("city-buildings-blob-shadow")?.filter).toEqual(["==", ["coalesce", ["get", "lod_tier"], 0], 0]);
     const blobPaint = m.layers.get("city-buildings-blob-shadow")?.paint as Record<string, unknown>;
+    expect(blobPaint["fill-translate"]).toEqual([0, 0]);
     expect(blobPaint["fill-opacity"]).toEqual([
       "interpolate",
       ["linear"],

@@ -1,6 +1,6 @@
 import type { Bbox, OsmFeature, OsmTile } from "../../domain/osm";
 
-export type GeodataSourceId = "overpass" | "vector_tiles" | "chile_open_data" | "case_layer";
+export type GeodataSourceId = "overpass" | "vector_tiles" | "chile_open_data" | "inferred_blocks" | "case_layer";
 
 export interface VectorTileQueryFeature {
   id?: string | number;

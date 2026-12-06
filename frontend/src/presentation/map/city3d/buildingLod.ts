@@ -174,6 +174,7 @@ interface BuildingTrack {
   fromScale: number;
   phase: "entering" | "settled" | "exiting";
   startMs: number;
+  settledFeature?: Feature;
 }
 
 /**
@@ -205,8 +206,11 @@ export class BuildingLifecycleAnimator {
       const targetHeight = Math.max(0, Number(feature.properties?.height ?? 0));
       const existing = this.tracks.get(key);
       if (existing) {
-        existing.feature = feature;
-        existing.targetHeight = targetHeight;
+        if (existing.feature !== feature || existing.targetHeight !== targetHeight) {
+          existing.feature = feature;
+          existing.targetHeight = targetHeight;
+          existing.settledFeature = undefined;
+        }
         if (existing.phase === "exiting") {
           if (animate) {
             existing.phase = "entering";
@@ -217,11 +221,13 @@ export class BuildingLifecycleAnimator {
             existing.fromScale = 1;
             existing.currentScale = 1;
           }
+          existing.settledFeature = undefined;
           changed = true;
         } else if (!animate && existing.phase !== "settled") {
           existing.phase = "settled";
           existing.fromScale = 1;
           existing.currentScale = 1;
+          existing.settledFeature = undefined;
           changed = true;
         }
       } else {
@@ -244,6 +250,7 @@ export class BuildingLifecycleAnimator {
           track.phase = "exiting";
           track.fromScale = track.currentScale;
           track.startMs = nowMs;
+          track.settledFeature = undefined;
           changed = true;
         }
       } else {
@@ -268,6 +275,7 @@ export class BuildingLifecycleAnimator {
           track.currentScale = 1;
           track.fromScale = 1;
           track.phase = "settled";
+          track.settledFeature = undefined;
         } else {
           const e = easeOutExpo(t);
           track.currentScale = track.fromScale + (1 - track.fromScale) * e;
@@ -289,13 +297,24 @@ export class BuildingLifecycleAnimator {
   toFeatureCollection(): FeatureCollection {
     const features: Feature[] = [];
     for (const track of this.tracks.values()) {
-      features.push({
-        ...track.feature,
-        properties: {
-          ...(track.feature.properties ?? {}),
-          render_height: Math.max(0, track.targetHeight * track.currentScale),
-        },
-      });
+      if (track.phase === "settled") {
+        track.settledFeature ??= {
+          ...track.feature,
+          properties: {
+            ...(track.feature.properties ?? {}),
+            render_height: Math.max(0, track.targetHeight),
+          },
+        };
+        features.push(track.settledFeature);
+      } else {
+        features.push({
+          ...track.feature,
+          properties: {
+            ...(track.feature.properties ?? {}),
+            render_height: Math.max(0, track.targetHeight * track.currentScale),
+          },
+        });
+      }
     }
     return { type: "FeatureCollection", features };
   }

@@ -90,7 +90,7 @@ export function ensureCityLayers(map: MlMap): void {
     map.addLayer({
       id: "city-buildings-ao-halo", type: "line", source: CITY_SOURCES.buildings,
       filter: ["==", ["coalesce", ["get", "lod_tier"], 0], 0],
-      paint: { "line-color": "#050709", "line-blur": 5, "line-width": 6, "line-opacity": 0.32 },
+      paint: { "line-color": "#050709", "line-blur": 9, "line-width": 11, "line-opacity": 0.34 },
     }, before);
   }
   if (!map.getLayer("city-buildings-blob-shadow")) {
@@ -99,7 +99,7 @@ export function ensureCityLayers(map: MlMap): void {
       filter: ["==", ["coalesce", ["get", "lod_tier"], 0], 0],
       paint: {
         "fill-color": "#050709",
-        "fill-translate": [4, 5],
+        "fill-translate": [0, 0],
         "fill-opacity": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0, 0, 3, 0.14, 18, 0.28, 45, 0.38],
       },
     }, before);
@@ -119,7 +119,7 @@ export function ensureCityLayers(map: MlMap): void {
           "assumed", MAP.buildingAssumed,
           MAP.buildingTagged,
         ],
-        "fill-extrusion-opacity": ["match", ["get", "height_source"], "assumed", 0.80, 0.96],
+        "fill-extrusion-opacity": 1,
         "fill-extrusion-vertical-gradient": true,
       },
     }, before);
@@ -134,36 +134,86 @@ export function ensureCityLayers(map: MlMap): void {
   }
 }
 
-interface MapAnimState {
-  animator: BuildingLifecycleAnimator;
-  raf: number | null;
-  lastPush: number;
-}
+const ANIM_STEP_MS = 50;
+const preparedBuildingsCache = new WeakMap<FeatureCollection, { centerKey: string; features: Feature[] }>();
+const mapAnimators = new WeakMap<MlMap, BuildingLifecycleAnimator>();
+const activeMaps = new Set<MlMap>();
+let sharedRaf: number | null = null;
+let lastSharedTick = 0;
 
-const mapAnimStates = new WeakMap<MlMap, MapAnimState>();
-
-function getMapAnimState(map: MlMap): MapAnimState {
-  let state = mapAnimStates.get(map);
-  if (!state) {
-    state = { animator: new BuildingLifecycleAnimator(), raf: null, lastPush: 0 };
-    mapAnimStates.set(map, state);
+function getMapAnimator(map: MlMap): BuildingLifecycleAnimator {
+  let animator = mapAnimators.get(map);
+  if (!animator) {
+    animator = new BuildingLifecycleAnimator();
+    mapAnimators.set(map, animator);
   }
-  return state;
+  return animator;
 }
 
-function stopRaf(state: MapAnimState): void {
-  if (state.raf !== null) {
-    if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(state.raf);
-    state.raf = null;
+function prepareBuildings(buildings: FeatureCollection, center?: { lon: number; lat: number }): Feature[] {
+  const centerKey = center ? `${center.lon.toFixed(4)},${center.lat.toFixed(4)}` : "none";
+  const cached = preparedBuildingsCache.get(buildings);
+  if (cached && cached.centerKey === centerKey) return cached.features;
+
+  const enrichedFeatures = buildings.features.map((feature) => ({
+    ...feature,
+    properties: {
+      ...(feature.properties ?? {}),
+      facade_variant: resolveFacadeVariant(feature),
+    },
+  }));
+  const features = applyBuildingLod(enrichedFeatures, center);
+  preparedBuildingsCache.set(buildings, { centerKey, features });
+  return features;
+}
+
+function stopSharedRafIfIdle(): void {
+  if (activeMaps.size === 0 && sharedRaf !== null) {
+    if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(sharedRaf);
+    sharedRaf = null;
+  }
+}
+
+function sharedTick(ts: number): void {
+  sharedRaf = null;
+  if (activeMaps.size === 0) return;
+
+  if (ts - lastSharedTick >= ANIM_STEP_MS) {
+    lastSharedTick = ts;
+    for (const map of Array.from(activeMaps)) {
+      const src = map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined;
+      const animator = mapAnimators.get(map);
+      if (!src || !animator) {
+        animator?.clear();
+        activeMaps.delete(map);
+        continue;
+      }
+      if (animator.step(ts)) {
+        src.setData(animator.toFeatureCollection());
+      }
+      if (!animator.isActive()) {
+        activeMaps.delete(map);
+      }
+    }
+  }
+
+  if (activeMaps.size > 0 && typeof requestAnimationFrame === "function") {
+    sharedRaf = requestAnimationFrame(sharedTick);
+  }
+}
+
+function ensureSharedRaf(now: number): void {
+  if (activeMaps.size === 0 || typeof requestAnimationFrame !== "function") return;
+  if (sharedRaf === null) {
+    lastSharedTick = now;
+    sharedRaf = requestAnimationFrame(sharedTick);
   }
 }
 
 export function removeCityLayers(map: MlMap): void {
-  const state = mapAnimStates.get(map);
-  if (state) {
-    stopRaf(state);
-    state.animator.clear();
-  }
+  activeMaps.delete(map);
+  mapAnimators.get(map)?.clear();
+  stopSharedRafIfIdle();
   for (const id of CITY_LAYER_IDS) if (map.getLayer(id)) map.removeLayer(id);
   for (const id of Object.values(CITY_SOURCES)) if (map.getSource(id)) map.removeSource(id);
 }
@@ -175,44 +225,26 @@ export function setCityData(
   opts?: { center?: { lon: number; lat: number }; animate?: boolean },
 ): void {
   ensureFacadeImages(map);
-  const enrichedFeatures = buildings.features.map((feature) => ({
-    ...feature,
-    properties: {
-      ...(feature.properties ?? {}),
-      facade_variant: resolveFacadeVariant(feature),
-    },
-  }));
-  const lodFeatures = applyBuildingLod(enrichedFeatures, opts?.center);
+  const lodFeatures = prepareBuildings(buildings, opts?.center);
 
-  const state = getMapAnimState(map);
+  const animator = getMapAnimator(map);
   const animate = opts?.animate ?? false;
   const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-  if (!animate) stopRaf(state);
+  if (!animate) {
+    activeMaps.delete(map);
+    stopSharedRafIfIdle();
+  }
 
-  state.animator.sync(lodFeatures, now, animate);
-  (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(state.animator.toFeatureCollection());
+  animator.sync(lodFeatures, now, animate);
+  (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(animator.toFeatureCollection());
   (map.getSource(CITY_SOURCES.parks) as GeoJSONSource | undefined)?.setData(parks);
 
-  if (animate && state.animator.isActive() && typeof requestAnimationFrame === "function" && state.raf === null) {
-    state.lastPush = now;
-    const tick = (ts: number) => {
-      state.raf = null;
-      const src = map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined;
-      if (!src) {
-        state.animator.clear();
-        return;
-      }
-      if (ts - state.lastPush >= 36 || !state.animator.isActive()) {
-        state.lastPush = ts;
-        if (state.animator.step(ts)) {
-          src.setData(state.animator.toFeatureCollection());
-        }
-      }
-      if (state.animator.isActive()) {
-        state.raf = requestAnimationFrame(tick);
-      }
-    };
-    state.raf = requestAnimationFrame(tick);
+  if (animate && animator.isActive()) {
+    activeMaps.add(map);
+    ensureSharedRaf(now);
+  } else {
+    activeMaps.delete(map);
+    stopSharedRafIfIdle();
   }
 }
 
