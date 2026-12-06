@@ -478,6 +478,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     setBatchProgress(null);
   };
   const readDocs = async () => {
+    const selectedTitle = previewStack[0]?.hit.title ?? "";
     setWorking(true); setErr(null); setPreviewStack([]);
     try {
       const r = await api.projectDraft(docs.map((d) => d.id), instr);
@@ -494,25 +495,26 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       setChosen(detectType([e.nombre[0]?.value, e.ubicacion[0]?.value, ...(e.accesos ?? []).map((c) => c.value)].filter(Boolean).join(" "), e.nombre[0]?.value ?? ""));
       const where = (r.draft.location?.address?.value || e.ubicacion[0]?.value || "").trim();
       const district = (r.draft.location?.comuna?.value || "").trim();
+      const projectName = (selectedTitle || e.nombre[0]?.value || "").replace(/^(?:primera|segunda|tercera|cuarta|quinta)\s+concesi[oó]n\s+/i, "").trim();
       const query = [where, district && !where.toLocaleLowerCase().includes(district.toLocaleLowerCase()) ? district : ""].filter(Boolean).join(", ");
+      const queries = [...new Set([query, projectName, district].filter(Boolean).map((q) => q.slice(0, 200)))];
       const searchId = ++locationSearchSeq.current;
       setLocationSuggestion(null);
-      if (query && !pt) {
+      if (queries.length && !pt) {
         setLocationSearch("searching");
         void (async () => {
-          let results = await api.geocode(query.slice(0, 200));
-          let onlyComuna = !where;
-          if (!results.length && where && district) {
-            // El servicio público limita las consultas a una por segundo.
-            await new Promise((resolve) => window.setTimeout(resolve, 1100));
+          let results: Awaited<ReturnType<typeof api.geocode>> = [];
+          let onlyComuna = false;
+          for (let index = 0; index < queries.length; index += 1) {
+            if (index) await new Promise((resolve) => window.setTimeout(resolve, 1100));
             if (searchId !== locationSearchSeq.current) return;
-            results = await api.geocode(district.slice(0, 200));
-            onlyComuna = true;
+            results = await api.geocode(queries[index]);
+            if (results.length) { onlyComuna = queries[index] === district; break; }
           }
           if (searchId !== locationSearchSeq.current) return;
           const place = results[0];
           if (!place) { setLocationSearch("empty"); return; }
-          setLocationSuggestion({ lat: place.lat, lon: place.lon, label: place.label, comuna: district, onlyComuna });
+          setLocationSuggestion({ lat: place.lat, lon: place.lon, label: place.label, comuna: district || place.comuna || "", onlyComuna });
           setLocationSearch("idle");
         })().catch(() => { if (searchId === locationSearchSeq.current) setLocationSearch("error"); });
       } else setLocationSearch("idle");
@@ -835,7 +837,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               {locationSearch === "error" && <p role="status" className="mt-2 text-[0.8125rem] text-ink-muted">No se pudo buscar la ubicación. Intenta buscarla en el mapa o selecciona un punto.</p>}
               {locationSuggestion && <div className="mt-2 border-l-2 border-warning bg-warning-soft px-3 py-2 text-[0.8125rem]" role="status">
                 <p><b>Ubicación aproximada para revisar:</b> {locationSuggestion.label}. {locationSuggestion.onlyComuna ? "Solo se encontró la comuna; este punto no identifica la obra." : "El resultado puede no coincidir exactamente con la obra."}</p>
-                <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => { setPt({ lat: locationSuggestion.lat, lon: locationSuggestion.lon }); if (locationSuggestion.onlyComuna) setAddress((a) => a || locationSuggestion.comuna); setLocationSuggestion(null); }}>Usar punto aproximado</button>
+                <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => { setPt({ lat: locationSuggestion.lat, lon: locationSuggestion.lon }); setAddress((a) => a || locationSuggestion.label); setComuna((c) => c || locationSuggestion.comuna); setLocationSuggestion(null); }}>Usar punto aproximado</button>
               </div>}
               {mode === "existente" && (
                 <div className="mt-2">
