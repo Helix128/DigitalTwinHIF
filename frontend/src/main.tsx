@@ -8,9 +8,13 @@ import "@fontsource/barlow-semi-condensed/500.css";
 import "@fontsource/barlow-semi-condensed/600.css";
 import "./index.css";
 import { App } from "./App";
+import { ApiProvider } from "./application/ApiContext";
+import { appApi } from "./infrastructure/api/client";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ApiProvider api={appApi}>
+      <App />
+    </ApiProvider>
   </StrictMode>,
 );
