@@ -26,7 +26,7 @@ function FlowArt() {
       <text x="20" y="22" className="label" fill="var(--ink-muted)" fontSize="13">Antes</text>
       {lane(60, [130, 150, 170, 190, 210, 230, 250, 270, 290, 310], "var(--chart-base)")}
       <text x="20" y="132" className="label" fill="var(--ink-muted)" fontSize="13">Con el cambio</text>
-      {lane(170, [250, 290, 330], "var(--accent)")}
+      {lane(170, [250, 290, 330], "var(--positive)")}
       <line x1="360" x2="360" y1="38" y2="82" stroke="var(--negative)" strokeWidth="3" />
       <line x1="360" x2="360" y1="148" y2="192" stroke="var(--positive)" strokeWidth="3" />
     </svg>
@@ -41,8 +41,13 @@ export function LandingPage() {
           <div className="contour-field pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden />
           <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:py-20">
             <div>
-              <h1 className="mt-2 text-[2rem] font-semibold leading-tight text-ink sm:text-[2.5rem]">Prueba el cambio antes de hacerlo en la calle</h1>
+              <span className="label inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-3 py-0.5 text-xs font-medium text-accent">
+                <span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
+                Powered by Karp
+              </span>
+              <h1 className="mt-3 text-[2rem] font-semibold leading-tight text-ink sm:text-[2.5rem]">Prueba tu proyecto en la ciudad antes de construirlo.</h1>
               <p className="mt-4 max-w-xl text-[1.0625rem] text-ink-muted">Remus prueba cambios de tránsito (semáforos, accesos, pistas) en un gemelo digital antes de hacerlos en la calle, y muestra demora, filas y costo con la misma demanda.</p>
+              <p className="mt-2.5 text-sm font-medium text-ink">No planifiques a ciegas. Prueba Remus.</p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link to="/mesa" className="btn btn-primary">Probar una demo</Link>
                 <Link to="/proyectos?nuevo=1" className="btn btn-secondary">Crear proyecto</Link>

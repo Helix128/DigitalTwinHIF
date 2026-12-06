@@ -252,12 +252,12 @@ export function briefToHtml(blocks: Block[], title: string): string {
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
-body{font:14px/1.45 system-ui,sans-serif;color:#0f172a;max-width:960px;margin:2rem auto;padding:0 1rem}
-h1{font-size:1.6rem;border-bottom:2px solid #0f172a;padding-bottom:.3rem}h2{font-size:1.2rem;margin-top:1.8rem;border-bottom:1px solid #cbd5e1}
-h3{font-size:1rem;margin-top:1.1rem}table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:12.5px;font-variant-numeric:tabular-nums}
-th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}th{background:#f1f5f9}
-p.alert{color:#991b1b;font-weight:600}p.ok{color:#166534}p.note{background:#fef9c3;border:1px solid #eab308;border-radius:6px;padding:.5rem .75rem}
-a{color:#0369a1;word-break:break-all}
+body{font:14px/1.45 system-ui,sans-serif;background:#FFFFFF;color:#09090B;max-width:960px;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.6rem;color:#09090B;border-bottom:2px solid #0F766E;padding-bottom:.3rem}h2{font-size:1.2rem;color:#09090B;margin-top:1.8rem;border-bottom:1px solid #E2E8F0;padding-bottom:.2rem}
+h3{font-size:1rem;color:#475569;margin-top:1.1rem}table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid #E2E8F0;padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}th{background:#F7F4EF;color:#09090B}tbody tr:nth-child(even){background:#F7F4EF}
+p.alert{color:#B91C1C;font-weight:600}p.ok{color:#0F766E;font-weight:500}p.note{background:#F7F4EF;border:1px solid #E2E8F0;border-left:3px solid #0F766E;color:#475569;border-radius:6px;padding:.5rem .75rem}
+a{color:#0F766E;word-break:break-all}
 @media print{body{margin:0;max-width:none}h2{break-after:avoid}table,tr{break-inside:avoid}}
 </style></head><body>
 ${body}

@@ -18,5 +18,11 @@ export interface FlowPalette { ok: string; warn: string; bad: string; ink: strin
 /** Paleta vial desde tokens de index.css (--positive / --warning / --negative / --ink), ya en hex. */
 export function flowPalette(): FlowPalette {
   const hex = (name: string, fb: string) => cssColorToHex(token(name, fb), fb);
-  return { ok: hex("--positive", "#15803d"), warn: hex("--warning", "#b45309"), bad: hex("--negative", "#b91c1c"), ink: hex("--ink", "#1f2937"), halo: "#ffffff" };
+  return {
+    ok: hex("--positive", "#10B981"),
+    warn: hex("--warning", "#F59E0B"),
+    bad: hex("--negative", "#EF4444"),
+    ink: hex("--ink", "#F7F4EF"),
+    halo: "#09090B",
+  };
 }

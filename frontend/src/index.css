@@ -1,56 +1,74 @@
 @import "tailwindcss";
 
 /*
- * Lámina de levantamiento: tokens semánticos de marca.
- * Rodolfo cambia la marca editando SOLO este bloque :root (o el preset oscuro de abajo).
+ * REMUS (Powered by Karp) — Dirección D5: Basalto + Travertino + Verdigris.
+ * Modo Oscuro por defecto para App y Proyector (1280×720 / 1440×900).
  * Los componentes usan estas variables vía utilidades (bg-surface, text-ink, border-line, …) o var(--…).
- * Escena: analista en oficina con luz de día y, a veces, proyector → tema claro por defecto.
  */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Papel (film de dibujo frío, no crema) */
-  --surface: oklch(0.975 0.005 220);          /* fondo de página: mesa de dibujo */
-  --surface-elevated: oklch(0.995 0.002 220); /* la lámina */
-  --surface-sunken: oklch(0.952 0.008 222);   /* márgenes, filas, campos */
-  --surface-hover: oklch(0.93 0.012 225);
+  /* Alias oficiales REMUS / Karp / Tránsito */
+  --remus-bg: #09090B;
+  --remus-surface: #141418;
+  --remus-surface-elevated: #1B1B21;
+  --remus-border: #27272A;
+  --remus-text: #F7F4EF;
+  --remus-muted: #94A3B8;
 
-  /* Tinta grafito */
-  --ink: oklch(0.25 0.03 258);
-  --ink-muted: oklch(0.41 0.028 258);
-  --ink-subtle: oklch(0.49 0.022 258);
+  --karp-accent: #2DD4BF;
+  --karp-accent-hover: #14B8A6;
+  --karp-accent-soft: rgba(45, 212, 191, 0.14);
 
-  /* Filetes de plóter */
-  --border: oklch(0.87 0.012 235);
-  --border-strong: oklch(0.73 0.02 245);
+  /* Semánticos de Tránsito (EXCLUSIVOS para datos/alertas) */
+  --traffic-free: #10B981;
+  --traffic-mid: #F59E0B;
+  --traffic-spill: #EF4444;
+  --traffic-external: #A855F7;
 
-  /* Azul de plano: acción primaria, selección, foco */
-  --accent: oklch(0.47 0.15 260);
-  --accent-hover: oklch(0.41 0.15 260);
-  --accent-ink: oklch(0.99 0 0);
-  --accent-soft: oklch(0.94 0.03 258);
+  /* Superficies (Basalto + Grafito) */
+  --surface: var(--remus-bg);                   /* #09090B Negro Basalto */
+  --surface-elevated: var(--remus-surface);     /* #141418 Grafito */
+  --surface-sunken: #0F0F13;                    /* entre #09090B y #141418 */
+  --surface-hover: var(--remus-surface-elevated); /* #1B1B21 Grafito Elevado */
 
-  --positive: oklch(0.47 0.11 155);
-  --positive-soft: oklch(0.955 0.035 155);
-  --negative: oklch(0.51 0.19 27);            /* rojo de cota: derrame y alertas */
-  --negative-soft: oklch(0.955 0.03 25);
-  --warning: oklch(0.5 0.11 70);
-  --warning-soft: oklch(0.955 0.045 85);
+  /* Tinta (Travertino + Acero) */
+  --ink: var(--remus-text);                     /* #F7F4EF Blanco Travertino */
+  --ink-muted: var(--remus-muted);              /* #94A3B8 Acero */
+  --ink-subtle: #8B99AE;                        /* WCAG AA sobre #141418 */
+
+  /* Filetes (Acero Oscuro) */
+  --border: var(--remus-border);                /* #27272A */
+  --border-strong: #3F3F46;
+
+  /* Acento Karp (Verdigris): acción primaria, selección, foco — NUNCA congestión */
+  --accent: var(--karp-accent);                 /* #2DD4BF */
+  --accent-hover: var(--karp-accent-hover);     /* #14B8A6 */
+  --accent-ink: #09090B;                        /* alto contraste sobre Verdigris */
+  --accent-soft: var(--karp-accent-soft);       /* rgba(45, 212, 191, 0.14) */
+
+  /* Semánticos de estado vial / alertas */
+  --positive: var(--traffic-free);              /* #10B981 */
+  --positive-soft: rgba(16, 185, 129, 0.14);
+  --negative: var(--traffic-spill);             /* #EF4444 */
+  --negative-soft: rgba(239, 68, 68, 0.14);
+  --warning: var(--traffic-mid);                /* #F59E0B */
+  --warning-soft: rgba(245, 158, 11, 0.14);
 
   /* Curvas de nivel (única textura del sistema) */
-  --contour: oklch(0.62 0.07 62);
+  --contour: #52525B;
 
   /* Etiquetas de procedencia del dato (no cambiar su significado, solo su color) */
-  --status-observado: oklch(0.46 0.11 155);
-  --status-publicado: oklch(0.47 0.13 250);
-  --status-estimado: oklch(0.5 0.11 70);
-  --status-supuesto: oklch(0.49 0.15 310);
+  --status-observado: #10B981;
+  --status-publicado: #38BDF8;
+  --status-estimado: #F59E0B;
+  --status-supuesto: #C084FC;
 
   /* Series de gráficos */
-  --chart-base: oklch(0.62 0.02 250);
+  --chart-base: #94A3B8;
   --chart-proposal: var(--accent);
   --chart-delta: var(--negative);
-  --chart-grid: oklch(0.9 0.01 235);
+  --chart-grid: #27272A;
   --chart-reference: var(--warning);
 
   --radius: 6px;     /* lámina y bloques */
@@ -62,35 +80,75 @@
   --header-h: 3.5rem;
 }
 
-/* Preset oscuro de ejemplo (sala oscura): activar con <html data-theme="dark">. */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --surface: oklch(0.19 0.015 255);
-  --surface-elevated: oklch(0.225 0.018 255);
-  --surface-sunken: oklch(0.17 0.015 255);
-  --surface-hover: oklch(0.27 0.02 255);
-  --ink: oklch(0.94 0.01 250);
-  --ink-muted: oklch(0.8 0.018 250);
-  --ink-subtle: oklch(0.72 0.02 250);
-  --border: oklch(0.32 0.02 255);
-  --border-strong: oklch(0.43 0.025 255);
-  --accent: oklch(0.72 0.12 250);
-  --accent-hover: oklch(0.78 0.11 250);
-  --accent-ink: oklch(0.18 0.03 255);
-  --accent-soft: oklch(0.3 0.06 255);
-  --positive: oklch(0.76 0.13 155);
-  --positive-soft: oklch(0.27 0.05 155);
-  --negative: oklch(0.72 0.15 25);
-  --negative-soft: oklch(0.28 0.06 25);
-  --warning: oklch(0.8 0.12 80);
-  --warning-soft: oklch(0.29 0.05 80);
-  --contour: oklch(0.6 0.05 62);
-  --status-observado: oklch(0.76 0.13 155);
-  --status-publicado: oklch(0.75 0.11 245);
-  --status-estimado: oklch(0.8 0.12 80);
-  --status-supuesto: oklch(0.76 0.12 310);
-  --chart-base: oklch(0.6 0.02 250);
-  --chart-grid: oklch(0.32 0.02 255);
+/* Preset claro (directorio / impresión): activar con <html data-theme="light">. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --remus-bg: #FFFFFF;
+  --remus-surface: #F7F4EF;
+  --remus-surface-elevated: #ECE8E0;
+  --remus-border: #E2E8F0;
+  --remus-text: #09090B;
+  --remus-muted: #475569;
+  --karp-accent: #0F766E;
+  --karp-accent-hover: #0D9488;
+  --karp-accent-soft: rgba(15, 118, 110, 0.12);
+
+  --surface: #FFFFFF;
+  --surface-elevated: #F7F4EF;
+  --surface-sunken: #F1EFEA;
+  --surface-hover: #EAE6DE;
+  --ink: #09090B;
+  --ink-muted: #475569;
+  --ink-subtle: #64748B;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --accent: #0F766E;
+  --accent-hover: #0D9488;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(15, 118, 110, 0.12);
+  --positive: #047857;
+  --positive-soft: rgba(16, 185, 129, 0.12);
+  --negative: #B91C1C;
+  --negative-soft: rgba(239, 68, 68, 0.12);
+  --warning: #B45309;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --contour: #94A3B8;
+  --status-observado: #047857;
+  --status-publicado: #0369A1;
+  --status-estimado: #B45309;
+  --status-supuesto: #7E22CE;
+  --chart-base: #64748B;
+  --chart-grid: #E2E8F0;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --remus-bg: #FFFFFF;
+    --remus-surface: #F7F4EF;
+    --remus-surface-elevated: #F7F4EF;
+    --remus-border: #E2E8F0;
+    --remus-text: #09090B;
+    --remus-muted: #475569;
+    --karp-accent: #0F766E;
+    --karp-accent-hover: #0F766E;
+    --karp-accent-soft: rgba(15, 118, 110, 0.1);
+
+    --surface: #FFFFFF;
+    --surface-elevated: #F7F4EF;
+    --surface-sunken: #F7F4EF;
+    --surface-hover: #F7F4EF;
+    --ink: #09090B;
+    --ink-muted: #475569;
+    --ink-subtle: #475569;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --accent: #0F766E;
+    --accent-hover: #0F766E;
+    --accent-ink: #FFFFFF;
+    --accent-soft: rgba(15, 118, 110, 0.1);
+    --chart-grid: #E2E8F0;
+  }
 }
 
 @theme inline {
@@ -196,7 +254,7 @@
   .seg > button:hover { color: var(--ink); background: var(--surface-hover); }
   .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] {
     background: var(--surface-elevated); color: var(--ink); font-weight: 600;
-    box-shadow: 0 1px 2px oklch(0.25 0.03 258 / 0.14);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
 
   /* Tablas técnicas: cifras a la derecha, filetes horizontales. */
@@ -251,7 +309,7 @@
   .maplibregl-popup-content {
     background: var(--surface-elevated) !important; color: var(--ink) !important;
     border: 1px solid var(--border-strong); border-radius: var(--radius-sm) !important;
-    box-shadow: 0 6px 18px oklch(0.25 0.03 258 / 0.18) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48) !important;
     padding: 0.55rem 0.7rem !important; font-family: var(--font-sans) !important;
   }
   .maplibregl-popup { z-index: 20; }

@@ -46,14 +46,18 @@ const CTX_LAYERS: Record<ContextLayerKey, string[]> = {
 };
 
 /**
- * Pintura del mapa (no son tokens de marca: codifican estado vial y deben seguir la leyenda «Convenciones»).
- * `positron`: fondo con calles OSM; `paper`: fallback offline en papel liso.
+ * Pintura del mapa (paleta D5 Basalto + Travertino + semánticos puros de tránsito:
+ * #10B981 fluido, #F59E0B congestión, #EF4444 derrame, #A855F7 externa, #F97316 PC207).
+ * `positron`: fondo con calles OSM; `paper`: fallback offline Grafito (#141418).
  */
 const THEME = {
-  positron: { censo: "#0369a1", censoFill: 0.1, redCov: "#0d9488", redCovPc207: "#0f766e", redCovFill: 0.08, ways: "#334155", bld: "#64748b", bldOutline: "#334155", bldFill: 0.28, casing: "#ffffff" },
-  paper: { censo: "#0369a1", censoFill: 0.1, redCov: "#0d9488", redCovPc207: "#0f766e", redCovFill: 0.1, ways: "#475569", bld: "#94a3b8", bldOutline: "#475569", bldFill: 0.35, casing: "#ffffff" },
+  positron: { censo: "#0369A1", censoFill: 0.1, redCov: "#0F766E", redCovPc207: "#0D9488", redCovFill: 0.08, ways: "#334155", bld: "#64748B", bldOutline: "#334155", bldFill: 0.28, casing: "#09090B" },
+  paper: { censo: "#38BDF8", censoFill: 0.14, redCov: "#0D9488", redCovPc207: "#14B8A6", redCovFill: 0.1, ways: "#3F3F46", bld: "#27272A", bldOutline: "#3F3F46", bldFill: 0.55, casing: "#09090B" },
 };
-const INK = "#1f2937";
+const CASING_BASE = "#09090B";
+const CASING_HIGHLIGHT = "#F7F4EF";
+const SIGNAL_FILL = "#141418";
+const SIGNAL_STROKE = "#F7F4EF";
 /** Última referencia empujada por fuente: omite setData idéntico (p. ej. cruces, que no cambian entre cuadros). */
 const lastPushed = new WeakMap<MlMap, Partial<Record<(typeof SRC)[number], unknown>>>();
 
@@ -122,9 +126,9 @@ function ensureMapImages(map: MlMap, pal: FlowPalette) {
     ctx.beginPath();
     ctx.moveTo(-4, -6.5); ctx.lineTo(5.5, 0); ctx.lineTo(-4, 6.5);
     ctx.lineTo(-1.2, 0); ctx.closePath();
-    ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "rgba(15, 23, 42, 0.78)";
-    ctx.lineWidth = 2.2;
+    ctx.fillStyle = "#F7F4EF";
+    ctx.strokeStyle = "rgba(9, 9, 11, 0.88)";
+    ctx.lineWidth = 2.4;
     ctx.lineJoin = "round";
     ctx.stroke();
     ctx.fill();
@@ -144,15 +148,15 @@ function ensureMapImages(map: MlMap, pal: FlowPalette) {
   };
   add("flow-arrow", 24, drawDart(pal.ink));
   add("flow-arrow-alert", 24, drawDart(pal.bad));
-  // Cruce semaforizado: disco técnico blanco con anillo grafito y 3 micro-luces.
+  // Cruce semaforizado: disco grafito D5 con anillo travertino y 3 micro-luces semánticas.
   add("signal-node", 28, (ctx, s) => {
     const m = s / 2;
     ctx.beginPath();
     ctx.arc(m, m, 9.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = SIGNAL_FILL;
     ctx.fill();
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = SIGNAL_STROKE;
     ctx.stroke();
     const lights: [number, string][] = [[m - 4, pal.bad], [m, pal.warn], [m + 4, pal.ok]];
     for (const [y, color] of lights) {
@@ -239,17 +243,17 @@ function ensureLayers(map: MlMap, offline: boolean) {
       "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.58, 16, 0.82],
       "icon-allow-overlap": true, "icon-ignore-placement": true,
     } });
-  // Paraderos encima de todo: PC207 destacado en naranjo, cercanos en azul (círculos: no dependen de glifos del estilo).
+  // Paraderos encima de todo: PC207 destacado en naranjo (#F97316), cercanos en azul (círculos: no dependen de glifos del estilo).
   map.addLayer({ id: "ctx-stops-circle", type: "circle", source: CTX_SRC.stops, layout: { visibility: "none" },
     paint: {
       "circle-radius": ["case", ["==", ["get", "is_pc207"], true], 9, 5],
-      "circle-color": ["case", ["==", ["get", "is_pc207"], true], "#f97316", "#2563eb"],
-      "circle-stroke-color": ["case", ["==", ["get", "is_pc207"], true], "#111827", "#ffffff"],
+      "circle-color": ["case", ["==", ["get", "is_pc207"], true], "#F97316", "#2563EB"],
+      "circle-stroke-color": ["case", ["==", ["get", "is_pc207"], true], "#09090B", "#F7F4EF"],
       "circle-stroke-width": ["case", ["==", ["get", "is_pc207"], true], 2.5, 1.5],
     } });
   map.addLayer({ id: "ext", type: "circle", source: "ext",
-    paint: { "circle-radius": ["min", 26, ["+", 6, ["/", ["get", "e"], 12]]], "circle-color": "#a855f7", "circle-opacity": 0.5,
-      "circle-stroke-color": "#7e22ce", "circle-stroke-width": 1.5 } });
+    paint: { "circle-radius": ["min", 26, ["+", 6, ["/", ["get", "e"], 12]]], "circle-color": "#A855F7", "circle-opacity": 0.55,
+      "circle-stroke-color": "#09090B", "circle-stroke-width": 1.5 } });
 }
 
 /** Tramo gemelo: el tramo bajo el cursor se lee a plena tinta y el resto baja a 30 %. */
@@ -263,7 +267,7 @@ function applyHighlight(map: MlMap, id: string | null) {
         ["case", ["get", "bidirectional"], ["+", 8, ["*", 4.5, ["get", "ratio"]]], ["+", 10, ["*", 7, ["get", "ratio"]]]],
         ["case", ["get", "bidirectional"], ["+", 4.5, ["*", 4.5, ["get", "ratio"]]], ["+", 6, ["*", 7, ["get", "ratio"]]]]]
     : ["case", ["get", "bidirectional"], ["+", 4.5, ["*", 4.5, ["get", "ratio"]]], ["+", 6, ["*", 7, ["get", "ratio"]]]]);
-  map.setPaintProperty("links-casing", "line-color", id ? ["case", ["==", ["get", "id"], id], INK, "#ffffff"] : "#ffffff");
+  map.setPaintProperty("links-casing", "line-color", id ? ["case", ["==", ["get", "id"], id], CASING_HIGHLIGHT, CASING_BASE] : CASING_BASE);
 }
 
 /* ── Marco de coordenadas: marcas de longitud arriba y de latitud en el borde exterior, re-calculadas al mover. ── */
