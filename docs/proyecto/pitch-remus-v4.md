@@ -1,66 +1,77 @@
-# REMUS · Guion Dual v4 (Mesa 3:00 min + Escenario 4:00 min)
+# REMUS · Guion y Pauteo (v4)
 
-> Basado en `docs/proyecto/pitch/remus-pitch-3min-v4.pptx`.
-> Regla de oro: **cero tech stack, cero siglas sin traducir, cero excusas**. Los detalles técnicos quedan guardados solo para Q&A si un juez técnico pregunta.
-
----
-
-## 1. Two-Sentence Description (para abrir o responder *"¿qué hacen?"* en 10 segundos)
-
-> **«Hicimos REMUS para que Camila, jefa de proyecto de una inmobiliaria, pueda probar cómo su obra afecta el tránsito y los permisos viales antes de construir, sin gastar millones en rediseños ni colapsar las calles vecinas. En menos de un segundo simulamos la esquina real con exactamente el mismo tráfico, detectamos si el taco se traslada a un hospital o paradero y proponemos el ajuste óptimo.»**
+> Presentación vigente: `docs/proyecto/pitch/Remus PITCH.pptx` (10 láminas, solo punteo visual).
+> Regla central: **palabras simples y directas, cero jerga técnica, cero lectura de láminas, foco en Camila y en el valor**.
 
 ---
 
-## 2. Por qué no es trivial (sin jargon ni librerías)
+## 1. Descripción en dos frases (para abrir o responder *"¿qué hacen?"*)
 
-Para decir en voz alta (2 frases, ~15 segundos):
-
-> **«Simular un cruce aislado es fácil; el problema es que las herramientas tradicionales promedian el tráfico o hacen desaparecer los autos que no caben en la cuadra. En REMUS conservamos exactamente cada vehículo y modelamos el efecto dominó físico entre calles: nuestro optimizador solo aprueba una mejora si no empeora la calle vecina — y si la física de la calle no da, te lo dice antes de poner un solo ladrillo.»**
-
-*Solo si preguntan en Q&A:* motor discreto determinista con conservación exacta de viajes (`completados + pendientes == solicitados`), *spillback* explícito por capacidad física de cada tramo, optimizador Karp con restricción de saturación transversal y cálculo financiero de atraso regulatorio (VPN).
+> **«Hicimos REMUS para que Camila, que levanta un edificio nuevo, pueda probar cómo su obra cambia el tráfico y los permisos antes de construir, sin gastar millones en arreglos ni colapsar la calle de al lado.»**
+> **«En menos de un segundo probamos su esquina con exactamente los mismos autos, avisamos si el taco se mueve a un hospital o paradero y entregamos el ajuste que destraba el permiso.»**
 
 ---
 
-## 3. Guion A · Evaluación en Mesa (3:00 min · 1 sola persona habla · pantalla hacia el jurado)
+## 2. Pauteo visual por lámina (chuleta para NO leer)
 
-*Ritmo objetivo: ~130 palabras por minuto (390 palabras totales). Si hay otra persona del equipo, opera el computador en silencio en la lámina 5 o responde en Q&A.*
+| # | Lámina | Qué se ve en pantalla | Qué cuentas tú (sin leer) | Gesto / paso |
+|---|---|---|---|---|
+| **01** | **Portada** | Logo **REMUS** | Esperar 2 s en silencio mirando al jurado. | Click a la 02 al empezar a hablar. |
+| **02** | **Conozcan a Camila** | Badge **CAMILA**, *"Tiene todo listo para construir. Lleva meses esperando un permiso."*, imagen 3D `32/32` vs `20/22` | Contar la historia de Camila y las **dos frases**. Cuando alguien arregla una esquina a ciegas, el taco puede terminar frenando una ambulancia frente al hospital. | Señalar la cuadra roja en la imagen. |
+| **03** | **Por qué le frenan el permiso** | `US$ 35M` · `58.000 UF` · `49,9 %` · *"Camila paga un método viejo..."* | Costanera Center muestra cuánto cuesta decidir a ciegas; la mitad de los permisos se atrasa porque mirar solo promedios esconde cuando el taco se va a la calle vecina. | Pausa corta antes de pasar. |
+| **04** | **Cómo la ayuda REMUS** | `01 Los mismos autos` · `02 Cabe lo que cabe` · `03 Ajuste <1 s` · foto Hospital `8 → 24` · `US$ 37M a 102M` | Por qué cuesta hacerlo bien: otras herramientas desaparecen autos cuando la cuadra se llena; nosotros respetamos lo que cabe y ajustamos en menos de un segundo (o avisamos si no da). | Señalar etiqueta roja del hospital. |
+| **05** | **Lo que ve Camila** | Antes (`32/32`, `288` fuera) vs Con REMUS (`10/32`, `138` fuera) · `−46,3 % espera` · `20/22` | *(Mesa: app en vivo o esta lámina; Escenario: esta lámina).* Mismos 1.680 autos: baja la espera casi a la mitad y la calle de al lado queda igual. | Comparar izquierda vs derecha con la mano. |
+| **06** | **Casos como el de Camila** | Círculos `US$` + `1.780 / año`, `730 / año`, `10 a 15 pilotos` · Quién paga / Autoridad | Inmobiliarias y consultoras pagan un piloto y luego un plan mensual; la autoridad recibe datos claros y toma la decisión final. | Mirar a los jueces de negocio. |
+| **07** | **Hoy y qué sigue** | `3 cruces reales`, `<1 s`, `Reporte listo` · `El Cortijo y Ñuñoa` · `US$ 12.000` | Ya corre en 3 cruces reales. Con el premio pagamos mediciones en terreno para cerrar 2 a 3 pilotos pagados. | Tono directo de ejecución. |
+| **08** | **Equipo** | Fotos + 3 nombres + rol corto | Juan Ignacio en números y costos, Diego en simulación de tráfico, y yo en producto y clientes. | Paso rápido (7 s), sin frenar. |
+| **09** | **Cierre** | *"Camila ya puede probar su esquina antes de construir. ¿Por qué seguir decidiendo a ciegas?"* | Bajar un tono, mirar al jurado, pausa de 1 s antes de la pregunta final. | Pasar a la 10 para preguntas. |
+| **10** | **Preguntas** | Logo **REMUS** · *"¿Preguntas?"* | Queda fija durante Q&A. Dar detalle técnico solo si alguien pregunta. | Preguntar qué duda tienen. |
 
-| Tiempo | Lámina | Guion hablado |
+---
+
+## 3. Guion A · Mesa (3:00 min · habla 1 persona · pantalla hacia el jurado)
+
+*Ritmo tranquilo: ~125 palabras por minuto (~370 palabras totales). Si un compañero opera el computador en la demo, lo hace en silencio.*
+
+| Tiempo | Lámina | Qué dices |
 |---|---|---|
-| `0:00–0:20` *(20 s)* | **01** *(2 s)* → **02** | «Conozcan a Camila: lidera un proyecto inmobiliario listo para construir, pero lleva meses trabado en permisos viales porque nadie sabe si su acceso va a colapsar el barrio. **Hicimos REMUS para que Camila pueda probar cómo su obra afecta el tránsito antes de construir, sin gastar millones en rediseños ni colapsar las calles vecinas.** Porque cuando arreglas una esquina a ciegas, el taco no desaparece: se mueve a una ambulancia frente al hospital.» |
-| `0:20–0:45` *(25 s)* | **03** | «Esto ya pasó en Costanera Center: **35 millones de dólares** *estimados* en rediseños viales sobre más de 50 millones preliminares, **58.000 UF** en la salida frente al Hospital Metropolitano y **cinco recorridos de buses** desviados. ¿Por qué ocurre? Porque en Chile solo el **49,9 %** de los permisos viales cumple los plazos legales —demoran **85 días** en promedio— y aprobar mirando promedios oculta cuándo el taco se muda a la calle de al lado.» |
-| `0:45–1:15` *(30 s)* | **04** | «**REMUS es el túnel de viento del tránsito urbano.** Y esto no es trivial: las herramientas simples promedian o hacen desaparecer los autos que no caben. Nosotros conservamos exactamente el mismo tráfico antes y después, respetamos la física real de cada cuadra —si la fila tapa el cruce anterior o el hospital, como ven en rojo, la rechazamos— y nuestro optimizador **Karp** busca un ajuste sin empeorar las calles vecinas, o avisa si es físicamente imposible.» |
-| `1:15–1:55` *(40 s)* | **05** *(o app en vivo)* | «Véanlo en Andrés Bello con Nueva Tajamar con exactamente **1.680 viajes** en ambos escenarios. Antes: el tramo se satura por completo y 288 autos quedan esperando afuera. Con REMUS: bajamos la espera en **46 %**, completamos más viajes y dejamos la calle vecina intacta, en 20 de 22. Todo en menos de un segundo, evitando entre **37 y 102 millones de dólares** *estimados* en costo de atraso y rediseño.» |
-| `1:55–2:25` *(30 s)* | **06** | «¿Quién paga por esto? Inmobiliarias, operadores de centros comerciales y consultoras viales que necesitan certeza antes de ingresar su permiso; parten con un piloto pagado y pasan a suscripción. La autoridad recibe un informe claro y trazable, pero conserva la decisión. En Chile entran **1.780 proyectos al año** a permiso vial, unos **730** de impacto medio o alto, y partimos con **10 a 15 pilotos pagados** el primer año.» |
-| `2:25–2:45` *(20 s)* | **07** | «En menos de 20 horas ya construimos el motor funcionando en **tres escenarios reales**, con optimización en menos de un segundo e informe ejecutivo descargable. Ahora vamos por pilotos pagados en terreno —como El Cortijo y un cruce ya priorizado en Ñuñoa— y con el premio de **12.000 dólares** financiamos las mediciones de terreno para cerrar los primeros 2 a 3 pilotos.» |
-| `2:45–2:52` *(7 s)* | **08** | «Somos tres ingenieros complementarios: Juan Ignacio en finanzas y riesgo regulatorio, Diego en simulación y datos urbanos, y yo en producto y negocio.» |
-| `2:52–3:00` *(8 s)* | **09** → **10** | «Si hoy puedes probar tu decisión en la ciudad antes de invertir o construir… ¿por qué seguir decidiendo a ciegas? **No planifiques a ciegas. Prueba Remus.**» |
+| `0:00–0:22` *(22 s)* | **01** *(2 s)* → **02** | *(Esperar 2 s en portada, pasar a 02).* «Conozcan a **Camila**. Está levantando un edificio nuevo: tiene el terreno y los planos listos, pero lleva meses frenada por permisos de tránsito porque nadie puede asegurarle que su salida no va a tapar el barrio. **Hicimos REMUS para que Camila pueda probar cómo su obra cambia el tráfico y los permisos antes de construir, sin gastar millones en arreglos ni colapsar la calle de al lado.** En menos de un segundo probamos su esquina con los mismos autos, avisamos si el taco se mueve a un hospital y entregamos el ajuste que destraba el permiso.» |
+| `0:22–0:45` *(23 s)* | **03** | «¿Por qué se lo frenan? Porque ya pasó en Costanera Center: costó **35 millones de dólares** *estimados* en arreglar calles después, **58.000 UF** en la salida junto al Hospital Metropolitano y **cinco recorridos de buses** desviados. En Chile, solo el **49,9 %** de los permisos sale a tiempo, con **85 días** de espera promedio. Camila paga un método viejo donde mirar solo promedios esconde cuando el taco se pasa a la calle vecina.» |
+| `0:45–1:15` *(30 s)* | **04** | «Con REMUS, Camila prueba su esquina antes de construir. Hacer esto bien cuesta porque las herramientas simples promedian o hacen desaparecer los autos cuando la cuadra se llena. Nosotros mantenemos exactamente los mismos autos, respetamos lo que cabe en cada cuadra (si la fila tapa el hospital de **8 a 24 autos**, se descarta) y en menos de un segundo ajustamos los tiempos sin empeorar al vecino, o avisamos si la calle no da. Eso le evita a un proyecto así perder entre **37 y 102 millones de dólares** *estimados* si se atrasa.» |
+| `1:15–1:55` *(40 s)* | **05** *(o app en vivo)* | «Esto es lo que ve Camila en Andrés Bello con Nueva Tajamar usando los mismos **1.680 viajes**. A la izquierda, antes: la cuadra se llena por completo y quedan **288 autos** esperando afuera. Con REMUS: bajamos la espera en **46 %**, pasan **1.469 autos** y la calle de al lado queda igual, en 20 de 22. Todo listo en un reporte para entregar.» |
+| `1:55–2:25` *(30 s)* | **06** | «¿Cuántos casos como el de Camila hay? En Chile entran **1.780 proyectos al año** pidiendo este permiso, y **730** son obras grandes. Pagan las inmobiliarias, dueños de centros comerciales y consultoras: parten con un piloto pagado y pasan a un plan mensual. La autoridad recibe datos claros y toma la decisión final. Nuestra meta del primer año es cerrar **10 a 15 pilotos**.» |
+| `2:25–2:45` *(20 s)* | **07** | «En menos de 20 horas ya corre en **tres cruces reales**, dando respuestas en menos de un segundo. Ya tenemos en carpeta pilotos en El Cortijo y Ñuñoa, y con los **12.000 dólares** pagamos las mediciones en terreno para cerrar los primeros 2 a 3 pilotos.» |
+| `2:45–2:52` *(7 s)* | **08** | «Detrás de REMUS somos tres ingenieros: Juan Ignacio en números y costos, Diego en simulación de tráfico, y yo en producto y clientes.» |
+| `2:52–3:00` *(8 s)* | **09** → **10** | «Camila ya puede probar su esquina antes de construir. *(Pausa de 1 s).* ¿Por qué seguir decidiendo a ciegas? **No planifiques a ciegas. Prueba Remus.**» |
 
-> **Regla de contingencia en mesa:** si decides mostrar la app en `1:15–1:55` y algo falla o demora, haz clic de vuelta a la **lámina 05** y sigue hablando sin mencionar el fallo ni pedir perdón.
+> **Si algo falla en la demo en vivo:** vuelve con calma a la **lámina 05** y sigue hablando sin mencionarlo, sin pedir perdón y sin decir *"funcionaba hace 5 minutos"*.
 
 ---
 
-## 4. Guion B · Escenario (4:00 min · sin computador · solo slides)
+## 4. Guion B · Escenario (4:00 min · sin computador · solo slides · toda la sala)
 
-*Ritmo objetivo: ~125 palabras por minuto (~500 palabras totales). Diseñado para proyectar voz, mirar a toda la sala y usar pausas.*
+*Ritmo tranquilo: ~120 palabras por minuto (~480 palabras totales). Sin computador: proyectar voz, mirar a toda la sala y usar las láminas solo como guía visual.*
 
-| Tiempo | Lámina | Puesta en escena y guion hablado |
+| Tiempo | Lámina | Puesta en escena y qué dices |
 |---|---|---|
-| `0:00–0:25` *(25 s)* | **01** *(2 s)* → **02** | *(Pausa inicial mirando a la sala).* «Imaginen a Camila. Es jefa de proyecto en una inmobiliaria. Tiene el terreno, el financiamiento y los planos listos para construir. Pero su proyecto lleva meses frenado en permisos viales porque nadie puede garantizar que la salida de autos no va a colapsar el barrio. **Hicimos REMUS para que Camila pueda probar cómo su obra afecta el tránsito antes de construir, sin gastar millones en rediseños ni colapsar las calles vecinas.** Porque cuando arreglas una esquina a ciegas, el taco no desaparece: se mueve a una ambulancia frenada frente al hospital.» |
-| `0:25–1:00` *(35 s)* | **03** | «Esto no es teoría: pasó en Costanera Center. **35 millones de dólares** *estimados* en rediseños viales, sobre más de 50 millones preliminares. **58.000 UF** en una salida frente al Hospital Metropolitano y **cinco recorridos de buses** desviados. *(Pausa corta).* ¿Por qué pasa esto en una ciudad entera? Porque en Chile solo el **49,9 %** de los permisos viales cumple los plazos legales y tramitarlos toma **85 días** en promedio. Cuando evalúas un proyecto mirando solo promedios, queda oculto lo más grave: que despejaste la avenida principal a costa de ahogar la calle de al lado.» |
-| `1:00–1:45` *(45 s)* | **04** | «Por eso construimos **REMUS: el túnel de viento del tránsito urbano.** *(Señalar los 3 pasos).* Hacer esto bien no es trivial. La mayoría de las herramientas simples promedian el flujo o hacen desaparecer los autos cuando la calle se llena. En REMUS no hacemos trampa: conservamos exactamente el mismo tráfico antes y después, y respetamos la física real de cada cuadra. Miren esa imagen a la derecha: si una propuesta despeja una avenida, pero hace que la fila desborde hacia el acceso del hospital —de 8 a 24 autos— nuestro sistema la rechaza de inmediato. Y nuestro optimizador, **Karp**, busca un ajuste que reduzca la espera sin empeorar ninguna calle vecina — y si la física de la calle no da, te lo dice antes de poner un ladrillo.» |
-| `1:45–2:30` *(45 s)* | **05** | «Este es el resultado real en Andrés Bello con Nueva Tajamar, comparando exactamente los mismos **1.680 viajes**. *(Señalar izquierda).* Arriba a la izquierda, la situación actual: la cuadra se llena por completo y quedan **288 autos** atrapados afuera. *(Señalar derecha).* A la derecha, la misma hora y los mismos autos, con el ajuste de REMUS: reducimos la espera en **46 %**, completamos más viajes, despejamos el tramo central y dejamos la calle vecina intacta, en 20 de 22. Todo calculado en menos de un segundo, poniendo sobre la mesa entre **37 y 102 millones de dólares** *estimados* en costo de atraso y rediseño.» |
-| `2:30–3:10` *(40 s)* | **06** | «¿Quién compra REMUS? Inmobiliarias, operadores de centros comerciales y consultoras viales que hoy apuestan millones a ciegas antes de pedir un permiso. Parten con un piloto pagado por proyecto y escalan a suscripción. ¿Y la autoridad? Recibe un informe claro y trazable con toda la evidencia, pero conserva la decisión final. Solo en Chile entran **1.780 proyectos al año** a evaluación vial; cerca de **730** son de impacto medio o alto. Nuestra meta del primer año es cerrar **10 a 15 pilotos pagados** en Santiago y Concepción antes de escalar.» |
-| `3:10–3:40` *(30 s)* | **07** | «En menos de 20 horas construimos el motor completo funcionando en **tres escenarios reales**, con optimización en menos de un segundo e informe ejecutivo listo para entregar. Ya tenemos en carpeta pilotos en terreno como El Cortijo y un cruce priorizado en Ñuñoa. Con el premio de **12.000 dólares** financiamos las mediciones en terreno para cerrar los primeros 2 a 3 pilotos pagados y expandir el producto a corredores completos.» |
-| `3:40–3:50` *(10 s)* | **08** | «Detrás de REMUS somos tres ingenieros complementarios: Juan Ignacio en finanzas y riesgo regulatorio, Diego en simulación y datos urbanos, y yo en producto y negocio.» |
-| `3:50–4:00` *(10 s)* | **09** → **10** | *(Bajar un tono, mirar al jurado).* «Si hoy puedes probar tu decisión en la ciudad antes de invertir, arrendar o construir… ¿por qué seguir decidiendo a ciegas? **No planifiques a ciegas. Prueba Remus.** Muchas gracias.» |
+| `0:00–0:28` *(28 s)* | **01** *(2 s)* → **02** | *(Pausa inicial mirando a toda la sala, pasar a 02).* «Imaginen a **Camila**. Está levantando un edificio nuevo. Tiene el terreno, la plata y los planos listos para construir. Pero lleva meses frenada por permisos de tránsito porque nadie puede asegurarle que su salida no va a tapar el barrio. **Hicimos REMUS para que Camila pueda probar cómo su obra cambia el tráfico y los permisos antes de construir, sin gastar millones en arreglos ni colapsar la calle de al lado.** En menos de un segundo probamos su esquina con los mismos autos, avisamos si el taco se mueve a un hospital y entregamos el ajuste que destraba el permiso.» |
+| `0:28–1:02` *(34 s)* | **03** | «¿Por qué le frenan el permiso? Porque ya pasó en Costanera Center y costó caro: **35 millones de dólares** *estimados* en arreglar calles después, **58.000 UF** en la salida junto al Hospital Metropolitano y **cinco recorridos de buses** desviados. *(Pausa corta).* En Chile solo la mitad de los permisos sale a tiempo: el **49,9 %**, con **85 días** de espera promedio. Camila paga un método viejo donde mirar solo promedios esconde cuando el taco se pasa a la calle vecina.» |
+| `1:02–1:46` *(44 s)* | **04** | «Con REMUS, Camila prueba su esquina antes de construir. Hacer esto bien cuesta porque la mayoría de las herramientas simples promedian o hacen desaparecer los autos cuando la cuadra se llena. En REMUS mantenemos exactamente los mismos autos antes y después, y respetamos lo que cabe en cada cuadra. Miren esa imagen a la derecha: si un cambio despeja la avenida, pero hace que la fila tape el hospital, de 8 a 24 autos, el sistema lo descarta al instante. Y en menos de un segundo propone el ajuste sin empeorar la calle de al lado, evitando perder entre **37 y 102 millones de dólares** *estimados* si la obra se atrasa.» |
+| `1:46–2:30` *(44 s)* | **05** | «Esto es lo que ve Camila en Andrés Bello con Nueva Tajamar, comparando exactamente los mismos **1.680 viajes**. *(Señalar izquierda).* A la izquierda, antes: la cuadra se llena por completo y quedan **288 autos** atrapados afuera. *(Señalar derecha).* A la derecha, con REMUS: bajamos la espera en **46 %**, pasan **1.469 autos**, despejamos la cuadra central y la calle de al lado queda igual, en 20 de 22. Todo calculado en menos de un segundo.» |
+| `2:30–3:10` *(40 s)* | **06** | «¿Cuántos casos como el de Camila hay? Solo en Chile entran **1.780 proyectos al año** pidiendo este permiso, y **730** son obras grandes. Quienes pagan son inmobiliarias, dueños de centros comerciales y consultoras que hoy deciden a ciegas antes de pedir su permiso. Parten con un piloto pagado por proyecto y pasan a un plan mensual. Y la autoridad recibe datos claros para revisar, pero toma la decisión final. Nuestra meta del primer año es cerrar **10 a 15 pilotos pagados** en Santiago y Concepción.» |
+| `3:10–3:40` *(30 s)* | **07** | «En menos de 20 horas ya corre en **tres cruces reales**, dando respuestas en menos de un segundo y con reporte listo para entregar. Ya tenemos en carpeta pilotos en terreno, como El Cortijo y Ñuñoa. Con el premio de **12.000 dólares** pagamos las mediciones en la calle para cerrar los primeros 2 a 3 pilotos y llevarlo a varias cuadras seguidas.» |
+| `3:40–3:50` *(10 s)* | **08** | «Detrás de REMUS somos tres ingenieros: Juan Ignacio en números y costos, Diego en simulación de tráfico, y yo en producto y clientes.» |
+| `3:50–4:00` *(10 s)* | **09** → **10** | *(Bajar un tono, mirar a toda la sala).* «Camila ya puede probar su esquina antes de construir. *(Pausa de 1 s).* ¿Por qué seguir decidiendo a ciegas? **No planifiques a ciegas. Prueba Remus.** Muchas gracias.» |
 
 ---
 
-## 5. Checklist «Qué NO hacer» antes de pasar
+## 5. Qué NO hacer (reglas estrictas)
 
-- **NO partir presentando al equipo** (el equipo va al final, en 7–10 segundos).
-- **NO nombrar el tech stack** (ni Clean Architecture, ni MapLibre, ni OCR, ni GIS, ni OSM, ni librerías).
-- **NO leer las láminas** (las láminas son punteo visual; tú cuentas la historia).
-- **NO pedir perdón** ni decir *"funcionaba hace 5 minutos"* si algo falla: sigue en la lámina 5 con naturalidad.
-- **NO pasarse del tiempo**: ensayar con cronómetro para cerrar en **2:55** (mesa) o **3:55** (escenario).
+- **NO partir presentando al team:** el equipo va al final (lámina 08, 7 a 10 s).
+- **NO hablar del tech stack:** cero mención a herramientas de código, mapas, IA, bases de datos o arquitecturas. Hay jueces técnicos y no técnicos.
+- **NO leer las slides:** las láminas son solo punteo corto; tú cuentas la historia.
+- **NO pedir perdón:** si algo se traba o te saltas algo, sigue natural.
+- **NO decir *"funcionaba hace 5 minutos"*:** si en mesa la app falla, vuelve a la lámina 05 y sigue con gracia.
+- **NO pasarse del tiempo:** ensayar con reloj para cerrar en **2:55** (mesa) o **3:55** (escenario).
+- **NO mostrar nervios:** pasar cualquier error con gracia.
+- **Contextualizar sin exagerar:** los jueces son inteligentes, pero no son expertos en tránsito; habla simple y guarda las siglas técnicas solo si preguntan en Q&A.

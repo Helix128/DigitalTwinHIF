@@ -1,8 +1,8 @@
-"""Construye `docs/proyecto/pitch/remus-pitch-3min-v4.pptx` (Impeccable Polish + contraste WCAG).
+"""Construye `docs/proyecto/pitch/Remus PITCH.pptx` (Impeccable Polish + contraste WCAG).
 
     uv run --with python-pptx --with pillow python scripts/build_pitch_deck_v4.py
 
-Preserva portada (01), cierre/CTA (09) y contraportada (10) de `remus-pitch-3min-v2.pptx`.
+Preserva portada (01) y contraportada (10) de `remus-pitch-3min-v2.pptx`.
 Usa renders 3D Three.js solo como gráficos puntuales en las láminas 02, 04 y 05.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PITCH = ROOT / "docs/proyecto/pitch"
 RENDER = PITCH / "render"
 SRC = PITCH / "remus-pitch-3min-v2.pptx"
-OUT = PITCH / "remus-pitch-3min-v4.pptx"
+OUT = PITCH / "Remus PITCH.pptx"
 FIG = json.loads((PITCH / "figuras-motor.json").read_text(encoding="utf-8"))
 ANCH = json.loads((RENDER / "anchors.json").read_text(encoding="utf-8"))
 FRAMES = json.loads((RENDER / "frames.json").read_text(encoding="utf-8"))
@@ -330,35 +330,56 @@ S = list(prs.slides)
 assert prs.slide_width == Inches(W) or abs(prs.slide_width / 914400 - W) < 0.01
 
 # ===== 1 · Portada antigua (v2 intacta) =====
-set_notes(S[0], "Telón inicial: esperar 2 s con REMUS en pantalla. Pasar a lámina 2 y partir con Camila (jefa de proyecto) + two-sentence pitch.")
+set_notes(S[0], "Telón inicial: esperar 2 s con REMUS en pantalla. Pasar a lámina 2 y partir con Camila.")
 
-# ===== 2 · Hook con QUIÉN (layout 2 columnas + gráfico 3D puntual) =====
+# ===== 2 · Hook con QUIÉN (Camila + gráfico 3D puntual) =====
 s = S[1]; clear(s); set_bg(s, BG)
-header(s, "01 · EL HOOK")
-set_title(s, None, ["Arreglas una esquina.", "Colapsas la de al lado."], M, 1.35, 5.75, 2.35, size=38, anchor="t")
-text(s, M, 3.95, 5.65, 1.15, "Un proyecto trabado meses en permisos. Una ambulancia frenada frente al hospital.", size=20, color=BODY, line=1.25, name="Bajada")
-hline(s, M, 5.4, 2.2, ACC, 2.0)
+header(s, "01 · CONOZCAN A CAMILA")
+text(
+    s,
+    M,
+    0.82,
+    4.6,
+    0.38,
+    "CAMILA · LEVANTA UN EDIFICIO NUEVO",
+    size=13,
+    font=MONO,
+    bold=True,
+    color=ACC,
+    fill=PANEL,
+    border=ACC,
+    bw=1.0,
+    pad=(0.14, 0, 0.14, 0),
+    anchor="m",
+    spc=40,
+    shape=MSO_SHAPE.ROUNDED_RECTANGLE,
+    radius=0.35,
+    name="Badge Camila",
+)
+set_title(s, None, ["Tiene todo listo para construir.", "Lleva meses esperando un permiso."], M, 1.4, 5.75, 2.35, size=36, anchor="t")
+text(s, M, 3.98, 5.65, 1.25, "Nadie puede asegurarle que su salida no va a tapar el barrio.", size=20, color=BODY, line=1.25, name="Bajada")
+hline(s, M, 5.45, 2.2, ACC, 2.0)
 
 gx, gy, gw, gh = 6.65, 0.7, 5.98, 5.85
 gcrop = crop_for(gw / gh, 0.62, 0.48)
-picture(s, RENDER / "hook.jpg", gx, gy, gw, gh, gcrop, alt="Gráfico 3D del cruce Andrés Bello con Nueva Tajamar: tramo lleno y calle vecina.")
+picture(s, RENDER / "hook.jpg", gx, gy, gw, gh, gcrop, alt="Gráfico 3D del cruce Andrés Bello con Nueva Tajamar: cuadra llena y calle de al lado.")
 rect(s, gx, gy, gw, gh, border=BORDER, bw=1.25, name="Marco gráfico 3D")
 ax, ay = anchor_xy("hook", "tajamar", gx, gy, gw, gh, gcrop)
-callout(s, gx + 3.25, gy + 0.28, 2.45, 1.22, ACC, BG, MUTED, INK, ACC, "CALLE VECINA", f"{taj_base_t['max_queue_veh']} / {taj_base_t['capacity_veh']} autos", "PICO · ESTIMADO", (ax, ay), side="l")
+callout(s, gx + 3.25, gy + 0.28, 2.45, 1.22, ACC, BG, MUTED, INK, ACC, "CALLE DE AL LADO", f"{taj_base_t['max_queue_veh']} / {taj_base_t['capacity_veh']} autos", "HORA PUNTA · ESTIMADO", (ax, ay), side="l")
 mx, my = anchor_xy("hook", "mid", gx, gy, gw, gh, gcrop)
-callout(s, gx + 0.25, gy + 4.35, 2.55, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SPILL, "TRAMO LLENO", "32 / 32 autos", "PICO · ESTIMADO", (mx, my), side="r")
+callout(s, gx + 0.25, gy + 4.35, 2.55, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SPILL, "CUADRA LLENA", "32 / 32 autos", "HORA PUNTA · ESTIMADO", (mx, my), side="r")
 footer(s, 2, "SIMULACIÓN ESTIMADA · DEMANDA SUPUESTA")
-set_notes(s, "Punteo: Historia de Camila (jefa de proyecto). Two-sentence pitch: hicimos REMUS para que Camila pueda probar cómo su obra afecta el tránsito y los permisos antes de construir, sin gastar millones ni colapsar calles vecinas.")
+set_notes(s, "Punteo: Conozcan a Camila, levanta un edificio nuevo. Hicimos REMUS para que Camila pueda probar cómo su obra cambia el tráfico y los permisos antes de construir, sin gastar millones en arreglos ni colapsar la calle de al lado.")
 
-# ===== 3 · Problema (tarjetas redondeadas estilo v2 + contraste WCAG) =====
+# ===== 3 · Problema conectado a Camila =====
 s = S[2]; clear(s); set_bg(s, BG)
-header(s, "02 · EL PROBLEMA · COSTANERA CENTER Y PERMISOS VIALES")
-set_title(s, None, "Millones en juego, decisiones a ciegas", M, 0.62, 11.5, 0.8, size=40)
+header(s, "02 · POR QUÉ LE FRENAN EL PERMISO")
+set_title(s, None, "Ya pasó en Costanera Center y costó millones", M, 0.62, 11.9, 0.8, size=36)
 
 cards_p = [
-    (tag(AMBER, "ESTIMADO") + [(" · ", {"color": MUTED, "font": MONO, "size": 13})] + tag(SKY, "PUBLICADO"), "US$ 35M", "Rediseños viales en Costanera Center (sobre >US$50M preliminares)."),
-    (tag(AMBER, "ESTIMADO") + [(" · ", {"color": MUTED, "font": MONO, "size": 13})] + tag(SKY, "PUBLICADO"), "58.000 UF", "Salida frente al Hospital Metropolitano y 5 recorridos de bus desviados."),
-    (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "Solo la mitad de los permisos viales cumple plazo (~85 días promedio)."),
+    (tag(AMBER, "EST. PUBLICADO"), "US$ 35M", "Arreglar calles después de construir"),
+    (tag(SKY, "PUBLICADO"), "58.000 UF", "Salida junto al hospital y 5 buses desviados"),
+    (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "Permisos que salen a tiempo, ~85 días de espera"),
 ]
 cw = (W - 2 * M - 0.5) / 3
 for i, (pill, big, desc) in enumerate(cards_p):
@@ -366,7 +387,7 @@ for i, (pill, big, desc) in enumerate(cards_p):
     round_card(s, cx, 1.65, cw, 3.45, fill=PANEL, border=BORDER, bw=1.0, radius=0.05, name=f"Tarjeta problema {i + 1}")
     text(s, cx + 0.28, 1.95, cw - 0.56, 0.34, pill, size=13, fill=BG, border=BORDER, bw=0.75, pad=(0.12, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.35, name=f"Pill {i + 1}")
     text(s, cx + 0.28, 2.52, cw - 0.56, 0.85, big, size=44, font=DISPLAY, bold=True, color=INK, name=f"Cifra {i + 1}")
-    text(s, cx + 0.28, 3.55, cw - 0.56, 1.25, desc, size=17, color=BODY, line=1.22, name=f"Detalle {i + 1}")
+    text(s, cx + 0.28, 3.55, cw - 0.56, 1.25, desc, size=18, color=BODY, line=1.22, name=f"Detalle {i + 1}")
 
 round_card(s, M, 5.4, W - 2 * M, 1.2, fill=SPILL_BG, border=SPILL, bw=1.25, radius=0.06, name="Alerta problema")
 text(
@@ -375,56 +396,55 @@ text(
     5.4,
     W - 2 * M - 0.7,
     1.2,
-    [[("El error que resuelve REMUS: ", {"bold": True, "color": INK}), ("mirar promedios oculta cuándo el taco simplemente se muda a la calle vecina.", {"color": SPILL_INK})]],
+    [[("Camila paga un método viejo: ", {"bold": True, "color": INK}), ("mirar solo promedios esconde cuando el taco se pasa a la calle vecina.", {"color": SPILL_INK})]],
     size=19,
     line=1.18,
     anchor="m",
     name="Texto alerta problema",
 )
 footer(s, 3, "FUENTES: MTT · PROVIDENCIA · RED MOVILIDAD")
-set_notes(s, "Punteo: Costanera Center = US$35M en rediseños (sobre >US$50M), 58.000 UF frente al Hospital Metropolitano, 5 recorridos de bus desviados. Solo 49,9% de los permisos cumple plazo (~85 días). El fallo: evaluar con promedios.")
+set_notes(s, "Punteo: En Costanera Center costó US$35M en arreglos después, 58.000 UF frente al Hospital Metropolitano y 5 buses desviados. Solo el 49,9% de los permisos sale a tiempo (~85 días). Camila paga ese método viejo basado en promedios.")
 
-# ===== 4 · Solución y por qué no es trivial (3D puntual + tarjetas + CTA) =====
+# ===== 4 · Cómo la ayuda REMUS =====
 s = S[3]; clear(s); set_bg(s, BG)
-header(s, "03 · LA SOLUCIÓN · POR QUÉ NO ES TRIVIAL")
-set_title(s, None, "El túnel de viento del tránsito urbano", M, 0.62, 6.8, 1.15, size=38)
+header(s, "03 · CÓMO LA AYUDA REMUS")
+set_title(s, None, "Prueba su esquina antes de construir", M, 0.62, 6.8, 1.15, size=38)
 
 steps = [
-    ("01", "Mismo tráfico exacto", "Cero autos “desaparecidos” al comparar antes y después.", False),
-    ("02", "Física real de cada cuadra", "Si una fila desborda y tapa el cruce anterior, la rechazamos.", False),
-    ("03", "Ajuste sin trampa (Karp)", "Reduce la espera sin empeorar calles vecinas — o avisa si es imposible.", True),
+    ("01", "Los mismos autos", "Ningún auto desaparece al comparar.", False),
+    ("02", "Cabe lo que cabe", "Si la fila tapa al vecino, se descarta.", False),
+    ("03", "Ajuste en <1 s", "Mejora el cruce o avisa si la calle no da.", True),
 ]
 for i, (num, ttl, desc, hi) in enumerate(steps):
     sy = 1.92 + i * 1.22
     round_card(s, M, sy, 6.65, 1.08, fill=PANEL, border=ACC if hi else BORDER, bw=1.5 if hi else 1.0, radius=0.06, name=f"Tarjeta paso {num}")
     text(s, M + 0.24, sy + 0.14, 0.58, 0.4, num, size=18, font=MONO, bold=True, color=ACC, name=f"Num {num}")
     text(s, M + 0.85, sy + 0.12, 5.55, 0.36, ttl, size=20, font=DISPLAY, bold=True, color=INK, name=f"Título {num}")
-    text(s, M + 0.85, sy + 0.5, 5.55, 0.5, desc, size=15, color=BODY, line=1.12, name=f"Detalle {num}")
+    text(s, M + 0.85, sy + 0.52, 5.55, 0.45, desc, size=16, color=BODY, line=1.12, name=f"Detalle {num}")
 
 px, py, pw, ph = 7.7, 0.62, 4.93, 4.95
 crop = crop_for(pw / ph, 0.55, 0.52)
-picture(s, RENDER / "holanda-fixed.jpg", px, py, pw, ph, crop, alt="Acceso al Hospital Metropolitano saturado al 100% con propuesta rechazada.")
+picture(s, RENDER / "holanda-fixed.jpg", px, py, pw, ph, crop, alt="Acceso al Hospital Metropolitano lleno al 100% con propuesta descartada.")
 rect(s, px, py, pw, ph, border=BORDER, bw=1.25, name="Marco Holanda")
 hx, hy = anchor_xy("holanda-fixed", "access", px, py, pw, ph, crop)
-callout(s, px + 0.2, py + 0.2, 2.75, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SPILL, "ACCESO HOSPITAL", f"{hol_base['max_queue_veh']} → {hol_fix['max_queue_veh']} autos", "RECHAZADA · ESTIMADO", (hx, hy), side="l")
+callout(s, px + 0.2, py + 0.2, 2.75, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SPILL, "HOSPITAL", f"{hol_base['max_queue_veh']} → {hol_fix['max_queue_veh']} autos", "DESCARTADA", (hx, hy), side="l")
 
-round_card(s, M, 5.82, W - 2 * M, 0.92, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name="Banner CTA solución")
-text(s, M + 0.28, 5.82, 3.6, 0.92, "US$ 37M a 102M", size=30, font=DISPLAY, bold=True, color=ACC, anchor="m", name="VPN cifra")
-text(s, M + 3.95, 5.82, 5.2, 0.92, "COSTO DE ATRASO Y REDISEÑO ESTIMADO EN JUEGO", size=13, font=MONO, bold=True, color=AMBER, anchor="m", spc=40, name="VPN etiqueta")
-text(s, W - M - 2.6, 6.02, 2.35, 0.52, "VER RESULTADO →", size=14, font=MONO, bold=True, color=BG, fill=ACC, align="c", anchor="m", spc=40, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, name="CTA solución")
+round_card(s, M, 5.82, W - 2 * M, 0.92, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name="Banner valor solución")
+text(s, M + 0.28, 5.82, 3.6, 0.92, "US$ 37M a 102M", size=30, font=DISPLAY, bold=True, color=ACC, anchor="m", name="Valor cifra")
+text(s, M + 3.95, 5.82, 8.0, 0.92, "Lo que un proyecto así puede perder si se atrasa (estimado)", size=17, color=BODY, anchor="m", name="Valor etiqueta")
 footer(s, 4, "RESULTADOS EN MENOS DE 1 SEGUNDO")
-set_notes(s, "Punteo: Por qué no es trivial: muchas herramientas promedian o hacen desaparecer autos cuando se satura. REMUS mantiene exactamente el mismo tráfico, respeta la física de cada cuadra y optimiza sin trasladar la cola (o dice si es físicamente imposible, como Holanda en hora punta).")
+set_notes(s, "Punteo: Otras herramientas promedian o hacen desaparecer autos cuando se llena la calle. Con REMUS, Camila mantiene los mismos autos, respeta lo que cabe en cada cuadra y recibe un ajuste en <1 s (o aviso si la calle no da).")
 
-# ===== 5 · Prueba visual Base vs Karp (gráfico 3D comparativo puntual) =====
+# ===== 5 · Lo que ve Camila en su esquina =====
 s = S[4]; clear(s); set_bg(s, BG)
-header(s, "04 · COSTANERA CENTER · ANDRÉS BELLO / NUEVA TAJAMAR")
-set_title(s, None, f"−{pct[:2]} % menos espera, sin mover el taco", M, 0.62, 11.5, 0.8, size=40)
+header(s, "04 · LO QUE VE CAMILA EN SU ESQUINA")
+set_title(s, None, f"{pct[:2]} % menos espera, sin mover el taco", M, 0.62, 11.5, 0.8, size=40)
 
 pw, ph, py = 5.9, 3.72, 1.5
 crop = crop_for(pw / ph, 0.42)
 lx, rx = M, W - M - pw
-picture(s, RENDER / "compare-base.jpg", lx, py, pw, ph, crop, alt="Escenario antes: tramo lleno (32/32).")
-picture(s, RENDER / "compare-karp.jpg", rx, py, pw, ph, crop, alt="Escenario con REMUS: tramo despejado (10/32) y calle vecina intacta.")
+picture(s, RENDER / "compare-base.jpg", lx, py, pw, ph, crop, alt="Escenario antes: cuadra llena (32/32).")
+picture(s, RENDER / "compare-karp.jpg", rx, py, pw, ph, crop, alt="Escenario con REMUS: cuadra libre (10/32) y calle de al lado igual.")
 rect(s, lx, py, pw, ph, border=SPILL, bw=1.25, name="Marco antes")
 rect(s, rx, py, pw, ph, border=ACC, bw=1.5, name="Marco REMUS")
 
@@ -433,60 +453,60 @@ rect(s, lx + 0.3, py + 0.28, 0.18, 0.18, fill=SPILL, shape=MSO_SHAPE.ISOSCELES_T
 text(s, rx + 0.16, py + 0.16, 3.1, 0.44, [[("CON REMUS · estimado", {"font": MONO, "bold": True, "size": 13, "color": INK, "spc": 40})]], fill=BG, border=ACC, bw=1.25, pad=(0.48, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.25, name="Rótulo REMUS")
 rect(s, rx + 0.3, py + 0.28, 0.18, 0.18, border=ACC, bw=2.25, shape=MSO_SHAPE.OVAL, name="Forma REMUS")
 
-text(s, lx + 0.16, py + ph - 0.58, pw - 0.32, 0.44, [[(f"Tramo saturado (32/32) · {EXT['base']} autos fuera", {"font": MONO, "size": 13, "color": INK, "bold": True})]], fill=BG, border=BORDER, bw=0.75, pad=(0.14, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.2, name="Pie antes")
-text(s, rx + 0.16, py + ph - 0.58, pw - 0.32, 0.44, [[(f"Tramo libre (10/32) · {EXT['karp']} autos fuera", {"font": MONO, "size": 13, "color": INK, "bold": True})]], fill=BG, border=BORDER, bw=0.75, pad=(0.14, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.2, name="Pie REMUS")
+text(s, lx + 0.16, py + ph - 0.58, pw - 0.32, 0.44, [[(f"32/32 llena · {EXT['base']} autos fuera", {"font": MONO, "size": 13, "color": INK, "bold": True})]], fill=BG, border=BORDER, bw=0.75, pad=(0.14, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.2, name="Pie antes")
+text(s, rx + 0.16, py + ph - 0.58, pw - 0.32, 0.44, [[(f"10/32 libre · {EXT['karp']} autos fuera", {"font": MONO, "size": 13, "color": INK, "bold": True})]], fill=BG, border=BORDER, bw=0.75, pad=(0.14, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.2, name="Pie REMUS")
 
 text(s, W / 2 - 1.0, py + ph / 2 - 0.55, 2.0, 1.1, [[(f"−{pct} %", {"font": DISPLAY, "size": 36, "bold": True, "color": BG})], [("ESPERA", {"font": MONO, "size": 13, "bold": True, "color": BG, "spc": 60})]], fill=ACC, align="c", anchor="m", line=0.95, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.14, name="Delta de espera")
 
 ym = py + ph + 0.22
 round_card(s, lx, ym, pw, 1.12, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name="Resumen antes")
-text(s, lx + 0.25, ym + 0.14, pw - 0.5, 0.46, f"{fx(b_ok)} viajes completados", size=24, font=DISPLAY, bold=True, color=INK, name="Completados antes")
-text(s, lx + 0.25, ym + 0.62, pw - 0.5, 0.36, f"{fx(b_pend)} pendientes ({fx(req)} totales)", size=16, color=MUTED, name="Pendientes antes")
+text(s, lx + 0.25, ym + 0.14, pw - 0.5, 0.46, f"{fx(b_ok)} autos pasan", size=24, font=DISPLAY, bold=True, color=INK, name="Completados antes")
+text(s, lx + 0.25, ym + 0.62, pw - 0.5, 0.36, f"{fx(b_pend)} esperando · {fx(req)} en total", size=16, color=MUTED, name="Pendientes antes")
 
 round_card(s, rx, ym, pw, 1.12, fill=PANEL, border=ACC, bw=1.25, radius=0.06, name="Resumen REMUS")
-text(s, rx + 0.25, ym + 0.14, pw - 0.5, 0.46, f"{fx(k_ok)} viajes completados", size=24, font=DISPLAY, bold=True, color=ACC, name="Completados REMUS")
-text(s, rx + 0.25, ym + 0.62, pw - 0.5, 0.36, f"Calle vecina intacta ({taj_karp_t['max_queue_veh']}/{taj_karp_t['capacity_veh']}) · {fx(req)} totales", size=16, color=BODY, name="Pendientes REMUS")
-footer(s, 5, f"MISMA CÁMARA · MISMOS {fx(req)} VIAJES · SIN TRASLADAR LA COLA")
-set_notes(s, "Punteo: En mesa se puede mostrar en vivo o apoyar directo acá. Mismos 1.680 viajes: -46,3% espera y la calle vecina queda intacta (20/22). Si falla el PC, seguir aquí sin pedir perdón.")
+text(s, rx + 0.25, ym + 0.14, pw - 0.5, 0.46, f"{fx(k_ok)} autos pasan", size=24, font=DISPLAY, bold=True, color=ACC, name="Completados REMUS")
+text(s, rx + 0.25, ym + 0.62, pw - 0.5, 0.36, f"Calle de al lado igual: {taj_karp_t['max_queue_veh']}/{taj_karp_t['capacity_veh']}", size=16, color=BODY, name="Pendientes REMUS")
+footer(s, 5, f"MISMOS {fx(req)} VIAJES · SIN MOVER EL TACO")
+set_notes(s, "Punteo: Lo que ve Camila (o en vivo en la app): mismos 1.680 viajes, 46,3% menos espera, pasan más autos y la calle de al lado queda igual (20/22). Si falla en vivo, seguir aquí sin pedir perdón.")
 
-# ===== 6 · Mercado (sin 3D, círculos corregidos + tarjetas estilo v2) =====
+# ===== 6 · Cuántos casos como el de Camila hay =====
 s = S[5]; clear(s); set_bg(s, BG)
-header(s, "05 · MERCADO Y MODELO DE NEGOCIO")
-set_title(s, None, "1.780 proyectos al año necesitan permiso vial en Chile", M, 0.62, 11.9, 0.75, size=34)
+header(s, "05 · CUÁNTOS CASOS COMO EL DE CAMILA HAY")
+set_title(s, None, "1.780 proyectos al año piden este permiso en Chile", M, 0.62, 11.9, 0.75, size=34)
 
-picture(s, MEDIA / "image-6-1.png", M, 1.75, 3.9, 3.9, alt="Círculos concéntricos TAM, SAM y SOM de Chile")
-text(s, M + 0.5, 1.95, 2.9, 0.6, [[("TAM · CHILE", {"font": MONO, "size": 13, "color": MUTED, "bold": True, "spc": 40})], [("US$ 5,3M – 8,9M", {"font": DISPLAY, "size": 18, "bold": True, "color": INK})]], align="c", line=0.95, name="TAM círculo")
-text(s, M + 0.5, 3.15, 2.9, 0.58, [[("SAM · MEDIO/ALTO", {"font": MONO, "size": 12, "color": MUTED, "bold": True, "spc": 30})], [("US$ 3,2M – 5,2M", {"font": DISPLAY, "size": 16, "bold": True, "color": INK})]], align="c", line=0.95, name="SAM círculo")
-text(s, M + 0.5, 4.42, 2.9, 0.58, [[("SOM · AÑO 1", {"font": MONO, "size": 13, "color": ACC, "bold": True, "spc": 40})], [("US$ 40K – 90K", {"font": DISPLAY, "size": 17, "bold": True, "color": INK})]], align="c", line=0.95, name="SOM círculo")
+picture(s, MEDIA / "image-6-1.png", M, 1.75, 3.9, 3.9, alt="Círculos de tamaño de mercado en Chile")
+text(s, M + 0.5, 1.95, 2.9, 0.6, [[("TODO CHILE", {"font": MONO, "size": 13, "color": MUTED, "bold": True, "spc": 40})], [("US$ 5,3M a 8,9M", {"font": DISPLAY, "size": 18, "bold": True, "color": INK})]], align="c", line=0.95, name="Todo Chile círculo")
+text(s, M + 0.5, 3.15, 2.9, 0.58, [[("OBRAS GRANDES", {"font": MONO, "size": 12, "color": MUTED, "bold": True, "spc": 30})], [("US$ 3,2M a 5,2M", {"font": DISPLAY, "size": 16, "bold": True, "color": INK})]], align="c", line=0.95, name="Grandes círculo")
+text(s, M + 0.5, 4.42, 2.9, 0.58, [[("PRIMER AÑO", {"font": MONO, "size": 13, "color": ACC, "bold": True, "spc": 40})], [("US$ 40K a 90K", {"font": DISPLAY, "size": 17, "bold": True, "color": INK})]], align="c", line=0.95, name="Año 1 círculo")
 
 rows = [
-    ("TAM", "~1.780 proy./año", "Permisos viales urbanos en Chile (US$ 5,3M–8,9M est.)"),
-    ("SAM", "~730 proy./año", "Proyectos de impacto medio y alto (US$ 3,2M–5,2M est.)"),
-    ("SOM", "10–15 pilotos", "Año 1 en RM y Concepción (US$ 40K–90K est.)"),
+    ("CHILE", "1.780 / año", "Proyectos que piden permiso de tránsito"),
+    ("GRANDES", "730 / año", "Obras con mayor impacto en la calle"),
+    ("AÑO 1", "10 a 15 pilotos", "Santiago y Concepción"),
 ]
 rx0 = 5.2
 for i, (k, big, desc) in enumerate(rows):
     y = 1.72 + i * 1.04
-    text(s, rx0, y + 0.12, 0.8, 0.4, k, size=14, font=MONO, bold=True, color=ACC if k == "SOM" else MUTED, spc=60, name=f"{k} etiqueta")
-    text(s, rx0 + 0.85, y, 3.3, 0.6, big, size=28, font=DISPLAY, bold=True, color=ACC if k == "SOM" else INK, anchor="m", name=f"{k} cifra")
-    text(s, rx0 + 4.25, y + 0.05, 3.18, 0.85, desc, size=14, color=BODY, line=1.15, name=f"{k} detalle")
+    text(s, rx0, y + 0.12, 1.15, 0.4, k, size=14, font=MONO, bold=True, color=ACC if k == "AÑO 1" else MUTED, spc=40, name=f"{k} etiqueta")
+    text(s, rx0 + 1.2, y, 2.75, 0.6, big, size=28, font=DISPLAY, bold=True, color=ACC if k == "AÑO 1" else INK, anchor="m", name=f"{k} cifra")
+    text(s, rx0 + 4.05, y + 0.12, 3.38, 0.65, desc, size=15, color=BODY, line=1.15, name=f"{k} detalle")
     hline(s, rx0, y + 0.92, W - M - rx0)
 
 for i, (ttl, desc) in enumerate([
-    ("QUIÉN PAGA", "Inmobiliarias, operadores y consultoras. Piloto pagado → suscripción."),
-    ("AUTORIDAD", "Recibe evidencia clara y trazable, y conserva la decisión."),
+    ("QUIÉN PAGA", "Inmobiliarias y consultoras. Piloto pagado y luego plan mensual."),
+    ("AUTORIDAD", "Recibe datos claros y toma la decisión final."),
 ]):
     bx = rx0 + i * 3.85
     round_card(s, bx, 5.05, 3.6, 1.55, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name=f"Tarjeta {ttl}")
     text(s, bx + 0.24, 5.25, 3.12, 0.3, ttl, size=13, font=MONO, bold=True, color=ACC, spc=60, name=f"{ttl} etiqueta")
-    text(s, bx + 0.24, 5.62, 3.12, 0.85, desc, size=15, color=BODY, line=1.18, name=f"{ttl} detalle")
+    text(s, bx + 0.24, 5.65, 3.12, 0.8, desc, size=15, color=BODY, line=1.2, name=f"{ttl} detalle")
 footer(s, 6, "FUENTES: MTT 2025 · SEA CHILE 2025 · TICKETS SUPUESTOS")
-set_notes(s, "Punteo: Quién paga = inmobiliarias, operadores y consultoras (piloto pagado -> suscripción). La autoridad recibe el informe trazable y conserva la decisión. ~1.780 proyectos al año en Chile.")
+set_notes(s, "Punteo: Quién paga = inmobiliarias, dueños de malls y consultoras (piloto pagado y luego plan mensual). La autoridad recibe datos claros y decide. 1.780 proyectos al año en Chile, 730 grandes, meta 10 a 15 pilotos Año 1.")
 
-# ===== 7 · Tracción y Plan (3 tarjetas redondeadas estilo v2 + contraste) =====
+# ===== 7 · Hoy y qué sigue =====
 s = S[6]; clear(s); set_bg(s, BG)
-header(s, "06 · TRACCIÓN Y PLAN")
-set_title(s, None, "Construido en menos de 20 horas", M, 0.62, 11.5, 0.8, size=40)
+header(s, "06 · HOY Y QUÉ SIGUE")
+set_title(s, None, "Ya corre en 3 cruces reales. Ahora vamos a la calle.", M, 0.62, 11.9, 0.8, size=36)
 
 
 def card_bullets(x, y, w, h, head, items, border_col, name):
@@ -498,16 +518,16 @@ def card_bullets(x, y, w, h, head, items, border_col, name):
         text(s, x + 0.52, yy, w - 0.76, 0.45, it, size=18, color=INK, name=f"{name} ítem {i + 1}")
 
 
-card_bullets(M, 1.65, 5.82, 2.55, "FUNCIONA HOY", ["3 escenarios reales cargados", "Optimización en menos de 1 segundo", "Informe ejecutivo descargable"], ACC, "Hoy")
-card_bullets(6.81, 1.65, 5.82, 2.55, "PRÓXIMOS PASOS", ["Pilotos pagados (El Cortijo y Ñuñoa)", "Adaptable a cualquier esquina", "Escala a suscripción recurrente"], BORDER, "Siguiente")
+card_bullets(M, 1.65, 5.82, 2.55, "HOY FUNCIONA", ["3 cruces reales", "Respuesta en <1 s", "Reporte listo para entregar"], ACC, "Hoy")
+card_bullets(6.81, 1.65, 5.82, 2.55, "QUÉ SIGUE", ["Pilotos en El Cortijo y Ñuñoa", "Funciona en cualquier esquina", "Pasar a plan mensual"], BORDER, "Siguiente")
 
 round_card(s, M, 4.45, W - 2 * M, 2.25, fill=PANEL, border=BORDER, bw=1.0, radius=0.05, name="Tarjeta premio")
-text(s, M + 0.28, 4.65, 8.0, 0.3, "USO DEL PREMIO · US$ 12.000 · 6 MESES", size=13, font=MONO, bold=True, color=ACC, spc=60, name="Premio etiqueta")
+text(s, M + 0.28, 4.65, 8.0, 0.3, "PREMIO US$ 12.000 EN 6 MESES", size=13, font=MONO, bold=True, color=ACC, spc=60, name="Premio etiqueta")
 parts = [
-    (37.5, "US$ 4.500 (37,5 %)", "Terreno y 2–3 pilotos", ACC),
-    (33.3, "US$ 4.000 (33,3 %)", "Producto multi-cruce", "1FA899"),
-    (16.7, "US$ 2.000 (16,7 %)", "Operación y datos", "187A70"),
-    (12.5, "US$ 1.500 (12,5 %)", "Salida comercial", "94A3B8"),
+    (37.5, "US$ 4.500", "Terreno y pilotos", ACC),
+    (33.3, "US$ 4.000", "Varias cuadras", "1FA899"),
+    (16.7, "US$ 2.000", "Datos", "187A70"),
+    (12.5, "US$ 1.500", "Ventas", "94A3B8"),
 ]
 tw = W - 2 * M - 0.56 - 0.09 * 3
 x = M + 0.28
@@ -520,38 +540,71 @@ col_widths = [3.55, 3.25, 2.35, 2.22]
 x = M + 0.28
 for (pc, a, b, col), bw_col in zip(parts, col_widths):
     rect(s, x, 5.55, 0.12, 0.12, fill=col, shape=MSO_SHAPE.OVAL, name=f"Dot {a}")
-    text(s, x + 0.2, 5.45, bw_col - 0.25, 0.36, a, size=16 if pc > 20 else 15, font=DISPLAY, bold=True, color=INK, name=f"{a} cifra")
-    text(s, x + 0.2, 5.84, bw_col - 0.25, 0.6, b, size=14, color=BODY, line=1.1, name=f"{a} detalle")
+    text(s, x + 0.2, 5.45, bw_col - 0.25, 0.36, a, size=18, font=DISPLAY, bold=True, color=INK, name=f"{a} cifra")
+    text(s, x + 0.2, 5.84, bw_col - 0.25, 0.5, b, size=15, color=BODY, line=1.1, name=f"{a} detalle")
     x += bw_col
 footer(s, 7, "PILOTOS EN TERRENO · EL CORTIJO · ÑUÑOA")
-set_notes(s, "Punteo: Construido en <20 h: 3 casos reales, optimización <1 s e informe ejecutivo. Próximo: pilotos pagados (El Cortijo y Ñuñoa). Con US$12.000 financiamos mediciones en terreno para los primeros 2–3 pilotos.")
+set_notes(s, "Punteo: Ya corre en 3 cruces reales, responde en <1 s y entrega reporte listo. Sigue: El Cortijo y Ñuñoa. Con US$12.000 pagamos mediciones en la calle para cerrar 2 a 3 pilotos.")
 
-# ===== 8 · Equipo (3 tarjetas redondeadas estilo v2 + contraste) =====
+# ===== 8 · Equipo (al final, roles simples) =====
 s = S[7]; clear(s); set_bg(s, BG)
 header(s, "07 · EQUIPO")
-set_title(s, None, "Tres ingenieros complementarios", M, 0.62, 11.5, 0.8, size=40)
+set_title(s, None, "Quién está detrás de REMUS", M, 0.62, 11.5, 0.8, size=40)
 team = [
-    ("image-8-1.jpeg", "Juan Ignacio Rodríguez", "Finanzas y riesgo regulatorio", "Traduce el atraso de permisos en impacto financiero real."),
-    ("image-8-2.jpeg", "Diego Muñoz", "Simulación y datos urbanos", "Construyó el motor que modela la ciudad calle por calle."),
-    ("image-8-3.jpeg", "Rodolfo Hidalgo", "Producto y negocio", "Diseñó la optimización y la estrategia comercial."),
+    ("image-8-1.jpeg", "Juan Ignacio Rodríguez", "Números y costos"),
+    ("image-8-2.jpeg", "Diego Muñoz", "Simulación de tráfico"),
+    ("image-8-3.jpeg", "Rodolfo Hidalgo", "Producto y clientes"),
 ]
 cw = (W - 2 * M - 0.5) / 3
-for i, (img, name, role, desc) in enumerate(team):
+for i, (img, name, role) in enumerate(team):
     x = M + i * (cw + 0.25)
-    round_card(s, x, 1.65, cw, 4.95, fill=PANEL, border=BORDER, bw=1.0, radius=0.05, name=f"Tarjeta {name}")
-    picture(s, MEDIA / img, x + 0.32, 1.95, 1.45, 1.45, alt=f"Retrato de {name}", oval=True)
-    rect(s, x + 0.3, 1.93, 1.49, 1.49, border=ACC, bw=1.5, shape=MSO_SHAPE.OVAL, name=f"Aro {name}")
-    text(s, x + 0.32, 3.65, cw - 0.64, 0.42, name, size=19, font=DISPLAY, bold=True, color=INK, name=f"{name}")
-    text(s, x + 0.32, 4.18, cw - 0.64, 0.45, role, size=14, font=MONO, bold=True, color=ACC, line=1.05, name=f"{name} rol")
-    text(s, x + 0.32, 4.78, cw - 0.64, 1.4, desc, size=17, color=BODY, line=1.22, name=f"{name} detalle")
+    round_card(s, x, 1.75, cw, 4.45, fill=PANEL, border=BORDER, bw=1.0, radius=0.05, name=f"Tarjeta {name}")
+    picture(s, MEDIA / img, x + 0.35, 2.15, 1.65, 1.65, alt=f"Retrato de {name}", oval=True)
+    rect(s, x + 0.33, 2.13, 1.69, 1.69, border=ACC, bw=1.5, shape=MSO_SHAPE.OVAL, name=f"Aro {name}")
+    text(s, x + 0.35, 4.12, cw - 0.7, 0.48, name, size=21, font=DISPLAY, bold=True, color=INK, name=f"{name}")
+    text(s, x + 0.35, 4.72, cw - 0.7, 0.45, role, size=15, font=MONO, bold=True, color=ACC, line=1.05, name=f"{name} rol")
 footer(s, 8, "UDD SANTIAGO · HACK INFRA FUTURO")
-set_notes(s, "Punteo rápido (7 s): Juan Ignacio en finanzas y riesgo, Diego en simulación y datos urbanos, y yo en producto y negocio.")
+set_notes(s, "Punteo rápido (7 s): Juan Ignacio en números y costos, Diego en simulación de tráfico, y yo en producto y clientes.")
 
-# ===== 9 · Cierre / CTA antiguo (v2 intacto) =====
-set_notes(S[8], "Pausa de 1 segundo antes de la pregunta final.")
+# ===== 9 · Cierre en eco con Camila =====
+s = S[8]; clear(s); set_bg(s, BG)
+header(s, "08 · CIERRE")
+text(
+    s,
+    M,
+    2.15,
+    W - 2 * M,
+    1.55,
+    "Camila ya puede probar su esquina antes de construir.",
+    size=42,
+    font=DISPLAY,
+    bold=True,
+    color=INK,
+    align="c",
+    anchor="m",
+    line=1.1,
+    name="Cierre eco",
+)
+text(
+    s,
+    M,
+    3.95,
+    W - 2 * M,
+    1.05,
+    "¿Por qué seguir decidiendo a ciegas?",
+    size=36,
+    font=DISPLAY,
+    bold=True,
+    color=ACC,
+    align="c",
+    anchor="m",
+    name="Pregunta cierre",
+)
+footer(s, 9, "NO PLANIFIQUES A CIEGAS · PRUEBA REMUS")
+set_notes(s, "Pausa de 1 segundo antes de la pregunta final. Mirar al jurado y cerrar firme.")
 
 # ===== 10 · Contraportada antigua (v2 intacta) =====
-set_notes(S[9], "Contraportada fija para Q&A. Aquí sí responder con detalles técnicos si el jurado pregunta.")
+set_notes(S[9], "Contraportada fija para Q&A. Responder con datos y detalle técnico solo si un juez lo pregunta.")
 
 prs.save(OUT)
 print("escrito", OUT.relative_to(ROOT))
