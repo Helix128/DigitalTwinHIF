@@ -9,6 +9,8 @@ import { LoadingBanner, LoadingBar, SkeletonLines, Spinner } from "../ui/Loading
 import { TypePicker, fromType, type Chosen } from "./TypePicker";
 import { GROUPS, PROJECT_TYPES, norm, typeById } from "../../application/projectTypes";
 import { AreaPanel, useAreaZone, type AreaTipo } from "./AreaPanel";
+import { PANEL } from "./Surface";
+import { TabList } from "./Tabs";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const is404 = (e: unknown) => /HTTP 404|HTTP 405|No hay conexión/.test(msg(e));
@@ -36,11 +38,10 @@ const detectType = (txt: string, fallbackLabel: string): Chosen => {
   return best ? fromType(best.p) : { key: "libre", label: fallbackLabel || "Proyecto", base: "acceso", catalogId: null };
 };
 const NEAR_LIMIT_M = 1500;
-const ONBOARDING_STEPS = [
-  ["1. Buscar o subir", "Busca obras y proyectos publicados en Chile o sube tus PDFs."],
-  ["2. Extraer datos", "Leemos ubicación, rango horario, horizonte y supuestos con citas."],
-  ["3. Confirmar red", "Ubica el punto y arma la red real desde OpenStreetMap."],
-  ["4. Simular", "Compara Base vs Propuesta con los mismos viajes."],
+const ROUTES = [
+  ["existente", "buscar", "Buscar una obra o proyecto existente", "Necesitas: nombre o ciudad de la obra.", "Obtienes: fichas oficiales de organismos chilenos, vista previa y datos extraídos con citas por página."],
+  ["existente", "subir", "Subir documentos o pegar URL oficial", "Necesitas: un PDF (EISTU/IMIV, decreto, resolución) o su URL oficial.", "Obtienes: accesos, pistas, semáforos y mitigaciones con cita por página."],
+  ["planificar", "buscar", "Planificar desde cero en el mapa", "Necesitas: tipo de intervención y un punto en Chile.", "Obtienes: red real desde OpenStreetMap y un plan inicial para simular Base vs Propuesta con los mismos viajes."],
 ] as const;
 
 type Mode = "existente" | "planificar";
@@ -72,9 +73,9 @@ const CATEGORY_LABELS = {
 } satisfies Record<NonNullable<PublicProjectHit["doc_category"]>, string>;
 
 const SIMULABILITY_LABELS = {
-  alta: { label: "Base para configurar simulación", color: "bg-emerald-100 text-emerald-900" },
-  parcial: { label: "Faltan datos para simular", color: "bg-amber-100 text-amber-900" },
-  solo_referencia: { label: "Solo referencia", color: "bg-slate-100 text-slate-800" },
+  alta: { label: "Base para configurar simulación", color: "bg-positive-soft text-positive" },
+  parcial: { label: "Faltan datos para simular", color: "bg-warning-soft text-warning" },
+  solo_referencia: { label: "Solo referencia", color: "bg-surface-sunken text-ink-muted" },
 } satisfies Record<NonNullable<PublicProjectHit["simulability"]>, { label: string; color: string }>;
 
 function isWorkCandidate(hit: DocumentResult) {
@@ -217,7 +218,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
         </a>
       </div>
 
-      <header className="space-y-2 rounded-[6px] border border-line bg-surface p-4">
+      <header className="space-y-2 rounded-panel border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center gap-1.5 text-[0.75rem]">
           <span className="rounded-full border border-line-strong bg-surface-elevated px-2.5 py-0.5 font-semibold text-ink">{preview.data?.organismo || preview.hit.organismo}</span>
           <span className="rounded-full border border-line px-2.5 py-0.5 text-ink-muted">{preview.hit.doc_category ? CATEGORY_LABELS[preview.hit.doc_category] : "Sin categoría"}</span>
@@ -227,7 +228,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
         {preview.data?.note && <p className="text-[0.75rem] text-ink-subtle">{preview.data.note}</p>}
       </header>
 
-      <div aria-live="polite" className="rounded-[6px] border border-line bg-surface p-4">
+      <div aria-live="polite" className="rounded-panel border border-line bg-surface p-4">
         <p className="label mb-2 text-[0.75rem] font-semibold uppercase tracking-wide text-ink-muted">Extracto / Vista previa</p>
         {preview.loading ? (
           <div className="space-y-3">
@@ -243,7 +244,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
       </div>
 
       {preview.hit.is_pdf && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-line bg-surface p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface p-3.5">
           <p className="text-[0.8125rem] text-ink-muted">
             {addedSelf ? "Este PDF ya está en tu lista de extracción." : "Si este documento corresponde a la obra, agrégalo para extraer datos con Mistral + Inkling."}
           </p>
@@ -254,7 +255,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
       )}
 
       {linked.length > 0 && (
-        <div className="space-y-3 rounded-[6px] border border-line bg-surface p-4">
+        <div className="space-y-3 rounded-panel border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="label text-[0.9375rem] font-semibold text-ink">PDFs oficiales de esta concesión ({linked.length})</h4>
@@ -318,7 +319,6 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const previewSeq = useRef(0);
   const previewTrigger = useRef<HTMLButtonElement | null>(null);
   const [working, setWorking] = useState(false);
-  const [extractSec, setExtractSec] = useState(0);
   const [pipeline, setPipeline] = useState<DraftPipeline | null>(null);
   const [draftDocs, setDraftDocs] = useState<SourceDocument[]>([]);
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -360,16 +360,6 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     else if (!e.shiftKey && (cur === last || !box.current.contains(cur))) { e.preventDefault(); first.focus(); }
   };
   useEffect(() => { box.current?.querySelector<HTMLElement>("main input:not([type=file]),main button:not([disabled]),main textarea")?.focus(); }, [step]);
-
-  useEffect(() => {
-    if (!working || step !== "docs") {
-      setExtractSec(0);
-      return;
-    }
-    const started = Date.now();
-    const id = window.setInterval(() => setExtractSec(Math.floor((Date.now() - started) / 1000)), 400);
-    return () => window.clearInterval(id);
-  }, [working, step]);
 
   useEffect(() => {
     if (!pt) { setNear(null); return; }
@@ -602,14 +592,6 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
   const activePreview = step === "docs" && previewStack.length > 0 ? previewStack[previewStack.length - 1] : null;
   const extractingDocs = step === "docs" && working;
-  const extractPhase =
-    extractSec < 4
-      ? { pct: 20, step: "1/4", detail: "Leyendo texto y páginas de los documentos…" }
-      : extractSec < 9
-        ? { pct: 48, step: "2/4", detail: "Buscando ubicación, comuna y costos…" }
-        : extractSec < 15
-          ? { pct: 74, step: "3/4", detail: "Extrayendo accesos, pistas, semáforos y mitigaciones…" }
-          : { pct: 90, step: "4/4", detail: "Verificando citas por página y formateando borrador…" };
   const isMap = step === "ubicacion";
   const footer = (
     <div className="sticky bottom-0 z-10 flex shrink-0 items-center gap-2 border-t border-line bg-surface-elevated px-4 py-2.5">
@@ -634,7 +616,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             <h2 id="np-title" className="label text-[1rem] font-semibold">Nuevo proyecto{mode && <span className="font-normal text-ink-subtle"> · paso {i + 1} de {total}</span>}</h2>
             <button type="button" className="btn btn-ghost btn-sm ml-auto" onClick={onClose} aria-label="Cerrar asistente"><IconClose /></button>
           </div>
-          {mode && <div aria-hidden className="mt-2 h-1 bg-line"><div className="h-full bg-accent transition-[width]" style={{ width: `${((i + 1) / total) * 100}%` }} /></div>}
+          {mode && <div aria-hidden className="mt-2 h-1 bg-line"><div className="h-full origin-left bg-accent" style={{ transform: `scaleX(${(i + 1) / total})` }} /></div>}
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
@@ -646,32 +628,16 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
           <div className={`flex flex-col lg:min-h-0 ${isMap ? "lg:w-[24rem] lg:shrink-0 lg:border-l lg:border-line" : "mx-auto w-full max-w-[46rem] flex-1"}`}>
         <main className="px-4 py-3 text-sm lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {step === "inicio" && (
-            <div className="space-y-4">
-              <section aria-label="Recorrido de trabajo" className="rounded-[6px] border border-line bg-surface p-3">
-                <p className="label text-[0.75rem] font-semibold uppercase tracking-wide text-ink-muted">Cómo funciona REMUS</p>
-                <ol className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {ONBOARDING_STEPS.map(([t, d]) => (
-                    <li key={t} className="rounded-[4px] border border-line bg-surface-elevated px-2.5 py-2">
-                      <p className="label text-[0.8125rem] font-semibold text-ink">{t}</p>
-                      <p className="mt-0.5 text-[0.75rem] text-ink-muted">{d}</p>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-
-              <div>
-                <p className="label font-semibold text-ink">¿Cómo quieres partir?</p>
-                {([
-                  ["existente", "buscar", "Buscar una obra o proyecto existente", "Busca obras y proyectos inmobiliarios o viales en organismos oficiales de Chile, previsualiza sus fichas y extrae datos con Mistral + Inkling."],
-                  ["existente", "subir", "Subir documentos o pegar URL oficial", "Carga un EISTU/IMIV, decreto o resolución propia para extraer accesos, pistas, semáforos y mitigaciones con citas por página."],
-                  ["planificar", "buscar", "Planificar desde cero en el mapa", "Elige tipo de intervención y punto en Chile. REMUS arma la red real desde OpenStreetMap y propone un plan inicial."],
-                ] as const).map(([m, tab, t, d]) => (
-                  <button key={t} type="button" onClick={() => pick(m, tab)} className="mt-2.5 block w-full rounded-[6px] border border-line-strong bg-surface p-3 text-left hover:bg-surface-hover">
-                    <span className="label block text-[0.9375rem] font-semibold text-ink">{t}</span>
-                    <span className="mt-0.5 block text-[0.8125rem] text-ink-muted">{d}</span>
-                  </button>
-                ))}
-              </div>
+            <div>
+              <p className="label font-semibold text-ink">¿Cómo quieres partir?</p>
+              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Elige un camino. Al final, REMUS compara Base y Propuesta con los mismos viajes.</p>
+              {ROUTES.map(([m, tab, t, need, get]) => (
+                <button key={t} type="button" onClick={() => pick(m, tab)} className="mt-2.5 block w-full rounded-panel border border-line-strong bg-surface p-3 text-left hover:bg-surface-hover">
+                  <span className="label block text-[0.9375rem] font-semibold text-ink">{t}</span>
+                  <span className="mt-0.5 block text-[0.8125rem] text-ink">{need}</span>
+                  <span className="block text-[0.8125rem] text-ink-muted">{get}</span>
+                </button>
+              ))}
             </div>
           )}
 
@@ -688,11 +654,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               </header>
               <LoadingBanner
                 title={`Analizando ${docs.length} documento(s)…`}
-                detail={extractPhase.detail}
-                stepLabel={extractPhase.step}
-                progress={extractPhase.pct}
+                detail="Sin porcentaje: el servidor no informa etapas. El tiempo depende del tamaño de los documentos."
               />
-              <div className="rounded-[6px] border border-line bg-surface p-3.5">
+              <div className="rounded-panel border border-line bg-surface p-3.5">
                 <p className="label text-[0.8125rem] font-semibold text-ink">Documentos incluidos ({docs.length})</p>
                 <ul className="mt-2 divide-y divide-line border-t border-line">
                   {docs.map((d) => (
@@ -728,17 +692,11 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                 <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Busca una obra o proyecto publicado, sube un PDF o pega una URL oficial.</p>
               </div>
 
-              <div role="tablist" aria-label="Origen de documentos" className="grid grid-cols-3 border-b border-line">
-                {([["buscar", "Buscar proyecto"], ["subir", "Subir PDF / URL"], ["catalogo", `Sugeridos (${CATALOG_RESULTS.length})`]] as const).map(([k, label]) => (
-                  <button key={k} type="button" role="tab" aria-selected={docTab === k} onClick={() => setDocTab(k)}
-                    className={`label -mb-px border-b-2 py-2 text-[0.8125rem] ${docTab === k ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <TabList id="doc-origin" label="Origen de documentos" tabs={[{ key: "buscar", label: "Buscar proyecto" }, { key: "subir", label: "Subir PDF / URL" }, { key: "catalogo", label: `Sugeridos (${CATALOG_RESULTS.length})` }] as { key: DocTab; label: string }[]}
+                value={docTab} onChange={setDocTab} className="grid grid-cols-3 border-b border-line" />
 
               {docTab === "buscar" && (
-                <div className="space-y-2.5 rounded-[6px] border border-line bg-surface p-3">
+                <div id="doc-origin-panel-buscar" role="tabpanel" aria-labelledby="doc-origin-tab-buscar" className={`${PANEL} space-y-2.5`}>
                   <div className="flex flex-wrap gap-2">
                     <input type="search" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void runSearch(); } }}
                       placeholder="Ej.: Iquique, Costanera, Teleférico, Condominio" aria-label="Buscar proyecto público"
@@ -764,7 +722,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               )}
 
               {docTab === "subir" && (
-                <div className="space-y-2.5 rounded-[6px] border border-line bg-surface p-3">
+                <div id="doc-origin-panel-subir" role="tabpanel" aria-labelledby="doc-origin-tab-subir" className={`${PANEL} space-y-2.5`}>
                   <div className="flex gap-2">
                     <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Pegar URL oficial (MOP, SEA, Diario Oficial)" aria-label="URL oficial" className="field min-w-0 flex-1 px-2 py-1.5 text-[0.8125rem]" />
                     <button type="button" className="btn btn-secondary btn-sm" disabled={!url.trim() || loadingDoc !== null} onClick={() => addDoc("url", () => api.fetchDocument(url.trim())).then(() => setUrl(""))}>Traer</button>
@@ -777,14 +735,14 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               )}
 
               {docTab === "catalogo" && (
-                <div className="rounded-[6px] border border-line bg-surface p-3">
+                <div id="doc-origin-panel-catalogo" role="tabpanel" aria-labelledby="doc-origin-tab-catalogo" className={PANEL}>
                   <DocumentResults hits={CATALOG_RESULTS} docs={docs} loadingDoc={loadingDoc}
                     onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))} />
                 </div>
               )}
 
               {docs.length > 0 && (
-                <div className="rounded-[6px] border border-line bg-surface p-3">
+                <div className={PANEL}>
                   <p className="label text-[0.8125rem] font-semibold">Documentos listos para extraer ({docs.length})</p>
                   <ul className="mt-1">{docs.map((d) => (
                     <li key={d.id} className="flex items-center gap-2 border-t border-line py-1.5 text-[0.8125rem]">

@@ -262,7 +262,7 @@ export function CalibrationPanel(p: Props) {
     >
       <summary className="label cursor-pointer text-[0.9375rem] font-semibold text-ink">
         Ajustar datos y supuestos
-        {overrides.length > 0 && <span className="ml-2 rounded-[3px] bg-accent-soft px-1.5 text-[0.75rem] font-semibold text-ink">{overrides.length} supuestos ajustados</span>}
+        {overrides.length > 0 && <span className="ml-2 rounded-control bg-accent-soft px-1.5 text-[0.75rem] font-semibold text-ink">{overrides.length} supuestos ajustados</span>}
       </summary>
       <div className="mt-2 space-y-3">
         {overrides.length > 0 && (
