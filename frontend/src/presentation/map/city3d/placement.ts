@@ -7,6 +7,7 @@ import { hashStr, M_LAT, M_LON, type LonLat } from "../../../domain/osm";
 import { MODEL_DIMENSIONS } from "./dimensions";
 
 export const MAX_CARS = 3000;
+export const MAX_BUSES = 180;
 export const MAX_TREES = 4000;
 export const MAX_SIGNALS = 200;
 /** Zoom mínimo para dibujar autos en movimiento / árboles (LOD). */
@@ -169,6 +170,36 @@ export const CAR_TINTS: readonly (readonly [number, number, number])[] = [
 ];
 export const carTint = (seed: number) => CAR_TINTS[seed % CAR_TINTS.length];
 
+export const BUS_TINTS = [
+  [0.84, 0.2, 0.22],
+  [0.85, 0.62, 0.16],
+] as const;
+
+/** Separa vehículos en movimiento en autos y buses Red Movilidad (~9%, tope MAX_BUSES). */
+export function splitMovingVehicles(moving: readonly Placed[]): { cars: Placed[]; buses: Placed[] } {
+  const cars: Placed[] = [];
+  const buses: Placed[] = [];
+  for (const v of moving) {
+    if ((v.seed >>> 0) % 11 === 0 && buses.length < MAX_BUSES) buses.push(v);
+    else cars.push(v);
+  }
+  return { cars, buses };
+}
+
+const SIGNAL_CYCLE_MS = 24_000;
+const PHASE_GREEN = [0.18, 0.92, 0.48] as const;
+const PHASE_AMBER = [0.98, 0.72, 0.12] as const;
+const PHASE_RED = [0.98, 0.24, 0.24] as const;
+
+/** Fase determinista de 24 s con desfase ortogonal por seed. */
+export function signalPhase(seed: number, timeMs: number): { color: readonly [number, number, number]; lensY: number } {
+  const offsetMs = ((seed >>> 0) & 1) * 12_000;
+  const t = (((timeMs + offsetMs) % SIGNAL_CYCLE_MS) + SIGNAL_CYCLE_MS) % SIGNAL_CYCLE_MS;
+  if (t < 10_500) return { color: PHASE_GREEN, lensY: 3.7 };
+  if (t < 12_500) return { color: PHASE_AMBER, lensY: 4.0 };
+  return { color: PHASE_RED, lensY: 4.3 };
+}
+
 /** Mercator (unidades 0–1, y hacia el sur) de lon/lat y tamaño de 1 m en esas unidades a esa latitud. */
 export function mercatorOf(lon: number, lat: number): { x: number; y: number; meter: number } {
   const x = (lon + 180) / 360;
@@ -181,4 +212,4 @@ export const facing = (toE: number, toN: number) => Math.atan2(toE, -toN);
 
 export interface ExtMarker { e: number; n: number; count: number }
 export interface StaticScene { trees: Placed[]; signals: Placed[]; shelter: Placed | null }
-export interface DynamicScene { queue: Placed[]; moving: Placed[]; ext: ExtMarker[] }
+export interface DynamicScene { queue: Placed[]; moving: Placed[]; buses?: Placed[]; ext: ExtMarker[] }

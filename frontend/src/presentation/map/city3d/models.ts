@@ -42,8 +42,8 @@ export const MODEL_PALETTE = {
   darkMetal: [0.16, 0.17, 0.19] as RGB,
   lensOff: [0.24, 0.26, 0.28] as RGB,
   trunk: [0.36, 0.26, 0.18] as RGB,
-  leaf: [0.3, 0.52, 0.32] as RGB,
-  leafDark: [0.22, 0.42, 0.27] as RGB,
+  leaf: [0.451, 0.58, 0.518] as RGB,
+  leafDark: [0.384, 0.533, 0.482] as RGB,
   roof: [0.78, 0.8, 0.82] as RGB,
 } as const;
 
@@ -182,6 +182,22 @@ export function blobShadowGeometry(): BufferGeometry {
   geo.computeBoundingBox();
   geo.name = "car-blob-shadow";
   return geo;
+}
+
+/** Dos quads traseros para brillo de freno en cola (4 tris, no indexada, color [1,1,1]). */
+export function brakeGlowGeometry(): BufferGeometry {
+  const parts = [-0.58, 0.58].map((z) => {
+    const g = new PlaneGeometry(0.38, 0.15);
+    g.rotateY(-Math.PI / 2);
+    g.translate(-2.175, 0.52, z);
+    return paint(g, MODEL_PALETTE.tint);
+  });
+  return merge(parts, "brake-glow");
+}
+
+/** Lente emisiva de semáforo centrada en (0.195, 0, 3.0) para instanciar a altura de fase. */
+export function signalLampGeometry(): BufferGeometry {
+  return merge([box(0.03, 0.21, 0.21, 0.195, 0, 3.0, MODEL_PALETTE.tint)], "signal-lamp");
 }
 
 /** Bus urbano rígido, 12 × 2,55 × 3,1 m. Carrocería tintable, banda de ventanas continua. */

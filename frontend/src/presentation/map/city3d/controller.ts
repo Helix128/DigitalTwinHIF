@@ -4,9 +4,10 @@ import { hashStr, type LonLat } from "../../../domain/osm";
 import type { CityScene } from "../../../application/osm/osmCity";
 import type { MapFrame } from "../mapData";
 import { ensureCityLayers, removeCityLayers, setCityData, setSpillPoints } from "./extrusion";
+import { applyAstraAtmosphere } from "./atmosphere";
 import type { CityLayerHandle } from "./threeLayer";
 import {
-  MAX_CARS, capInstances, facing, lodMoving, lodStatic, MAX_SIGNALS, MAX_TREES, nearestRoad, placeMoving, placeQueues, polyOf, toLocal,
+  MAX_CARS, capInstances, facing, lodMoving, lodStatic, MAX_SIGNALS, MAX_TREES, nearestRoad, placeMoving, placeQueues, polyOf, splitMovingVehicles, toLocal,
   type DynamicScene, type ExtMarker, type LinkInput, type Placed, type Poly, type QueuePlacement, type StaticScene,
 } from "./placement";
 
@@ -39,7 +40,12 @@ export class CityController {
     this.on = on;
     if (on) void this.ensure(); else this.teardown();
   }
-  setMotion(m: boolean): void { this.motion = m; this.pushDynamic(false); this.refreshLod(); }
+  setMotion(m: boolean): void {
+    this.motion = m;
+    this.handle?.setMotion?.(this.motion);
+    this.pushDynamic(false);
+    this.refreshLod();
+  }
   setStops(fc: FeatureCollection | null | undefined): void { if (fc !== this.stops) { this.stops = fc; this.staticDirty = true; this.pushStatic(); } }
   setScene(s: CityScene): void {
     this.scene = s;
@@ -65,6 +71,7 @@ export class CityController {
   private async ensure(): Promise<void> {
     if (!this.styleReady || this.disposed) return;
     ensureCityLayers(this.map);
+    applyAstraAtmosphere(this.map, true);
     this.sceneApplied = -1; this.flushScene(); this.staticDirty = true;
     if (this.handle || this.loading) return;
     this.loading = true;
@@ -75,6 +82,7 @@ export class CityController {
       const h = createCityLayer(this.origin);
       if (!this.map.getLayer(CITY_LAYER_ID)) this.map.addLayer(h.layer);
       this.handle = h;
+      this.handle.setMotion?.(this.motion);
       this.derive(true); this.pushStatic(); this.pushDynamic(false); this.refreshLod();
     } finally { this.loading = false; }
   }
@@ -83,6 +91,7 @@ export class CityController {
     try {
       if (this.map.getLayer("city-3d")) this.map.removeLayer("city-3d");
       removeCityLayers(this.map);
+      applyAstraAtmosphere(this.map, false);
     } catch { /* mapa ya destruido */ }
     this.handle = null;
   }
@@ -127,7 +136,8 @@ export class CityController {
 
   private pushDynamic(interpolate: boolean): void {
     if (!this.handle) return;
-    const d: DynamicScene = { queue: this.queue?.cars ?? [], moving: this.moving, ext: this.ext };
+    const { cars, buses } = splitMovingVehicles(this.moving);
+    const d: DynamicScene = { queue: this.queue?.cars ?? [], moving: cars, buses, ext: this.ext };
     this.handle.setDynamic(d, interpolate && this.motion);
   }
 
