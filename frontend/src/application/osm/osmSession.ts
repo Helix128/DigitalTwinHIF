@@ -190,6 +190,29 @@ export class OsmCitySession {
     this.cancelInflight();
   }
 
+  private addToMatchingTiles(
+    features: readonly OsmFeature[],
+    desiredTiles: readonly OsmTile[],
+    fallbackKey: string,
+    respectKeepKeys: boolean,
+  ): void {
+    const grouped = new Map<string, OsmFeature[]>();
+    for (const f of features) {
+      const k = tileKeyForFeature(f, desiredTiles, fallbackKey);
+      let arr = grouped.get(k);
+      if (!arr) {
+        arr = [];
+        grouped.set(k, arr);
+      }
+      arr.push(f);
+    }
+    for (const [k, feats] of grouped) {
+      if (!respectKeepKeys || !this.keepKeys || this.keepKeys.has(k)) {
+        this.acc.addForTile(k, feats);
+      }
+    }
+  }
+
   private emit(
     done: number,
     failed: number,
@@ -380,20 +403,7 @@ export class OsmCitySession {
           getVectorMap: () => this.getVectorMap?.(),
         });
         if (seed.features.length > 0) {
-          const fallbackKey = osmTileKey(missingTiles[0].bbox);
-          const grouped = new Map<string, OsmFeature[]>();
-          for (const f of seed.features) {
-            const k = tileKeyForFeature(f, desiredTiles, fallbackKey);
-            let arr = grouped.get(k);
-            if (!arr) {
-              arr = [];
-              grouped.set(k, arr);
-            }
-            arr.push(f);
-          }
-          for (const [k, feats] of grouped) {
-            this.acc.addForTile(k, feats);
-          }
+          this.addToMatchingTiles(seed.features, desiredTiles, osmTileKey(missingTiles[0].bbox), false);
           this.extraSources.add("vector_tiles");
           for (const s of seed.sources) this.extraSources.add(s);
           if (seed.roadsCount) this.vectorRoads = Math.max(this.vectorRoads, seed.roadsCount);
@@ -432,21 +442,33 @@ export class OsmCitySession {
       const hasOverpass =
         !overpassFailedAll &&
         (cBefore.buildings > 0 || cBefore.trees > 0 || cBefore.parks > 0 || done > failed);
+      const sparseTiles = missingTiles.filter((t) => this.acc.tileBuildingCount(osmTileKey(t.bbox)) < 3);
 
-      if ((overpassFailedAll || cBefore.buildings < SPARSE_BUILDING_THRESHOLD) && this.source?.loadFallback) {
-        try {
-          const fb = await this.source.loadFallback({
-            bbox: vpBbox,
-            existingFeatures: this.acc.buildingFeatures(),
-            getVectorMap: () => this.getVectorMap?.(),
-            signal: ac.signal,
-          });
+      if ((overpassFailedAll || cBefore.buildings < SPARSE_BUILDING_THRESHOLD || sparseTiles.length > 0) && this.source?.loadFallback) {
+        const targets: { bbox: Bbox; fallbackKey: string }[] = overpassFailedAll
+          ? [{ bbox: vpBbox, fallbackKey: osmTileKey(missingTiles[0].bbox) }]
+          : (sparseTiles.length > 0 ? sparseTiles.slice(0, 6) : [{ bbox: vpBbox, fallbackKey: osmTileKey(missingTiles[0].bbox) }]).map(
+              (entry) => ("id" in entry ? { bbox: entry.bbox, fallbackKey: osmTileKey(entry.bbox) } : entry),
+            );
+
+        for (const target of targets) {
           if (ac.signal.aborted || this.disposed) return;
-          if (fb.features.length > 0) this.acc.add(fb.features);
-          for (const s of fb.sources) this.extraSources.add(s);
-          if (fb.roadsCount) this.vectorRoads = Math.max(this.vectorRoads, fb.roadsCount);
-        } catch {
-          /* graceful fail */
+          try {
+            const fb = await this.source.loadFallback({
+              bbox: target.bbox,
+              existingFeatures: this.acc.buildingFeatures(),
+              getVectorMap: () => this.getVectorMap?.(),
+              signal: ac.signal,
+            });
+            if (ac.signal.aborted || this.disposed) return;
+            if (fb.features.length > 0) {
+              this.addToMatchingTiles(fb.features, desiredTiles, target.fallbackKey, true);
+            }
+            for (const s of fb.sources) this.extraSources.add(s);
+            if (fb.roadsCount) this.vectorRoads = Math.max(this.vectorRoads, fb.roadsCount);
+          } catch {
+            /* graceful fail */
+          }
         }
       }
 

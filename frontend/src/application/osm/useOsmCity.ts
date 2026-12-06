@@ -24,6 +24,7 @@ export const GEODATA_SOURCE_LABELS: Record<GeodataSourceId, string> = {
   overpass: "OSM (Overpass)",
   vector_tiles: "teselas vectoriales",
   chile_open_data: "datos públicos Chile",
+  inferred_blocks: "bloques inferidos (supuesto)",
   case_layer: "capa del caso",
 };
 
