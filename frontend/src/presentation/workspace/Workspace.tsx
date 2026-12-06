@@ -9,7 +9,8 @@ import { ExecutiveBriefButton } from "../panels/ExecutiveBriefButton";
 import { TaskPanel } from "./TaskPanel";
 import { AnswerPanel } from "./AnswerPanel";
 import { NewProjectDialog } from "./NewProjectDialog";
-import { IconAlert, IconCheck, IconClose, IconColumns, IconMaximize, IconPanelLeft, IconPanelRight, Mark } from "../ui/icons";
+import { IconAlert, IconCheck, IconClose, IconColumns, IconMaximize, IconPanelLeft, IconPanelRight } from "../ui/icons";
+import { RemusLockup } from "../../components/brand/RemusMark";
 import { LoadingBanner, LoadingBar } from "../ui/Loading";
 import { OptimizerPanel } from "./OptimizerPanel";
 import { CalibrationPanel } from "./CalibrationPanel";
@@ -92,8 +93,8 @@ export function Workspace() {
     <div className="flex h-dvh flex-col overflow-hidden bg-surface">
       <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface-elevated px-3 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0 sm:px-4">
         <Link to="/" className="flex items-center gap-2 text-ink" aria-label="Remus, ir al inicio">
-          <Mark />
-          <h1 className="label hidden items-baseline gap-1.5 sm:flex"><span className="text-[1rem] font-semibold">Remus</span><span className="hidden text-2xs font-medium text-ink-subtle lg:inline">impulsado por Karp</span></h1>
+          <span aria-hidden="true"><RemusLockup height={26} /></span>
+          <span className="sr-only">REMUS, ir al inicio</span>
         </Link>
         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:flex-none">
           <span className="label text-ink-muted">{s.projects ? "Proyecto" : "Caso"}</span>
