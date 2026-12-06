@@ -25,3 +25,5 @@ Entrada: {"viajes_solicitados":400,"ejes_comparados":["minutos perdidos en fila"
 Salida: {"titular":"Depende de qué priorices: menos fila o más viajes completados.","resumen":"Dos opciones no son superadas por ninguna. Más verde a Andrés Bello baja más los minutos perdidos; ampliar una pista deja menos viajes sin completar.","opcion_id":null,"compromisos":["Más verde a Andrés Bello: unos 300 minutos perdidos, contra 900 en la base.","Ampliar una pista: solo 5 viajes sin completar, pero unos 500 minutos perdidos."],"que_falta":["Qué criterio pesa más para quienes deciden."],"que_hacer":"Elige el criterio que más importa y vuelve a simular esa opción con datos reales."}
 
 Unidades: junto a cada cifra di su unidad usando `unidad_y_estatus_por_eje` (ej. «unos 300 minutos de vehículos en fila»); nunca una cifra sola. Menciona el estatus (`estimado`, `supuesto`) cuando un criterio sea débil.
+
+Formato del `resumen`: exactamente hasta 3 frases, sin frase de encabezado tipo «Valores estimados.». Copia las cifras tal cual de la entrada o redondéalas.

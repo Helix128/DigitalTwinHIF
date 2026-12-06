@@ -38,7 +38,14 @@ AXIS_LABELS = {
 BASE_ID = "base"
 MAX_TITULAR_WORDS, MAX_RESUMEN_WORDS, MAX_RESUMEN_SENTENCES = 14, 60, 3
 MAX_ITEMS, MAX_ITEM_WORDS, MAX_QUE_HACER_WORDS = 3, 22, 25
-_APPROVAL = re.compile(r"aprobad|autorizad|oficialmente|garantiz|certificad|validad[ao] por", re.IGNORECASE)
+_APPROVAL = re.compile(
+    r"aprobad|aprobaci|aprueb|autoriz|oficial|garantiz|certificad|avalad|luz verde|validad[ao] por|confirmad[ao] por",
+    re.IGNORECASE)
+# Frases que declaran una opción como la mejor: solo pueden coincidir con la ganadora que fija el código.
+_SUPERLATIVE = re.compile(r"\b(la mejor|mejor opci|ganadora|ganador|lidera|encabeza|conviene elegir|se impone|supera a las dem)",
+                          re.IGNORECASE)
+MAX_INPUT_CHARS = 300_000
+MAX_LABEL, MAX_LISTED = 120, 12
 
 
 def _num(x: Any) -> float | None:
@@ -62,8 +69,25 @@ def _criterion_info(base: dict[str, Any], axis: str) -> dict[str, str]:
     return {"unidad": _UNIT_WORDS.get(unit, unit), "estatus": str(c.get("status") or "")}
 
 
-def build_facts(options: Any) -> dict[str, Any]:  # noqa: C901
-    """Hechos de decisión calculados por código. Lanza DomainValidationError si la entrada no sirve para comparar."""
+def _clean_label(text: Any, fallback: str) -> str:
+    """Nombre que viene del cliente: corto y sin lenguaje de aprobación (iría tal cual a la plantilla y al modelo)."""
+    t = " ".join(str(text or "").split())[:MAX_LABEL]
+    return fallback if not t or _APPROVAL.search(t) else t
+
+
+def build_facts(options: Any) -> dict[str, Any]:
+    """Hechos de decisión calculados por código. Cualquier entrada malformada es DomainValidationError (422)."""
+    try:
+        if len(json.dumps(options, default=str)) > MAX_INPUT_CHARS:
+            raise DomainValidationError("La evaluación es demasiado grande para resumirla")
+        return _build_facts(options)
+    except DomainValidationError:
+        raise
+    except (KeyError, TypeError, AttributeError, ValueError, StopIteration) as exc:
+        raise DomainValidationError(f"La evaluación de opciones está mal formada ({type(exc).__name__})") from exc
+
+
+def _build_facts(options: Any) -> dict[str, Any]:  # noqa: C901
     if not isinstance(options, dict) or not isinstance(options.get("baseline"), dict):
         raise DomainValidationError("Falta la evaluación de opciones (baseline y candidatos)")
     base = options["baseline"]
@@ -77,14 +101,17 @@ def build_facts(options: Any) -> dict[str, Any]:  # noqa: C901
             "Las opciones no comparten los mismos viajes solicitados: no se puede decidir entre ellas")
     discarded = [d for d in options.get("discarded") or [] if isinstance(d, dict)]
     discarded_ids = {str(d.get("id")) for d in discarded}
-    dominated = {k: [str(x) for x in v] for k, v in (options.get("dominated") or {}).items()}
-    front = [f for f in options.get("front") or [] if f in pool and f not in dominated]
+    dominated = {str(k): [str(x) for x in v if str(x) in pool] for k, v in (options.get("dominated") or {}).items()
+                 if str(k) in pool}
+    if not options.get("front"):
+        raise DomainValidationError("La evaluación no trae el frente de opciones: no se inventa uno")
+    front = [f for f in dict.fromkeys(options["front"]) if f in pool and f not in dominated and f not in discarded_ids]
     if not front:
-        front = [BASE_ID]
+        raise DomainValidationError("Ninguna opción del frente es válida")
     axes = [a for a in options.get("axes_used") or [] if a in AXIS_LABELS]
 
     def label(cid: str) -> str:
-        return "Plan base sin intervención" if cid == BASE_ID else str(pool[cid].get("label") or cid)
+        return "Plan base sin intervención" if cid == BASE_ID else _clean_label(pool[cid].get("label"), str(cid))
 
     def value(cid: str, axis: str) -> float | None:
         return _num((pool[cid].get("axes") or {}).get(axis))
@@ -99,6 +126,8 @@ def build_facts(options: Any) -> dict[str, Any]:  # noqa: C901
                 best_on[holders[0]].append(AXIS_LABELS[axis])
 
     weights = options.get("weights") or None
+    if weights and not (isinstance(weights, dict) and sum(v for v in weights.values() if isinstance(v, (int, float))) > 0):
+        weights = None  # pesos en cero no ordenan nada: no hay ranking que presentar
     ranking = [r for r in options.get("ranking") or [] if r in pool] if weights else []
     facts: dict[str, Any] = {
         "viajes_solicitados": next(iter(trips)),
@@ -112,18 +141,20 @@ def build_facts(options: Any) -> dict[str, Any]:  # noqa: C901
         ],
         "dominadas": [
             {"id": cid, "nombre": label(cid), "la_supera": [label(x) for x in by]}
-            for cid, by in dominated.items() if cid in pool
+            for cid, by in list(dominated.items())[:MAX_LISTED]
         ],
-        "descartadas": [{"id": str(d.get("id")), "nombre": str(d.get("label") or d.get("id")),
-                         "motivo": str(d.get("reason") or "")} for d in discarded],
+        "descartadas": [{"id": str(d.get("id")), "nombre": _clean_label(d.get("label"), str(d.get("id"))),
+                         "motivo": " ".join(str(d.get("reason") or "").split())[:200]}
+                        for d in discarded[:MAX_LISTED]],
         "orden_por_pesos": (
             {"estatus": "supuesto", "pesos": weights, "orden": [{"id": r, "nombre": label(r)} for r in ranking]}
             if ranking else None),
-        "hay_un_solo_ganador": len(front) == 1 or bool(ranking),
+        "hay_un_solo_ganador": False,
         "opciones_comparadas": len(pool),
         "opciones_en_el_frente_n": len(front),
     }
     winner = front[0] if len(front) == 1 else next((r for r in ranking if r in front), None)
+    facts["hay_un_solo_ganador"] = winner is not None
     facts["advertencias_obligatorias"] = _mandatory(options, discarded, dominated, pool, label)
     facts["_ids"] = {"frente": front, "dominadas": sorted(dominated), "descartadas": sorted(discarded_ids),
                      "todas": sorted(pool), "ganadora": winner}
@@ -161,7 +192,7 @@ def template_brief(facts: dict[str, Any]) -> dict[str, Any]:
         titular = ("Mantener el plan base: ninguna opción lo supera." if only["id"] == BASE_ID
                    else f"{only['nombre']} supera a las demás opciones.")
         opcion = only["id"]
-    elif order:
+    elif order and facts["_ids"]["ganadora"] is not None:
         top = next(o for o in order if o["id"] == facts["_ids"]["ganadora"])
         titular = f"Con los pesos supuestos, la mejor es {top['nombre']}."
         opcion = top["id"]
@@ -181,6 +212,34 @@ def template_brief(facts: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------------------------- validación
+def _sentences_of(text: str) -> list[str]:
+    return [p for p in re.split(r"(?<=[.!?;])\s+", text) if p.strip()]
+
+
+def _claim_errors(texts: list[str], facts: dict[str, Any]) -> list[str]:
+    """Una frase que declara «la mejor» solo puede nombrar a la ganadora del código; si no hay, ninguna frase la declara."""
+    front = {o["id"]: o["nombre"] for o in facts["opciones_en_el_frente"]}
+    winner = facts["_ids"]["ganadora"]
+    losers = [n["nombre"] for n in (*facts["dominadas"], *facts["descartadas"])]
+    errs: list[str] = []
+    for text in texts:
+        for sent in _sentences_of(text):
+            if not _SUPERLATIVE.search(sent):
+                continue
+            low = sent.lower()
+            if winner is None:
+                errs.append("no hay ganadora única: no declares una mejor opción")
+            elif front[winner].lower() not in low:
+                errs.append("la frase que declara la mejor opción no nombra a la ganadora que fija el sistema")
+            else:
+                rest = low
+                for name in sorted(front.values(), key=len, reverse=True):  # «Más verde» dentro de «Más verde a X» no cuenta
+                    rest = rest.replace(name.lower(), " ")
+                if any(re.search(r"(?<!\w)" + re.escape(n.lower()) + r"(?!\w)", rest) for n in losers):
+                    errs.append("declaras como mejor una opción dominada o descartada")
+    return list(dict.fromkeys(errs))
+
+
 def validate_brief(raw: Any, facts: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:  # noqa: C901
     if not isinstance(raw, dict):
         return None, ["la respuesta no es un objeto JSON con titular, resumen, opcion_id, compromisos, que_falta, que_hacer"]
@@ -209,9 +268,7 @@ def validate_brief(raw: Any, facts: dict[str, Any]) -> tuple[dict[str, Any] | No
         errs.append("opcion_id debe ser la ganadora que fija el sistema"
                     if ids["ganadora"] else "no hay un ganador único: opcion_id debe ser null")
     todo = " ".join([titular, resumen, que_hacer, *compromisos, *que_falta])
-    losers = [n for n in (*facts["dominadas"], *facts["descartadas"]) if n["nombre"].lower() in titular.lower()]
-    if losers:
-        errs.append("el titular nombra como protagonista una opción dominada o descartada")
+    errs += _claim_errors([titular, resumen, *compromisos], facts)
     if _APPROVAL.search(todo):
         errs.append("no afirmes aprobación, autorización ni garantías: es una simulación")
     if bad := forbidden_terms_in(todo):
@@ -244,7 +301,7 @@ class DecisionBriefUseCase:
 
     async def execute(self, options: Any) -> DecisionBrief:
         facts = build_facts(options)
-        base_user = json.dumps(briefing(facts), ensure_ascii=False, default=str)[:8000]
+        base_user = json.dumps(briefing(facts), ensure_ascii=False, default=str)
         system = self._prompts.get("decision_brief")
         user, attempts, chosen, source = base_user, 0, None, "plantilla"
         for _ in range(2):

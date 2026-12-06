@@ -185,3 +185,70 @@ def test_con_evaluacion_real_de_costanera(monkeypatch):
         for d in j["hechos"]["dominadas"]:  # quien supera es otra opción real, nunca ella misma
             assert d["nombre"] not in d["la_supera"] and set(d["la_supera"]) <= {*by.values(), "Plan base sin intervención"}
         assert (j["opcion_id"] is None) == (not j["hechos"]["hay_un_solo_ganador"])
+
+
+def test_ganadora_declarada_por_texto_sin_ganador_se_rechaza(options):
+    r = run(Model(ok(resumen="Más verde a Andrés Bello es la mejor opción.")), options)
+    assert r.source == "plantilla"
+
+
+def test_dominada_como_mejor_en_el_resumen_se_rechaza(options):
+    options.update(weights={"mobility": 1.0}, ranking=["a", "b", "c", "base"])
+    bad = ok(opcion_id="a", resumen="Con los pesos, la mejor opción es Opción mala.")
+    assert run(Model(bad), options).source == "plantilla"
+
+
+def test_nombre_de_dominada_dentro_del_de_la_ganadora_no_da_falso_positivo(options):
+    options["candidates"][2]["label"] = "Más verde"  # dominada con nombre contenido en el de la ganadora
+    options.update(weights={"mobility": 1.0}, ranking=["a", "b", "c", "base"])
+    good = ok(opcion_id="a", titular="Con los pesos, la mejor es Más verde a Andrés Bello.")
+    assert run(Model(good), options).source == "modelo"
+
+
+def test_pesos_en_cero_no_inventan_ranking(options):
+    options.update(weights={"mobility": 0}, ranking=["base", "a", "b", "c"])
+    f = build_facts(options)
+    assert f["orden_por_pesos"] is None and f["hay_un_solo_ganador"] is False
+
+
+def test_ranking_parcial_no_rompe(options):
+    options.update(weights={"mobility": 1.0}, ranking=["c"])
+    r = run(Model(RuntimeError("x")), options)
+    assert r.source == "plantilla" and r.opcion_id is None
+
+
+@pytest.mark.parametrize("campo,valor", [
+    ("dominated", {"a": ["zzz"]}), ("dominated", [1]), ("discarded", 3), ("axes_used", [[1]]),
+    ("front", [["x"]]), ("candidates", 5), ("notes", 7),
+])
+def test_entradas_malformadas_dan_422_no_500(options, campo, valor):
+    options[campo] = valor
+    try:
+        build_facts(options)
+    except DomainValidationError:
+        pass  # esperado; lo que no puede pasar es otra excepción
+
+
+def test_sin_frente_no_se_inventa(options):
+    options["front"] = []
+    with pytest.raises(DomainValidationError):
+        build_facts(options)
+
+
+def test_etiqueta_con_aprobacion_o_gigante_se_sanea(options):
+    options["candidates"][0]["label"] = "Aprobada por UOCT"
+    options["candidates"][1]["label"] = "x" * 5000
+    f = build_facts(options)
+    names = [o["nombre"] for o in f["opciones_en_el_frente"]]
+    assert names == ["a", "x" * 120]
+
+
+def test_entrada_gigante_se_rechaza(options):
+    options["notes"] = ["x" * 400_000]
+    with pytest.raises(DomainValidationError):
+        build_facts(options)
+
+
+@pytest.mark.parametrize("frase", ["Es una aprobación del plan.", "La UOCT autoriza esto.", "Tiene luz verde."])
+def test_sinonimos_de_aprobacion_se_rechazan(options, frase):
+    assert run(Model(ok(que_hacer=frase)), options).source == "plantilla"
