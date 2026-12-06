@@ -5,11 +5,12 @@
 import type { ComparisonResult } from "../../domain/types";
 import type { ComparisonIntegrity, IntegrityIssue, RunBalance } from "../../domain/comparisonIntegrity";
 import { runBalance } from "../../domain/comparisonIntegrity";
-import { fmt } from "../../application/labels";
+import { DEMAND_STATUS, SIMULATION_STATUS, fmt } from "../../application/labels";
+import type { DataStatus } from "../../domain/types";
 
 export interface Verdict { text: string; good: boolean }
 export interface BalanceRow { title: string; balance: RunBalance }
-export interface Provenance { label: string; status: "estimado" | "supuesto" }
+export interface Provenance { label: string; status: DataStatus }
 
 export type AnswerView =
   | { kind: "empty" }
@@ -32,8 +33,8 @@ export function verdict(c: ComparisonResult): Verdict {
 export const horizonLabel = (c: ComparisonResult) => `Resultado del horizonte completo (${fmt(c.base.horizon_s, 0)} s)`;
 
 export const PROVENANCE: Provenance[] = [
-  { label: "Resultado de simulación", status: "estimado" },
-  { label: "Demanda y ocupación", status: "supuesto" },
+  { label: "Resultado de simulación", status: SIMULATION_STATUS },
+  { label: "Demanda y ocupación", status: DEMAND_STATUS },
 ];
 
 export function answerView(comparisons: ComparisonResult[], selected: number, integrity: ComparisonIntegrity): AnswerView {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { LoadingBanner, SkeletonLines } from "../ui/Loading";
 import { StatusBadge } from "../dashboard/StatusBadge";
-import { Panel, Tag, type TagTone } from "../workspace/Surface";
+import { Panel, Tag } from "../workspace/Surface";
+import type { BadgeTone } from "../ui/surfaceClasses";
 import type { DataStatus } from "../../domain/types";
 
 /** Carga una sección; `reload` vuelve a pedir sin parpadeo. */
@@ -82,7 +83,7 @@ export function Meter({ value, max, label }: { value: number; max: number; label
 }
 
 const STATUSES: readonly string[] = ["observado", "publicado", "estimado", "supuesto"];
-export function Badge({ children, tone }: { children: ReactNode; tone?: TagTone }) {
+export function Badge({ children, tone }: { children: ReactNode; tone?: BadgeTone }) {
   return <Tag tone={tone}>{children}</Tag>;
 }
 /** Procedencia del dato con el mismo componente que la mesa. */

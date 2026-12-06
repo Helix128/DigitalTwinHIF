@@ -43,7 +43,7 @@ export function Workspace() {
   const codes = useMemo(() => linkCodes(s.detail?.network.links.map((l) => l.id) ?? []), [s.detail]);
   const mine = (s.projects ?? []).filter((p) => p.kind === "user");
   const curProj = s.projects?.find((p) => p.id === s.projectId) ?? null;
-  const selectValue = !s.projects ? s.caseId ?? "" : curProj?.kind === "user" ? curProj.id : s.caseId ?? "";
+  const selectValue = s.entryNotFound ? "" : !s.projects ? s.caseId ?? "" : curProj?.kind === "user" ? curProj.id : s.caseId ?? "";
   const suggestions = useSuggestions(s.detail, s.projectId, curProj?.kind === "user", s.comparisons[s.comparisons.length > 1 ? 1 : 0] ?? null);
   const busySim = !!s.busy.simulate;
   const hasResult = s.comparisons.length > 0;
@@ -109,8 +109,8 @@ export function Workspace() {
   const leftPx = leftOpen ? layout.leftW : RAIL;
   const rightPx = rightOpen ? layout.rightW : RAIL;
   const gridVars = { "--pl": `${leftPx}px`, "--pr": `${rightPx}px` } as React.CSSProperties;
-  // Cableado para la línea B: ComparisonMap aceptará `selectedLinkId`, `onSelectLink` y `onClockChange`. Hoy se ignoran.
-  const mapBridge = { selectedLinkId: selectedLink, onSelectLink: setSelectedLink, onClockChange: setClockS };
+  // Cableado con ComparisonMap (línea B) y `onToggleFocus` (línea E, «Ampliar mapa»; hoy se ignora): foco = colapsar ambos paneles y restaurar la disposición previa exacta.
+  const mapBridge = { selectedLinkId: selectedLink, onSelectLink: setSelectedLink, onClockChange: (tS: number) => setClockS(tS), onToggleFocus: focusMode };
 
   const panelControls = (
     <div role="group" aria-label="Paneles laterales" className="hidden shrink-0 items-center gap-1 lg:inline-flex">
@@ -135,14 +135,15 @@ export function Workspace() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface">
-      <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface-elevated px-3 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0 sm:px-4">
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface-elevated px-3 py-1.5 sm:min-h-12 sm:flex-nowrap sm:py-1 sm:px-4">
         <Link to="/" className="flex items-center gap-2 text-ink" aria-label="Remus, ir al inicio">
           <span aria-hidden="true"><RemusLockup height={26} /></span>
           <span className="sr-only">REMUS, ir al inicio</span>
         </Link>
         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:flex-none">
           <span className="label text-ink-muted">{s.projects ? "Proyecto" : "Caso"}</span>
-          <select value={selectValue} onChange={(e) => choose(e.target.value)} className="field label min-h-8 min-w-0 flex-1 truncate px-2 text-[0.9375rem] sm:max-w-[18rem] sm:flex-none">
+          <select value={selectValue} onChange={(e) => { if (e.target.value) choose(e.target.value); }} className="field label min-h-8 min-w-0 flex-1 truncate px-2 text-[0.9375rem] sm:max-w-[18rem] sm:flex-none">
+            {s.entryNotFound && <option value="">Elige un caso o proyecto</option>}
             {entryOptions}
           </select>
         </label>
@@ -150,7 +151,7 @@ export function Workspace() {
         <nav aria-label="Principal" className="flex items-center gap-1 sm:ml-auto">
           <Link to="/proyectos" className="btn btn-ghost btn-sm">Proyectos</Link>
         </nav>
-        <div className="w-full sm:w-auto"><ExecutiveBriefButton s={s} /></div>
+        <div className="w-full sm:w-auto [&>div]:flex [&>div]:items-center [&>div]:gap-2 [&_[role=note]]:mt-0 [&_[role=note]]:max-w-[15rem] [&_[role=note]]:leading-tight"><ExecutiveBriefButton s={s} /></div>
         <Link to="/admin" className="text-[0.75rem] text-ink-subtle underline-offset-2 hover:text-ink hover:underline" title="Zona del operador del sistema">Administración</Link>
         {Object.values(s.busy).some(Boolean) && <LoadingBar label="Actividad del modelo" className="pointer-events-none absolute inset-x-0 bottom-0" />}
       </header>
@@ -158,10 +159,10 @@ export function Workspace() {
       {s.entryNotFound && (
         <div role="alert" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-warning/50 bg-warning-soft px-4 py-2 text-sm text-ink">
           <IconAlert className="shrink-0 text-warning" />
-          <span className="min-w-0 flex-1">El proyecto «{s.entryNotFound}» no existe. Se muestra un caso por defecto.</span>
+          <span className="min-w-0 flex-1">El proyecto «{s.entryNotFound}» no existe. No se cargó ningún caso.</span>
           <label className="flex items-center gap-2"><span className="label text-ink-muted">Elegir caso</span>
             <select value="" onChange={(e) => { if (e.target.value) choose(e.target.value); }} className="field label min-h-8 px-2 text-[0.875rem]">
-              <option value="">Selecciona…</option>
+              <option value="">Elige un caso o proyecto</option>
               {entryOptions}
             </select>
           </label>
@@ -207,7 +208,7 @@ export function Workspace() {
                 waysGeoJson={readyLayer(s.layers.ways)?.fc ?? null}
                 stopsGeoJson={readyLayer(s.layers.stops)?.fc ?? null}
                 contextVisible={s.ctxVisible} onContextVisibleChange={s.setCtxVisible}
-                layerStatus={s.layers} highlightId={selectedLink ?? hoverLink} onHoverLink={setHoverLink}
+                layerStatus={s.layers} highlightId={hoverLink} onHoverLink={setHoverLink}
                 {...mapBridge} />
             )}
           </div>
