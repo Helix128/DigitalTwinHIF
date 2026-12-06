@@ -15,6 +15,7 @@ import { Section } from "../ui/Section";
 import { AdjustAi } from "./AdjustAi";
 import { AdjustElements } from "./AdjustElements";
 import { AdjustOptimizer } from "./AdjustOptimizer";
+import { AdjustOptions } from "./AdjustOptions";
 import { TabList, TabPanel } from "./Tabs";
 
 export interface AdjustProps {
@@ -153,6 +154,8 @@ export function AdjustPanel(p: AdjustProps) {
           </>
         )}
       </Section>
+
+      {mode === "manual" && p.caseId && <AdjustOptions caseId={p.caseId} />}
 
       {mode === "manual" && model.readOnly.length > 0 && (
         <p className="text-meta text-ink-subtle"><span className="font-semibold">{t.notModeled}:</span> {model.readOnly.map((s) => describeManualParam(s.parametro, p.detail)).join(" · ")}</p>
