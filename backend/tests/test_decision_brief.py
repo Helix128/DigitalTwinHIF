@@ -66,6 +66,7 @@ def test_frente_y_en_que_gana_cada_uno(options):
     f = build_facts(options)
     assert [o["id"] for o in f["opciones_en_el_frente"]] == ["a", "b"]
     by = {o["id"]: o["gana_en"] for o in f["opciones_en_el_frente"]}
+    assert build_facts({**options, "candidates": [*options["candidates"]]})  # sin efectos laterales
     assert by["a"] == ["minutos perdidos en fila"] and by["b"] == ["viajes sin completar"]
     assert {d["id"] for d in f["dominadas"]} == {"base", "c"}
     assert f["hay_un_solo_ganador"] is False and f["orden_por_pesos"] is None
@@ -81,6 +82,31 @@ def test_con_pesos_el_orden_es_supuesto(options):
     f = build_facts(options)
     assert f["orden_por_pesos"]["estatus"] == "supuesto" and f["hay_un_solo_ganador"] is True
     assert run(Model(ok(opcion_id="a")), options).source == "modelo"
+
+
+def test_con_pesos_la_ganadora_la_fija_el_codigo(options):
+    options.update(weights={"mobility": 1.0}, ranking=["a", "b", "c", "base"])
+    assert build_facts(options)["_ids"]["ganadora"] == "a"
+    r = run(Model(ok(opcion_id="b")), options)  # b está en el frente pero no es la primera del orden
+    assert r.source == "plantilla" and r.opcion_id == "a"
+
+
+def test_conteos_son_cifras_permitidas(options):
+    r = run(Model(ok(resumen="Se compararon 4 opciones y 2 quedan sin superar.")), options)
+    assert r.source == "modelo"
+
+
+def test_cada_eje_trae_unidad_y_estatus(options):
+    options["baseline"]["criteria"]["mobility"].update(unit="veh·min", status="estimado")
+    u = build_facts(options)["unidad_y_estatus_por_eje"]
+    assert u["minutos perdidos en fila"] == {"unidad": "minutos de vehículos en fila", "estatus": "estimado"}
+    assert u["viajes sin completar"]["unidad"] == "viajes"
+
+
+def test_la_supera_apunta_al_dominador(options):
+    f = build_facts(options)
+    assert next(d for d in f["dominadas"] if d["id"] == "c")["la_supera"] == [
+        "Más verde a Andrés Bello", "Ampliar una pista"]
 
 
 def test_modelo_alaba_una_dominada_se_rechaza_y_cae_a_plantilla(options):
@@ -155,4 +181,7 @@ def test_con_evaluacion_real_de_costanera(monkeypatch):
         assert r.status_code == 200, r.text
         j = r.json()
         assert j["hechos"]["opciones_en_el_frente"] and j["titular"]
+        by = {c["id"]: c["label"] for c in ev.json()["candidates"]}
+        for d in j["hechos"]["dominadas"]:  # quien supera es otra opción real, nunca ella misma
+            assert d["nombre"] not in d["la_supera"] and set(d["la_supera"]) <= {*by.values(), "Plan base sin intervención"}
         assert (j["opcion_id"] is None) == (not j["hechos"]["hay_un_solo_ganador"])

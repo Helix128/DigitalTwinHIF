@@ -49,6 +49,19 @@ def _requested(cand: dict[str, Any]) -> float | None:
     return _num((((cand.get("criteria") or {}).get("mobility") or {}).get("detail") or {}).get("requested_trips"))
 
 
+_AXIS_CRITERION = {"mobility": "mobility", "mobility_pending": "mobility", "hospital_access": "hospital_access",
+                   "exposed_population": "exposed_population", "capex": "capex"}
+_UNIT_WORDS = {"veh·min": "minutos de vehículos en fila", "veh-min": "minutos de vehículos en fila"}
+
+
+def _criterion_info(base: dict[str, Any], axis: str) -> dict[str, str]:
+    if axis == "mobility_pending":
+        return {"unidad": "viajes", "estatus": "estimado"}
+    c = (base.get("criteria") or {}).get(_AXIS_CRITERION[axis]) or {}
+    unit = str(c.get("unit") or "")
+    return {"unidad": _UNIT_WORDS.get(unit, unit), "estatus": str(c.get("status") or "")}
+
+
 def build_facts(options: Any) -> dict[str, Any]:  # noqa: C901
     """Hechos de decisión calculados por código. Lanza DomainValidationError si la entrada no sirve para comparar."""
     if not isinstance(options, dict) or not isinstance(options.get("baseline"), dict):
@@ -81,15 +94,16 @@ def build_facts(options: Any) -> dict[str, Any]:  # noqa: C901
         vals = {cid: value(cid, axis) for cid in front if value(cid, axis) is not None}
         if len(vals) > 1:
             lo = min(vals.values())
-            for cid, v in vals.items():
-                if v == lo and len(set(vals.values())) > 1:
-                    best_on[cid].append(AXIS_LABELS[axis])
+            holders = [cid for cid, v in vals.items() if v == lo]
+            if len(holders) == 1:  # un empate no es «ganar»: nadie lo reclama
+                best_on[holders[0]].append(AXIS_LABELS[axis])
 
     weights = options.get("weights") or None
     ranking = [r for r in options.get("ranking") or [] if r in pool] if weights else []
     facts: dict[str, Any] = {
         "viajes_solicitados": next(iter(trips)),
         "ejes_comparados": [AXIS_LABELS[a] for a in axes],
+        "unidad_y_estatus_por_eje": {AXIS_LABELS[a]: _criterion_info(base, a) for a in axes},
         "plan_base": {a: value(BASE_ID, a) for a in axes},
         "opciones_en_el_frente": [
             {"id": cid, "nombre": label(cid), "valores": {AXIS_LABELS[a]: value(cid, a) for a in axes},
@@ -106,10 +120,13 @@ def build_facts(options: Any) -> dict[str, Any]:  # noqa: C901
             {"estatus": "supuesto", "pesos": weights, "orden": [{"id": r, "nombre": label(r)} for r in ranking]}
             if ranking else None),
         "hay_un_solo_ganador": len(front) == 1 or bool(ranking),
+        "opciones_comparadas": len(pool),
+        "opciones_en_el_frente_n": len(front),
     }
+    winner = front[0] if len(front) == 1 else next((r for r in ranking if r in front), None)
     facts["advertencias_obligatorias"] = _mandatory(options, discarded, dominated, pool, label)
     facts["_ids"] = {"frente": front, "dominadas": sorted(dominated), "descartadas": sorted(discarded_ids),
-                     "todas": sorted(pool)}
+                     "todas": sorted(pool), "ganadora": winner}
     return facts
 
 
@@ -145,7 +162,7 @@ def template_brief(facts: dict[str, Any]) -> dict[str, Any]:
                    else f"{only['nombre']} supera a las demás opciones.")
         opcion = only["id"]
     elif order:
-        top = next((o for o in order if o["id"] in facts["_ids"]["frente"]), order[0])
+        top = next(o for o in order if o["id"] == facts["_ids"]["ganadora"])
         titular = f"Con los pesos supuestos, la mejor es {top['nombre']}."
         opcion = top["id"]
     else:
@@ -154,9 +171,9 @@ def template_brief(facts: dict[str, Any]) -> dict[str, Any]:
     compromisos = [
         f"{o['nombre']}: gana en {', '.join(o['gana_en'])}." for o in front if o["gana_en"]
     ][:MAX_ITEMS]
-    resumen = (f"Se compararon {len(facts['_ids']['todas'])} opciones con los mismos "
+    resumen = (f"Se compararon {facts['opciones_comparadas']} opciones con los mismos "
                f"{facts['viajes_solicitados']:g} viajes. "
-               f"Quedan {len(front)} sin ser superadas en todos los criterios.")
+               f"Quedan {facts['opciones_en_el_frente_n']} sin ser superadas en todos los criterios.")
     return {
         "titular": titular, "resumen": resumen, "opcion_id": opcion, "compromisos": compromisos,
         "que_falta": [], "que_hacer": "Elige qué criterio priorizar y vuelve a simular esa opción con datos reales.",
@@ -188,10 +205,9 @@ def validate_brief(raw: Any, facts: dict[str, Any]) -> tuple[dict[str, Any] | No
     # Quién puede ser «la mejor»: solo el frente; sin ganador único, ninguna.
     if opcion is not None and opcion not in ids["frente"]:
         errs.append("opcion_id debe ser null o una opción del frente (no dominada ni descartada)")
-    elif opcion is not None and not facts["hay_un_solo_ganador"]:
-        errs.append("no hay un ganador único sin pesos: opcion_id debe ser null")
-    elif opcion is None and facts["hay_un_solo_ganador"] and len(ids["frente"]) == 1:
-        errs.append("hay una sola opción en el frente: opcion_id debe ser esa")
+    elif opcion != ids["ganadora"]:
+        errs.append("opcion_id debe ser la ganadora que fija el sistema"
+                    if ids["ganadora"] else "no hay un ganador único: opcion_id debe ser null")
     todo = " ".join([titular, resumen, que_hacer, *compromisos, *que_falta])
     losers = [n for n in (*facts["dominadas"], *facts["descartadas"]) if n["nombre"].lower() in titular.lower()]
     if losers:
