@@ -52,9 +52,12 @@ function firstCoordKey(geometry: Geometry | null | undefined): string {
   return "";
 }
 
-function resolveFacadeVariant(feature: Feature): BuildingFacadeVariant {
+type FacadeVariant = BuildingFacadeVariant | "tower";
+
+function resolveFacadeVariant(feature: Feature): FacadeVariant {
   const props = feature.properties;
   if (props?.height_source === "assumed") return "assumed";
+  if (Number(props?.height) >= 36) return "tower";
   const idPart = feature.id ?? props?.id;
   const coordPart = firstCoordKey(feature.geometry);
   const key = idPart != null ? `${String(idPart)}:${coordPart}` : coordPart;
@@ -103,16 +106,17 @@ export function ensureCityLayers(map: MlMap): void {
       id: "city-buildings-3d", type: "fill-extrusion", source: CITY_SOURCES.buildings,
       paint: {
         "fill-extrusion-height": ["get", "height"], "fill-extrusion-base": 0,
-        "fill-extrusion-pattern": [
+        "fill-extrusion-color": [
           "match",
           ["get", "facade_variant"],
-          "stone-a", FACADE_IMAGE_IDS["stone-a"],
-          "stone-b", FACADE_IMAGE_IDS["stone-b"],
-          "stone-c", FACADE_IMAGE_IDS["stone-c"],
-          "assumed", FACADE_IMAGE_IDS.assumed,
-          FACADE_IMAGE_IDS.tagged,
+          "tower", ASTRA_PALETTE.tower,
+          "stone-a", ASTRA_PALETTE.stoneA,
+          "stone-b", ASTRA_PALETTE.stoneB,
+          "stone-c", ASTRA_PALETTE.stoneC,
+          "assumed", MAP.buildingAssumed,
+          MAP.buildingTagged,
         ],
-        "fill-extrusion-opacity": ["match", ["get", "height_source"], "assumed", 0.78, 0.94],
+        "fill-extrusion-opacity": ["match", ["get", "height_source"], "assumed", 0.80, 0.96],
         "fill-extrusion-vertical-gradient": true,
       },
     }, before);

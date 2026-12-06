@@ -40,6 +40,7 @@ export const ASTRA_PALETTE = {
   stoneA: "#ACB8B3",
   stoneB: "#C2BCAA",
   stoneC: "#899D9E",
+  tower: "#7A9199",
   window: "#50666A",
   park: "#769081",
   asphalt: "#394349",

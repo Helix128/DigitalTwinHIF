@@ -16,7 +16,7 @@ describe("applyAstraAtmosphere", () => {
     expect(setLight).toHaveBeenCalledWith({
       anchor: "viewport",
       color: ASTRA_PALETTE.sun,
-      intensity: 0.42,
+      intensity: 0.52,
       position: [1.15, 225, 38],
     });
     expect(setSky).toHaveBeenCalledWith({
@@ -119,10 +119,13 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
     expect(parkPaint["fill-opacity"]).toBe(0.58);
 
     const bldPaint = m.layers.get("city-buildings-3d")?.paint as Record<string, unknown>;
-    expect(bldPaint["fill-extrusion-opacity"]).toEqual(["match", ["get", "height_source"], "assumed", 0.78, 0.94]);
+    expect(bldPaint["fill-extrusion-color"]).toBeDefined();
+    expect(bldPaint["fill-extrusion-pattern"]).toBeUndefined();
+    expect(bldPaint["fill-extrusion-vertical-gradient"]).toBe(true);
+    expect(bldPaint["fill-extrusion-opacity"]).toEqual(["match", ["get", "height_source"], "assumed", 0.8, 0.96]);
   });
 
-  it("enriquece facade_variant sin mutar la entrada y asigna assumed cuando corresponde", () => {
+  it("enriquece facade_variant sin mutar la entrada y asigna assumed o tower cuando corresponde", () => {
     const m = mockMap();
     ensureCityLayers(m.map);
 
@@ -141,6 +144,12 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
           geometry: { type: "Polygon", coordinates: [[[-70.608, -33.42], [-70.607, -33.42], [-70.607, -33.419], [-70.608, -33.42]]] },
           properties: { height: 9.6, height_source: "assumed" },
         },
+        {
+          type: "Feature",
+          id: "b-3",
+          geometry: { type: "Polygon", coordinates: [[[-70.606, -33.42], [-70.605, -33.42], [-70.605, -33.419], [-70.606, -33.42]]] },
+          properties: { height: 48, height_source: "published" },
+        },
       ],
     };
     const parks: FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -149,11 +158,13 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
 
     expect(inputBuildings.features[0].properties).not.toHaveProperty("facade_variant");
     expect(inputBuildings.features[1].properties).not.toHaveProperty("facade_variant");
+    expect(inputBuildings.features[2].properties).not.toHaveProperty("facade_variant");
 
     const setDataMock = m.sources.get("city-buildings")!.setData;
     const passed = setDataMock.mock.calls[0][0] as FeatureCollection;
     expect(["stone-a", "stone-b", "stone-c"]).toContain(passed.features[0].properties?.facade_variant);
     expect(passed.features[1].properties?.facade_variant).toBe("assumed");
+    expect(passed.features[2].properties?.facade_variant).toBe("tower");
 
     setCityData(m.map, inputBuildings, parks);
     const passedSecond = setDataMock.mock.calls[1][0] as FeatureCollection;
