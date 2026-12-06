@@ -47,7 +47,7 @@ casos cercanos, y `road_metrics: null`.
    `reference_date`. N<3: rango ampliado ×0.5–×2.0 con aviso. N=0: `value=null`, `supuesto`, y el eje CAPEX sale del Pareto.
 5. **`social_time_cost`** (estimado). Horas-persona de demora simuladas (horizonte de la demanda, sin anualizar) × valor social
    del tiempo (MDSF, publicado). El VST oficial rige para transporte público; usarlo para todos los viajes es un supuesto (declarado en el método).
-6. **`social_regulatory_risk`** (publicado, **sin valor escalar**). Ver propuesta abajo.
+6. **`social_regulatory_risk`** (publicado, **sin valor escalar**). Ver definición abajo.
 
 ## Pareto
 
@@ -71,7 +71,7 @@ enriquecen códigos curados en `mercado_publico_codes.json` (`code, typology, un
 ≤ 1 solicitud/s, tope diario local (`MERCADO_PUBLICO_DAILY_LIMIT`, 1000 por defecto; la API documenta 10.000/día por ticket en
 https://www.chilecompra.cl/api/), caché en disco 7 días, ticket redactado en logs. Sin ticket, se usa el JSON.
 
-## Propuesta (pendiente de validación del usuario): «influencia social/regulatoria»
+## Definición aprobada (2026-12-06): «influencia social/regulatoria»
 
 Definición: **conteos de eventos publicados** en casos cercanos o de la misma tipología, agrupados por tipo
 (`participacion_ciudadana`, `reclamacion`, `recurso`, `mitigacion`, `aprobacion`, …), con fecha, URL y cita. Se ordenan por tipología y
