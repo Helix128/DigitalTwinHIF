@@ -41,3 +41,13 @@ describe("buildBriefBlocks con integridad inválida", () => {
     expect(md).toMatch(/Demora total/);
   });
 });
+
+describe("brief: alerta de horizonte vs derrame instantáneo", () => {
+  it("no afirma ausencia de derrame solo por spillover_alerts y añade línea por corrida", () => {
+    const md = briefToMarkdown(buildBriefBlocks(input(validComparisons())));
+    expect(md).not.toMatch(/Sin alertas de traslado ni derrame/);
+    expect(md).toMatch(/Sin alertas de traslado de cola en los máximos del horizonte/);
+    expect(md).toMatch(/Base: .*(derrame|línea de tiempo)/);
+    expect(md).toMatch(/Propuesta: .*(derrame|línea de tiempo)/);
+  });
+});
