@@ -17,7 +17,8 @@ export const MAP = {
   casing: "#09090B",
   // Contexto Red Movilidad.
   pc207: "#F97316",
-  stop: "#2563EB",
+  /** Paraderos cercanos: contexto, no protagonista. Grafito del manual; contorno Travertino (ScenarioMap). */
+  stop: "#141418",
   busDefault: "#CA8A04",
   external: "#A855F7",
   externalStroke: "#7E22CE",
