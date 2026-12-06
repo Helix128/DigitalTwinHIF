@@ -32,6 +32,12 @@ describe("buildAdjustModel", () => {
     expect(m.groups.find((g) => g.group === "demand")!.elements[0].name).toBe("Peso de cada vehículo");
     expect(shortParamLabel(spec("pce.bus", 2), caso())).toBe("Peso de un bus (en autos)");
   });
+  it("el tiempo perdido al partir se edita junto a los verdes de su cruce", () => {
+    const m = buildAdjustModel([spec("signal_plans.pl1.phases.f1.lost_time_s", 0, { limites: [0, 6] })], caso());
+    expect(m.readOnly).toHaveLength(0);
+    expect(m.groups[0].group).toBe("intersections");
+    expect(shortParamLabel(spec("signal_plans.pl1.phases.f1.lost_time_s"), caso())).toBe("Tiempo perdido al partir · Verde norte");
+  });
   it("lo que el modelo no simula queda solo como lectura, nunca editable", () => {
     const m = buildAdjustModel([spec("paraderos.pc207.frecuencia"), spec("links.a.lanes", 2)], caso());
     expect(m.readOnly.map((s) => s.parametro)).toEqual(["paraderos.pc207.frecuencia"]);

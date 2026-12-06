@@ -110,6 +110,7 @@ def parse_case(raw: dict[str, Any]) -> CaseStudy:
                     all_red_s=int(ph.get("all_red_s", 2)),
                     served_link_ids=tuple(ph["served_link_ids"]),
                     pedestrian_phase=bool(ph.get("pedestrian_phase", False)),
+                    lost_time_s=int(ph.get("lost_time_s", 0)),
                 )
                 for ph in sp["phases"]
             ),

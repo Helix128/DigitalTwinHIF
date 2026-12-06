@@ -78,3 +78,44 @@ def test_la_huella_de_demanda_solo_cambia_si_cambia_el_peso() -> None:
     assert d1.fingerprint() == d2.fingerprint()
     assert _demand(5, pce=2.0).fingerprint() != d1.fingerprint()
     assert replace(d1, trips=d1.trips).fingerprint() == d1.fingerprint()
+
+
+# --- M6: tiempo perdido al partir ------------------------------------------------------------------
+
+def _plan(lost: int, green: int = 20) -> SignalPlan:
+    ph = SignalPhase("f1", "f1", green_s=green, yellow_s=3, all_red_s=2, served_link_ids=("l1",), lost_time_s=lost)
+    return SignalPlan(id="p1", name="p1", intersection_id="n1", offset_s=0, phases=(ph,))
+
+
+def test_tiempo_perdido_cero_es_identico_y_no_suma_al_ciclo() -> None:
+    net = _net(_link("l1", sat=1800, storage=60, entry=True))
+    d = _demand(150, horizon=300)
+    sin_campo = SignalPlan(id="p1", name="p1", intersection_id="n1", offset_s=0, phases=(
+        SignalPhase("f1", "f1", green_s=20, yellow_s=3, all_red_s=2, served_link_ids=("l1",)),))  # sin lost_time_s
+    assert _run(net, d, (_plan(0),)) == _run(net, d, (sin_campo,))
+    assert _plan(4).cycle_s == _plan(0).cycle_s == 25
+
+
+def test_tiempo_perdido_reduce_la_descarga_con_cola() -> None:
+    net = _net(_link("l1", sat=1800, storage=60, entry=True))
+    d = _demand(150, horizon=300)
+    sin, con = _run(net, d, (_plan(0),)), _run(net, d, (_plan(3),))
+    assert con.completed_trips < sin.completed_trips
+    assert con.total_delay_veh_min > sin.total_delay_veh_min
+    assert _run(net, d, (_plan(6),)).completed_trips <= con.completed_trips  # monótono
+
+
+def test_tiempo_perdido_no_se_arrastra_a_los_verdes_siguientes() -> None:
+    """La deuda del tiempo perdido se perdona al cerrar el verde: los ciclos posteriores descargan igual."""
+    net = _net(_link("l1", sat=1800, storage=200, entry=True))
+    d = _demand(400, horizon=600, step=1)
+    res = _run(net, d, (_plan(6, green=10),))
+    assert res.completed_trips > 0
+    # Con 10 s de verde y 6 perdidos quedan ~4-5 s útiles por ciclo de 15 s: ~20 ciclos -> unas decenas de autos, no cero ni todo.
+    assert res.completed_trips < _run(net, d, (_plan(0, green=10),)).completed_trips
+
+
+def test_si_el_verde_no_supera_el_tiempo_perdido_no_sale_nadie() -> None:
+    """Físicamente correcto: un verde de 5 s con 6 s perdidos se gasta entero en arrancar."""
+    net = _net(_link("l1", sat=1800, storage=200, entry=True))
+    assert _run(net, _demand(100, horizon=300), (_plan(6, green=5),)).completed_trips == 0

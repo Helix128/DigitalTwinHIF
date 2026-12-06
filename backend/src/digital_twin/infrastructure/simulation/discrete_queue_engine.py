@@ -68,6 +68,8 @@ class DiscreteQueueTrafficSimulator:
         discharge_budget: dict[str, float] = {lid: 0.0 for lid in links}
         # Carga de cada tramo en equivalentes en autos (== largo de cola cuando todo pesa 1.0).
         load: dict[str, float] = {lid: 0.0 for lid in links}
+        # Parte de la deuda de presupuesto que viene del tiempo perdido al partir (se perdona al terminar el verde).
+        lost_debt: dict[str, float] = {lid: 0.0 for lid in links}
 
         # Acumuladores de métricas
         max_queue: dict[str, int] = {lid: 0 for lid in links}
@@ -119,15 +121,22 @@ class DiscreteQueueTrafficSimulator:
             for lid, link in links.items():
                 q = link_queues[lid]
                 if not q:
-                    discharge_budget[lid] = min(0.0, discharge_budget[lid])  # el sobrante se pierde; la deuda de peso no
+                    discharge_budget[lid] = self._settle(discharge_budget[lid], lost_debt[lid])
+                    lost_debt[lid] = 0.0
                     continue
 
-                if not self._is_link_green(lid, t, green_lookup.get(lid)):
-                    discharge_budget[lid] = min(0.0, discharge_budget[lid])
+                green, lost_s = self._green_state(lid, t, dt_s, green_lookup.get(lid))
+                if not green:
+                    discharge_budget[lid] = self._settle(discharge_budget[lid], lost_debt[lid])
+                    lost_debt[lid] = 0.0
                     continue
 
                 # Flujo de saturación en vehículos por paso step_duration_s
                 discharge_budget[lid] += (link.saturation_flow_vph / 3600.0) * step_duration_s
+                if lost_s > 0:  # primer paso del verde: la cola parte con retraso
+                    owed = lost_s * link.saturation_flow_vph / 3600.0
+                    discharge_budget[lid] -= owed
+                    lost_debt[lid] += owed
                 if discharge_budget[lid] < 1.0:
                     continue
 
@@ -260,13 +269,22 @@ class DiscreteQueueTrafficSimulator:
         return result
 
     @staticmethod
-    def _is_link_green(link_id: str, time_s: int, plan: SignalPlan | None) -> bool:
+    def _settle(budget: float, lost_debt: float) -> float:
+        """Al cortar la descarga: el sobrante se pierde; la deuda por peso se arrastra y la de tiempo perdido se perdona."""
+        b = min(0.0, budget)
+        return b + min(lost_debt, -b) if b < 0.0 and lost_debt > 0.0 else b
+
+    @staticmethod
+    def _green_state(link_id: str, time_s: int, dt_s: int, plan: SignalPlan | None) -> tuple[bool, int]:
+        """(¿verde para el tramo?, tiempo perdido a aplicar en este paso: solo en el primer paso del verde)."""
         if plan is None:
-            return True
+            return True, 0
         pos = (time_s - plan.offset_s) % plan.cycle_s
         cursor = 0
         for phase in plan.phases:
             if cursor <= pos < cursor + phase.green_s:
-                return link_id in phase.served_link_ids
+                if link_id not in phase.served_link_ids:
+                    return False, 0
+                return True, (phase.lost_time_s if pos - cursor < dt_s else 0)
             cursor += phase.duration_s
-        return False
+        return False, 0

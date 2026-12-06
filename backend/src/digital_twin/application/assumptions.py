@@ -3,6 +3,7 @@
 Puro: no calcula métricas de resultado (eso es del simulador); solo describe y reemplaza ENTRADAS.
 Rutas de parámetro:
 - ``signal_plans.<plan_id>.phases.<phase_id>.green_s|yellow_s|all_red_s``
+- ``signal_plans.<plan_id>.phases.<phase_id>.lost_time_s`` (tiempo perdido al partir; no suma al ciclo)
 - ``signal_plans.<plan_id>.offset_s``
 - ``demand.<demand_id>.flows[<link_id>]`` (un solo modo en el origen) o ``flows[<link_id>:<modo>]``
 - ``occupancy.<modo>``
@@ -26,6 +27,7 @@ GREEN_MIN_S, GREEN_MAX_S = 5, 180
 CYCLE_MIN_S, CYCLE_MAX_S = 40, 180
 YELLOW_MIN_S, YELLOW_MAX_S = 3, 6
 ALL_RED_MIN_S, ALL_RED_MAX_S = 0, 8
+LOST_TIME_MIN_S, LOST_TIME_MAX_S = 0, 6
 FLOW_CAPACITY_FACTOR = 1.2
 LANES_MIN, LANES_MAX = 1, 6
 SAT_FLOW_PER_LANE = (900.0, 2200.0)
@@ -93,6 +95,8 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
                                  f"Amarillo de '{ph.name}'", True))
             out.append(ParamSpec(f"{base}.all_red_s", ph.all_red_s, "s", ALL_RED_MIN_S,
                                  ALL_RED_MAX_S, f"Todo rojo de '{ph.name}'", True))
+            out.append(ParamSpec(f"{base}.lost_time_s", ph.lost_time_s, "s", LOST_TIME_MIN_S,
+                                 LOST_TIME_MAX_S, f"Tiempo perdido al partir en '{ph.name}'", True))
     links = {lk.id: lk for lk in case.network.links}
     for d in case.demand_profiles:
         counts = _origin_trips(d)

@@ -10,13 +10,13 @@ export function describeParam(parametro: string, d: CaseDetail | null): string {
   const inters = new Map(d?.network.intersections.map((i) => [i.id, i.name]));
   const plans = (d?.base_plans ?? []) as Plan[];
   const linkName = (id: string) => links.get(id) ?? id;
-  let m = /^signal_plans\.([^.]+)\.(?:phases\.([^.]+)\.)?(green_s|yellow_s|all_red_s|offset_s)$/.exec(parametro);
+  let m = /^signal_plans\.([^.]+)\.(?:phases\.([^.]+)\.)?(green_s|yellow_s|all_red_s|lost_time_s|offset_s)$/.exec(parametro);
   if (m) {
     const plan = plans.find((p) => p.id === m![1]);
     const where = plan?.intersection_id ? ` en ${inters.get(plan.intersection_id) ?? plan.intersection_id}` : "";
     const ph = plan?.phases?.find((x) => x.id === m![2]);
     const phase = m[2] ? ` de la fase «${ph?.name ?? m[2]}»` : "";
-    const what = { green_s: "Verde", yellow_s: "Amarillo", all_red_s: "Todo rojo", offset_s: "Desfase del semáforo" }[m[3] as "green_s"];
+    const what = { green_s: "Verde", yellow_s: "Amarillo", all_red_s: "Todo rojo", lost_time_s: "Tiempo perdido al partir", offset_s: "Desfase del semáforo" }[m[3] as "green_s"];
     return `${what}${phase}${where}`;
   }
   m = /^demand\.[^.]+\.flows\[(.+)\]$/.exec(parametro);

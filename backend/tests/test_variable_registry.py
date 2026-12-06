@@ -103,7 +103,7 @@ def test_para_familia_filtra_y_marca_no_activables() -> None:
     assert any(v.id == "link.service_rate" for v in acceso)
     assert any(not v.activable for v in acceso)  # p. ej. cartel: visible como «no simulado»
     assert all("cruce" in v.families for v in for_family("cruce"))
-    assert "signal.lost_time" not in {v.id for v in for_family("acceso")}
+    assert "signal.cycle" not in {v.id for v in for_family("acceso")}
 
 
 def test_etiqueta_propia_por_familia() -> None:
