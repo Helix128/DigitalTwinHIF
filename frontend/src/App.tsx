@@ -10,6 +10,7 @@ import { VpnPanel } from "./presentation/panels/VpnPanel";
 import { ExecutiveBriefButton } from "./presentation/panels/ExecutiveBriefButton";
 import { QuickGuide } from "./presentation/panels/QuickGuide";
 import { IconAlert, IconHelp } from "./presentation/ui/icons";
+import { RemusLockup } from "./components/brand/RemusMark";
 
 const GUIDE_KEY = "dthif.guide.hidden.v1";
 const readGuideHidden = () => { try { return localStorage.getItem(GUIDE_KEY) === "1"; } catch { return false; } };
@@ -30,7 +31,10 @@ export function App() {
       <header className="border-b border-line bg-surface-elevated/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold">DigitalTwinHIF · Base vs Propuesta</h1>
+            <h1 className="flex items-center gap-3 text-xl font-bold">
+              <span aria-hidden="true"><RemusLockup height={26} /></span>
+              <span className="sr-only">REMUS · Base vs Propuesta</span>
+            </h1>
             <p className="mt-0.5 max-w-[75ch] text-sm text-ink-muted">
               Compara la situación actual de un cruce con una propuesta de rediseño, con exactamente los mismos viajes.
               Las cifras de simulación son <b className="font-semibold text-ink">supuesto</b> salvo otra etiqueta.
