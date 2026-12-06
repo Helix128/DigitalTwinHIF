@@ -461,3 +461,24 @@ def test_search_filters_broken_pdf_urls_when_health_checker_enabled() -> None:
     assert "https://seia.sea.gob.cl/archivos/ORD_25_186.pdf" not in urls
     assert "https://seia.sea.gob.cl/archivos/vivo.pdf" in urls
     assert "https://concesiones.mop.gob.cl/project/acceso-iquique/" in urls
+
+
+def test_preview_filters_dead_linked_pdfs() -> None:
+    wp = _StubWebPreview(
+        {
+            "metadata": {"title": "Concesión Alternativas de Acceso a Iquique"},
+            "markdown": "Ficha oficial de concesión vial.",
+            "links": [
+                "https://concesiones.mop.gob.cl/uploads/bases-vivas.pdf",
+                "https://concesiones.mop.gob.cl/uploads/enlace-roto.pdf",
+            ],
+        }
+    )
+    uh = _StubUrlHealth({"https://concesiones.mop.gob.cl/uploads/enlace-roto.pdf"})
+    preview = asyncio.run(
+        PreviewPublicDocumentUseCase(web_preview=wp, url_health=uh).execute(
+            "https://concesiones.mop.gob.cl/project/acceso-iquique/"
+        )
+    )
+    pdf_urls = [p.url for p in preview.linked_pdfs]
+    assert pdf_urls == ["https://concesiones.mop.gob.cl/uploads/bases-vivas.pdf"]

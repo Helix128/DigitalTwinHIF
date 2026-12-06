@@ -84,11 +84,13 @@ const CATALOG_RESULTS: DocumentResult[] = SUGGESTED_SOURCES.map((source) => ({
   ...source, is_pdf: true, snippet: "",
 })).filter(isWorkCandidate);
 
-function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
+function DocumentResults({ hits, docs, loadingDoc, onAdd, onAddMany, addingMany = false, previews = false }: {
   hits: DocumentResult[];
   docs: SourceDocument[];
   loadingDoc: string | null;
   onAdd: (url: string) => void;
+  onAddMany?: (urls: string[]) => void;
+  addingMany?: boolean;
   previews?: boolean;
 }) {
   const previewRequest = useRef(0);
@@ -96,12 +98,14 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
   const previewTrigger = useRef<HTMLButtonElement | null>(null);
   const [shown, setShown] = useState(8);
   const [preview, setPreview] = useState<{ hit: DocumentResult; data?: PublicDocumentPreview; loading?: boolean; error?: string } | null>(null);
-  useEffect(() => { setShown(8); previewRequest.current += 1; setPreview(null); }, [hits]);
+  const [parentPreview, setParentPreview] = useState<{ hit: DocumentResult; data?: PublicDocumentPreview } | null>(null);
+  useEffect(() => { setShown(8); previewRequest.current += 1; setPreview(null); setParentPreview(null); }, [hits]);
   useEffect(() => { if (preview) previewPanel.current?.focus(); }, [preview?.hit]);
   const works = hits.filter(isWorkCandidate);
   const visible = works.length > 0 ? works : hits;
-  const openPreview = async (hit: DocumentResult) => {
+  const openPreview = async (hit: DocumentResult, parent?: { hit: DocumentResult; data?: PublicDocumentPreview } | null) => {
     const requestId = ++previewRequest.current;
+    setParentPreview(parent ?? null);
     setPreview({ hit, loading: true });
     try {
       const data = await api.previewPublicDocument(hit.url);
@@ -141,12 +145,25 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
                   {hit.snippet && <p className="mt-1 text-[0.75rem] text-ink-muted">{hit.snippet}</p>}
                   {hit.why_category && <p className="mt-1 text-[0.75rem] text-ink-muted">{hit.why_category}</p>}
                 </div>
-                {previews && <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={(event) => { previewTrigger.current = event.currentTarget; void openPreview(hit); }}>Vista previa<span className="sr-only"> de {hit.title}</span></button>}
-                <button type="button" className="btn btn-secondary btn-sm shrink-0"
-                  disabled={added || loadingDoc !== null || !hit.is_pdf} aria-busy={loadingDoc === hit.url}
-                  onClick={() => onAdd(hit.url)}>
-                  {added ? "Agregado" : loadingDoc === hit.url ? "Trayendo…" : hit.is_pdf ? "Agregar PDF" : "Solo web"}
-                </button>
+                {previews && !hit.is_pdf && (
+                  <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={(event) => { previewTrigger.current = event.currentTarget; void openPreview(hit); }}>
+                    Elegir concesión (ver PDFs)<span className="sr-only"> de {hit.title}</span>
+                  </button>
+                )}
+                {hit.is_pdf && (
+                  <>
+                    {previews && (
+                      <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={(event) => { previewTrigger.current = event.currentTarget; void openPreview(hit); }}>
+                        Vista previa<span className="sr-only"> de {hit.title}</span>
+                      </button>
+                    )}
+                    <button type="button" className="btn btn-secondary btn-sm shrink-0"
+                      disabled={added || loadingDoc !== null || addingMany} aria-busy={loadingDoc === hit.url}
+                      onClick={() => onAdd(hit.url)}>
+                      {added ? "Agregado" : loadingDoc === hit.url ? "Trayendo…" : "Agregar PDF"}
+                    </button>
+                  </>
+                )}
               </li>
             );
           })}
@@ -155,9 +172,14 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
       {shown < visible.length && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShown((count) => count + 8)}>Ver más resultados</button>}
       {preview && (
         <section ref={previewPanel} tabIndex={-1} aria-label="Vista previa del documento" className="space-y-2 rounded-[6px] border border-line-strong bg-surface-elevated p-3">
-          <div className="flex items-start gap-2">
+          <div className="flex flex-wrap items-start gap-2">
+            {parentPreview && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => { previewRequest.current += 1; setPreview(parentPreview); setParentPreview(null); }}>
+                ← Volver a la concesión
+              </button>
+            )}
             <h3 className="min-w-0 flex-1 font-semibold text-ink">{preview.data?.title || preview.hit.title}</h3>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { previewRequest.current += 1; setPreview(null); previewTrigger.current?.focus(); }}>Cerrar vista previa</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { previewRequest.current += 1; setPreview(null); setParentPreview(null); previewTrigger.current?.focus(); }}>Cerrar vista previa</button>
           </div>
           <p className="text-[0.75rem] font-semibold text-ink">{preview.data?.organismo || preview.hit.organismo}</p>
           <p className="text-[0.75rem] text-ink-muted">{preview.hit.doc_category ? CATEGORY_LABELS[preview.hit.doc_category] : "Sin categoría confirmada"} · {preview.hit.simulability ? SIMULABILITY_LABELS[preview.hit.simulability].label : "Por verificar"}</p>
@@ -168,21 +190,37 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
               {preview.data?.note && <p className="mt-1">{preview.data.note}</p>}
             </>}
           </div>
-          <a className="btn btn-secondary btn-sm" href={preview.hit.url} target="_blank" rel="noopener noreferrer">Abrir fuente<span className="sr-only"> (nueva pestaña)</span></a>
+          <a className="btn btn-secondary btn-sm" href={preview.hit.url} target="_blank" rel="noopener noreferrer">{preview.hit.is_pdf ? "Abrir PDF" : "Abrir fuente"}<span className="sr-only"> (nueva pestaña)</span></a>
           {preview.hit.is_pdf && preview.hit.simulability !== "solo_referencia" && (
-            <button type="button" className="btn btn-secondary btn-sm ml-2" disabled={loadingDoc !== null || docs.some((doc) => doc.url === preview.hit.url)} onClick={() => onAdd(preview.hit.url)}>
+            <button type="button" className="btn btn-secondary btn-sm ml-2" disabled={loadingDoc !== null || addingMany || docs.some((doc) => doc.url === preview.hit.url)} onClick={() => onAdd(preview.hit.url)}>
               {docs.some((doc) => doc.url === preview.hit.url) ? "Agregado" : loadingDoc === preview.hit.url ? "Trayendo…" : "Confirmar y agregar PDF"}
             </button>
           )}
-          {!!preview.data?.linked_pdfs?.length && <div>
-            <p className="font-semibold text-ink">PDFs oficiales encontrados</p>
-            <ul>{preview.data.linked_pdfs.map((pdf) => <li key={pdf.url} className="flex flex-wrap items-center gap-2 border-t border-line py-2">
-              <span className="min-w-0 flex-1 text-[0.8125rem]">{pdf.title}</span>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={loadingDoc !== null || docs.some((doc) => doc.url === pdf.url)} onClick={() => onAdd(pdf.url)}>
-                {docs.some((doc) => doc.url === pdf.url) ? "Agregado" : loadingDoc === pdf.url ? "Trayendo…" : "Agregar PDF"}<span className="sr-only"> {pdf.title}</span>
-              </button>
-            </li>)}</ul>
-          </div>}
+          {!!preview.data?.linked_pdfs?.length && (() => {
+            const pendingUrls = preview.data.linked_pdfs.map((p) => p.url).filter((u) => !docs.some((d) => d.url === u));
+            return (
+              <div className="space-y-2 border-t border-line pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-ink">PDFs oficiales de esta concesión ({preview.data.linked_pdfs.length})</p>
+                  {onAddMany && pendingUrls.length > 0 && (
+                    <button type="button" className="btn btn-primary btn-sm" disabled={addingMany || loadingDoc !== null} aria-busy={addingMany}
+                      onClick={() => onAddMany(pendingUrls)}>
+                      {addingMany ? "Agregando todos…" : `Agregar todos los PDFs (${pendingUrls.length})`}
+                    </button>
+                  )}
+                </div>
+                <ul>{preview.data.linked_pdfs.map((pdf) => <li key={pdf.url} className="flex flex-wrap items-center gap-2 border-t border-line py-2">
+                  <span className="min-w-0 flex-1 text-[0.8125rem]">{pdf.title}</span>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void openPreview({ ...pdf }, { hit: preview.hit, data: preview.data })}>
+                    Vista previa<span className="sr-only"> de {pdf.title}</span>
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={loadingDoc !== null || addingMany || docs.some((doc) => doc.url === pdf.url)} onClick={() => onAdd(pdf.url)}>
+                    {docs.some((doc) => doc.url === pdf.url) ? "Agregado" : loadingDoc === pdf.url ? "Trayendo…" : "Agregar PDF"}<span className="sr-only"> {pdf.title}</span>
+                  </button>
+                </li>)}</ul>
+              </div>
+            );
+          })()}
         </section>
       )}
     </div>
@@ -204,6 +242,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [url, setUrl] = useState("");
   const [instr, setInstr] = useState("");
   const [loadingDoc, setLoadingDoc] = useState<string | null>(null);
+  const [addingMany, setAddingMany] = useState(false);
   const [working, setWorking] = useState(false);
   const [pipeline, setPipeline] = useState<DraftPipeline | null>(null);
   const [draftDocs, setDraftDocs] = useState<SourceDocument[]>([]);
@@ -284,6 +323,28 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       else setErr(`No se pudo traer el documento: ${m}`);
     }
     finally { setLoadingDoc(null); }
+  };
+  const addManyDocs = async (urls: string[]) => {
+    const room = Math.max(0, 10 - docs.length);
+    const targets = urls.filter((u) => !docs.some((d) => d.url === u)).slice(0, room);
+    if (!targets.length) {
+      if (docs.length >= 10) setErr("Ya tienes el máximo de 10 documentos en este proyecto.");
+      return;
+    }
+    setAddingMany(true); setErr(null);
+    const settled = await Promise.allSettled(targets.map((u) => api.fetchDocument(u)));
+    const okDocs = settled.filter((r): r is PromiseFulfilledResult<SourceDocument> => r.status === "fulfilled").map((r) => r.value);
+    if (okDocs.length) {
+      setDocs((prev) => {
+        const next = [...prev];
+        for (const d of okDocs) if (!next.some((x) => x.id === d.id) && next.length < 10) next.push(d);
+        return next;
+      });
+    }
+    const failed = settled.length - okDocs.length;
+    if (failed > 0) setErr(`Agregué ${okDocs.length} PDF(s); ${failed} no pudieron descargarse desde la fuente oficial.`);
+    else if (urls.length > targets.length) setErr(`Agregué ${okDocs.length} PDF(s) (tope de 10 documentos por proyecto).`);
+    setAddingMany(false);
   };
   const readDocs = async () => {
     setWorking(true); setErr(null);
@@ -482,8 +543,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                       {searchRes.hits.length === 0 && (
                         <p className="text-[0.8125rem] text-ink-muted">Sin obras encontradas en dominios verificados. Prueba otra ciudad o nombre de proyecto.</p>
                       )}
-                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} previews
-                        onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))} />
+                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} addingMany={addingMany} previews
+                        onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))}
+                        onAddMany={(urls) => void addManyDocs(urls)} />
                     </div>
                   )}
                 </div>

@@ -155,7 +155,9 @@ async def search_public_projects(req: PublicSearchRequest) -> dict:
 @router.post("/api/documents/preview")
 async def preview_public_document(req: PublicPreviewRequest) -> dict:
     try:
-        res = await PreviewPublicDocumentUseCase(_optional_firecrawl()).execute(req.url)
+        res = await PreviewPublicDocumentUseCase(
+            _optional_firecrawl(), url_health=HttpUrlHealthChecker()
+        ).execute(req.url)
     except _ERRORS as exc:
         raise _http(exc) from exc
     return asdict(res)

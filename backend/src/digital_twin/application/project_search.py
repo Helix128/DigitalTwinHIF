@@ -703,8 +703,13 @@ def _clean_summary(markdown: str, max_chars: int = 1500) -> str:
 class PreviewPublicDocumentUseCase:
     """Genera una vista previa rápida de una fuente oficial y extrae PDFs enlazados dentro de la ficha."""
 
-    def __init__(self, web_preview: WebPreviewPort | None = None) -> None:
+    def __init__(
+        self,
+        web_preview: WebPreviewPort | None = None,
+        url_health: UrlHealthPort | None = None,
+    ) -> None:
         self._web_preview = web_preview
+        self._url_health = url_health
 
     async def execute(self, url: str) -> PublicDocumentPreview:
         target = url.strip()
@@ -771,6 +776,13 @@ class PreviewPublicDocumentUseCase:
             linked.append(_make_hit(resolved, pdf_title, f"PDF enlazado desde {title}"))
             if len(linked) >= 12:
                 break
+
+        if self._url_health is not None and linked:
+            checks = await asyncio.gather(
+                *(self._url_health.is_alive(p.url) for p in linked),
+                return_exceptions=True,
+            )
+            linked = [p for p, ok in zip(linked, checks) if ok is True]
 
         note = (
             f"Vista previa vía Firecrawl ({len(linked)} PDF(s) oficial(es) detectado(s) en la ficha)."
