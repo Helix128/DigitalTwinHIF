@@ -54,12 +54,8 @@ const Field = ({ id, label, children }: { id: string; label: string; children: R
   <div className="mt-3"><label htmlFor={id} className="label block text-[0.8125rem] font-semibold text-ink">{label}</label><div className="mt-1">{children}</div></div>
 );
 
-const DOCUMENT_FILTERS = {
-  obras: "Obras y estudios",
-  normativa: "Normativa y manuales",
-  todos: "Todos",
-} as const;
-type DocumentFilter = keyof typeof DOCUMENT_FILTERS;
+const DOCUMENT_FILTERS_UNUSED = false;
+void DOCUMENT_FILTERS_UNUSED;
 type DocumentResult = Pick<PublicProjectHit,
   "title" | "url" | "organismo" | "snippet" | "is_pdf" |
   "doc_category" | "is_specific_work" | "simulability" | "why_category"
@@ -79,16 +75,14 @@ const SIMULABILITY_LABELS = {
   solo_referencia: { label: "Solo referencia", color: "bg-slate-100 text-slate-800" },
 } satisfies Record<NonNullable<PublicProjectHit["simulability"]>, { label: string; color: string }>;
 
-const CATALOG_RESULTS: DocumentResult[] = SUGGESTED_SOURCES.map((source) => ({
-  ...source, is_pdf: true, snippet: "",
-}));
-
-function matchesDocumentFilter(hit: DocumentResult, filter: DocumentFilter) {
-  if (filter === "todos") return true;
-  if (filter === "normativa") return hit.doc_category === "normativa_manual";
+function isWorkCandidate(hit: DocumentResult) {
   return hit.doc_category !== "normativa_manual" && hit.doc_category !== "administrativo_otro"
     && hit.simulability !== "solo_referencia" && hit.is_specific_work !== false;
 }
+
+const CATALOG_RESULTS: DocumentResult[] = SUGGESTED_SOURCES.map((source) => ({
+  ...source, is_pdf: true, snippet: "",
+})).filter(isWorkCandidate);
 
 function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
   hits: DocumentResult[];
@@ -97,16 +91,15 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
   onAdd: (url: string) => void;
   previews?: boolean;
 }) {
-  const [filter, setFilter] = useState<DocumentFilter>("obras");
-  const allFilter = useRef<HTMLButtonElement>(null);
   const previewRequest = useRef(0);
   const previewPanel = useRef<HTMLElement>(null);
   const previewTrigger = useRef<HTMLButtonElement | null>(null);
   const [shown, setShown] = useState(8);
   const [preview, setPreview] = useState<{ hit: DocumentResult; data?: PublicDocumentPreview; loading?: boolean; error?: string } | null>(null);
-  useEffect(() => { setShown(8); previewRequest.current += 1; setPreview(null); }, [hits, filter]);
+  useEffect(() => { setShown(8); previewRequest.current += 1; setPreview(null); }, [hits]);
   useEffect(() => { if (preview) previewPanel.current?.focus(); }, [preview?.hit]);
-  const visible = hits.filter((hit) => matchesDocumentFilter(hit, filter));
+  const works = hits.filter(isWorkCandidate);
+  const visible = works.length > 0 ? works : hits;
   const openPreview = async (hit: DocumentResult) => {
     const requestId = ++previewRequest.current;
     setPreview({ hit, loading: true });
@@ -124,27 +117,9 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
   };
   return (
     <div className="space-y-2">
-      <div role="group" aria-label="Filtrar documentos" className="flex flex-wrap gap-1.5">
-        {(Object.keys(DOCUMENT_FILTERS) as DocumentFilter[]).map((key) => (
-          <button key={key} ref={key === "todos" ? allFilter : undefined} type="button"
-            aria-pressed={filter === key} onClick={() => setFilter(key)}
-            className={`btn btn-sm rounded-full ${filter === key ? "btn-primary" : "btn-secondary"}`}>
-            {DOCUMENT_FILTERS[key]}
-          </button>
-        ))}
-      </div>
       <p aria-live="polite" className="text-[0.75rem] text-ink-muted">
-        Visibles: {Math.min(shown, visible.length)} de {visible.length} · Ocultos por el filtro: {hits.length - visible.length}
+        Mostrando {Math.min(shown, visible.length)} de {visible.length} obras y proyectos
       </p>
-      {visible.length === 0 && hits.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[0.8125rem] text-ink-muted">Sin documentos para este filtro.</p>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => {
-            setFilter("todos");
-            allFilter.current?.focus();
-          }}>Ver todos</button>
-        </div>
-      )}
       {visible.length > 0 && (
         <ul className="border-t border-line">
           {visible.slice(0, shown).map((hit) => {
@@ -165,24 +140,13 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
                   </div>
                   {hit.snippet && <p className="mt-1 text-[0.75rem] text-ink-muted">{hit.snippet}</p>}
                   {hit.why_category && <p className="mt-1 text-[0.75rem] text-ink-muted">{hit.why_category}</p>}
-                  {hit.simulability === "solo_referencia" && (
-                    <p className="mt-1 text-[0.75rem] text-ink-muted">
-                      Úsalo como referencia técnica. Para modelar una intervención, busca el documento de la obra o define el tramo en el mapa.
-                    </p>
-                  )}
                 </div>
                 {previews && <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={(event) => { previewTrigger.current = event.currentTarget; void openPreview(hit); }}>Vista previa<span className="sr-only"> de {hit.title}</span></button>}
-                {hit.simulability === "solo_referencia" ? (
-                  <a className="btn btn-secondary btn-sm shrink-0" href={hit.url} target="_blank" rel="noopener noreferrer">
-                    Abrir fuente<span className="sr-only"> (nueva pestaña)</span>
-                  </a>
-                ) : (
-                  <button type="button" className="btn btn-secondary btn-sm shrink-0"
-                    disabled={added || loadingDoc !== null || !hit.is_pdf} aria-busy={loadingDoc === hit.url}
-                    onClick={() => onAdd(hit.url)}>
-                    {added ? "Agregado" : loadingDoc === hit.url ? "Trayendo…" : hit.is_pdf ? "Agregar PDF" : "Solo web"}
-                  </button>
-                )}
+                <button type="button" className="btn btn-secondary btn-sm shrink-0"
+                  disabled={added || loadingDoc !== null || !hit.is_pdf} aria-busy={loadingDoc === hit.url}
+                  onClick={() => onAdd(hit.url)}>
+                  {added ? "Agregado" : loadingDoc === hit.url ? "Trayendo…" : hit.is_pdf ? "Agregar PDF" : "Solo web"}
+                </button>
               </li>
             );
           })}
@@ -231,9 +195,8 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [docTab, setDocTab] = useState<DocTab>("buscar");
   const [i, setI] = useState(0);
   const [err, setErr] = useState<string | null>(null);
-  // búsqueda pública Croma / MOP
+  // búsqueda pública unificada
   const [searchQ, setSearchQ] = useState("Decreto 318 Costanera Tajamar");
-  const [searchOrg, setSearchOrg] = useState("todos");
   const [searching, setSearching] = useState(false);
   const [searchRes, setSearchRes] = useState<{ mode: string; note: string; hits: PublicProjectHit[] } | null>(null);
   // documentos + borrador (existente)
@@ -304,7 +267,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     if (searchQ.trim().length < 2) return;
     setSearching(true); setErr(null);
     try {
-      const r = await api.searchPublicProjects(searchQ.trim(), searchOrg, 20);
+      const r = await api.searchPublicProjects(searchQ.trim(), "todos", 20);
       setSearchRes({ mode: r.mode, note: r.note, hits: r.hits });
     } catch (e) {
       setErr(is404(e) ? "La búsqueda pública no está disponible en el servidor." : `No se pudo buscar: ${msg(e)}`);
@@ -468,7 +431,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               <div>
                 <p className="label font-semibold text-ink">¿Cómo quieres partir?</p>
                 {([
-                  ["existente", "buscar", "Buscar un proyecto existente (MOP / Croma)", "Consulta proyectos publicados en MOP, SEA o LeyChile, trae sus PDFs y extrae ubicación, rango y supuestos con Mistral + Inkling."],
+                  ["existente", "buscar", "Buscar una obra o proyecto existente", "Busca obras y proyectos inmobiliarios o viales en organismos oficiales de Chile, previsualiza sus fichas y extrae datos con Mistral + Inkling."],
                   ["existente", "subir", "Subir documentos o pegar URL oficial", "Carga un EISTU/IMIV, decreto o resolución propia para extraer accesos, pistas, semáforos y mitigaciones con citas por página."],
                   ["planificar", "buscar", "Planificar desde cero en el mapa", "Elige tipo de intervención y punto en Chile. REMUS arma la red real desde OpenStreetMap y propone un plan inicial."],
                 ] as const).map(([m, tab, t, d]) => (
@@ -487,11 +450,11 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             <div className="space-y-3">
               <div>
                 <p className="label font-semibold text-ink">Antecedentes del proyecto</p>
-                <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Busca un proyecto existente en MOP / Croma, sube un PDF o pega una URL oficial.</p>
+                <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Busca una obra o proyecto publicado, sube un PDF o pega una URL oficial.</p>
               </div>
 
               <div role="tablist" aria-label="Origen de documentos" className="grid grid-cols-3 border-b border-line">
-                {([["buscar", "Buscar MOP / Croma"], ["subir", "Subir PDF / URL"], ["catalogo", `Catálogo (${SUGGESTED_SOURCES.length})`]] as const).map(([k, label]) => (
+                {([["buscar", "Buscar proyecto"], ["subir", "Subir PDF / URL"], ["catalogo", `Sugeridos (${CATALOG_RESULTS.length})`]] as const).map(([k, label]) => (
                   <button key={k} type="button" role="tab" aria-selected={docTab === k} onClick={() => setDocTab(k)}
                     className={`label -mb-px border-b-2 py-2 text-[0.8125rem] ${docTab === k ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>
                     {label}
@@ -503,22 +466,16 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                 <div className="space-y-2.5 rounded-[6px] border border-line bg-surface p-3">
                   <div className="flex flex-wrap gap-2">
                     <input type="search" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void runSearch(); } }}
-                      placeholder="Ej.: Decreto 318 Costanera, Ruta 43, Autopista Central" aria-label="Buscar proyecto público"
+                      placeholder="Ej.: Iquique, Costanera, Teleférico, Condominio" aria-label="Buscar proyecto público"
                       className="field min-w-[12rem] flex-1 px-2.5 py-1.5 text-[0.8125rem]" />
-                    <select value={searchOrg} onChange={(e) => setSearchOrg(e.target.value)} aria-label="Organismo" className="field px-2 py-1.5 text-[0.8125rem]">
-                      <option value="mop">MOP</option>
-                      <option value="sea">SEA</option>
-                      <option value="todos">Todos los organismos</option>
-                    </select>
                     <button type="button" className="btn btn-secondary btn-sm" disabled={searching || searchQ.trim().length < 2} aria-busy={searching} onClick={() => void runSearch()}>
                       {searching ? "Buscando…" : "Buscar"}
                     </button>
                   </div>
                   {searchRes && (
                     <div className="space-y-2">
-                      <p className="text-[0.75rem] text-ink-subtle">Modo: {searchRes.mode === "firecrawl" ? "Firecrawl" : searchRes.mode === "croma" ? "Croma en vivo" : "Catálogo oficial verificado"} · {searchRes.note}</p>
                       {searchRes.hits.length === 0 && (
-                        <p className="text-[0.8125rem] text-ink-muted">Sin coincidencias en dominios verificados. Prueba otro término o cambia el organismo.</p>
+                        <p className="text-[0.8125rem] text-ink-muted">Sin obras encontradas en dominios verificados. Prueba otra ciudad o nombre de proyecto.</p>
                       )}
                       <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} previews
                         onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))} />

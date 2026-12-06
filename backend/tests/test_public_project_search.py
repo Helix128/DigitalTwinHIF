@@ -11,6 +11,7 @@ from digital_twin.application.project_search import (
     VERIFIED_MOP_CATALOG,
     PreviewPublicDocumentUseCase,
     SearchPublicProjectsUseCase,
+    _extract_work_title,
     classify_public_hit,
 )
 from digital_twin.domain.documents import DocumentExtract, SourceDocument
@@ -341,3 +342,50 @@ def test_search_filters_noise_and_classifies_urban_inmobiliario() -> None:
     hit = next(h for h in res.hits if "ORD_N_151_Torres" in h.url)
     assert hit.doc_category == "obra_proyecto"
     assert hit.simulability == "parcial"
+
+
+def test_extract_work_title_prefers_real_project_name() -> None:
+    assert (
+        _extract_work_title(
+            "Servicio de Evaluación Ambiental",
+            'Expediente del Proyecto "Condominio Torres de Huayquique II" en Iquique.',
+            "https://seia.sea.gob.cl/archivos/ORD_N_151_Torres_206.pdf",
+        )
+        == "Condominio Torres de Huayquique II"
+    )
+    assert (
+        _extract_work_title(
+            "23-05-2024 15:45:56:277 UTC -04:00 Razón: Firma realizada",
+            'Adenda DIA “Mejoramiento Eje Nueva Tajamar” en Providencia.',
+            "https://firma.sea.gob.cl/publicaciones/123",
+        )
+        == "Mejoramiento Eje Nueva Tajamar"
+    )
+    assert (
+        _extract_work_title(
+            "Teleférico Bicentenario - Dirección General de Concesiones |",
+            "",
+            "https://concesiones.mop.gob.cl/project/teleferico-bicentenario/",
+        )
+        == "Teleférico Bicentenario"
+    )
+
+
+def test_search_excludes_reference_manuals_when_works_exist() -> None:
+    ws = _StubWebSearch(
+        [
+            {
+                "title": "Manual de Carreteras Volumen 3",
+                "url": "https://vialidad.mop.gob.cl/manual-carreteras.pdf",
+                "description": "Normativa técnica general.",
+            },
+            {
+                "title": "Concesión Alternativas de Acceso a Iquique",
+                "url": "https://concesiones.mop.gob.cl/project/acceso-iquique/",
+                "description": "Mejoramiento a doble calzada de acceso a Iquique.",
+            },
+        ]
+    )
+    res = asyncio.run(SearchPublicProjectsUseCase(croma=None, web_search=ws).execute("Iquique", limit=10))
+    assert all(h.simulability != "solo_referencia" for h in res.hits)
+    assert any("Acceso a Iquique" in h.title for h in res.hits)

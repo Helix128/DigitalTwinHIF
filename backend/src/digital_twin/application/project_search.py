@@ -99,7 +99,60 @@ _NOISE_PATTERNS = (
     "isotopic",
     "programa penitenciario",
     "comisaria",
+    "firma realizada",
+    "anuncia acuerdo",
+    "anuncio que este domingo",
+    "subsecretario de obras",
+    "diptico_",
+    "alcantarillado aguas",
 )
+
+_BOILERPLATE_SUFFIX_RE = re.compile(
+    r"\s*(?:\||-|–)\s*(?:Dirección General de Concesiones|MOP|SEA|SEIA|BCN|LeyChile).*$",
+    re.I,
+)
+_QUOTED_NAME_RE = re.compile(r'[“"«]([^”"»]{6,120})[”"»]')
+_WORK_PHRASE_RE = re.compile(
+    r"\b((?:Proyecto(?:\s+Inmobiliario)?|Concesión|Condominio|Edificio|Mejoramiento|"
+    r"Ampliación|Construcción|Teleférico|Hospital|Centro\s+Comercial|Parque|Ruta\s+[A-Za-z0-9-]+)"
+    r"[^.;\n]{4,100})",
+    re.I,
+)
+_BAD_TITLE_RE = re.compile(
+    r"(?:\bUTC\b|Razón:\s*Firma|^\d{2}-\d{2}-\d{4}|^EIA_\d+|^ORD_N_|^RE_\d+|^Diptico_|^FIG\d+_|"
+    r"Servicio de Evaluación Ambiental|Ilustre Municipalidad|Alcald[ií]a|Gobierno Regional|"
+    r"^Región de\b|DE:\s*SR\.|Solicitud de Revisión|Informe consolidado|Expediente del Proyecto|"
+    r"^Documento\s*-)",
+    re.I,
+)
+
+
+def _extract_work_title(raw_title: str, snippet: str, url: str) -> str:
+    clean = _BOILERPLATE_SUFFIX_RE.sub("", (raw_title or "").strip()).strip(" |.-–…")
+    if clean and not _BAD_TITLE_RE.search(clean) and len(clean) >= 8:
+        return clean[:220]
+
+    for source_text in (raw_title or "", snippet or ""):
+        m = _QUOTED_NAME_RE.search(source_text)
+        if m:
+            candidate = m.group(1).strip(" |.-–")
+            if len(candidate) >= 6 and not _BAD_TITLE_RE.search(candidate):
+                return candidate[:220]
+
+    for source_text in (snippet or "", raw_title or ""):
+        m = _WORK_PHRASE_RE.search(source_text)
+        if m:
+            candidate = m.group(1).strip(" |.-–,")
+            if len(candidate) >= 10:
+                return candidate[:220]
+
+    seg = urlparse(url).path.rsplit("/", 1)[-1]
+    seg = re.sub(r"\.pdf$", "", seg, flags=re.I)
+    seg = re.sub(r"^[0-9a-f]{3,6}_", "", seg, flags=re.I)
+    seg = seg.replace("_", " ").replace("-", " ").strip()
+    if len(seg) >= 6 and not seg.isdigit():
+        return seg[:220]
+    return (clean or raw_title or url).strip()[:220]
 
 
 def _is_noise_hit(title: str, snippet: str, url: str) -> bool:
@@ -381,9 +434,10 @@ def _source_tag(url: str) -> str:
 
 def _make_hit(url: str, title: str, snippet: str, organismo_fallback: str = "") -> PublicProjectHit:
     org_lbl = _organismo_label(url, organismo_fallback)
-    cat, spec, sim, why = classify_public_hit(title, snippet, url, org_lbl)
+    real_title = _extract_work_title(title, snippet, url)
+    cat, spec, sim, why = classify_public_hit(f"{title} {real_title}", snippet, url, org_lbl)
     return PublicProjectHit(
-        title=(title or url).strip()[:220],
+        title=real_title,
         url=url,
         organismo=org_lbl,
         snippet=snippet.strip()[:320],
@@ -586,12 +640,20 @@ class SearchPublicProjectsUseCase:
             reason = firecrawl_err or croma_err or "sin buscador externo configurado"
             note = f"Mostrando catálogo oficial verificado ({reason})."
 
-        collected.sort(key=_rank_key)
+        works_only = [
+            h
+            for h in collected
+            if h.doc_category not in ("normativa_manual", "administrativo_otro")
+            and h.simulability != "solo_referencia"
+            and h.is_specific_work is not False
+        ]
+        final_hits = works_only if works_only else collected
+        final_hits.sort(key=_rank_key)
         return PublicProjectSearchResult(
             query=q,
             organismo=org,
             mode=mode,
-            hits=tuple(collected[:lim]),
+            hits=tuple(final_hits[:lim]),
             note=note,
         )
 
