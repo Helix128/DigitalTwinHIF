@@ -11,7 +11,7 @@ import {
   type DynamicScene, type ExtMarker, type LinkInput, type Placed, type Poly, type QueuePlacement, type StaticScene,
 } from "./placement";
 
-const SCENE_MS = 250; // ≤ 4 setData/s
+const SCENE_MS = 100; // ≤ 10 setData/s
 
 /**
  * Orquesta la vista 2.5D de UN mapa: capas nativas (parques, extrusión, rótulo de derrame) + capa three (carga diferida).
@@ -56,7 +56,13 @@ export class CityController {
   setStops(fc: FeatureCollection | null | undefined): void { if (fc !== this.stops) { this.stops = fc; this.staticDirty = true; this.pushStatic(); } }
   setScene(s: CityScene): void {
     this.scene = s;
-    if (!this.on || this.sceneTimer !== null) return;
+    if (!this.on) return;
+    if (this.sceneApplied === -1 && this.styleReady) {
+      if (this.sceneTimer !== null) { window.clearTimeout(this.sceneTimer); this.sceneTimer = null; }
+      this.flushScene();
+      return;
+    }
+    if (this.sceneTimer !== null) return;
     this.sceneTimer = window.setTimeout(() => { this.sceneTimer = null; this.flushScene(); }, SCENE_MS);
   }
   setFrame(f: MapFrame): void {
