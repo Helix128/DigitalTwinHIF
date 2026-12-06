@@ -7,6 +7,7 @@ export const LOD_HORIZON_M = 2300;
 export const ENTER_DURATION_MS = 520;
 export const EXIT_DURATION_MS = 420;
 export const LOD_TRANSITION_MS = 240;
+export const MAX_ANIMATING_BUILDINGS = 120;
 
 export type BuildingLodTier = 0 | 1 | 2 | 3;
 
@@ -224,6 +225,8 @@ interface BuildingTrack {
  */
 export class BuildingLifecycleAnimator {
   private tracks = new Map<string, BuildingTrack>();
+  private settledDirty = false;
+  private cachedSettled: FeatureCollection = { type: "FeatureCollection", features: [] };
 
   get size(): number {
     return this.tracks.size;
@@ -243,6 +246,12 @@ export class BuildingLifecycleAnimator {
     }
 
     let changed = false;
+    let activeAnimCount = 0;
+    if (animate) {
+      for (const track of this.tracks.values()) {
+        if (track.phase !== "settled") activeAnimCount++;
+      }
+    }
 
     for (const [key, feature] of incoming) {
       const targetHeight = Math.max(0, Number(feature.properties?.height ?? 0));
@@ -250,10 +259,14 @@ export class BuildingLifecycleAnimator {
       if (existing) {
         const prevTier = existing.feature.properties?.lod_tier;
         const nextTier = feature.properties?.lod_tier;
-        if (existing.feature !== feature || existing.targetHeight !== targetHeight) {
+        const featureChanged = existing.feature !== feature || existing.targetHeight !== targetHeight;
+        if (featureChanged) {
           existing.feature = feature;
           existing.targetHeight = targetHeight;
           existing.settledFeature = undefined;
+          if (existing.phase === "settled") {
+            this.settledDirty = true;
+          }
         }
         if (existing.phase === "exiting") {
           if (animate) {
@@ -265,6 +278,7 @@ export class BuildingLifecycleAnimator {
             existing.phase = "settled";
             existing.fromScale = 1;
             existing.currentScale = 1;
+            this.settledDirty = true;
           }
           existing.settledFeature = undefined;
           changed = true;
@@ -273,7 +287,8 @@ export class BuildingLifecycleAnimator {
           animate &&
           prevTier !== undefined &&
           nextTier !== undefined &&
-          prevTier !== nextTier
+          prevTier !== nextTier &&
+          activeAnimCount < MAX_ANIMATING_BUILDINGS
         ) {
           existing.phase = "entering";
           existing.fromScale = 0.92;
@@ -281,21 +296,30 @@ export class BuildingLifecycleAnimator {
           existing.startMs = nowMs;
           existing.durationMs = LOD_TRANSITION_MS;
           existing.settledFeature = undefined;
+          this.settledDirty = true;
+          activeAnimCount++;
           changed = true;
         } else if (!animate && existing.phase !== "settled") {
           existing.phase = "settled";
           existing.fromScale = 1;
           existing.currentScale = 1;
           existing.settledFeature = undefined;
+          this.settledDirty = true;
           changed = true;
         }
       } else {
+        const shouldAnimate = animate && activeAnimCount < MAX_ANIMATING_BUILDINGS;
+        if (shouldAnimate) {
+          activeAnimCount++;
+        } else {
+          this.settledDirty = true;
+        }
         this.tracks.set(key, {
           feature,
           targetHeight,
-          currentScale: animate ? 0 : 1,
-          fromScale: animate ? 0 : 1,
-          phase: animate ? "entering" : "settled",
+          currentScale: shouldAnimate ? 0 : 1,
+          fromScale: shouldAnimate ? 0 : 1,
+          phase: shouldAnimate ? "entering" : "settled",
           startMs: nowMs,
           durationMs: ENTER_DURATION_MS,
         });
@@ -305,16 +329,23 @@ export class BuildingLifecycleAnimator {
 
     for (const [key, track] of this.tracks) {
       if (incoming.has(key)) continue;
-      if (animate) {
+      if (animate && (track.phase === "exiting" || activeAnimCount < MAX_ANIMATING_BUILDINGS)) {
         if (track.phase !== "exiting") {
+          if (track.phase === "settled") {
+            this.settledDirty = true;
+          }
           track.phase = "exiting";
           track.fromScale = track.currentScale;
           track.startMs = nowMs;
           track.durationMs = EXIT_DURATION_MS;
           track.settledFeature = undefined;
+          activeAnimCount++;
           changed = true;
         }
       } else {
+        if (track.phase === "settled") {
+          this.settledDirty = true;
+        }
         this.tracks.delete(key);
         changed = true;
       }
@@ -337,6 +368,7 @@ export class BuildingLifecycleAnimator {
           track.fromScale = 1;
           track.phase = "settled";
           track.settledFeature = undefined;
+          this.settledDirty = true;
         } else {
           const e = easeOutExpo(t);
           track.currentScale = track.fromScale + (1 - track.fromScale) * e;
@@ -355,32 +387,79 @@ export class BuildingLifecycleAnimator {
     return advanced;
   }
 
+  private buildSettledFeature(track: BuildingTrack): Feature {
+    track.settledFeature ??= {
+      ...track.feature,
+      properties: {
+        ...(track.feature.properties ?? {}),
+        render_height: Math.max(0, track.targetHeight),
+      },
+    };
+    return track.settledFeature;
+  }
+
+  private buildAnimatingFeature(track: BuildingTrack): Feature {
+    return {
+      ...track.feature,
+      properties: {
+        ...(track.feature.properties ?? {}),
+        render_height: Math.max(0, track.targetHeight * track.currentScale),
+      },
+    };
+  }
+
+  /**
+   * Separa edificios asentados (fuente estática) de los que están entrando o saliendo (fuente animada).
+   * `settledChanged` solo es true cuando cambia el conjunto asentado, evitando re-triangular la ciudad en cada tick.
+   */
+  splitFeatureCollections(): {
+    settled: FeatureCollection;
+    animating: FeatureCollection;
+    settledChanged: boolean;
+  } {
+    const settledChanged = this.settledDirty;
+    const settledFeatures: Feature[] | null = settledChanged ? [] : null;
+    const animatingFeatures: Feature[] = [];
+
+    for (const track of this.tracks.values()) {
+      if (track.phase === "settled") {
+        if (settledFeatures) {
+          settledFeatures.push(this.buildSettledFeature(track));
+        }
+      } else {
+        animatingFeatures.push(this.buildAnimatingFeature(track));
+      }
+    }
+
+    if (settledFeatures) {
+      this.cachedSettled = { type: "FeatureCollection", features: settledFeatures };
+      this.settledDirty = false;
+    }
+
+    return {
+      settled: this.cachedSettled,
+      animating: { type: "FeatureCollection", features: animatingFeatures },
+      settledChanged,
+    };
+  }
+
   toFeatureCollection(): FeatureCollection {
     const features: Feature[] = [];
     for (const track of this.tracks.values()) {
-      if (track.phase === "settled") {
-        track.settledFeature ??= {
-          ...track.feature,
-          properties: {
-            ...(track.feature.properties ?? {}),
-            render_height: Math.max(0, track.targetHeight),
-          },
-        };
-        features.push(track.settledFeature);
-      } else {
-        features.push({
-          ...track.feature,
-          properties: {
-            ...(track.feature.properties ?? {}),
-            render_height: Math.max(0, track.targetHeight * track.currentScale),
-          },
-        });
-      }
+      features.push(
+        track.phase === "settled"
+          ? this.buildSettledFeature(track)
+          : this.buildAnimatingFeature(track),
+      );
     }
     return { type: "FeatureCollection", features };
   }
 
   clear(): void {
+    if (this.tracks.size > 0) {
+      this.settledDirty = true;
+    }
     this.tracks.clear();
+    this.cachedSettled = { type: "FeatureCollection", features: [] };
   }
 }

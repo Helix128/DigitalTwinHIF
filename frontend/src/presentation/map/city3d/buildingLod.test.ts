@@ -10,6 +10,7 @@ import {
   LOD_MID_M,
   LOD_NEAR_M,
   LOD_TRANSITION_MS,
+  MAX_ANIMATING_BUILDINGS,
   applyBuildingLod,
   easeOutExpo,
 } from "./buildingLod";
@@ -285,6 +286,72 @@ describe("BuildingLifecycleAnimator", () => {
     expect(animator.isActive()).toBe(false);
     expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
   });
+
+  it("splitFeatureCollections separa settled de animating y solo marca settledChanged al cambiar settled", () => {
+    const animator = new BuildingLifecycleAnimator();
+    const b1 = makePolyAtOffset("s1", 100, 20);
+    const b2 = makePolyAtOffset("s2", 200, 30);
+
+    // Carga inicial animada: nada asentado todavía.
+    animator.sync([b1], 0, true);
+    const split0 = animator.splitFeatureCollections();
+    expect(split0.settledChanged).toBe(false);
+    expect(split0.settled.features).toHaveLength(0);
+    expect(split0.animating.features).toHaveLength(1);
+
+    // Tick intermedio: sigue animando sin ensuciar settled.
+    animator.step(ENTER_DURATION_MS / 2);
+    const splitMid = animator.splitFeatureCollections();
+    expect(splitMid.settledChanged).toBe(false);
+    expect(splitMid.settled.features).toHaveLength(0);
+    expect(splitMid.animating.features).toHaveLength(1);
+
+    // Al completar entrada: settledChanged=true y animating queda vacío.
+    animator.step(ENTER_DURATION_MS);
+    const splitDone = animator.splitFeatureCollections();
+    expect(splitDone.settledChanged).toBe(true);
+    expect(splitDone.settled.features).toHaveLength(1);
+    expect(splitDone.animating.features).toHaveLength(0);
+
+    // Llamada posterior sin cambios: settledChanged=false y misma referencia.
+    const splitIdle = animator.splitFeatureCollections();
+    expect(splitIdle.settledChanged).toBe(false);
+    expect(splitIdle.settled).toBe(splitDone.settled);
+
+    // Nuevo edificio entrando no ensucia settled hasta asentarse.
+    animator.sync([b1, b2], 1000, true);
+    const splitAdd = animator.splitFeatureCollections();
+    expect(splitAdd.settledChanged).toBe(false);
+    expect(splitAdd.settled.features).toHaveLength(1);
+    expect(splitAdd.animating.features).toHaveLength(1);
+
+    // Al asentarse b2, settledChanged=true con ambos edificios.
+    animator.step(1000 + ENTER_DURATION_MS);
+    const splitSettledBoth = animator.splitFeatureCollections();
+    expect(splitSettledBoth.settledChanged).toBe(true);
+    expect(splitSettledBoth.settled.features).toHaveLength(2);
+
+    // Eliminación de edificio asentado sin animación sí ensucia settled.
+    animator.sync([b1], 2000, false);
+    const splitRemove = animator.splitFeatureCollections();
+    expect(splitRemove.settledChanged).toBe(true);
+    expect(splitRemove.settled.features).toHaveLength(1);
+    expect(splitRemove.animating.features).toHaveLength(0);
+  });
+
+  it("limita edificios animados simultáneos por lote a MAX_ANIMATING_BUILDINGS (120) y asienta el resto de inmediato", () => {
+    const animator = new BuildingLifecycleAnimator();
+    const bulk: Feature[] = [];
+    for (let i = 0; i < MAX_ANIMATING_BUILDINGS + 35; i++) {
+      bulk.push(makePolyAtOffset(`bulk-${i}`, 50 + i * 2, 15));
+    }
+
+    animator.sync(bulk, 0, true);
+    const split = animator.splitFeatureCollections();
+    expect(split.animating.features).toHaveLength(MAX_ANIMATING_BUILDINGS);
+    expect(split.settled.features).toHaveLength(35);
+    expect(split.settledChanged).toBe(true);
+  });
 });
 
 describe("extrusion: caché compartida entre mapas Base y Propuesta", () => {
@@ -373,33 +440,43 @@ describe("extrusion: caché compartida entre mapas Base y Propuesta", () => {
       // Solo un RAF compartido para ambos mapas.
       expect(rafSpy).toHaveBeenCalledTimes(1);
 
-      const src1 = m1.sources.get(CITY_SOURCES.buildings)!.setData;
-      const src2 = m2.sources.get(CITY_SOURCES.buildings)!.setData;
-      expect(src1).toHaveBeenCalledTimes(1);
-      expect(src2).toHaveBeenCalledTimes(1);
+      const settledSrc1 = m1.sources.get(CITY_SOURCES.buildings)!.setData;
+      const settledSrc2 = m2.sources.get(CITY_SOURCES.buildings)!.setData;
+      const animSrc1 = m1.sources.get(CITY_SOURCES.buildingsAnim)!.setData;
+      const animSrc2 = m2.sources.get(CITY_SOURCES.buildingsAnim)!.setData;
+      expect(settledSrc1).toHaveBeenCalledTimes(0);
+      expect(settledSrc2).toHaveBeenCalledTimes(0);
+      expect(animSrc1).toHaveBeenCalledTimes(1);
+      expect(animSrc2).toHaveBeenCalledTimes(1);
 
       // Tick antes de 50ms no empuja datos nuevos.
       const firstEntry = Array.from(callbacks.entries())[0];
       callbacks.delete(firstEntry[0]);
       firstEntry[1](t0 + 20);
-      expect(src1).toHaveBeenCalledTimes(1);
-      expect(src2).toHaveBeenCalledTimes(1);
+      expect(settledSrc1).toHaveBeenCalledTimes(0);
+      expect(settledSrc2).toHaveBeenCalledTimes(0);
+      expect(animSrc1).toHaveBeenCalledTimes(1);
+      expect(animSrc2).toHaveBeenCalledTimes(1);
       expect(callbacks.size).toBe(1);
 
-      // Tick >= 50ms avanza ambos mapas.
+      // Tick >= 50ms avanza ambos mapas solo por buildingsAnim (0 re-triangulación de settled).
       const midEntry = Array.from(callbacks.entries())[0];
       callbacks.delete(midEntry[0]);
       midEntry[1](t0 + 60);
-      expect(src1).toHaveBeenCalledTimes(2);
-      expect(src2).toHaveBeenCalledTimes(2);
+      expect(settledSrc1).toHaveBeenCalledTimes(0);
+      expect(settledSrc2).toHaveBeenCalledTimes(0);
+      expect(animSrc1).toHaveBeenCalledTimes(2);
+      expect(animSrc2).toHaveBeenCalledTimes(2);
       expect(callbacks.size).toBe(1);
 
-      // Tick pasado ENTER_DURATION_MS asienta y detiene el ticker sin programar más RAF.
+      // Tick pasado ENTER_DURATION_MS asienta en buildings, limpia buildingsAnim y detiene el ticker.
       const endEntry = Array.from(callbacks.entries())[0];
       callbacks.delete(endEntry[0]);
       endEntry[1](t0 + ENTER_DURATION_MS + 100);
-      expect(src1).toHaveBeenCalledTimes(3);
-      expect(src2).toHaveBeenCalledTimes(3);
+      expect(settledSrc1).toHaveBeenCalledTimes(1);
+      expect(settledSrc2).toHaveBeenCalledTimes(1);
+      expect(animSrc1).toHaveBeenCalledTimes(3);
+      expect(animSrc2).toHaveBeenCalledTimes(3);
       expect(callbacks.size).toBe(0);
 
       removeCityLayers(m1.map);
@@ -407,5 +484,25 @@ describe("extrusion: caché compartida entre mapas Base y Propuesta", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("omite setData de parks cuando la referencia FeatureCollection no cambia", () => {
+    const m = mockMap();
+    ensureCityLayers(m.map);
+
+    const buildings: FeatureCollection = { type: "FeatureCollection", features: [makePolyAtOffset("b-p", 100, 15)] };
+    const parks1: FeatureCollection = { type: "FeatureCollection", features: [] };
+    const parks2: FeatureCollection = { type: "FeatureCollection", features: [] };
+
+    setCityData(m.map, buildings, parks1, { center: CENTER, animate: false });
+    setCityData(m.map, buildings, parks1, { center: CENTER, animate: false });
+
+    const parksSetData = m.sources.get(CITY_SOURCES.parks)!.setData;
+    expect(parksSetData).toHaveBeenCalledTimes(1);
+
+    setCityData(m.map, buildings, parks2, { center: CENTER, animate: false });
+    expect(parksSetData).toHaveBeenCalledTimes(2);
+
+    removeCityLayers(m.map);
   });
 });

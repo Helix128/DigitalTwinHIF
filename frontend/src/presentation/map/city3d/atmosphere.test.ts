@@ -108,7 +108,7 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
       expect(m.images.has(id)).toBe(true);
     }
 
-    for (const layerId of ["city-buildings-ao-halo", "city-buildings-blob-shadow", "city-buildings-3d"]) {
+    for (const layerId of ["city-buildings-ao-halo", "city-buildings-blob-shadow", "city-buildings-3d", "city-buildings-3d-anim"]) {
       const layer = m.layers.get(layerId);
       expect(layer).toBeDefined();
       expect(layer?.minzoom).toBeUndefined();
@@ -124,6 +124,10 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
     expect(bldPaint["fill-extrusion-pattern"]).toBeUndefined();
     expect(bldPaint["fill-extrusion-vertical-gradient"]).toBe(true);
     expect(bldPaint["fill-extrusion-opacity"]).toBe(1);
+
+    const bldAnimLayer = m.layers.get("city-buildings-3d-anim");
+    expect(bldAnimLayer?.source).toBe("city-buildings-anim");
+    expect(bldAnimLayer?.paint).toEqual(bldPaint);
 
     const aoPaint = m.layers.get("city-buildings-ao-halo")?.paint as Record<string, unknown>;
     expect(aoPaint["line-blur"]).toBe(9);
@@ -182,8 +186,15 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
     expect(passed.features[1].properties?.facade_variant).toBe("assumed");
     expect(passed.features[2].properties?.facade_variant).toBe("tower");
 
+    // Segunda llamada con los mismos edificios asentados no re-envía a city-buildings (settledChanged=false).
     setCityData(m.map, inputBuildings, parks);
-    const passedSecond = setDataMock.mock.calls[1][0] as FeatureCollection;
+    expect(setDataMock).toHaveBeenCalledTimes(1);
+
+    // En otro mapa mantiene exactamente la misma variante determinista.
+    const m2 = mockMap();
+    ensureCityLayers(m2.map);
+    setCityData(m2.map, inputBuildings, parks);
+    const passedSecond = m2.sources.get("city-buildings")!.setData.mock.calls[0][0] as FeatureCollection;
     expect(passedSecond.features[0].properties?.facade_variant).toBe(passed.features[0].properties?.facade_variant);
   });
 });

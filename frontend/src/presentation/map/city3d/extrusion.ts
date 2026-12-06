@@ -1,11 +1,16 @@
-import type { GeoJSONSource, Map as MlMap, StyleImageSource } from "maplibre-gl";
+import type { FillExtrusionLayerSpecification, GeoJSONSource, Map as MlMap, StyleImageSource } from "maplibre-gl";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { ASTRA_PALETTE, MAP } from "../palette";
 import { BuildingLifecycleAnimator, applyBuildingLod } from "./buildingLod";
 import { createBuildingFacadeImage, type BuildingFacadeVariant } from "./textures";
 
 /** Capas 2.5D nativas de MapLibre: parques (fill), AO/sombras y edificios (fill-extrusion). Los autos/árboles/semáforos van en la capa three. */
-export const CITY_SOURCES = { buildings: "city-buildings", parks: "city-parks", spill: "city-spill" } as const;
+export const CITY_SOURCES = {
+  buildings: "city-buildings",
+  buildingsAnim: "city-buildings-anim",
+  parks: "city-parks",
+  spill: "city-spill",
+} as const;
 export const FACADE_IMAGE_IDS = {
   tagged: "building-facade-tagged",
   assumed: "building-facade-assumed",
@@ -18,9 +23,15 @@ export const CITY_LAYER_IDS = [
   "city-buildings-ao-halo",
   "city-buildings-blob-shadow",
   "city-buildings-3d",
+  "city-buildings-3d-anim",
   "city-spill-label",
 ] as const;
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
+const LIGHTWEIGHT_GEOJSON_SOURCE_IDS: ReadonlySet<string> = new Set([
+  CITY_SOURCES.buildings,
+  CITY_SOURCES.buildingsAnim,
+  CITY_SOURCES.parks,
+]);
 
 /** Tonos de edificio: alturas con tag (publicado) vs supuestas (más claro y translúcido). Leyenda en ComparisonMap. */
 export const BUILDING_TONES = { tagged: MAP.buildingTagged, assumed: MAP.buildingAssumed, park: ASTRA_PALETTE.park } as const;
@@ -79,9 +90,37 @@ export function ensureFacadeImages(map: MlMap): void {
   }
 }
 
+function building3dPaint(): NonNullable<FillExtrusionLayerSpecification["paint"]> {
+  return {
+    "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"]],
+    "fill-extrusion-base": 0,
+    "fill-extrusion-color": [
+      "match",
+      ["get", "facade_variant"],
+      "tower", ASTRA_PALETTE.tower,
+      "stone-a", ASTRA_PALETTE.stoneA,
+      "stone-b", ASTRA_PALETTE.stoneB,
+      "stone-c", ASTRA_PALETTE.stoneC,
+      "assumed", MAP.buildingAssumed,
+      MAP.buildingTagged,
+    ],
+    "fill-extrusion-opacity": 1,
+    "fill-extrusion-vertical-gradient": true,
+  };
+}
+
 export function ensureCityLayers(map: MlMap): void {
   ensureFacadeImages(map);
-  for (const id of Object.values(CITY_SOURCES)) if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: EMPTY });
+  for (const id of Object.values(CITY_SOURCES)) {
+    if (!map.getSource(id)) {
+      map.addSource(
+        id,
+        LIGHTWEIGHT_GEOJSON_SOURCE_IDS.has(id)
+          ? { type: "geojson", data: EMPTY, tolerance: 0.8, buffer: 16 }
+          : { type: "geojson", data: EMPTY },
+      );
+    }
+  }
   const before = map.getLayer("links-casing") ? "links-casing" : undefined;
   if (!map.getLayer("city-parks-fill")) {
     map.addLayer({ id: "city-parks-fill", type: "fill", source: CITY_SOURCES.parks, paint: { "fill-color": ASTRA_PALETTE.park, "fill-opacity": 0.58 } }, before);
@@ -115,22 +154,18 @@ export function ensureCityLayers(map: MlMap): void {
   }
   if (!map.getLayer("city-buildings-3d")) {
     map.addLayer({
-      id: "city-buildings-3d", type: "fill-extrusion", source: CITY_SOURCES.buildings,
-      paint: {
-        "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"]], "fill-extrusion-base": 0,
-        "fill-extrusion-color": [
-          "match",
-          ["get", "facade_variant"],
-          "tower", ASTRA_PALETTE.tower,
-          "stone-a", ASTRA_PALETTE.stoneA,
-          "stone-b", ASTRA_PALETTE.stoneB,
-          "stone-c", ASTRA_PALETTE.stoneC,
-          "assumed", MAP.buildingAssumed,
-          MAP.buildingTagged,
-        ],
-        "fill-extrusion-opacity": 1,
-        "fill-extrusion-vertical-gradient": true,
-      },
+      id: "city-buildings-3d",
+      type: "fill-extrusion",
+      source: CITY_SOURCES.buildings,
+      paint: building3dPaint(),
+    }, before);
+  }
+  if (!map.getLayer("city-buildings-3d-anim")) {
+    map.addLayer({
+      id: "city-buildings-3d-anim",
+      type: "fill-extrusion",
+      source: CITY_SOURCES.buildingsAnim,
+      paint: building3dPaint(),
     }, before);
   }
   // Rótulo del derrame del instante (solo si el estilo trae glifos; el respaldo offline no los tiene).
@@ -146,6 +181,7 @@ export function ensureCityLayers(map: MlMap): void {
 const ANIM_STEP_MS = 50;
 const preparedBuildingsCache = new WeakMap<FeatureCollection, { centerKey: string; features: Feature[] }>();
 const mapAnimators = new WeakMap<MlMap, BuildingLifecycleAnimator>();
+const lastParksByMap = new WeakMap<MlMap, FeatureCollection>();
 const activeMaps = new Set<MlMap>();
 let sharedRaf: number | null = null;
 let lastSharedTick = 0;
@@ -191,15 +227,20 @@ function sharedTick(ts: number): void {
   if (ts - lastSharedTick >= ANIM_STEP_MS) {
     lastSharedTick = ts;
     for (const map of Array.from(activeMaps)) {
-      const src = map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined;
+      const srcSettled = map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined;
+      const srcAnim = map.getSource(CITY_SOURCES.buildingsAnim) as GeoJSONSource | undefined;
       const animator = mapAnimators.get(map);
-      if (!src || !animator) {
+      if ((!srcSettled && !srcAnim) || !animator) {
         animator?.clear();
         activeMaps.delete(map);
         continue;
       }
       if (animator.step(ts)) {
-        src.setData(animator.toFeatureCollection());
+        const { settled, animating, settledChanged } = animator.splitFeatureCollections();
+        if (settledChanged) {
+          srcSettled?.setData(settled);
+        }
+        srcAnim?.setData(animating);
       }
       if (!animator.isActive()) {
         activeMaps.delete(map);
@@ -223,6 +264,7 @@ function ensureSharedRaf(now: number): void {
 export function removeCityLayers(map: MlMap): void {
   activeMaps.delete(map);
   mapAnimators.get(map)?.clear();
+  lastParksByMap.delete(map);
   stopSharedRafIfIdle();
   for (const id of CITY_LAYER_IDS) if (map.getLayer(id)) map.removeLayer(id);
   for (const id of Object.values(CITY_SOURCES)) if (map.getSource(id)) map.removeSource(id);
@@ -246,8 +288,16 @@ export function setCityData(
   }
 
   animator.sync(lodFeatures, now, animate);
-  (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(animator.toFeatureCollection());
-  (map.getSource(CITY_SOURCES.parks) as GeoJSONSource | undefined)?.setData(parks);
+  const { settled, animating, settledChanged } = animator.splitFeatureCollections();
+  if (settledChanged) {
+    (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(settled);
+  }
+  (map.getSource(CITY_SOURCES.buildingsAnim) as GeoJSONSource | undefined)?.setData(animating);
+
+  if (lastParksByMap.get(map) !== parks) {
+    (map.getSource(CITY_SOURCES.parks) as GeoJSONSource | undefined)?.setData(parks);
+    lastParksByMap.set(map, parks);
+  }
 
   if (animate && animator.isActive()) {
     activeMaps.add(map);

@@ -185,11 +185,13 @@ describe("extrusion: sombras de edificios, fachadas y limpieza", () => {
     const aoIdx = m.layerOrder.indexOf("city-buildings-ao-halo");
     const blobIdx = m.layerOrder.indexOf("city-buildings-blob-shadow");
     const bldIdx = m.layerOrder.indexOf("city-buildings-3d");
+    const animIdx = m.layerOrder.indexOf("city-buildings-3d-anim");
     expect(aoIdx).toBeGreaterThanOrEqual(0);
     expect(blobIdx).toBeGreaterThanOrEqual(0);
     expect(aoIdx).toBeLessThan(bldIdx);
     expect(blobIdx).toBeLessThan(bldIdx);
-    for (const id of ["city-buildings-ao-halo", "city-buildings-blob-shadow", "city-buildings-3d"]) {
+    expect(animIdx).toBe(bldIdx + 1);
+    for (const id of ["city-buildings-ao-halo", "city-buildings-blob-shadow", "city-buildings-3d", "city-buildings-3d-anim"]) {
       expect(m.layers.get(id)?.minzoom).toBeUndefined();
     }
 
@@ -199,6 +201,8 @@ describe("extrusion: sombras de edificios, fachadas y limpieza", () => {
     expect(bldPaint["fill-extrusion-pattern"]).toBeUndefined();
     expect(bldPaint["fill-extrusion-opacity"]).toBe(1);
     expect(bldPaint["fill-extrusion-vertical-gradient"]).toBe(true);
+    expect(m.layers.get("city-buildings-3d-anim")!.paint).toEqual(bldPaint);
+    expect(m.layers.get("city-buildings-3d-anim")!.source).toBe(CITY_SOURCES.buildingsAnim);
 
     removeCityLayers(m.map);
     for (const id of CITY_LAYER_IDS) expect(m.layers.has(id)).toBe(false);
