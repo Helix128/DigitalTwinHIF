@@ -22,7 +22,7 @@ export interface AdjustModel { groups: AdjustGroup[]; readOnly: AssumptionSpec[]
 
 const sig = /^signal_plans\.([^.]+)\./;
 const lnk = /^links\.([^.]+)\./;
-const dem = /^demand\.[^.]+\.flows\[([^\]:]+)(?::[^\]]*)?\]$/;
+const dem = /^demand\.[^.]+\.(?:flows|stagger_min)\[([^\]:]+)(?::[^\]]*)?\]$/;
 
 /** Función pura: de dónde viene el parámetro (grupo + clave de elemento + nombre) o null si el modelo no lo simula como elemento vial. */
 function classify(spec: AssumptionSpec, d: CaseDetail | null): { group: ElementGroup; key: string; name: string; linkId?: string } | null {
@@ -99,6 +99,7 @@ export function shortParamLabel(spec: AssumptionSpec, d: CaseDetail | null): str
   }
   m = /^links\.[^.]+\.(lanes|saturation_flow_vph|free_flow_speed_kmh|window_loss_pct|window_start_s|window_end_s)$/.exec(p);
   if (m) return { lanes: "Pistas", saturation_flow_vph: "Flujo de saturación", free_flow_speed_kmh: "Velocidad libre", window_loss_pct: "Pérdida de capacidad en la ventana", window_start_s: "Inicio de la ventana", window_end_s: "Fin de la ventana (0 = todo el horizonte)" }[m[1] as "lanes"];
+  if (/^demand\.[^.]+\.stagger_min\[[^\]]+\]$/.test(p)) return "Dispersión de las salidas";
   m = /^demand\.[^.]+\.flows\[[^\]:]+(?::([^\]]*))?\]$/.exec(p);
   if (m) return `${m[1] ? MODE[m[1]] ?? m[1] : "Autos"} por hora`;
   m = /^occupancy\.(.+)$/.exec(p);

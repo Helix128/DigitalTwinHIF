@@ -6,6 +6,7 @@ Rutas de parámetro:
 - ``signal_plans.<plan_id>.phases.<phase_id>.lost_time_s`` (tiempo perdido al partir; no suma al ciclo)
 - ``signal_plans.<plan_id>.offset_s``
 - ``demand.<demand_id>.flows[<link_id>]`` (un solo modo en el origen) o ``flows[<link_id>:<modo>]``
+- ``demand.<demand_id>.stagger_min[<link_id>]`` (dispersión mínima de las salidas por un acceso; 0 = sin cambio)
 - ``occupancy.<modo>``
 - ``pce.<modo>`` (peso de un vehículo del modo en equivalentes de auto: espacio de cola y capacidad de descarga)
 - ``links.<link_id>.lanes|saturation_flow_vph|free_flow_speed_kmh``
@@ -39,6 +40,7 @@ PCE_LIMITS = (1.0, 6.0)
 WINDOW_LOSS_PCT = (0.0, 90.0)
 
 _FLOWS = re.compile(r"^demand\.([^.\[\]]+)\.flows\[(.+)\]$")
+_STAGGER = re.compile(r"^demand\.([^.\[\]]+)\.stagger_min\[(.+)\]$")
 
 
 @dataclass(frozen=True)
@@ -109,6 +111,10 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
         for origin, modes in modes_by_origin.items():
             lk = links.get(origin)
             cap = lk.saturation_flow_vph if lk else 0.0
+            out.append(ParamSpec(
+                f"demand.{d.id}.stagger_min[{origin}]", 0.0, "min", 0.0, round(d.horizon_s / 60.0, 1),
+                f"Dispersión mínima de las salidas por '{lk.name if lk else origin}' (0 = sin cambio; perfil '{d.label}')",
+            ))
             for mode in modes:
                 key = origin if len(modes) == 1 else f"{origin}:{mode}"
                 name = lk.name if lk else origin
@@ -232,6 +238,25 @@ def _rescale_trips(
     return replace(d, trips=trips)
 
 
+def _stagger_trips(d: DemandSet, origin: str, spread_min: float) -> DemandSet:
+    """Reparte las salidas de un acceso en al menos `spread_min` minutos. Mismos viajes, solo cambia `depart_s`.
+
+    Nunca comprime: si las salidas ya cubren esa ventana, no cambia nada. Primera y última salida conservan su
+    posición relativa y el resto se reparte uniformemente entre ellas.
+    """
+    sel = sorted((t for t in d.trips if t.origin_link_id == origin), key=lambda t: (t.depart_s, t.id))
+    n = len(sel)
+    spread_s = int(round(spread_min * 60.0))
+    if n < 2 or spread_s <= sel[-1].depart_s - sel[0].depart_s:
+        return d
+    t0 = sel[0].depart_s
+    moved = {
+        t.id: replace(t, depart_s=min(d.horizon_s - 1, t0 + int(round(k * spread_s / (n - 1))))) for k, t in enumerate(sel)
+    }
+    trips = tuple(sorted((moved.get(t.id, t) for t in d.trips), key=lambda t: (t.depart_s, t.id)))
+    return replace(d, trips=trips)
+
+
 def _map_plan(case: CaseStudy, plan_id: str, fn: Any) -> CaseStudy:
     return replace(case, base_plans=tuple(fn(p) if p.id == plan_id else p for p in case.base_plans))
 
@@ -251,6 +276,11 @@ def _apply_one(case: CaseStudy, parametro: str, v: float, touched: set[str]) -> 
             ))
 
         return _map_plan(case, plan_id, edit)
+    if parts[0] == "demand" and (ms := _STAGGER.match(parametro)):
+        dem_id, origin = ms.group(1), ms.group(2)
+        return replace(case, demand_profiles=tuple(
+            _stagger_trips(d, origin, v) if d.id == dem_id else d for d in case.demand_profiles
+        ))
     if parts[0] == "demand":
         m = _FLOWS.match(parametro)
         assert m is not None

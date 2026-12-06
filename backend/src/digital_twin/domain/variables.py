@@ -44,6 +44,8 @@ class VariableSpec:
     family_labels: tuple[tuple[str, str], ...] = ()
     # Solo tiene sentido si el caso tiene planes de semáforo.
     needs_signals: bool = False
+    # ¿Puede cambiarla hoy una propuesta (`ProposalPatch`) o el optimizador? Si no, solo es un supuesto del caso.
+    proposable: bool = False
     note: str = ""
 
     def __post_init__(self) -> None:
@@ -80,7 +82,7 @@ def _b(id: str, label: str, mech: str, role: VariableRole, unit: str, note: str,
 REGISTRY: tuple[VariableSpec, ...] = (
     # --- Nivel A: lo que el motor lee hoy -------------------------------------------------------
     _a("signal.green", "Verde de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.green_s",
-       needs_signals=True),
+       needs_signals=True, proposable=True),
     _a("signal.yellow", "Amarillo de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.yellow_s",
        needs_signals=True),
     _a("signal.all_red", "Todo rojo de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.all_red_s",
@@ -88,9 +90,9 @@ REGISTRY: tuple[VariableSpec, ...] = (
     _a("signal.lost_time", "Tiempo perdido al partir en la fase", "M6", "palanca", "s",
        r"signal_plans\.[^.]+\.phases\.[^.]+\.lost_time_s", needs_signals=True,
        note="Segundos del inicio del verde en que la cola aún no descarga a flujo pleno. No suma al ciclo."),
-    _a("signal.offset", "Desfase del plan", "M3", "palanca", "s", r"signal_plans\.[^.]+\.offset_s", needs_signals=True),
+    _a("signal.offset", "Desfase del plan", "M3", "palanca", "s", r"signal_plans\.[^.]+\.offset_s", needs_signals=True, proposable=True),
     _a("link.lanes", "Pistas del tramo", "M1", "palanca", "pistas", r"links\.[^.]+\.lanes",
-       family_labels=(("acceso", "Pistas de ingreso o salida"), ("corredor", "Pistas del tramo"))),
+       family_labels=(("acceso", "Pistas de ingreso o salida"), ("corredor", "Pistas del tramo")), proposable=True),
     _a("link.service_rate", "Capacidad de servicio del tramo", "M1", "palanca", "veh/h",
        r"links\.[^.]+\.saturation_flow_vph",
        family_labels=(
@@ -99,7 +101,7 @@ REGISTRY: tuple[VariableSpec, ...] = (
            ("corredor", "Capacidad del tramo"),
            ("barrio", "Capacidad de cada acceso del sector"),
        ),
-       note="Es el cuello de botella de un acceso sin semáforo: cuántos vehículos por hora se atienden."),
+       note="Es el cuello de botella de un acceso sin semáforo: cuántos vehículos por hora se atienden.", proposable=True),
     _a("curb.window_capacity_loss", "Pérdida de capacidad en una ventana horaria (carga y descarga, buses, faena)", "M5",
        "palanca", "%", r"links\.[^.]+\.window_(?:loss_pct|start_s|end_s)",
        note="La capacidad del tramo baja ese porcentaje entre el inicio y el fin de la ventana."),
@@ -107,6 +109,10 @@ REGISTRY: tuple[VariableSpec, ...] = (
     _a("demand.flow", "Flujo que entra por el acceso", "M8", "calibracion", "veh/h",
        r"demand\.[^.\[\]]+\.flows\[.+\]",
        note="Cambia cuántos viajes hay: se aplica igual a base y propuesta."),
+    _a("demand.stagger", "Dispersión de las salidas por el acceso (escalonar horarios)", "M7", "calibracion", "min",
+       r"demand\.[^.\[\]]+\.stagger_min\[.+\]",
+       note="Reparte las salidas en al menos esos minutos, con los mismos viajes. Hoy es un supuesto del caso, igual en Base "
+            "y Propuesta; como palanca de una propuesta falta medir el costo de mover a las personas de hora."),
     _a("fleet.pce", "Peso de cada vehículo del modo (camión o bus pesan más que un auto)", "M4", "calibracion",
        "veh equiv.", r"pce\.[^.]+",
        note="Un vehículo pesado ocupa más cola y tarda más en salir. Se aplica igual a base y propuesta."),
@@ -116,8 +122,6 @@ REGISTRY: tuple[VariableSpec, ...] = (
        "%", "El motor ya pesa cada vehículo (`fleet.pce`), pero la demanda aún no trae un modo de carga o bus separado."),
     _b("signal.cycle", "Largo de ciclo", "M6", "palanca", "s", "El ciclo es la suma de las fases: se cambia con sus verdes.",
        families=("cruce", "corredor")),
-    _b("demand.stagger", "Escalonar la hora de entrada o salida", "M7", "palanca", "min",
-       "Requiere desplazar `depart_s` conservando el número de viajes."),
     _b("demand.trip_rate", "Viajes generados por unidad del proyecto (m², camas, matrícula, departamentos)", "M8",
        "calibracion", "viajes/unidad", "Falta fuente publicada por tipo; no se asume de memoria.",
        families=("acceso", "barrio")),

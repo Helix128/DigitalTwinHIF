@@ -45,6 +45,14 @@ describe("buildAdjustModel", () => {
     expect(m.groups[0].elements[0].specs).toHaveLength(3);
     expect(shortParamLabel(spec("links.a.window_loss_pct"), caso())).toBe("Pérdida de capacidad en la ventana");
   });
+  it("escalonar salidas se edita junto al flujo del mismo acceso", () => {
+    const m = buildAdjustModel([spec("demand.d1.flows[a]", 900), spec("demand.d1.stagger_min[a]", 0, { unidad: "min" })], caso());
+    expect(m.readOnly).toHaveLength(0);
+    const dem = m.groups.find((g) => g.group === "demand")!;
+    expect(dem.elements).toHaveLength(1);
+    expect(dem.elements[0].specs.map((s) => s.parametro)).toEqual(["demand.d1.flows[a]", "demand.d1.stagger_min[a]"]);
+    expect(shortParamLabel(spec("demand.d1.stagger_min[a]"), caso())).toBe("Dispersión de las salidas");
+  });
   it("lo que el modelo no simula queda solo como lectura, nunca editable", () => {
     const m = buildAdjustModel([spec("paraderos.pc207.frecuencia"), spec("links.a.lanes", 2)], caso());
     expect(m.readOnly.map((s) => s.parametro)).toEqual(["paraderos.pc207.frecuencia"]);
