@@ -83,6 +83,7 @@ export const copy = {
       needLever: "Deja al menos una variable ajustable activa.",
       readOnly: "Este caso demo es de solo lectura: duplícalo para elegir variables.",
       source: { heuristica: "Selección automática simple por tipo de proyecto", inkling: "Elegidas por la IA; puedes cambiarlas", manual: "Elegidas por ti" },
+      source_link: (n: number) => `Fuente ${n}`,
       fallback: "La IA no respondió bien: se usó la selección automática simple.",
       error: "No pude guardar la selección. Inténtalo de nuevo.",
     },

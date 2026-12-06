@@ -34,7 +34,7 @@ export function AdjustVariables({ projectId, editable, payload, onChange, disabl
       <label className="flex items-start gap-2 text-body">
         <input type="checkbox" className="mt-0.5" checked={draft.includes(i.id)} disabled={!editable || disabled || !!busy} onChange={() => setDraft((d) => toggle(d, i.id))} />
         <span className="min-w-0"><span className="block text-ink">{i.label}</span>
-          {i.reason && <span className="block text-meta text-ink-subtle">{i.reason}</span>}
+          {i.reason && <span className="block text-meta text-ink-subtle">{i.reason}{(i.citas ?? []).filter((c) => c.startsWith("url:https://")).map((c, k) => <a key={c} className="ml-1 underline" href={c.slice(4)} target="_blank" rel="noopener noreferrer">{t.source_link(k + 1)}</a>)}</span>}
           {i.role === "palanca" && <span className="block text-meta text-ink-subtle">{i.proposable ? t.proposable : t.assumptionOnly}</span>}</span>
       </label>
     </li>

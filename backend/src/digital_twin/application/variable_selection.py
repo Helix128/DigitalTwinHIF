@@ -85,6 +85,23 @@ def validate_selection(raw: Any, cands: list[VariableSpec]) -> tuple[list[Active
     return (out if out and lever else []), dropped
 
 
+def selection_errors(raw: Any, cands: list[VariableSpec]) -> list[str]:
+    """Problemas concretos de una respuesta, para la única pasada de autorrevisión."""
+    allowed = {v.id for v in cands}
+    items = raw.get("variables") if isinstance(raw, dict) else None
+    if not isinstance(items, list):
+        return ["falta la lista `variables`"]
+    ids = [it.get("id") for it in items if isinstance(it, dict)]
+    errors = []
+    if unknown := sorted({str(i) for i in ids if i not in allowed}):
+        errors.append("ids que no existen (usa solo los recibidos): " + ", ".join(unknown[:6]))
+    if missing := sorted(allowed - set(ids)):
+        errors.append("faltan ids por responder: " + ", ".join(missing[:8]))
+    if not validate_selection(raw, cands)[0]:
+        errors.append("debe quedar al menos una variable con rol `palanca` activa")
+    return errors
+
+
 def case_summary(case: CaseStudy) -> dict[str, Any]:
     d = case.demand_profiles[0] if case.demand_profiles else None
     return {
@@ -103,6 +120,7 @@ class SelectionOutcome:
     used_model: bool
     dropped: int
     reason: str = ""  # por qué se usó la heurística, si aplica
+    reasoning: dict[str, Any] | None = None  # cómo razonó el agente (pasos, herramientas, revisión), si lo hizo
 
 
 class SelectVariablesUseCase:
@@ -174,6 +192,7 @@ def panel_items(project: Project, case: CaseStudy) -> list[dict[str, Any]]:
     cands = {v.id for v in candidates(family, project.tipo, case)}
     sel = project.variable_selection
     reasons = {a.id: a.reason for a in sel.active} if sel else {}
+    cites = {a.id: list(a.citas) for a in sel.active} if sel else {}
     out = []
     for v in for_family(family, project.tipo):
         applicable = v.id in cands
@@ -181,6 +200,116 @@ def panel_items(project: Project, case: CaseStudy) -> list[dict[str, Any]]:
             "id": v.id, "label": v.label_for(family), "role": v.role, "mechanism": v.mechanism, "unit": v.unit,
             "level": v.level, "note": v.note, "proposable": v.proposable, "applicable": applicable,
             "active": applicable and (sel is None or v.id in sel.ids),
-            "reason": reasons.get(v.id, ""),
+            "reason": reasons.get(v.id, ""), "citas": cites.get(v.id, []),
         })
+    return out
+
+
+# --- razonamiento con herramientas ------------------------------------------------------------------
+
+REASON_TOOLS = frozenset({"croma_call", "list_organismos"})
+REASON_MAX_STEPS = 6
+REASON_TIMEOUT_S = 45.0
+REASON_PER_ENDPOINT = 2
+MAX_CITES = 2
+
+
+def needs_reasoning(project: Project) -> bool:
+    """Enrutador: solo se gastan herramientas y cupo cuando hay algo que fundamentar.
+
+    - Tipo fuera del catálogo (p. ej. «Aeropuerto»): el modelo no tiene una receta conocida.
+    - El proyecto ya trae documentos oficiales que pueden respaldar la elección.
+    Un tipo del catálogo, o sin tipo, usa la selección simple.
+    """
+    from digital_twin.application.intent import base_tipo_of
+
+    off_catalog = bool(project.tipo) and base_tipo_of(project.tipo) is None
+    return off_catalog or len(project.documents) > 0
+
+
+class ReasonedSelectVariablesUseCase:
+    """Selección con un agente acotado: puede consultar fuentes oficiales y revisa su respuesta una vez.
+
+    Si no entrega una selección válida devuelve None y quien llama cae a la selección simple.
+    """
+
+    def __init__(self, model: Any, toolbox: Any, system_prompt: str, *, max_steps: int = REASON_MAX_STEPS,
+                 timeout_s: float = REASON_TIMEOUT_S, per_endpoint: int = REASON_PER_ENDPOINT,
+                 clock: Callable[[], str] | None = None) -> None:
+        self._model, self._tools, self._system = model, toolbox, system_prompt
+        self._max_steps, self._timeout, self._per_endpoint = max_steps, timeout_s, per_endpoint
+        self._clock = clock or (lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+    async def execute(self, project: Project, case: CaseStudy) -> SelectionOutcome | None:
+        from digital_twin.application import data_agent as da
+        from digital_twin.application.bounded_agent import AgentLimits, BoundedAgent, ToolCall, ToolResult
+
+        family = effective_family(project.base_tipo, case)
+        cands = candidates(family, project.tipo, case)
+        if not cands:
+            return None
+        budget = da.Budget(max_steps=self._max_steps, per_endpoint=self._per_endpoint, timeout_s=self._timeout)
+        state = da.RunState()
+        loc = project.location
+        ctx = {
+            "proyecto": {"nombre": project.name, "descripcion": project.description[:300], "tipo": project.tipo or None,
+                         "familia": family,
+                         "ubicacion": {"direccion": loc.address, "comuna": loc.comuna} if loc else None,
+                         "documentos": [d.title[:120] for d in project.documents[:8]]},
+            "caso": case_summary(case),
+            "variables": [
+                {"id": v.id, "etiqueta": v.label_for(family), "rol": v.role, "mecanismo": v.mechanism, "unidad": v.unit}
+                for v in cands
+            ],
+            "fecha_hoy": datetime.now(timezone.utc).date().isoformat(),
+        }
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": self._system},
+            {"role": "user", "content": json.dumps(ctx, ensure_ascii=False)},
+        ]
+        schemas = [t for t in da.tool_schemas() if t["function"]["name"] in REASON_TOOLS]
+
+        async def run_tool(call: ToolCall) -> ToolResult:
+            if call.name not in REASON_TOOLS:
+                return ToolResult(json.dumps({"error": f"Herramienta no disponible aquí: {call.name}"}), progress=False)
+            before = len(state.seen_urls)
+            body = await self._tools.run(call, budget, state)
+            return ToolResult(body, progress=len(state.seen_urls) > before)
+
+        def parse(text: str) -> dict[str, Any] | None:
+            parsed = da.parse_final_json(text)
+            return parsed if parsed is not None and "variables" in parsed else None
+
+        outcome = await BoundedAgent(self._model, AgentLimits(
+            max_tool_calls_per_turn=2, max_total_tool_calls=6, max_no_progress_turns=2, max_reviews=1,
+        )).run(
+            messages=messages, schemas=schemas, budget=budget, run_tool=run_tool, parse_final=parse,
+            review=lambda raw: selection_errors(raw, cands),
+            timeout_label="Tiempo agotado esperando al modelo.",
+            nudge="Entrega ahora SOLO el JSON final con `variables`.",
+        )
+        info = {**outcome.to_dict(), "steps": budget.steps, "croma_calls": dict(budget.croma_calls),
+                "urls_vistas": len(state.seen_urls)}
+        if outcome.final is None:
+            return None
+        active, dropped = validate_selection(outcome.final, cands)
+        if not active:
+            return None
+        cites = _verified_cites(outcome.final, state.seen_urls)
+        active = [ActiveVariable(a.id, a.reason, cites.get(a.id, ())) for a in active]
+        sel = VariableSelection(active=tuple(active), source="inkling", model=self._model.model_name,
+                                selected_at=self._clock())
+        return SelectionOutcome(sel, True, dropped, reasoning=info)
+
+
+def _verified_cites(raw: Any, seen_urls: set[str]) -> dict[str, tuple[str, ...]]:
+    """Solo se conserva una cita si la URL apareció en un resultado de herramienta de esta corrida."""
+    out: dict[str, tuple[str, ...]] = {}
+    for it in raw.get("variables", []) if isinstance(raw, dict) else []:
+        if not isinstance(it, dict) or not isinstance(it.get("id"), str):
+            continue
+        raw_cites = it.get("citas") if isinstance(it.get("citas"), list) else [it.get("cita")]
+        urls = [str(c).strip() for c in raw_cites if isinstance(c, str) and str(c).strip() in seen_urls]
+        if urls:
+            out[it["id"]] = tuple(f"url:{u}" for u in dict.fromkeys(urls))[:MAX_CITES]
     return out
