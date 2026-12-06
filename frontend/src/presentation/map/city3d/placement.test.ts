@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAR_PITCH_M, CAR_TINTS, MAX_CARS, alongOf, capInstances, lerpPlaced, lodMoving, lodStatic, nearestRoad, placeMoving, placeQueues, polyOf, queueSlots, toLocal, type LinkInput } from "./placement";
+import { CAR_PITCH_M, CAR_TINTS, MAX_CARS, alongOf, capInstances, isOnRoad, lerpPlaced, lodMoving, lodStatic, nearestRoad, placeMoving, placeQueues, polyOf, queueSlots, toLocal, type LinkInput } from "./placement";
 
 const O = { lon: -70.6, lat: -33.417 };
 const M_LON_ = 111320 * Math.cos((O.lat * Math.PI) / 180);
@@ -88,6 +88,13 @@ describe("LOD, geometría auxiliar y paleta", () => {
     expect(alongOf(pl, 50, 7)).toBeCloseTo(50, 3);
     const r = nearestRoad([pl], 80, 10)!;
     expect(r.dist).toBeCloseTo(10); expect(r.toN).toBeCloseTo(-1);
+  });
+  it("excluye decoración dentro del ancho vial según carriles y holgura del modelo", () => {
+    const pl = polyOf(east("a").coords, O);
+    expect(isOnRoad([{ poly: pl, lanes: 2 }], 80, 4.7)).toBe(true);
+    expect(isOnRoad([{ poly: pl, lanes: 2 }], 80, 4.8)).toBe(false);
+    expect(isOnRoad([{ poly: pl, lanes: 3 }], 80, 6.3)).toBe(true);
+    expect(isOnRoad([{ poly: pl, lanes: 3 }], 80, 6.4)).toBe(false);
   });
   it("la paleta de carrocerías es neutra (sin tonos saturados de tráfico)", () => {
     for (const [r, g, b] of CAR_TINTS) expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(0.12);

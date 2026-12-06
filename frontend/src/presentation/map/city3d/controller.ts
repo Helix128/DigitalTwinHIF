@@ -7,7 +7,7 @@ import { ensureCityLayers, removeCityLayers, setCityData, setSpillPoints } from 
 import { applyAstraAtmosphere } from "./atmosphere";
 import type { CityLayerHandle } from "./threeLayer";
 import {
-  MAX_CARS, capInstances, facing, lodMoving, lodStatic, MAX_SIGNALS, MAX_TREES, nearestRoad, placeMoving, placeQueues, polyOf, splitMovingVehicles, toLocal,
+  MAX_CARS, capInstances, facing, isOnRoad, lodMoving, lodStatic, MAX_SIGNALS, MAX_TREES, nearestRoad, placeMoving, placeQueues, polyOf, splitMovingVehicles, toLocal,
   type DynamicScene, type ExtMarker, type LinkInput, type Placed, type Poly, type QueuePlacement, type StaticScene,
 } from "./placement";
 
@@ -26,6 +26,7 @@ export class CityController {
   private frame: MapFrame | null = null; private stops: FeatureCollection | null | undefined;
   private motion = true;
   private linksRef: unknown; private links: LinkInput[] = []; private polys: Poly[] = []; private queue: QueuePlacement | null = null;
+  private roadVersion = 0;
   private partsRef: unknown; private moving: Placed[] = []; private extRef: unknown; private ext: ExtMarker[] = [];
   private staticDirty = true; private lastLod = { moving: false, stat: true };
   private lastCityZoom: number | null = null; private lastCityCenter: string | null = null;
@@ -158,7 +159,10 @@ export class CityController {
         const p = x.properties ?? {};
         return { id: String(p.id), coords: x.geometry.coordinates as [number, number][], q: Number(p.q) || 0, cap: Number(p.cap) || 1, lanes: Number(p.lanes) || 1, spill: p.spill === true, instant: p.instant === true };
       });
-      if (!this.polys.length) { this.polys = this.links.map((l) => polyOf(l.coords, this.origin)); this.staticDirty = true; this.pushStatic(); }
+      this.polys = this.links.map((l) => polyOf(l.coords, this.origin));
+      this.roadVersion++;
+      this.staticDirty = true;
+      this.pushStatic();
       this.queue = placeQueues(this.links, this.origin, MAX_CARS);
       this.partsRef = null; // la zona de fila cambió: recolocar los autos en movimiento
       setSpillPoints(this.map, this.queue.spills.map((s) => ({ lon: this.origin.lon + s.e / (111320 * Math.cos((this.origin.lat * Math.PI) / 180)), lat: this.origin.lat + s.n / 110540 })));
@@ -204,12 +208,15 @@ export class CityController {
     if (!this.handle || !this.staticDirty) return;
     this.staticDirty = false;
     const sc = this.scene, o = this.origin;
-    const orient = (e: number, n: number, maxM: number) => { const r = nearestRoad(this.polys, e, n); return r && r.dist <= maxM ? facing(r.toE, r.toN) : 0; };
-    const cacheKey = sc && this.polys.length > 0 ? `${sc.version}:${o.lon.toFixed(5)},${o.lat.toFixed(5)}:${this.lastLod.stat}` : null;
+    const nearest = (e: number, n: number) => nearestRoad(this.polys, e, n);
+    const roads = this.polys.map((poly, i) => ({ poly, lanes: this.links[i]?.lanes ?? 1 }));
+    const onRoad = (e: number, n: number, extra = 1.5) => isOnRoad(roads, e, n, extra);
+    const orient = (e: number, n: number, maxM: number) => { const r = nearest(e, n); return r && r.dist <= maxM ? facing(r.toE, r.toN) : 0; };
+    const cacheKey = sc && this.polys.length > 0 ? `${sc.version}:${this.roadVersion}:${o.lon.toFixed(5)},${o.lat.toFixed(5)}:${this.lastLod.stat}` : null;
     let cached = cacheKey ? staticPlacementCache.find((e) => e.key === cacheKey) : undefined;
     if (!cached) {
-      const trees: Placed[] = !this.lastLod.stat ? [] : capInstances(sc?.trees ?? [], MAX_TREES).map((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return { e, n, heading: (hashStr(t.id) % 628) / 100, seed: hashStr(t.id) }; });
-      const signals: Placed[] = capInstances(sc?.signals ?? [], MAX_SIGNALS).map((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return { e, n, heading: orient(e, n, 60), seed: hashStr(t.id) }; });
+      const trees: Placed[] = !this.lastLod.stat ? [] : capInstances((sc?.trees ?? []).filter((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return !onRoad(e, n, 2.5); }), MAX_TREES).map((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return { e, n, heading: (hashStr(t.id) % 628) / 100, seed: hashStr(t.id) }; });
+      const signals: Placed[] = capInstances((sc?.signals ?? []).filter((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return !onRoad(e, n, 1); }), MAX_SIGNALS).map((t) => { const [e, n] = toLocal(o, t.lon, t.lat); return { e, n, heading: orient(e, n, 60), seed: hashStr(t.id) }; });
       cached = { key: cacheKey ?? "", trees, signals };
       if (cacheKey) {
         staticPlacementCache.push(cached);
@@ -218,7 +225,7 @@ export class CityController {
     }
     let shelter: Placed | null = null;
     const pc = (this.stops?.features ?? []).find((f) => f.properties?.is_pc207 === true && f.geometry.type === "Point");
-    if (pc && pc.geometry.type === "Point") { const [e, n] = toLocal(o, pc.geometry.coordinates[0], pc.geometry.coordinates[1]); shelter = { e, n, heading: orient(e, n, 80), seed: 1 }; }
+    if (pc && pc.geometry.type === "Point") { const [e, n] = toLocal(o, pc.geometry.coordinates[0], pc.geometry.coordinates[1]); if (!onRoad(e, n, 2.5)) shelter = { e, n, heading: orient(e, n, 80), seed: 1 }; }
     const s: StaticScene = { trees: cached.trees, signals: cached.signals, shelter };
     this.handle.setStatic(s);
   }

@@ -61,7 +61,7 @@ import { createBlobShadowTexture, createCarAtlasTexture } from "./textures";
 export const CITY_LAYER_ID = "city-3d";
 const MAX_EXT = 64;
 const MAX_ACTIVE_TREES = 1200;
-const MAX_STATIC_SHADOWS = MAX_ACTIVE_TREES + MAX_SIGNALS + 1;
+const MAX_STATIC_SHADOWS = MAX_SIGNALS + 1;
 const MAX_DYNAMIC_SHADOWS = MAX_CARS + MAX_BUSES + MAX_EXT;
 const CAR_LOD_ZOOM = 15.8;
 const TREE_LOD_ZOOM = 15.5;
@@ -187,35 +187,10 @@ function buildQueueShadowStrips(queue: readonly Placed[]): ShadowEntry[] {
 }
 
 function buildStaticShadowEntries(
-  trees: readonly Placed[],
   signals: readonly Placed[],
   shelter: Placed | null,
 ): ShadowEntry[] {
   const out: ShadowEntry[] = [];
-  const cells = new Map<string, { minE: number; maxE: number; minN: number; maxN: number }>();
-  for (const t of trees) {
-    const k = 0.8 + ((t.seed >>> 8) % 40) / 100;
-    const r = 2.15 * k;
-    const key = `${Math.floor(t.e / 12)}:${Math.floor(t.n / 12)}`;
-    const box = cells.get(key);
-    if (!box) {
-      cells.set(key, { minE: t.e - r, maxE: t.e + r, minN: t.n - r, maxN: t.n + r });
-    } else {
-      if (t.e - r < box.minE) box.minE = t.e - r;
-      if (t.e + r > box.maxE) box.maxE = t.e + r;
-      if (t.n - r < box.minN) box.minN = t.n - r;
-      if (t.n + r > box.maxN) box.maxN = t.n + r;
-    }
-  }
-  for (const b of cells.values()) {
-    out.push({
-      e: (b.minE + b.maxE) * 0.5,
-      n: (b.minN + b.maxN) * 0.5,
-      heading: 0,
-      sx: (b.maxE - b.minE) / 5.0,
-      sz: (b.maxN - b.minN) / 2.35,
-    });
-  }
   for (const s of signals) {
     out.push({ e: s.e, n: s.n, heading: s.heading, sx: 1.4 / 5.0, sz: 1.4 / 2.35 });
   }
@@ -568,7 +543,7 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
       lastSignalMs = performance.now();
       writeStaticProps();
 
-      staticShadowEntries = buildStaticShadowEntries(treesList, signalsList, shelterItem);
+      staticShadowEntries = buildStaticShadowEntries(signalsList, shelterItem);
       writeStaticShadows();
       map?.triggerRepaint();
     },

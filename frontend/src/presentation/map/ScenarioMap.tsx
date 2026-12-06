@@ -13,6 +13,7 @@ import { LOCAL_STYLE, REMOTE_STYLE, type MapFrame } from "./mapData";
 import { flowPalette, type FlowPalette } from "./flow/colors";
 import { ASTRA_PALETTE, CONTEXT_THEME, MAP, trafficPalette } from "./palette";
 import { CityController } from "./city3d/controller";
+import { LANE_WIDTH_M } from "./city3d/placement";
 import type { CityScene } from "../../application/osm/osmCity";
 import { SIMULATION_STATUS } from "../../application/labels";
 import { CONTEXT_LAYER_KEYS, CONTEXT_LAYER_LABEL, type ContextLayerKey } from "../../application/contextLayers";
@@ -201,6 +202,12 @@ function ensureMapImages(map: MlMap, pal: FlowPalette) {
 function ensureLayers(map: MlMap, offline: boolean) {
   const t = offline ? THEME.paper : THEME.positron;
   const pal = flowPalette();
+  // MapLibre usa teselas de 512 px; la escala Mercator depende de la latitud.
+  const lanePxAt16 = LANE_WIDTH_M * 512 * 2 ** 16 / (40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180));
+  const laneCount: ExpressionSpecification = ["max", 1, ["round", ["to-number", ["get", "lanes"], 1]]];
+  const roadWidth: ExpressionSpecification = ["interpolate", ["exponential", 2], ["zoom"],
+    0, ["*", lanePxAt16 / 2 ** 16, laneCount],
+    22, ["*", lanePxAt16 * 2 ** 6, laneCount]];
   ensureMapImages(map, pal);
   for (const s of SRC) if (!map.getSource(s)) map.addSource(s, s === "links" ? { type: "geojson", data: EMPTY, promoteId: "id" } : { type: "geojson", data: EMPTY });
   for (const s of Object.values(CTX_SRC)) if (!map.getSource(s)) map.addSource(s, { type: "geojson", data: EMPTY });
@@ -239,15 +246,7 @@ function ensureLayers(map: MlMap, offline: boolean) {
     paint: {
       "line-color": ASTRA_PALETTE.asphalt,
       "line-opacity": 0.20,
-      "line-width": [
-        "interpolate",
-        ["exponential", 2],
-        ["zoom"],
-        13, ["+", 0.6, ["*", 0.225, ["coalesce", ["get", "lanes"], 2]]],
-        16, ["+", 1.0, ["*", 1.80, ["coalesce", ["get", "lanes"], 2]]],
-        19, ["+", 8.0, ["*", 14.4, ["coalesce", ["get", "lanes"], 2]]],
-        21, ["+", 32.0, ["*", 57.6, ["coalesce", ["get", "lanes"], 2]]],
-      ],
+      "line-width": roadWidth,
     },
   });
   map.addLayer({
@@ -259,15 +258,7 @@ function ensureLayers(map: MlMap, offline: boolean) {
       "line-color": ramp(pal),
       "line-width": 1.6,
       "line-opacity": 0.78,
-      "line-gap-width": [
-        "interpolate",
-        ["exponential", 2],
-        ["zoom"],
-        13, ["*", 0.225, ["coalesce", ["get", "lanes"], 2]],
-        16, ["*", 1.80, ["coalesce", ["get", "lanes"], 2]],
-        19, ["*", 14.4, ["coalesce", ["get", "lanes"], 2]],
-        21, ["*", 57.6, ["coalesce", ["get", "lanes"], 2]],
-      ],
+      "line-gap-width": roadWidth,
     },
   });
   // Casing bajo los tramos: adapta el ancho en calzadas bidireccionales para que no se solapen.

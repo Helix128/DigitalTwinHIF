@@ -163,6 +163,20 @@ export function nearestRoad(polys: readonly Poly[], e: number, n: number): { dis
   return best;
 }
 
+/** Detecta si un punto cae dentro del ancho de calzada de algún tramo, con holgura para el modelo. */
+export function isOnRoad(roads: readonly { poly: Poly; lanes: number }[], e: number, n: number, extra = 1.5): boolean {
+  for (const { poly, lanes } of roads) {
+    const radius = Math.max(1, lanes || 1) * LANE_WIDTH_M / 2 + extra;
+    for (let i = 1; i < poly.pts.length; i++) {
+      const [ax, ay] = poly.pts[i - 1], [bx, by] = poly.pts[i];
+      const dx = bx - ax, dy = by - ay;
+      const f = Math.max(0, Math.min(1, ((e - ax) * dx + (n - ay) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(e - ax - f * dx, n - ay - f * dy) <= radius) return true;
+    }
+  }
+  return false;
+}
+
 /** Paleta NEUTRA de carrocerías (sin colores de tráfico ni de acento: el estado de cola lo dicen la calzada y los textos). */
 export const CAR_TINTS: readonly (readonly [number, number, number])[] = [
   [1, 1, 1], [0.86, 0.88, 0.9], [0.7, 0.72, 0.76], [0.52, 0.54, 0.58],

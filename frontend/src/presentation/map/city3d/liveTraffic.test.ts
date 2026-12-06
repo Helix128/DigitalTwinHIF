@@ -195,7 +195,7 @@ describe("liveTraffic: createCityLayer LoDs, staticShadows + dynamicShadows y li
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
 
-  it("fusiona colas contiguas y racimos de árboles en allShadows, atenúa opacidad por zoom y corta bajo 13.5", () => {
+  it("omite sombras de árboles, fusiona colas y atenúa las demás sombras por zoom", () => {
     const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
     handle.setMotion?.(false);
 
@@ -234,8 +234,8 @@ describe("liveTraffic: createCityLayer LoDs, staticShadows + dynamicShadows y li
 
     handle.setZoom?.(16.5);
     const hi = handle.stats();
-    // 15 modelos totales (4 árb + 2 sem + 1 paradero + 5 cola + 1 mov + 1 bus + 1 ext) -> 8 instancias de sombra
-    expect(hi.shadows).toBe(8);
+    // 2 semáforos + paradero + tira de cola + auto + bus + cola externa; árboles sin sombra.
+    expect(hi.shadows).toBe(7);
     expect(hi.shadowOpacity).toBeCloseTo(0.56, 3);
 
     handle.setZoom?.(14.5);
@@ -244,7 +244,7 @@ describe("liveTraffic: createCityLayer LoDs, staticShadows + dynamicShadows y li
     expect(mid.buses).toBe(1);
     expect(mid.trees).toBe(4);
     expect(mid.signals).toBe(2);
-    expect(mid.shadows).toBe(8); // sombras activas con proxies LoD
+    expect(mid.shadows).toBe(7); // sombras activas con proxies LoD
     expect(mid.shadowOpacity).toBeLessThan(hi.shadowOpacity);
     expect(mid.triangles).toBeLessThan(hi.triangles);
 
@@ -253,9 +253,9 @@ describe("liveTraffic: createCityLayer LoDs, staticShadows + dynamicShadows y li
     expect(far.shadows).toBe(0);
     expect(far.shadowOpacity).toBe(0);
 
-    // Al volver sobre 13.5 restaura las 8 sombras
+    // Al volver sobre 13.5 restaura las 7 sombras
     handle.setZoom?.(15.0);
-    expect(handle.stats().shadows).toBe(8);
+    expect(handle.stats().shadows).toBe(7);
 
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
