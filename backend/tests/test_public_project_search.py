@@ -6,7 +6,11 @@ import asyncio
 
 from digital_twin.application.data_agent import CromaGateway, CromaResponse
 from digital_twin.application.documents import DraftProjectFromDocumentsUseCase, ReadDocumentUseCase
-from digital_twin.application.project_search import SearchPublicProjectsUseCase
+from digital_twin.application.project_search import (
+    VERIFIED_MOP_CATALOG,
+    SearchPublicProjectsUseCase,
+    classify_public_hit,
+)
 from digital_twin.domain.documents import DocumentExtract, SourceDocument
 from digital_twin.domain.organismo import Organismo
 
@@ -157,3 +161,48 @@ def test_project_draft_verifies_rango_horizonte_and_supuestos() -> None:
     assert len(draft.supuestos_clave) == 2
     assert draft.supuestos_clave[0].status == "publicado"
     assert draft.supuestos_clave[1].status == "supuesto"
+
+
+def test_verified_catalog_has_preclassification_and_never_alta() -> None:
+    by_url = {h.url: h for h in VERIFIED_MOP_CATALOG}
+    ds318 = next(h for h in VERIFIED_MOP_CATALOG if "318" in h.title)
+    assert ds318.doc_category == "obra_proyecto"
+    assert ds318.is_specific_work is True
+    assert ds318.simulability == "parcial"
+
+    manual = next(h for h in VERIFIED_MOP_CATALOG if "Manual de Carreteras" in h.title)
+    assert manual.doc_category == "normativa_manual"
+    assert manual.is_specific_work is False
+    assert manual.simulability == "solo_referencia"
+
+    sea = next(h for h in VERIFIED_MOP_CATALOG if h.source == "sea")
+    assert sea.doc_category == "estudio_impacto"
+    assert sea.simulability is None
+
+    assert all(h.simulability != "alta" for h in by_url.values())
+
+
+def test_classify_public_hit_conservative_rules() -> None:
+    # Obra vial específica -> parcial
+    cat, spec, sim, _ = classify_public_hit(
+        "Mejoramiento enlace Costanera Norte", "Ampliación de tercera pista", "", "MOP"
+    )
+    assert (cat, spec, sim) == ("obra_proyecto", True, "parcial")
+
+    # Manual -> solo_referencia
+    cat, spec, sim, _ = classify_public_hit(
+        "Manual de Carreteras Volumen 3", "Norma técnica de diseño", "", "Vialidad"
+    )
+    assert (cat, spec, sim) == ("normativa_manual", False, "solo_referencia")
+
+    # Acto contractual/costos -> administrativo_otro + solo_referencia
+    cat, spec, sim, _ = classify_public_hit(
+        "Decreto MOP 110", "Convenio ad referendum por reconocimiento de costos", "", "MOP"
+    )
+    assert (cat, spec, sim) == ("administrativo_otro", None, "solo_referencia")
+
+    # Decreto ambiguo sin señales suficientes -> None ("Por verificar")
+    cat, spec, sim, _ = classify_public_hit(
+        "Decreto Supremo N° 420", "Publicación oficial del Ministerio de Obras Públicas", "", "MOP"
+    )
+    assert (cat, spec, sim) == (None, None, None)

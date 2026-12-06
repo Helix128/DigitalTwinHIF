@@ -11,6 +11,14 @@ from digital_twin.application.data_agent import WEB_SEARCH, Budget, CromaGateway
 from digital_twin.application.documents import validate_document_url
 from digital_twin.domain.errors import DomainValidationError
 
+DOC_CATEGORIES = (
+    "obra_proyecto",
+    "estudio_impacto",
+    "bases_licitacion",
+    "normativa_manual",
+    "administrativo_otro",
+)
+
 
 @dataclass(frozen=True)
 class PublicProjectHit:
@@ -21,6 +29,10 @@ class PublicProjectHit:
     is_pdf: bool
     source: str
     status: str = "publicado"
+    doc_category: str | None = None
+    is_specific_work: bool | None = None
+    simulability: str | None = None
+    why_category: str = ""
 
 
 @dataclass(frozen=True)
@@ -32,6 +44,120 @@ class PublicProjectSearchResult:
     note: str = ""
 
 
+def _norm(text: str) -> str:
+    return "".join(
+        ch for ch in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(ch)
+    )
+
+
+def classify_public_hit(
+    title: str, snippet: str, url: str = "", organismo: str = ""
+) -> tuple[str | None, bool | None, str | None, str]:
+    """Preclasificación conservadora pre-OCR sobre metadatos (nunca asigna 'alta' sin leer el PDF)."""
+    text = _norm(f"{title} {snippet} {url} {organismo}")
+
+    if any(
+        k in text
+        for k in (
+            "manual de carreteras",
+            "manual de seguridad vial",
+            "manual de senalizacion",
+            "guia metodologica",
+            "instructivo general",
+            "norma tecnica",
+            "modificatoria del manual",
+        )
+    ):
+        return (
+            "normativa_manual",
+            False,
+            "solo_referencia",
+            "Manual o normativa técnica general.",
+        )
+
+    if any(k in text for k in ("eistu", "imiv", "estudio de impacto", "mitigacion vial", "mitigaciones viales")):
+        return (
+            "estudio_impacto",
+            True,
+            "parcial",
+            "Estudio o mitigaciones viales identificables en metadatos.",
+        )
+
+    if any(k in text for k in ("rca", "califica ambientalmente", "calificacion ambiental")):
+        return (
+            "estudio_impacto",
+            None,
+            None,
+            "Antecedente ambiental (SEIA); verificar si contiene medidas viales.",
+        )
+
+    if any(k in text for k in ("bases de licitacion", "bases generales", "bases administrativas")):
+        if any(k in text for k in ("bases generales", "bases tipo", "bases administrativas")):
+            return (
+                "bases_licitacion",
+                False,
+                "solo_referencia",
+                "Bases generales o administrativas de licitación.",
+            )
+        if any(k in text for k in ("ruta", "concesion", "enlace", "puente", "autopista", "avamb", "cpt")):
+            return (
+                "bases_licitacion",
+                True,
+                "parcial",
+                "Bases de licitación asociadas a una concesión o tramo.",
+            )
+        return (
+            "bases_licitacion",
+            None,
+            None,
+            "Bases de licitación; verificar si incluyen antecedentes técnicos del tramo.",
+        )
+
+    if any(
+        k in text
+        for k in (
+            "reconocimiento de costos",
+            "multa",
+            "prorroga de plazo",
+            "convenio ad refer",
+            "designa",
+            "comision receptora",
+        )
+    ):
+        return (
+            "administrativo_otro",
+            None,
+            "solo_referencia",
+            "Acto administrativo o contractual sin señal de intervención vial.",
+        )
+
+    if any(
+        k in text
+        for k in (
+            "ampliacion",
+            "mejoramiento",
+            "construccion",
+            "enlace",
+            "tercera pista",
+            "corredor",
+            "paso desnivel",
+            "concesion ruta",
+            "ruta ",
+            "costanera",
+            "tajamar",
+            "circunvalacion",
+        )
+    ):
+        return (
+            "obra_proyecto",
+            True,
+            "parcial",
+            "Intervención o concesión vial identificable en metadatos.",
+        )
+
+    return (None, None, None, "Metadatos insuficientes para preclasificar; revisar documento.")
+
+
 # Documentos oficiales verificados (200 OK) como respaldo inmediato offline o cuando Croma no responde.
 VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
     PublicProjectHit(
@@ -41,6 +167,10 @@ VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
         snippet="Modificación de obras y mitigaciones viales del programa Santiago Centro-Oriente (Nueva Tajamar, Andrés Bello, Costanera).",
         is_pdf=True,
         source="mop",
+        doc_category="obra_proyecto",
+        is_specific_work=True,
+        simulability="parcial",
+        why_category="Decreto de obras y mitigaciones en eje Costanera / Tajamar.",
     ),
     PublicProjectHit(
         title="Bases de licitación Ruta 43 — Coquimbo / Ovalle (MOP Concesiones)",
@@ -49,6 +179,10 @@ VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
         snippet="Bases generales de concesión vial Ruta 43 con especificaciones de capacidad, nivel de servicio y trazado.",
         is_pdf=True,
         source="mop",
+        doc_category="bases_licitacion",
+        is_specific_work=True,
+        simulability="parcial",
+        why_category="Bases de licitación de concesión específica (Ruta 43).",
     ),
     PublicProjectHit(
         title="Bases de licitación Parte 3 — Tercera Pista Américo Vespucio / AVAMB",
@@ -57,6 +191,10 @@ VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
         snippet="Ampliación de capacidad vial y gestión de pistas en autopista urbana concesionada.",
         is_pdf=True,
         source="mop",
+        doc_category="bases_licitacion",
+        is_specific_work=True,
+        simulability="parcial",
+        why_category="Bases de licitación para ampliación de pistas (AVAMB).",
     ),
     PublicProjectHit(
         title="Bases de licitación Parte 4 — Concesión Puente Industrial / CPT",
@@ -65,6 +203,10 @@ VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
         snippet="Especificaciones técnicas y estándares operacionales de proyecto concesionado.",
         is_pdf=True,
         source="mop",
+        doc_category="bases_licitacion",
+        is_specific_work=True,
+        simulability="parcial",
+        why_category="Bases de licitación de proyecto concesionado (requiere ubicar tramo).",
     ),
     PublicProjectHit(
         title="Manual de Seguridad Vial Autopista Central — Anexo N.º 5 (RSO)",
@@ -73,6 +215,10 @@ VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
         snippet="Criterios de seguridad vial, señalización y operación en accesos y enlaces.",
         is_pdf=True,
         source="mop",
+        doc_category="normativa_manual",
+        is_specific_work=False,
+        simulability="solo_referencia",
+        why_category="Manual técnico de seguridad vial; referencia normativa, no intervención puntual.",
     ),
     PublicProjectHit(
         title="Publicación Diario Oficial — Concesión Ruta G-21 (2019)",
@@ -81,6 +227,10 @@ VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
         snippet="Extracto oficial de proyecto vial Ruta G-21 publicado en Diario Oficial.",
         is_pdf=True,
         source="mop",
+        doc_category="obra_proyecto",
+        is_specific_work=True,
+        simulability="parcial",
+        why_category="Publicación oficial de proyecto vial Ruta G-21.",
     ),
     PublicProjectHit(
         title="Calificación ambiental de proyecto — Sistema de Evaluación de Impacto Ambiental (SEA)",
@@ -89,6 +239,10 @@ VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
         snippet="Resolución de calificación ambiental (RCA) publicada en plataforma oficial SEA.",
         is_pdf=True,
         source="sea",
+        doc_category="estudio_impacto",
+        is_specific_work=None,
+        simulability=None,
+        why_category="Resolución de calificación ambiental; verificar si incluye mitigaciones viales.",
     ),
     PublicProjectHit(
         title="Resoluciones sobre Manual de Carreteras — Diario Oficial (2026)",
@@ -97,16 +251,14 @@ VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
         snippet="Normativa vigente de diseño geométrico y capacidad vial del Manual de Carreteras MOP.",
         is_pdf=True,
         source="diario_oficial",
+        doc_category="normativa_manual",
+        is_specific_work=False,
+        simulability="solo_referencia",
+        why_category="Normativa general del Manual de Carreteras; solo referencia técnica.",
     ),
 )
 
 _NORM_HINTS = ("decreto", "d.s.", "ds ", "ley", "resolucion", "resolución", "norma", "318")
-
-
-def _norm(text: str) -> str:
-    return "".join(
-        ch for ch in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(ch)
-    )
 
 
 def _is_pdf_url(url: str) -> bool:
@@ -165,16 +317,22 @@ def _extract_web_hits(data: dict[str, Any], organismo_label: str) -> list[Public
         url = str(item.get("url") or item.get("link") or "").strip()
         if not url or not _is_allowed_url(url):
             continue
-        title = str(item.get("title") or item.get("name") or url).strip()
-        snippet = str(item.get("snippet") or item.get("description") or item.get("summary") or "").strip()
+        title = str(item.get("title") or item.get("name") or url).strip()[:220]
+        snippet = str(item.get("snippet") or item.get("description") or item.get("summary") or "").strip()[:320]
+        org_lbl = str(item.get("organismo") or organismo_label or _source_tag(url).upper())
+        cat, spec, sim, why = classify_public_hit(title, snippet, url, org_lbl)
         hits.append(
             PublicProjectHit(
-                title=title[:220],
+                title=title,
                 url=url,
-                organismo=str(item.get("organismo") or organismo_label or _source_tag(url).upper()),
-                snippet=snippet[:320],
+                organismo=org_lbl,
+                snippet=snippet,
                 is_pdf=_is_pdf_url(url),
                 source=_source_tag(url),
+                doc_category=cat,
+                is_specific_work=spec,
+                simulability=sim,
+                why_category=why,
             )
         )
     return hits
@@ -193,16 +351,22 @@ def _extract_norm_hits(data: dict[str, Any]) -> list[PublicProjectHit]:
             url = f"https://www.bcn.cl/leychile/navegar?idNorma={item['norm_id']}"
         if not url or not _is_allowed_url(url):
             continue
-        title = str(item.get("title") or item.get("name") or f"Norma {item.get('number', '')}".strip()).strip()
-        snippet = str(item.get("summary") or item.get("organism") or "Normativa oficial LeyChile / BCN").strip()
+        title = str(item.get("title") or item.get("name") or f"Norma {item.get('number', '')}".strip()).strip()[:220]
+        snippet = str(item.get("summary") or item.get("organism") or "Normativa oficial LeyChile / BCN").strip()[:320]
+        org_lbl = str(item.get("organism") or "BCN / LeyChile")
+        cat, spec, sim, why = classify_public_hit(title, snippet, url, org_lbl)
         hits.append(
             PublicProjectHit(
-                title=title[:220],
+                title=title,
                 url=url,
-                organismo=str(item.get("organism") or "BCN / LeyChile"),
-                snippet=snippet[:320],
+                organismo=org_lbl,
+                snippet=snippet,
                 is_pdf=_is_pdf_url(url),
                 source="leychile",
+                doc_category=cat,
+                is_specific_work=spec,
+                simulability=sim,
+                why_category=why,
             )
         )
     return hits
