@@ -406,23 +406,187 @@
     }
     .loading-bar-fill { width: 65%; left: 17%; }
   }
+
+  /* Tira HUD 3D compacta (Regla de una sola lámina: filete 1 px, fondo hundido, sin sombras) */
+  .hud-3d-strip {
+    background: var(--surface-sunken);
+    border-bottom: 1px solid var(--border);
+  }
+  .hud-3d-telemetry {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+  }
+
+  /* Divisor táctil de paneles laterales */
+  .panel-splitter-grip {
+    border: 1px solid color-mix(in oklch, var(--border-strong) 85%, transparent);
+    background: color-mix(in oklch, var(--surface-elevated) 92%, transparent);
+    opacity: 0.65;
+  }
+  .panel-splitter:hover .panel-splitter-grip,
+  .panel-splitter:focus-visible .panel-splitter-grip,
+  .panel-splitter[data-dragging="true"] .panel-splitter-grip {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  .panel-splitter[data-dragging="true"] .panel-splitter-track {
+    background: var(--accent-soft);
+  }
 }
 
-/* View Transitions (Overdrive B): solo fundido (opacity), --motion-slow/--ease-standard. El JS no las activa con prefers-reduced-motion;
-   aquí además se anulan por si el navegador las dispara por su cuenta. Solo las regiones rotuladas se funden: la raíz no se anima. */
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-html[data-vt="map"] [data-vt-region="map"] { view-transition-name: vt-map; }
-html[data-vt="results"] [data-vt-region="results"] { view-transition-name: vt-results; }
-html[data-vt="sheet"] [data-vt-region="sheet"] { view-transition-name: vt-sheet; }
-::view-transition-group(vt-map), ::view-transition-group(vt-results), ::view-transition-group(vt-sheet) { animation: none; }
-::view-transition-old(vt-map), ::view-transition-old(vt-results), ::view-transition-old(vt-sheet) {
-  animation: remus-vt-out var(--motion-slow) var(--ease-standard) both;
+/* Animaciones de entrada (@starting-style), transiciones de riel y View Transitions con resorte (solo si no hay motion reducido). */
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-grid:not([data-resizing="true"]) {
+    transition: grid-template-columns var(--motion-base) var(--ease-standard);
+  }
+  @media (max-width: 1023px) {
+    .workspace-grid:not([data-resizing="true"]) {
+      transition: none;
+    }
+  }
+  .panel-splitter:not([data-dragging="true"]) {
+    transition: left var(--motion-base) var(--ease-standard), right var(--motion-base) var(--ease-standard);
+  }
+  .panel-splitter-grip {
+    transition:
+      opacity var(--motion-fast) var(--ease-standard),
+      transform 180ms cubic-bezier(0.22, 1.15, 0.36, 1),
+      border-color var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard);
+  }
+  .panel-splitter-hairline {
+    transition: opacity var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .remus-toast {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 260ms cubic-bezier(0.22, 1.15, 0.36, 1);
+  }
+  @starting-style {
+    .remus-toast {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+
+  [aria-expanded="true"] + [id]:not([hidden]) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 240ms cubic-bezier(0.22, 1.15, 0.36, 1),
+      display 240ms allow-discrete;
+  }
+  @starting-style {
+    [aria-expanded="true"] + [id]:not([hidden]) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+    }
+  }
+
+  details[open] > :not(summary) {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 240ms cubic-bezier(0.22, 1.12, 0.36, 1);
+  }
+  @starting-style {
+    details[open] > :not(summary) {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  [data-vt-region="sheet"] > .link-sheet-enter {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 260ms cubic-bezier(0.22, 1.15, 0.36, 1);
+  }
+  @starting-style {
+    [data-vt-region="sheet"] > .link-sheet-enter {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  .panel-rail-enter,
+  .hud-3d-strip {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 220ms cubic-bezier(0.22, 1.12, 0.36, 1);
+  }
+  @starting-style {
+    .panel-rail-enter,
+    .hud-3d-strip {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
 }
-::view-transition-new(vt-map), ::view-transition-new(vt-results), ::view-transition-new(vt-sheet) {
-  animation: remus-vt-in var(--motion-slow) var(--ease-standard) both;
+
+/* View Transitions (Overdrive B): morfología suave por región; la raíz no se anima y reduced-motion las anula. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-vt="map"] [data-vt-region="map"] { view-transition-name: map; }
+html[data-vt="results"] [data-vt-region="results"] { view-transition-name: vt-results; }
+html[data-vt="sheet"] [data-vt-region="sheet"] { view-transition-name: sheet; }
+::view-transition-group(vt-results) { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(sheet) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(0.22, 1.15, 0.36, 1);
+  }
+  ::view-transition-old(sheet) {
+    animation: remus-vt-sheet-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(sheet) {
+    animation: remus-vt-sheet-in 260ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+  }
+  ::view-transition-group(map) {
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.22, 1.12, 0.36, 1);
+  }
+  ::view-transition-old(map) {
+    animation: remus-vt-map-out 220ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  ::view-transition-new(map) {
+    animation: remus-vt-map-in 300ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+  }
+  ::view-transition-old(vt-results) {
+    animation: remus-vt-out var(--motion-slow) var(--ease-standard) both;
+  }
+  ::view-transition-new(vt-results) {
+    animation: remus-vt-in var(--motion-slow) var(--ease-standard) both;
+  }
 }
 @keyframes remus-vt-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes remus-vt-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes remus-vt-sheet-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-4px) scale(0.99); }
+}
+@keyframes remus-vt-sheet-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes remus-vt-map-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.994); }
+}
+@keyframes remus-vt-map-in {
+  from { opacity: 0; transform: scale(0.994); }
+  to { opacity: 1; transform: scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

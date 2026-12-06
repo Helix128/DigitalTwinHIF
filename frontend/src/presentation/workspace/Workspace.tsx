@@ -42,6 +42,7 @@ export function Workspace() {
   const [sheet, setSheet] = useState<"probar" | "resultado">("probar");
   const { layout, viewport, update } = usePanelLayout();
   const [shortcuts, setShortcuts] = useState(readShortcuts);
+  const [resizing, setResizing] = useState(false);
   const [taskTab, setTaskTab] = useState<"probar" | "ajustar" | "proyecto">("probar");
   const leftBtn = useRef<HTMLButtonElement>(null);
   const rightBtn = useRef<HTMLButtonElement>(null);
@@ -184,7 +185,7 @@ export function Workspace() {
         {Object.values(s.busy).some(Boolean) && <LoadingBar label="Actividad del modelo" className="pointer-events-none absolute inset-x-0 bottom-0" />}
       </header>
 
-      <div style={gridVars} className="relative grid min-h-0 flex-1 grid-cols-1 grid-rows-[58dvh_auto_minmax(0,1fr)] lg:grid-cols-[var(--pl)_minmax(0,1fr)_var(--pr)] lg:grid-rows-1">
+      <div style={gridVars} data-resizing={resizing ? "true" : undefined} className="workspace-grid relative grid min-h-0 flex-1 grid-cols-1 grid-rows-[58dvh_auto_minmax(0,1fr)] lg:grid-cols-[var(--pl)_minmax(0,1fr)_var(--pr)] lg:grid-rows-1">
         <main aria-label="Escenario" className="order-1 flex min-h-0 min-w-0 flex-col lg:order-2 lg:border-x lg:border-line">
           {(!s.detail || (s.projectDetail?.assumption_overrides?.length ?? 0) > 0) && (
             <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
@@ -218,9 +219,9 @@ export function Workspace() {
           className="order-2 flex border-y border-line bg-surface-elevated lg:hidden"
           tabClass={(sel) => `label min-h-11 flex-1 border-b-2 text-title ${sel ? "border-accent text-ink" : "border-transparent font-normal text-ink-muted"}`} />
 
-        <aside id="panel-intervencion" tabIndex={-1} aria-label="Intervención" className={`outline-none order-3 min-h-0 overscroll-contain bg-surface-elevated lg:order-1 lg:block ${leftOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "probar" ? "block" : "hidden"}`}>
+        <aside id="panel-intervencion" tabIndex={-1} aria-label="Intervención" className={`outline-none order-3 min-h-0 min-w-0 overscroll-contain bg-surface-elevated lg:order-1 lg:block lg:overflow-x-hidden ${leftOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "probar" ? "block" : "hidden"}`}>
           {!leftOpen && (
-            <div aria-hidden className="hidden h-full flex-col items-center py-3 lg:flex">
+            <div aria-hidden className="panel-rail-enter hidden h-full flex-col items-center py-3 lg:flex">
               <span className="label select-none text-micro font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl] rotate-180">INTERVENCIÓN</span>
             </div>
           )}
@@ -233,9 +234,9 @@ export function Workspace() {
           </div>
         </aside>
 
-        <aside id="panel-resultados" aria-label="Resultados" className={`order-4 min-h-0 overscroll-contain bg-surface-elevated lg:order-3 lg:block ${rightOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "resultado" ? "block" : "hidden"}`}>
+        <aside id="panel-resultados" aria-label="Resultados" className={`order-4 min-h-0 min-w-0 overscroll-contain bg-surface-elevated lg:order-3 lg:block lg:overflow-x-hidden ${rightOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "resultado" ? "block" : "hidden"}`}>
           {!rightOpen && (
-            <div aria-hidden className="hidden h-full flex-col items-center gap-3 py-3 lg:flex">
+            <div aria-hidden className="panel-rail-enter hidden h-full flex-col items-center gap-3 py-3 lg:flex">
               {hasResult && <Tag tone="accent" className="!px-1">listo</Tag>}
               <span className="label select-none text-micro font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl]">RESULTADOS</span>
             </div>
@@ -250,14 +251,14 @@ export function Workspace() {
           </div>
         </aside>
 
-        <PanelSplitter side="left" layout={layout} viewport={viewport} update={update} controls="panel-intervencion" label="de intervención" />
-        <PanelSplitter side="right" layout={layout} viewport={viewport} update={update} controls="panel-resultados" label="de resultados" />
+        <PanelSplitter side="left" layout={layout} viewport={viewport} update={update} controls="panel-intervencion" label="de intervención" onDragChange={setResizing} />
+        <PanelSplitter side="right" layout={layout} viewport={viewport} update={update} controls="panel-resultados" label="de resultados" onDragChange={setResizing} />
       </div>
       {/* Avisos como toast abajo a la derecha: no empujan la mesa ni tapan la barra Vista/Capas ni el encabezado de Resultados. */}
       {(s.entryNotFound || s.notice || s.error) && (
         <div className="pointer-events-none fixed inset-x-3 bottom-3 z-40 flex flex-col items-stretch gap-2 sm:left-auto sm:right-4 sm:w-[min(26rem,calc(100vw-2rem))]">
           {s.entryNotFound && (
-            <div role="alert" className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-control border border-warning/50 bg-warning-soft px-3 py-2 text-body text-ink shadow-lg">
+            <div role="alert" className="remus-toast pointer-events-auto flex flex-wrap items-center gap-2 rounded-control border border-warning/50 bg-warning-soft px-3 py-2 text-body text-ink shadow-lg">
               <IconAlert className="shrink-0 text-warning" />
               <span className="min-w-0 flex-1">El proyecto «{s.entryNotFound}» no existe. No se cargó ningún caso.</span>
               <Link to="/proyectos" className="btn btn-secondary btn-sm">Elegir un proyecto</Link>
@@ -265,13 +266,13 @@ export function Workspace() {
             </div>
           )}
           {s.notice && (
-            <div role="status" className="pointer-events-auto flex items-start gap-2 rounded-control border border-positive/40 bg-positive-soft px-3 py-2 text-body text-ink shadow-lg">
+            <div role="status" className="remus-toast pointer-events-auto flex items-start gap-2 rounded-control border border-positive/40 bg-positive-soft px-3 py-2 text-body text-ink shadow-lg">
               <IconCheck className="mt-0.5 shrink-0 text-positive" /> <span className="min-w-0 flex-1">{s.notice}</span>
               <button type="button" onClick={s.clearNotice} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
             </div>
           )}
           {s.error && (
-            <div role="alert" className="pointer-events-auto flex items-start gap-2 rounded-control border border-negative/40 bg-negative-soft px-3 py-2 text-body text-ink shadow-lg">
+            <div role="alert" className="remus-toast pointer-events-auto flex items-start gap-2 rounded-control border border-negative/40 bg-negative-soft px-3 py-2 text-body text-ink shadow-lg">
               <IconAlert className="mt-0.5 shrink-0 text-negative" /> <span className="min-w-0 flex-1">{s.error}</span>
               <button type="button" onClick={s.clearError} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
             </div>
