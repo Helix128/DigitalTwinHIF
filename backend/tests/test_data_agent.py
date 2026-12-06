@@ -242,6 +242,63 @@ def test_transport_reports_headers_and_402(tmp_path):
     assert seen and seen[0]["x-ratelimit-remaining"] == "0"
 
 
+def test_croma_x_cache_hit_does_not_consume_daily_budget(tmp_path, _registry):
+    import httpx
+
+    from digital_twin.infrastructure.ai.tools.croma_transport import HttpCromaTransport
+
+    ep = "/cl/leychile/norms-search/v1"
+    responses = [
+        {"X-Cache": "HIT"},
+        {"x-cache": "hit"},
+        {"X-CACHE": " Hit "},
+        {"X-Cache": "MISS"},
+        {},
+    ]
+    idx = [0]
+
+    def handler(req):
+        hdr = responses[idx[0]]
+        idx[0] += 1
+        return httpx.Response(200, headers=hdr, json={"data": {"results": [{"title": f"r{idx[0]}"}]}})
+
+    cache = FileCromaCache(tmp_path / "cache")
+    transport = HttpCromaTransport(
+        api_key="k", transport=httpx.MockTransport(handler), on_headers=cache.record_credits,
+    )
+    gw = CromaGateway(transport, cache, _registry, plan="paid", paid_daily=2)
+
+    # Tres respuestas con X-Cache: HIT (insensible a mayúsculas) no incrementan el contador diario
+    for i in range(3):
+        data, local_cached = run(gw.call(ep, {"query": f"hit-{i}"}, Budget()))
+        assert not local_cached and data["results"][0]["title"] == f"r{i + 1}"
+    assert cache.usage(ep) == (0, 0)
+    assert cache.usage_all() == {}
+
+    # X-Cache: MISS y sin cabecera sí incrementan el contador diario
+    run(gw.call(ep, {"query": "miss-1"}, Budget()))
+    assert cache.usage(ep) == (1, 1)
+    run(gw.call(ep, {"query": "no-hdr-2"}, Budget()))
+    assert cache.usage(ep) == (2, 2)
+
+    # Con paid_daily=2 agotado por los 2 MISS/sin cabecera, una nueva consulta se rechaza
+    with pytest.raises(ToolError, match="Cupo diario"):
+        run(gw.call(ep, {"query": "blocked-3"}, Budget()))
+
+
+def test_cache_release_handles_empty_and_decrements(tmp_path):
+    cache = FileCromaCache(tmp_path)
+    cache.release("/x")  # no-op cuando no hay reservas
+    assert cache.usage("/x") == (0, 0) and cache.usage_all() == {}
+    assert cache.try_reserve("/x", None, 5) is None
+    assert cache.try_reserve("/x", None, 5) is None
+    assert cache.usage("/x") == (2, 2)
+    cache.release("/x")
+    assert cache.usage("/x") == (1, 1)
+    cache.release("/x")
+    assert cache.usage("/x") == (0, 0) and cache.usage_all() == {}
+
+
 def test_rolling_window_expiry(tmp_path):
     now = [1_000_000.0]
     cache = FileCromaCache(tmp_path, clock=lambda: now[0])

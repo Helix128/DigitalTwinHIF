@@ -95,14 +95,21 @@ class ToolChatModelPort(Protocol):
     async def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> AssistantTurn: ...
 
 
+@dataclass(frozen=True)
+class CromaResponse:
+    data: dict[str, Any]
+    cache_hit: bool = False
+
+
 class CromaTransportPort(Protocol):
-    async def post(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]: ...
+    async def post(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any] | CromaResponse: ...
 
 
 class CromaCacheStorePort(Protocol):
     def get(self, endpoint: str, params: dict[str, Any], max_age_s: float) -> dict[str, Any] | None: ...
     def put(self, endpoint: str, params: dict[str, Any], response: dict[str, Any]) -> None: ...
     def try_reserve(self, endpoint: str, per_hour: int | None, per_day: int | None) -> str | None: ...
+    def release(self, endpoint: str) -> None: ...
     def usage(self, endpoint: str) -> tuple[int, int]: ...
     def usage_all(self) -> dict[str, tuple[int, int]]: ...
 
@@ -374,9 +381,15 @@ class CromaGateway:
             if reason:
                 raise ToolError(reason)
             try:
-                data = await self._transport.post(ep, clean)
+                raw = await self._transport.post(ep, clean)
             except DomainError as exc:
                 raise ToolError(f"Croma falló: {exc}") from exc
+            if isinstance(raw, CromaResponse):
+                data = raw.data
+                if raw.cache_hit:
+                    self._cache.release(ep)
+            else:
+                data = raw
             self._cache.put(ep, clean, data)
         portal = next((u for pre, u in OFFICIAL_PORTALS.items() if ep.startswith(pre)), None)
         if portal and isinstance(data, dict) and "source_url" not in data:

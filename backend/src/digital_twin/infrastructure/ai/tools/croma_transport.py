@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from digital_twin.application.data_agent import CromaResponse
 from digital_twin.domain.errors import ExternalIntegrationError, RateLimitedError
 
 
@@ -23,7 +24,7 @@ class HttpCromaTransport:
         self._timeout = timeout_seconds
         self._transport = transport
 
-    async def post(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
+    async def post(self, endpoint: str, params: dict[str, Any]) -> CromaResponse:
         if not self._api_key:
             raise ExternalIntegrationError("CROMA_API_KEY no configurada.")
         headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json",
@@ -49,6 +50,9 @@ class HttpCromaTransport:
             body = resp.json()
         except ValueError as exc:
             raise ExternalIntegrationError("Croma devolvió una respuesta no JSON.") from exc
+        cache_hit = resp.headers.get("x-cache", "").strip().upper() == "HIT"
         if isinstance(body, dict) and isinstance(body.get("data"), dict):
-            return body["data"]
-        return body if isinstance(body, dict) else {"data": body}
+            payload = body["data"]
+        else:
+            payload = body if isinstance(body, dict) else {"data": body}
+        return CromaResponse(data=payload, cache_hit=cache_hit)

@@ -123,6 +123,21 @@ class FileCromaCache:
             self._write(self._usage_path(), usage)
             return None
 
+    def release(self, endpoint: str) -> None:
+        """Libera la reserva más reciente del endpoint (p. ej. respuesta Croma con X-Cache: HIT)."""
+        with self._locked():
+            now = self._clock()
+            usage = self._load_usage(now)
+            stamps = usage.get(endpoint)
+            if not stamps:
+                return
+            stamps.pop()
+            if stamps:
+                usage[endpoint] = stamps
+            else:
+                usage.pop(endpoint, None)
+            self._write(self._usage_path(), usage)
+
     def usage_all(self) -> dict[str, tuple[int, int]]:
         """endpoint -> (últimos 60 min, últimas 24 h)."""
         with self._locked():
