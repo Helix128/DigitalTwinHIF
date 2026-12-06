@@ -56,13 +56,15 @@ def build_toolbox() -> DataToolbox:
         registry,
         plan=s.croma_plan, paid_daily=s.croma_daily_budget_per_endpoint,
     )
+    firecrawl = routes_documents._optional_firecrawl()  # respaldo: solo si hay clave de Firecrawl
     return DataToolbox(
         croma=croma,
         overpass=OverpassSummaryAdapter(OverpassAreaSource(OverpassClient(url=s.overpass_url.split(",")))),
         fetcher=FetchDocumentUseCase(routes_documents.get_fetcher(), store),
         reader=ReadDocumentUseCase(store, routes_documents.get_ocr()),
         registry=registry,
-        secrets=(s.croma_api_key, s.inkling_api_key, s.mistral_api_key),
+        secrets=(s.croma_api_key, s.inkling_api_key, s.mistral_api_key, s.firecrawl_api_key),
+        web_search=firecrawl, web_scrape=firecrawl,
     )
 
 

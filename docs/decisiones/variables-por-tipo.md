@@ -213,6 +213,38 @@ Verificado en el código: `pedestrian_phase` no lo lee el motor (`signal.pedestr
 - La interfaz ya convertía `saturation_flow_vph` de una opción en el ajuste `links.<id>.saturation_flow_vph`, así que «Usar esta opción» funciona sin cambios.
 - Efecto en los casos actuales: solo Escenario 2 (Holanda–Hospital Metropolitano) recibe 2 opciones nuevas (pool de 16, bajo el tope de 40). Escenario 1 y El Cortijo no cambian. La simulación de Base y Propuesta de los tres casos es idéntica (huella de regresión). Luego se añadieron los candidatos de escalonar: solo se ofrecen los que mueven alguna salida (los de 15 min no cambian nada con las salidas ya repartidas), la ventana se mantiene dentro del horizonte, y van al final del pool sin mezclarse: Escenario 1 y El Cortijo siguen probando los mismos 40 candidatos; Escenario 2 prueba 2 más (pool de 18).
 
+## La ciudad como contexto: gente, salud, censo (diseño; fuentes y tope de lo calculable)
+
+Las variables del registro son perillas del motor vial (como hiperparámetros). La ciudad **no** entra como más perillas: cambia **quién carga con la cola** (criterios y guardas) y qué le exige Inkling a la propuesta. El motor sigue siendo vial: no simula peatones, emisiones ni salud.
+
+### Qué sirve Croma de verdad (catálogo público `api.croma.run/catalog`, revisado 2026-12-06: 472 endpoints, 48 de Chile)
+
+| Dato | Fuente real | Cómo se obtiene | Estado |
+|---|---|---|---|
+| Paraderos, estaciones, rutas, salidas y buses en vivo | Red Movilidad | **Croma** `/cl/red-movilidad/*` | `publicado` (ubicación); frecuencia por paradero es un proxy de gente, no un conteo |
+| Normas y dictámenes (uso de suelo, tránsito, salud) | LeyChile, Contraloría | **Croma** `/cl/leychile/*`, `/cl/contraloria-cl/*` | `publicado` |
+| Rol de una propiedad | SII Mapas | **Croma** `/cl/sii-mapas/property/v1` | `publicado`, solo por rol |
+| Población y viviendas por manzana | INE, Censo 2024 | capa local `cases/layers/censo_2024_costanera.geojson` (solo Costanera); para otras zonas, **Firecrawl** sobre `ine.gob.cl` | `publicado` |
+| Atenciones de urgencia, establecimientos de salud | MINSAL / DEIS (REM) | capa local REM-20 (solo hospital del caso); resto por **Firecrawl** sobre `deis.minsal.cl` | `publicado` |
+| Colegios, matrícula | MINEDUC | **Firecrawl** sobre `datosabiertos.mineduc.cl` | `publicado` |
+| Calidad del aire | SINCA (MMA) | **Firecrawl** sobre `sinca.mma.gob.cl` | `publicado` (medición de estación), no se cruza con el motor |
+| Lugares cercanos (salud, colegios, jardines, comercio) | OpenStreetMap | herramienta `overpass_summary` | `observado` por voluntarios, sin garantía de completitud |
+
+**Croma no sirve censo, salud, educación ni aire de Chile.** Esos datos solo se pueden traer por Firecrawl y solo de dominios del registro de organismos verificados (se agregaron `minsal.cl` y `datosabiertos.mineduc.cl`; `mma.gob.cl` cubre SINCA e `ine.gob.cl` ya estaba).
+
+### Croma primero, Firecrawl de respaldo (se hace cumplir en el servidor)
+
+- Antes de que el modelo piense, el servidor consulta Croma con un paquete fijo y barato (`stops-search` alrededor del centro de la red, con caché y cupo). El resultado entra al contexto como dato y sus URLs son citables.
+- Firecrawl se ofrece como herramienta `firecrawl_fallback` con una `necesidad` (`transporte`, `normativa`, `censo`, `salud`, `educacion`, `aire`). Para las necesidades que Croma cubre (`transporte`, `normativa`) se rechaza hasta que Croma haya respondido vacío o con error; para las que Croma no cubre se permite directo y la traza lo registra.
+- Solo dominios verificados (`validate_document_url`), tope propio de llamadas por corrida, llamadas repetidas rechazadas por `BoundedAgent` y citas solo de URLs devueltas.
+
+### Qué se puede calcular y qué no
+
+- **Sí:** exposición = veh·min de cola y derrame en los tramos cercanos a receptores (salud, colegios, jardines, paraderos concurridos), por tipo de receptor. Estatus `estimado`, método declarado, receptores con fuente y estatus propios. Los receptores se asignan a tramos con geometría (distancia al trazado), en código determinista; Inkling reúne registros con fuente, no mide.
+- **No:** µg/m³, ruido, «daño» o salud. El motor no tiene emisión ni dispersión (`env.emissions`, `env.noise` siguen en nivel B). Si algún día entran, necesitan un factor de emisión con fuente y fecha, o quedan como supuesto, y aun así el resultado sería exposición, no concentración.
+- «Flujo peatonal» inferido de paraderos es un proxy y se rotula así; nunca se presenta como conteo.
+- Extiende lo que ya existe: `SensitiveSite` (hoy `kind`, `link_ids`, `context`) pasa a llevar tipo de receptor, fuente y estatus; `exposed_population_criterion` ya usa el censo.
+
 ## Pendiente
 
 - Tasas de generación de viajes por tipo (`demand.trip_rate`): falta una fuente publicada con fecha y URL; no se asumen de memoria. Sigue registrada como «no simulada».
@@ -238,4 +270,21 @@ Con las claves de `.env` se probó `POST /api/projects/{id}/variables/select` so
 - Tipo del catálogo («colegio», sin razonamiento): Inkling respondió en 5,5 s, 0 ids descartados, 6 de 13 variables simuladas activas.
 - Tipo fuera del catálogo («Terminal de pasajeros de aeropuerto», con razonamiento): respondió en 5,9 s, el agente decidió no usar herramientas (0 llamadas a Croma, 1 paso), 0 ids descartados, 10 de 13 activas.
 
-El camino con herramientas de Croma (consultas, citas verificadas, autorrevisión) está probado solo con modelos y herramientas falsos; en esta corrida en vivo el agente no llegó a consultar fuentes.
+El camino con herramientas de Croma (consultas, citas verificadas, autorrevisión) está probado con modelos y herramientas falsos; en esa corrida el agente no llegó a consultar fuentes por su cuenta.
+
+### Croma primero y Firecrawl de respaldo: hecho y probado en vivo (2026-12-06)
+
+Hecho: pre-fetch fijo de Croma (`DataToolbox.prefetch_transporte`, paraderos de Red Movilidad a 500 m del centro de la red) en los **dos** caminos (selección simple y razonada); herramienta `firecrawl_fallback` solo en el camino razonado, con orden, dominios y tope en el servidor (`application/city_context.py`); organismos `minsal.cl` y `datosabiertos.mineduc.cl` agregados al registro (ensanchan también la lista blanca de `fetch_document`); prompts reescritos; `pipeline.entorno` y `razonamiento.firecrawl_calls` / `croma_por_necesidad` en la respuesta.
+
+En vivo, con las claves reales y caché temporal:
+- Tipo del catálogo («colegio», selección simple): Croma respondió en vivo (`desde_cache: false`, 8 paraderos), 6,7 s, 0 ids descartados.
+- Tipo fuera del catálogo («Hospital pediátrico», razonada): 9,0 s, el pre-fetch ya estaba en el contexto (`croma_por_necesidad: {transporte: ok}`, 1 llamada a Croma, 0 a Firecrawl, 1 paso). **El agente siguió sin pedir herramientas por su cuenta**: lo que cambió es que Croma ya no depende de que el modelo lo pida.
+- Firecrawl real tras la compuerta: `transporte` rechazado antes de Croma («Consulta Croma primero»); `salud` devolvió 5 resultados, todos de `minsal.cl`.
+
+Límite: que Inkling decida llamar a `firecrawl_fallback` solo se probó con un modelo falso; en vivo se probó la herramienta, no la decisión del modelo.
+
+### Siguiente porción propuesta (receptores y exposición; sin construir)
+
+1. `SensitiveSite` pasa a llevar tipo de receptor (`salud`, `educacion`, `jardin`, `paradero`), fuente y estatus, y se asigna a tramos por distancia al trazado.
+2. Criterio nuevo y aditivo: veh·min de cola y derrame junto a receptores, por tipo, `estimado`, con método declarado. El resultado de Costanera y el eje de movilidad no cambian.
+3. Inkling reúne los receptores con fuente (Croma, o Firecrawl donde Croma no cubre); el código los mapea y mide. Si algún receptor no trae fuente, queda como `supuesto` y se dice.
