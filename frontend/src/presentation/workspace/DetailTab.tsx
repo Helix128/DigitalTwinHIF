@@ -15,7 +15,7 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
   const c = comparisons[Math.min(selected, comparisons.length - 1)];
   const alertMap = new Map(c.spillover_alerts.map((a) => [a.link_id, a]));
   const prop = new Map(c.proposal.link_metrics.map((m) => [m.link_id, m]));
-  const chart = comparisons.map((x) => ({ carga: shortLoad(x.demand_label), "Sin cambio": x.base.total_delay_veh_min, "Con cambio": x.proposal.total_delay_veh_min }));
+  const chart = comparisons.map((x) => ({ carga: shortLoad(x.demand_label), Base: x.base.total_delay_veh_min, Propuesta: x.proposal.total_delay_veh_min }));
   const col = {
     grid: token("--chart-grid", "#e2e8f0"), axis: token("--ink-subtle", "#64748b"), base: token("--chart-base", "#94a3b8"),
     prop: token("--chart-proposal", "#2456a6"), bg: token("--surface-elevated", "#fff"), border: token("--border-strong", "#94a3b8"), ink: token("--ink", "#1f2937"),
@@ -25,7 +25,7 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
       <div>
         <p className="label mb-1 text-title">Máximo en el horizonte, por calle <span className="font-normal text-ink-subtle">(vehículos en cola / capacidad de almacenamiento; no es el estado a una hora)</span> <HelpTip label="capacidad de almacenamiento" text={GLOSSARY.storageCapacity} /> <HelpTip label="calle transversal" text={GLOSSARY.transversal} /></p>
         <table className="data-table" onMouseLeave={() => onHoverLink(null)}>
-          <thead><tr><th scope="col" className="!pl-0">Calle</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="!pr-0">Alerta en el horizonte</th></tr></thead>
+          <thead><tr><th scope="col" className="!pl-0">Calle</th><th scope="col" className="num">Base</th><th scope="col" className="num">Propuesta</th><th scope="col" className="!pr-0">Alerta en el horizonte</th></tr></thead>
           <tbody>
             {c.base.link_metrics.map((b) => {
               const q = prop.get(b.link_id), a = alertMap.get(b.link_id);
@@ -67,15 +67,15 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
         </table>
         <figure className="mt-3">
           <figcaption className="label mb-1 text-ink-muted">Demora total (veh·min) por carga</figcaption>
-          <div className="h-44" role="img" aria-label="Barras de demora total en vehículo-minutos, sin cambio y con cambio, por carga">
+          <div className="h-44" role="img" aria-label="Barras de demora total en vehículo-minutos, Base y Propuesta, por carga">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chart} barGap={2} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                 <CartesianGrid stroke={col.grid} vertical={false} />
                 <XAxis dataKey="carga" stroke={col.grid} tickLine={false} tick={{ fill: col.axis, fontSize: 12 }} />
                 <YAxis stroke={col.grid} tickLine={false} axisLine={false} width={48} tick={{ fill: col.axis, fontSize: 12 }} tickFormatter={(n) => fmt(Number(n), 0)} />
                 <Tooltip cursor={{ fill: col.grid, opacity: 0.4 }} contentStyle={{ background: col.bg, border: `1px solid ${col.border}`, borderRadius: 4, color: col.ink, fontSize: 13 }} formatter={(n) => fmt(Number(n))} />
-                <Bar dataKey="Sin cambio" fill={col.base} radius={[2, 2, 0, 0]} maxBarSize={30} isAnimationActive={false} />
-                <Bar dataKey="Con cambio" fill={col.prop} radius={[2, 2, 0, 0]} maxBarSize={30} isAnimationActive={false} />
+                <Bar dataKey="Base" fill={col.base} radius={[2, 2, 0, 0]} maxBarSize={30} isAnimationActive={false} />
+                <Bar dataKey="Propuesta" fill={col.prop} radius={[2, 2, 0, 0]} maxBarSize={30} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

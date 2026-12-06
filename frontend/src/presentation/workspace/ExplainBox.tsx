@@ -33,9 +33,9 @@ export function ExplainBox({ c }: { c: ComparisonResult }) {
       {!r && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void go()} disabled={loading} aria-busy={loading}>{loading && <Spinner />}{loading ? "Explicando…" : "Explícamelo simple"}</button>}
       <div aria-live="polite">
         {loading && <LoadingBanner compact className="mt-2" title="Redactando explicación en lenguaje claro…" />}
-        {err && <p role="alert" className="mt-1 border-l-2 border-negative bg-negative-soft px-2 py-1 text-body text-ink">{err}</p>}
+        {err && <p role="alert" className="mt-1 rounded-control border border-negative/30 bg-negative-soft px-2 py-1 text-body text-ink">{err}</p>}
         {r && (
-          <div className="border-l-2 border-accent bg-surface-sunken px-3 py-2 text-body">
+          <div className="rounded-control border border-line bg-surface-sunken px-3 py-2 text-body">
             <p className="label text-micro font-semibold uppercase tracking-wider text-ink-muted">Borrador de IA · revísalo antes de usarlo</p>
             <p className="mt-1 font-semibold text-ink">{r.titular}</p>
             <p className="mt-1 text-ink-muted">{r.resumen}</p>

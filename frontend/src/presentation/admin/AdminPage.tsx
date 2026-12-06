@@ -21,7 +21,7 @@ function TokenGate({ onOk, initialError }: { onOk: () => void; initialError: str
     finally { setBusy(false); }
   };
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center p-6 text-ink">
+    <main id="contenido" className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center p-6 text-ink">
       <form onSubmit={submit} className="space-y-3 rounded-panel border border-line bg-surface-elevated p-5">
         <h1 className="text-lg font-semibold">Administración</h1>
         <p className="text-sm text-ink-muted">Zona para el operador del sistema. Ingresa el token definido en el servidor.</p>
@@ -46,7 +46,7 @@ export function AdminPage({ section }: { section: string }) {
 
   const lose = () => { adminToken.clear(); setGateError("Token incorrecto"); setAuthed(false); };
 
-  if (authed === null) return <main className="p-6 text-sm text-ink-muted">Verificando acceso…</main>;
+  if (authed === null) return <main id="contenido" className="p-6 text-sm text-ink-muted">Verificando acceso…</main>;
   if (!authed) return <TokenGate initialError={gateError} onOk={() => { setGateError(null); setAuthed(true); }} />;
 
   return (
@@ -66,7 +66,7 @@ export function AdminPage({ section }: { section: string }) {
           </li>
         </ul>
       </nav>
-      <main className="min-w-0 flex-1 p-4 md:p-6"><Sections id={id} onAuthLost={lose} /></main>
+      <main id="contenido" className="min-w-0 flex-1 p-4 md:p-6"><Sections id={id} onAuthLost={lose} /></main>
     </div>
   );
 }

@@ -59,6 +59,7 @@ async function stop({ child, exited }) {
 }
 
 let browser;
+let page;
 try {
   const apiPort = await freePort();
   const api = `http://${host}:${apiPort}`;
@@ -70,6 +71,8 @@ try {
     CASES_DIR: join(root, "cases"),
     CROMA_CACHE_DIR: join(root, "cases/cache"),
     CROMA_API_KEY: "",
+    INKLING_API_KEY: "",
+    MISTRAL_API_KEY: "",
   });
 
   const previewPort = await freePort();
@@ -81,7 +84,7 @@ try {
     executablePath: "/usr/bin/chromium",
     args: ["--enable-unsafe-swiftshader"],
   });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -95,12 +98,43 @@ try {
       const response = await route.fetch({ url: `${api}${url.pathname}${url.search}` });
       await route.fulfill({ response });
     });
+
+  // La portada recorre el flujo y lleva al inicio de un proyecto o a un caso.
+  await page.goto(`${preview}/`);
+  await page.getByRole("heading", { level: 1, name: "No planifiques a ciegas. Prueba Remus.", exact: true }).waitFor();
+  await page.locator("main canvas").waitFor({ state: "visible" });
+  for (const step of ["Comparar", "Rastrear", "Decidir", "Definir"]) {
+    const control = page.getByRole("button", { name: new RegExp(step) })
+      .or(page.getByRole("tab", { name: new RegExp(step) }));
+    await control.click();
+    const selected = await control.getAttribute("aria-pressed") ?? await control.getAttribute("aria-selected");
+    assert.equal(selected, "true", `paso visible: ${step}`);
+  }
+  await page.getByRole("link", { name: "Validar un proyecto", exact: false }).first().click();
+  await page.waitForURL("**/proyectos?nuevo=1");
+  await page.getByRole("dialog").waitFor();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`${preview}/`);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, "sin desbordamiento horizontal en móvil");
+  await page.locator('a[href="/mesa?p=demo%3Acostanera_holanda_hospital"]').click();
+  await page.waitForURL("**/mesa?p=demo%3Acostanera_holanda_hospital");
+  await page.getByRole("heading", { level: 1, name: "Costanera Center · Obra en Holanda frente al Hospital Metropolitano", exact: true }).waitFor();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("Landing: escena 3D, flujo, acceso a nuevo proyecto y caso móvil OK");
+
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`${preview}/mesa`);
+  await page.waitForURL("**/proyectos");
 
   for (const id of ["costanera_nueva_tajamar", "costanera_holanda_hospital", "el_cortijo_patagonica"]) {
     const detail = await fetch(`${api}/api/cases/${id}`).then(response => response.json());
-    await page.getByRole("combobox").selectOption(id);
-    await page.getByText(detail.name, { exact: true }).waitFor();
+    if (!page.url().includes("/proyectos")) await page.goto(`${preview}/proyectos`);
+    await page.locator(`a[href="/mesa?p=${encodeURIComponent(`demo:${id}`)}"]`).click();
+    await page.waitForURL(`**/mesa?p=demo%3A${id}`);
+    assert.equal(await page.getByRole("combobox").count(), 0, "selector de proyecto eliminado");
+    await page.getByRole("heading", { level: 1, name: detail.name, exact: true }).waitFor();
     const [response] = await Promise.all([
       page.waitForResponse(response => new URL(response.url()).pathname === "/api/simulate/compare" &&
         response.request().method() === "POST" && response.request().postDataJSON().case_id === id),
@@ -149,12 +183,24 @@ try {
     console.log(`${id}: mapa ${dimensions.map(({ width, height }) => `${width}×${height}`).join(" / ")}, horas-persona, 2 balances, informe HTML y MD OK`);
   }
 
+  await page.goto(`${preview}/proyectos?nuevo=1`);
+  await page.getByRole("button", { name: /Buscar una obra o proyecto existente/ }).click();
+  assert.equal(await page.getByRole("tab", { name: "Subir PDF / URL" }).count(), 0, "no duplicar la opción de subir en búsqueda");
+  await page.getByRole("tab", { name: /^Recientes/ }).waitFor();
+  assert(!(await page.getByText("Cómo funciona REMUS", { exact: true }).count()), "el onboarding no repite cómo funciona");
+  await page.getByRole("button", { name: "Cerrar asistente" }).click();
+  await page.getByRole("button", { name: "Nuevo proyecto" }).click();
+  await page.getByRole("button", { name: /Subir documentos o pegar URL oficial/ }).click();
+  await page.getByRole("tab", { name: "Subir PDF / URL" }).waitFor();
+  assert.equal(await page.getByRole("tab", { name: "Buscar proyecto" }).count(), 0, "el flujo de subida no ofrece buscar proyecto");
+  await page.getByRole("tab", { name: /^Recientes/ }).waitFor();
+  console.log("Onboarding: opciones de fuente y caché recientes OK");
+
   assert.deepEqual(errors, [], "Errores de Chromium");
   console.log("0 pageerror / console.error");
-  // Sugerencias IA (Inkling, hasta 8 s) pueden seguir en vuelo al cerrar: no son parte de la prueba.
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 } finally {
   try {
+    await page?.unrouteAll({ behavior: "ignoreErrors" });
     await browser?.close();
   } finally {
     await Promise.all(processes.map(stop));

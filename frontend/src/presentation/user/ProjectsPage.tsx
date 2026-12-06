@@ -16,6 +16,10 @@ export function ProjectsPage() {
   const [error, setError] = useState(false);
   const [creating, setCreating] = useState(false);
   const [dialog, setDialog] = useState(() => query.get("nuevo") === "1");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [busyProject, setBusyProject] = useState<string | null>(null);
 
   const load = () => { setError(false); api.listProjects().then(setProjects).catch(() => setError(true)); };
   useEffect(load, []);
@@ -33,11 +37,49 @@ export function ProjectsPage() {
     finally { setCreating(false); }
   };
 
+  const startEdit = async (id: string) => {
+    setBusyProject(id);
+    setError(false);
+    try {
+      const project = await api.getProject(id);
+      setEditName(project.name);
+      setEditNotes(project.notes ?? "");
+      setEditing(id);
+    } catch { setError(true); }
+    finally { setBusyProject(null); }
+  };
+
+  const saveEdit = async (id: string) => {
+    setBusyProject(id);
+    setError(false);
+    try {
+      await api.updateProject(id, { name: editName, notes: editNotes });
+      setProjects(await api.listProjects());
+      setEditing(null);
+    } catch { setError(true); }
+    finally { setBusyProject(null); }
+  };
+
+  const remove = async (id: string, name: string) => {
+    if (!window.confirm(`¿Eliminar «${name}» y su historial guardado? Esta acción no se puede deshacer.`)) return;
+    setBusyProject(id);
+    setError(false);
+    try {
+      await api.deleteProject(id);
+      setProjects((items) => items?.filter((p) => p.id !== id) ?? []);
+      if (editing === id) setEditing(null);
+    } catch { setError(true); }
+    finally { setBusyProject(null); }
+  };
+
   return (
     <AppShell>
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main id="contenido" className="mx-auto max-w-6xl px-4 py-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold text-ink">Mis proyectos</h1>
+          <div>
+            <h1 className="text-2xl font-semibold text-ink">Mis proyectos</h1>
+            <p className="mt-1 text-sm text-ink-muted">Compara propuestas de tránsito con el mismo conjunto de viajes.</p>
+          </div>
           {projects && <button type="button" className="btn btn-primary ml-auto" onClick={() => setDialog(true)}>Nuevo proyecto</button>}
         </div>
 
@@ -54,7 +96,13 @@ export function ProjectsPage() {
         )}
 
         {projects && (
-          <ul aria-label="Proyectos de estudio" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          studies.length === 0 ? (
+            <section className="mt-6 rounded-panel border border-line bg-surface-elevated p-6" aria-labelledby="empty-projects-title">
+              <h2 id="empty-projects-title" className="font-semibold text-ink">Aún no hay proyectos</h2>
+              <p className="mt-1 max-w-prose text-sm text-ink-muted">Crea un proyecto para comparar una intervención con su escenario base.</p>
+              <button type="button" className="btn btn-primary mt-4" onClick={() => setDialog(true)}>Crear proyecto</button>
+            </section>
+          ) : <ul aria-label="Proyectos de estudio" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {studies.map((p) => (
               <li key={p.id} className="flex flex-col rounded-panel border border-line bg-surface-elevated p-4">
                 <h2 className="font-semibold text-ink">{p.name}</h2>
@@ -64,8 +112,23 @@ export function ProjectsPage() {
                 </p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-3">
                   <Link to={open(p.id)} className="btn btn-secondary btn-sm">Abrir proyecto</Link>
-                  {!p.editable && <EditableStudyButton study={p} />}
+                  {p.editable ? <>
+                    <button type="button" className="btn btn-secondary btn-sm" disabled={busyProject === p.id} aria-busy={busyProject === p.id} onClick={() => void startEdit(p.id)}>{busyProject === p.id ? "Cargando…" : "Editar"}</button>
+                    <button type="button" className="btn btn-secondary btn-sm text-negative" disabled={busyProject === p.id} onClick={() => void remove(p.id, p.name)}>Eliminar</button>
+                  </> : <EditableStudyButton study={p} />}
                 </div>
+                {editing === p.id && <form className="mt-3 grid gap-2 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); void saveEdit(p.id); }}>
+                  <label className="grid gap-1 text-sm text-ink-muted">Nombre
+                    <input className="input" required maxLength={160} value={editName} onChange={(e) => setEditName(e.target.value)} />
+                  </label>
+                  <label className="grid gap-1 text-sm text-ink-muted">Notas
+                    <textarea className="input min-h-20" value={editNotes} onChange={(e) => setEditNotes(e.target.value)} />
+                  </label>
+                  <div className="flex gap-2">
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={busyProject === p.id || !editName.trim()}>{busyProject === p.id ? "Guardando…" : "Guardar"}</button>
+                    <button type="button" className="btn btn-secondary btn-sm" disabled={busyProject === p.id} onClick={() => setEditing(null)}>Cancelar</button>
+                  </div>
+                </form>}
               </li>
             ))}
           </ul>

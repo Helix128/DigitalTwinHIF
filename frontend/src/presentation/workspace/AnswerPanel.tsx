@@ -163,7 +163,7 @@ export function AnswerPanel(p: Props) {
         {anchors}
         {loads}
         <TabPanel id="carga" tabKey={`c${idx}`} className="space-y-3.5 outline-offset-2">
-          <section role="alert" aria-labelledby="inv-title" className="rounded-panel border border-negative/50 border-l-2 border-l-negative bg-negative-soft p-3">
+          <section role="alert" aria-labelledby="inv-title" className="rounded-panel border border-negative/40 bg-negative-soft p-3">
             <h3 id="inv-title" className="flex items-center gap-2 text-title font-semibold text-negative"><IconAlert className="shrink-0" width={18} height={18} /> Comparación no válida: no se muestra veredicto</h3>
             <p className="mt-1.5 text-body text-ink">Base y Propuesta no son comparables, así que este panel no presenta conclusiones, diferencias ni exportación. Problemas detectados:</p>
             <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-body text-ink">
@@ -191,7 +191,7 @@ export function AnswerPanel(p: Props) {
       {loads}
       <TabPanel id="carga" tabKey={`c${idx}`} className="space-y-3.5 outline-offset-2">
         <div className="space-y-0.5">{scope}{clockNote}</div>
-        <div className={`rounded-panel border border-line border-l-2 bg-surface p-3 ${v.good ? "border-l-positive" : "border-l-negative"}`}>
+        <div className={`rounded-panel border border-line p-3 ${v.good ? "bg-positive-soft/35" : "bg-negative-soft/35"}`}>
           <p className={`flex items-start gap-2 text-title font-semibold leading-snug ${v.good ? "text-ink" : "text-negative"}`}>
             {v.good ? <IconCheck className="mt-0.5 shrink-0 text-positive" width={18} height={18} /> : <IconAlert className="mt-0.5 shrink-0" width={18} height={18} />}
             {v.text}
@@ -207,7 +207,7 @@ export function AnswerPanel(p: Props) {
 
         {c.spillover_alerts.length > 0 && (
           <Panel label={<span className="inline-flex items-center gap-0.5">Alerta en el horizonte (máx. de la corrida) <HelpTip label="derrame de cola" text={GLOSSARY.spillback} /></span>}>
-            <div role="note" className="rounded-control border-l-2 border-negative bg-negative-soft px-2.5 py-2 text-meta">
+            <div role="note" className="rounded-control border border-negative/30 bg-negative-soft px-2.5 py-2 text-meta">
               <p className="font-semibold text-negative">Aumentos de cola o más derrame detectados en algún momento de la corrida. Elige un tramo para resaltarlo en el mapa:</p>
               <ul className="mt-1 space-y-1 text-ink-muted">
                 {c.spillover_alerts.map((a) => {

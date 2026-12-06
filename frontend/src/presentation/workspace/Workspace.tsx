@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, navigate, useRoute } from "../../application/router";
+import { Link, useRoute } from "../../application/router";
 import { useAppState } from "../../application/useAppState";
 import { readyLayer } from "../../application/contextLayers";
 import { useSuggestions } from "../../application/useSuggestions";
@@ -11,7 +11,6 @@ import { ComparisonMap } from "../map/ComparisonMap";
 import { ExecutiveBriefButton } from "../panels/ExecutiveBriefButton";
 import { TaskPanel } from "./TaskPanel";
 import { AnswerPanel } from "./AnswerPanel";
-import { NewProjectDialog } from "./NewProjectDialog";
 import { IconAlert, IconCheck, IconClose, IconColumns, IconMaximize, IconPanelLeft, IconPanelRight } from "../ui/icons";
 import { TabList } from "./Tabs";
 import { Tag } from "./Surface";
@@ -21,8 +20,6 @@ import { RAIL, mapOnly as isMapOnly, toggleFocus, togglePanel, type Side } from 
 import { SHORTCUTS_KEY, shortcutFor } from "./shortcutPolicy";
 import { RemusLockup } from "../../components/brand/RemusMark";
 import { LoadingBanner, LoadingBar } from "../ui/Loading";
-
-const caseLabel = (id: string) => id.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
 const readShortcuts = () => { try { return window.localStorage.getItem(SHORTCUTS_KEY) !== "off"; } catch { return true; } };
 
@@ -41,7 +38,6 @@ export function Workspace() {
     else withViewTransition(() => setSelectedLinkRaw(id), flushSync, "sheet");
   };
   const [clockS, setClockS] = useState<number | null>(null);
-  const [wizard, setWizard] = useState(() => query.get("nuevo") === "1");
   const [sheet, setSheet] = useState<"probar" | "resultado">("probar");
   const { layout, viewport, update } = usePanelLayout();
   const [shortcuts, setShortcuts] = useState(readShortcuts);
@@ -49,9 +45,7 @@ export function Workspace() {
   const leftBtn = useRef<HTMLButtonElement>(null);
   const rightBtn = useRef<HTMLButtonElement>(null);
   const codes = useMemo(() => linkCodes(s.detail?.network.links.map((l) => l.id) ?? []), [s.detail]);
-  const mine = (s.projects ?? []).filter((p) => p.kind === "user");
   const curProj = s.projects?.find((p) => p.id === s.projectId) ?? null;
-  const selectValue = s.entryNotFound ? "" : !s.projects ? s.caseId ?? "" : curProj?.kind === "user" ? curProj.id : s.caseId ?? "";
   // Con integridad inválida no se envían deltas ni alertas al backend/IA.
   const suggestions = useSuggestions(s.detail, s.projectId, curProj?.kind === "user", s.integrity.valid ? s.comparisons[s.comparisons.length > 1 ? 1 : 0] ?? null : null);
   const busySim = !!s.busy.simulate;
@@ -93,7 +87,7 @@ export function Workspace() {
       const act = shortcutFor({
         key: e.key, ctrl: e.ctrlKey, meta: e.metaKey, alt: e.altKey, repeat: e.repeat, defaultPrevented: e.defaultPrevented,
         tag: el?.tagName ?? "", editable: !!el?.isContentEditable, inDialog: !!el?.closest?.('[role="dialog"],[aria-modal="true"]'),
-        enabled: shortcuts, dialogOpen: wizard,
+        enabled: shortcuts, dialogOpen: false,
       });
       if (act === "toggle-left") toggleSide("left");
       else if (act === "toggle-right") toggleSide("right");
@@ -124,17 +118,6 @@ export function Workspace() {
     setTaskTab("probar"); setSheet("probar");
     requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("propuesta")?.scrollIntoView({ block: "start" })));
   };
-
-  const choose = (value: string) => { s.clearEntryNotFound(); s.selectEntry(value); navigate(`/mesa?p=${encodeURIComponent(value)}`, { replace: true }); };
-  const entryOptions = s.projects ? (
-    <>
-      {/* Las demos usan `label` (sin texto interno) para que el nombre del caso exista una sola vez como texto de página: el del título del escenario. */}
-      <optgroup label="Estudios base">
-        {s.projects.filter((p) => p.kind === "demo").map((p) => <option key={p.id} value={p.base_case_id} label={p.name} />)}
-      </optgroup>
-      {mine.length > 0 && <optgroup label="Mis proyectos">{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
-    </>
-  ) : s.caseIds.map((id) => <option key={id} value={id}>{caseLabel(id)}</option>);
 
   const leftPx = leftOpen ? layout.leftW : RAIL;
   const rightPx = rightOpen ? layout.rightW : RAIL;
@@ -170,14 +153,10 @@ export function Workspace() {
           <span aria-hidden="true"><RemusLockup height={26} /></span>
           <span className="sr-only">REMUS, ir al inicio</span>
         </Link>
-        <label className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:flex-none">
-          <span className="label text-ink-muted">{s.projects ? "Proyecto" : "Caso"}</span>
-          <select value={selectValue} onChange={(e) => { if (e.target.value) choose(e.target.value); }} className="field label min-h-8 min-w-0 flex-1 truncate px-2 text-[0.9375rem] sm:max-w-[18rem] sm:flex-none">
-            {s.entryNotFound && <option value="">Elige un caso o proyecto</option>}
-            {entryOptions}
-          </select>
-        </label>
-        {s.projects && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setWizard(true)}>Nuevo proyecto</button>}
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink" aria-label="Proyecto seleccionado">
+          {curProj?.name ?? (s.projects ? "Proyecto" : "Cargando proyecto…")}
+        </span>
+        <Link to="/proyectos?nuevo=1" className="btn btn-secondary btn-sm">Nuevo proyecto</Link>
         <nav aria-label="Principal" className="flex items-center gap-1 sm:ml-auto">
           <Link to="/proyectos" className="btn btn-ghost btn-sm">Proyectos</Link>
         </nav>
@@ -190,12 +169,7 @@ export function Workspace() {
         <div role="alert" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-warning/50 bg-warning-soft px-4 py-2 text-sm text-ink">
           <IconAlert className="shrink-0 text-warning" />
           <span className="min-w-0 flex-1">El proyecto «{s.entryNotFound}» no existe. No se cargó ningún caso.</span>
-          <label className="flex items-center gap-2"><span className="label text-ink-muted">Elegir caso</span>
-            <select value="" onChange={(e) => { if (e.target.value) choose(e.target.value); }} className="field label min-h-8 px-2 text-[0.875rem]">
-              <option value="">Elige un caso o proyecto</option>
-              {entryOptions}
-            </select>
-          </label>
+          <Link to="/proyectos" className="btn btn-secondary btn-sm">Elegir un proyecto</Link>
           <button type="button" onClick={s.clearEntryNotFound} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
         </div>
       )}
@@ -284,7 +258,6 @@ export function Workspace() {
         <PanelSplitter side="left" layout={layout} viewport={viewport} update={update} controls="panel-intervencion" label="de intervención" />
         <PanelSplitter side="right" layout={layout} viewport={viewport} update={update} controls="panel-resultados" label="de resultados" />
       </div>
-      {wizard && s.projects && <NewProjectDialog projects={s.projects} busy={!!s.busy.project} onClose={() => { setWizard(false); if (query.get("nuevo")) navigate(query.get("p") ? `/mesa?p=${encodeURIComponent(query.get("p")!)}` : "/mesa", { replace: true }); }} onCreate={s.createProject} />}
     </div>
   );
 }

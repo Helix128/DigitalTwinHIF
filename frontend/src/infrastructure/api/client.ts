@@ -21,6 +21,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const ra = Number(res.headers.get("retry-after"));
     throw new ApiError(res.status, `HTTP ${res.status}: ${detail}`, Number.isFinite(ra) && ra > 0 ? ra : undefined);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 const json = (body: unknown): RequestInit => ({
@@ -68,6 +69,8 @@ export const api = {
     request<{ suggestions: Suggestion[]; source: "inkling" | "mistral" | "grafo"; pipeline?: DraftPipeline | null }>("/api/ai/suggestions", json(body)),
   updateProject: (id: string, body: { name?: string; notes?: string }) =>
     request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}`, patchJson(body)),
+  deleteProject: (id: string) =>
+    request<void>(`/api/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
   saveProposal: (id: string, label: string, origin: "manual" | "ia" | "caso" | "optimizador", patch: ProposalPatch) =>
     request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}/proposals`, json({ label, origin, patch })),
   saveRun: (id: string, proposalRef: string, metrics: Record<string, number>, label: string) =>
@@ -80,6 +83,7 @@ export const api = {
     const fd = new FormData(); fd.append("file", file);
     return request<{ document: SourceDocument }>("/api/documents/upload", { method: "POST", body: fd }).then((r) => r.document);
   },
+  recentDocuments: () => request<{ documents: SourceDocument[] }>("/api/documents/recent").then((r) => r.documents),
   projectDraft: (documentIds: string[], instrucciones: string) =>
     request<{ draft: ProjectDraft; documents: SourceDocument[]; pipeline: DraftPipeline }>("/api/ai/project-draft", json({ document_ids: documentIds, instrucciones })),
   refineProposal: (caseId: string, proposal: ProposalPatch, instruccion: string) =>

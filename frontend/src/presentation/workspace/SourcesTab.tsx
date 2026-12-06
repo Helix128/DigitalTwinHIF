@@ -30,7 +30,7 @@ function toolPhrase(t: PackTrace): string {
 /** Sin etapas reales del servidor: progreso indeterminado con texto honesto (hallazgo #14). */
 function Progress() {
   return (
-    <LoadingBanner compact className="mt-2" title="Buscando evidencia pública…" detail="El servidor no informa etapas ni porcentaje. Puede tardar un minuto o más." />
+    <LoadingBanner compact className="mt-2" title="Buscando evidencia pública…" detail="La búsqueda puede tardar un minuto o más." />
   );
 }
 
@@ -100,7 +100,7 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
             </li>
           ))}
         </ul>
-      ) : <p className="mt-3 text-body text-ink-subtle">Aún no hay registros. El informe ejecutivo cita los que consultes.</p>}
+      ) : <p className="mt-3 text-body text-ink-subtle">Aún no hay registros. El informe ejecutivo citará las fuentes que consultes.</p>}
     </div>
   );
 }

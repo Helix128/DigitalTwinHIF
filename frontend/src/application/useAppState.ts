@@ -445,7 +445,7 @@ export function useAppState(initialEntry: string | null = null) {
   return {
     integrity, entryNotFound, clearEntryNotFound: () => { setEntryNotFound(null); replaceEntryParam(null); },
     notice, clearNotice: () => setNotice(null), applyCalibration,
-    caseIds, caseId, setCaseId, projects, projectId, projectDetail, selectEntry, createProject, reloadSaved, requestRefine, refreshProjects, detail, comparisons, selected, setSelected, usedProposal, evidence,
+    caseIds, caseId, setCaseId, projects, projectId, projectDetail, createProject, reloadSaved, requestRefine, refreshProjects, detail, comparisons, selected, setSelected, usedProposal, evidence,
     vpnReq, setVpnReq, vpn, vpnUsedReq, usedPatch, layers, ctxVisible, setCtxVisible, draft, pipeline, confirmed, setConfirmed, busy,
     error: err?.message ?? null, clearError: () => setErr(null),
     optResult, optimize, pack, gatherEvidence,

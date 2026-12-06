@@ -12,7 +12,7 @@ const FIELDS: { k: NumKey; label: string; unit: string; min: number; max: number
   { k: "operating_years", label: "Años de operación", unit: "años", min: 1, max: 40, step: 1, d: 0 },
   { k: "discount_rate_annual", label: "Tasa de descuento anual", help: GLOSSARY.discountRate, unit: "%", min: 0.01, max: 0.2, step: 0.005, d: 3 },
   { k: "delay_months", label: "Atraso", unit: "meses", min: 0, max: 60, step: 1, d: 0 },
-  { k: "monthly_holding_cost_musd", label: "Costo mensual de espera (holding cost)", help: GLOSSARY.holdingCost, unit: "MUSD", min: 0, max: 3, step: 0.05, d: 2 },
+  { k: "monthly_holding_cost_musd", label: "Costo mensual de espera", help: GLOSSARY.holdingCost, unit: "MUSD", min: 0, max: 3, step: 0.05, d: 2 },
   { k: "redesign_cost_musd", label: "Costo de rediseño", unit: "MUSD", min: 0, max: 100, step: 1, d: 0 },
   { k: "salvage_value_musd", label: "Valor residual", help: GLOSSARY.salvageValue, unit: "MUSD", min: 0, max: 200, step: 5, d: 0 },
 ];
@@ -42,7 +42,7 @@ export function CostTab(p: {
             {hi > 0 ? <>Pérdida estimada hoy: entre {fmt(Math.max(lo, 0), 2)} y {fmt(hi, 2)} <span className="font-normal text-ink-muted">{vpn.currency}</span></> : "Sin pérdida estimada con estos supuestos"}
           </p>
           <table className="data-table mt-1" aria-label="Lectura numérica del VPN">
-            <thead><tr><th scope="col" className="!pl-0">Escenario <HelpTip label="escenarios bajo, medio y alto" text={GLOSSARY.scenarios} /></th><th scope="col" className="num">Valor con atraso</th><th scope="col" className="num !pr-0">Cambio</th></tr></thead>
+            <thead><tr><th scope="col" className="!pl-0">Escenario <HelpTip label="escenarios bajo, medio y alto" text={GLOSSARY.scenarios} /></th><th scope="col" className="num">VPN con atraso</th><th scope="col" className="num !pr-0">Cambio</th></tr></thead>
             <tbody>
               <tr><th scope="row" className="!pl-0 font-normal">Sin atraso</th><td className="num">{fmt(vpn.base_npv_musd, 2)}</td><td className="num !pr-0 text-ink-subtle">—</td></tr>
               {rows.map((x) => (

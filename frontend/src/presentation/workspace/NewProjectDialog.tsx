@@ -45,7 +45,7 @@ const ROUTES = [
 ] as const;
 
 type Mode = "existente" | "planificar";
-type DocTab = "buscar" | "subir" | "catalogo";
+type DocTab = "buscar" | "subir" | "catalogo" | "recientes";
 type Edit = Record<string, CitedValue[]>;
 
 interface Props {
@@ -302,6 +302,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
 export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [docTab, setDocTab] = useState<DocTab>("buscar");
+  const [docEntry, setDocEntry] = useState<"buscar" | "subir">("buscar");
   const [i, setI] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   // búsqueda pública unificada
@@ -310,6 +311,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [searchRes, setSearchRes] = useState<{ mode: string; note: string; hits: PublicProjectHit[] } | null>(null);
   // documentos + borrador (existente)
   const [docs, setDocs] = useState<SourceDocument[]>([]);
+  const [recentDocs, setRecentDocs] = useState<SourceDocument[]>([]);
+  const [loadingRecent, setLoadingRecent] = useState(false);
+  const [recentError, setRecentError] = useState(false);
   const [url, setUrl] = useState("");
   const [instr, setInstr] = useState("");
   const [loadingDoc, setLoadingDoc] = useState<string | null>(null);
@@ -360,6 +364,17 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     else if (!e.shiftKey && (cur === last || !box.current.contains(cur))) { e.preventDefault(); first.focus(); }
   };
   useEffect(() => { box.current?.querySelector<HTMLElement>("main input:not([type=file]),main button:not([disabled]),main textarea")?.focus(); }, [step]);
+
+  useEffect(() => {
+    if (step !== "docs" || docTab !== "recientes") return;
+    let live = true;
+    setLoadingRecent(true);
+    setRecentError(false);
+    api.recentDocuments().then((items) => { if (live) setRecentDocs(items); })
+      .catch(() => { if (live) setRecentError(true); })
+      .finally(() => { if (live) setLoadingRecent(false); });
+    return () => { live = false; };
+  }, [step, docTab]);
 
   useEffect(() => {
     if (!pt) { setNear(null); return; }
@@ -566,7 +581,11 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const hasAi = (mode === "existente" && !!edit) || (mode === "planificar" && !!plan && !!pipeline?.text_model);
   const nextDisabled = step === "docs" ? docs.length === 0 : step === "tipo" ? !tipo : step === "ubicacion" ? !locOk : step === "plan" ? !objetivo.trim() : false;
   const total = steps.length || 4;
-  const pick = (m: Mode, tab: DocTab = "buscar") => { setMode(m); setDocTab(tab); setI(0); setErr(null); };
+  const docTabs: [DocTab, string][] = docEntry === "subir"
+    ? [["subir", "Subir PDF / URL"], ["recientes", `Recientes (${recentDocs.length})`]]
+    : [["buscar", "Buscar proyecto"], ["catalogo", `Fuentes oficiales (${CATALOG_RESULTS.length})`], ["recientes", `Recientes (${recentDocs.length})`]];
+  const pick = (m: Mode, tab: DocTab = "buscar") => { setMode(m); setDocTab(tab); setDocEntry(tab === "subir" ? "subir" : "buscar"); setI(0); setErr(null); };
+  const addRecent = (doc: SourceDocument) => setDocs((current) => current.some((item) => item.id === doc.id) ? current : [...current, doc]);
 
   const renderList = (k: string, label: string) => (
     <div key={k} className="mt-2.5">
@@ -689,11 +708,13 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             <div className="space-y-3">
               <div>
                 <p className="label font-semibold text-ink">Antecedentes del proyecto</p>
-                <p className="mt-0.5 text-body text-ink-muted">Busca una obra o proyecto publicado, sube un PDF o pega una URL oficial.</p>
+                <p className="mt-0.5 text-body text-ink-muted">
+                  {docTab === "buscar" ? "Busca una obra o proyecto publicado en organismos oficiales." : docTab === "subir" ? "Agrega el PDF o pega la URL oficial que quieres analizar." : docTab === "catalogo" ? "Documentos oficiales verificados para usar como punto de partida." : "Documentos descargados o subidos recientemente y guardados en este equipo."}
+                </p>
               </div>
 
-              <TabList id="doc-origin" label="Origen de documentos" tabs={[{ key: "buscar", label: "Buscar proyecto" }, { key: "subir", label: "Subir PDF / URL" }, { key: "catalogo", label: `Sugeridos (${CATALOG_RESULTS.length})` }] as { key: DocTab; label: string }[]}
-                value={docTab} onChange={setDocTab} className="grid grid-cols-3 border-b border-line" />
+              <TabList id="doc-origin" label="Origen de documentos" tabs={docTabs.map(([key, label]) => ({ key, label })) as { key: DocTab; label: string }[]}
+                value={docTab} onChange={setDocTab} className={`grid ${docTabs.length === 2 ? "grid-cols-2" : docTabs.length === 4 ? "grid-cols-4" : "grid-cols-3"} border-b border-line`} />
 
               {docTab === "buscar" && (
                 <div id="doc-origin-panel-buscar" role="tabpanel" aria-labelledby="doc-origin-tab-buscar" className={`${PANEL} space-y-2.5`}>
@@ -736,8 +757,30 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
               {docTab === "catalogo" && (
                 <div id="doc-origin-panel-catalogo" role="tabpanel" aria-labelledby="doc-origin-tab-catalogo" className={PANEL}>
+                  <p className="mb-3 text-meta text-ink-muted">Es una selección curada de enlaces oficiales permitidos y revisados. No se personaliza según el nombre o la ubicación del proyecto.</p>
                   <DocumentResults hits={CATALOG_RESULTS} docs={docs} loadingDoc={loadingDoc}
                     onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))} />
+                </div>
+              )}
+
+              {docTab === "recientes" && (
+                <div id="doc-origin-panel-recientes" role="tabpanel" aria-labelledby="doc-origin-tab-recientes" className={PANEL}>
+                  {loadingRecent && <LoadingBanner compact title="Cargando documentos recientes…" />}
+                  {recentError && <p role="alert" className="text-body text-negative">No se pudieron cargar los documentos recientes.</p>}
+                  {!loadingRecent && !recentError && recentDocs.length === 0 && <p className="text-body text-ink-muted">Todavía no hay documentos recientes guardados en este equipo.</p>}
+                  <ul className="divide-y divide-line">
+                    {recentDocs.map((doc) => {
+                      const added = docs.some((item) => item.id === doc.id);
+                      return <li key={doc.id} className="flex flex-wrap items-center gap-2 py-2 text-body">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-ink" title={doc.title}>{doc.title}</span>
+                          <span className="text-ink-subtle">{doc.organismo} · {new Date(doc.fetched_at).toLocaleDateString("es-CL")}</span>
+                        </span>
+                        <button type="button" className="btn btn-secondary btn-sm" disabled={added || docs.length >= 25}
+                          onClick={() => addRecent(doc)}>{added ? "Agregado ✓" : "Agregar"}</button>
+                      </li>;
+                    })}
+                  </ul>
                 </div>
               )}
 
