@@ -39,7 +39,7 @@ export function LoadingBar({
       className={`loading-bar ${className}`}
     >
       {determinate ? (
-        <div className="loading-bar-determinate" style={{ width: `${pct}%` }} />
+        <div className="loading-bar-determinate" style={{ transform: `scaleX(${(pct ?? 0) / 100})` }} />
       ) : (
         <div className="loading-bar-fill" />
       )}
@@ -109,7 +109,7 @@ export function SkeletonLines({ lines = 3, className = "" }: { lines?: number; c
   return (
     <div aria-hidden className={`space-y-2 ${className}`}>
       {Array.from({ length: lines }, (_, idx) => (
-        <div key={idx} className={`skeleton-shimmer h-3.5 rounded-[3px] ${widths[idx % widths.length]}`} />
+        <div key={idx} className={`skeleton-shimmer h-3.5 rounded-control ${widths[idx % widths.length]}`} />
       ))}
     </div>
   );

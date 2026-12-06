@@ -137,7 +137,7 @@ export function TipWrap({ text, children, focusable = false, side = "top", srLab
       onFocus={f.show} onBlur={f.dismiss}
       onClick={f.click}
       onKeyDown={(event) => { if (focusable && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); f.toggle(); } }}
-      className="inline-flex cursor-help rounded-full">
+      className="inline-flex cursor-help rounded-control">
       {children}
       <Bubble id={id} text={text} f={f} />
     </span>
