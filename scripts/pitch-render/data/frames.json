@@ -1,0 +1,928 @@
+{
+ "demand_id": "dem_mid",
+ "evidence": {
+  "demand": "supuesto",
+  "simulation": "estimado",
+  "geometry": "publicado (OSM), largos estimados"
+ },
+ "costanera_nueva_tajamar": {
+  "name": "Costanera Center · Andrés Bello con Nueva Tajamar",
+  "center": [
+   -70.6062,
+   -33.4154
+  ],
+  "links": [
+   {
+    "id": "lk_ab_west_in",
+    "name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+    "from_node": "ext_ab_west",
+    "to_node": "int_tajamar",
+    "length_m": 399,
+    "lanes": 3,
+    "capacity_veh": 36,
+    "transversal": false,
+    "coordinates": [
+     [
+      -70.609462,
+      -33.418854
+     ],
+     [
+      -70.6094,
+      -33.418792
+     ],
+     [
+      -70.609353,
+      -33.418747
+     ],
+     [
+      -70.609127,
+      -33.418527
+     ],
+     [
+      -70.608906,
+      -33.418304
+     ],
+     [
+      -70.608735,
+      -33.418131
+     ],
+     [
+      -70.60866,
+      -33.418051
+     ],
+     [
+      -70.608624,
+      -33.418013
+     ],
+     [
+      -70.608441,
+      -33.417817
+     ],
+     [
+      -70.608367,
+      -33.417736
+     ],
+     [
+      -70.607599,
+      -33.416914
+     ],
+     [
+      -70.607276,
+      -33.416572
+     ],
+     [
+      -70.607251,
+      -33.416545
+     ],
+     [
+      -70.607141,
+      -33.416415
+     ],
+     [
+      -70.607096,
+      -33.416362
+     ],
+     [
+      -70.606856,
+      -33.416111
+     ],
+     [
+      -70.606797,
+      -33.416049
+     ]
+    ]
+   },
+   {
+    "id": "lk_tajamar_south_in",
+    "name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+    "from_node": "ext_tajamar_south",
+    "to_node": "int_tajamar",
+    "length_m": 198,
+    "lanes": 2,
+    "capacity_veh": 22,
+    "transversal": true,
+    "coordinates": [
+     [
+      -70.604951,
+      -33.416914
+     ],
+     [
+      -70.604979,
+      -33.4169
+     ],
+     [
+      -70.605029,
+      -33.416874
+     ],
+     [
+      -70.60518,
+      -33.416796
+     ],
+     [
+      -70.60521,
+      -33.41678
+     ],
+     [
+      -70.605298,
+      -33.416735
+     ],
+     [
+      -70.605527,
+      -33.416611
+     ],
+     [
+      -70.605956,
+      -33.416392
+     ],
+     [
+      -70.606239,
+      -33.416248
+     ],
+     [
+      -70.606378,
+      -33.416177
+     ],
+     [
+      -70.606502,
+      -33.416111
+     ],
+     [
+      -70.606555,
+      -33.416087
+     ],
+     [
+      -70.606603,
+      -33.416074
+     ],
+     [
+      -70.606633,
+      -33.416066
+     ],
+     [
+      -70.606797,
+      -33.416049
+     ]
+    ]
+   },
+   {
+    "id": "lk_ab_mid",
+    "name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+    "from_node": "int_tajamar",
+    "to_node": "int_tobalaba",
+    "length_m": 190,
+    "lanes": 3,
+    "capacity_veh": 32,
+    "transversal": false,
+    "coordinates": [
+     [
+      -70.606797,
+      -33.416049
+     ],
+     [
+      -70.606709,
+      -33.416005
+     ],
+     [
+      -70.606655,
+      -33.415973
+     ],
+     [
+      -70.6066,
+      -33.415936
+     ],
+     [
+      -70.606548,
+      -33.41588
+     ],
+     [
+      -70.606384,
+      -33.415693
+     ],
+     [
+      -70.606353,
+      -33.415656
+     ],
+     [
+      -70.606123,
+      -33.415391
+     ],
+     [
+      -70.605744,
+      -33.414982
+     ],
+     [
+      -70.605491,
+      -33.414747
+     ]
+    ]
+   },
+   {
+    "id": "lk_tajamar_north_out",
+    "name": "Puente / Salida Nueva Tajamar hacia norte",
+    "from_node": "int_tajamar",
+    "to_node": "ext_tajamar_north",
+    "length_m": 111,
+    "lanes": 2,
+    "capacity_veh": 28,
+    "transversal": true,
+    "coordinates": [
+     [
+      -70.606797,
+      -33.416049
+     ],
+     [
+      -70.606956,
+      -33.416036
+     ],
+     [
+      -70.607033,
+      -33.416035
+     ],
+     [
+      -70.607389,
+      -33.416027
+     ],
+     [
+      -70.607992,
+      -33.416004
+     ]
+    ]
+   },
+   {
+    "id": "lk_tobalaba_south_in",
+    "name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
+    "from_node": "ext_tobalaba_south",
+    "to_node": "int_tobalaba",
+    "length_m": 205,
+    "lanes": 2,
+    "capacity_veh": 24,
+    "transversal": true,
+    "coordinates": [
+     [
+      -70.603576,
+      -33.413893
+     ],
+     [
+      -70.60366,
+      -33.413895
+     ],
+     [
+      -70.603743,
+      -33.413902
+     ],
+     [
+      -70.603842,
+      -33.413916
+     ],
+     [
+      -70.603939,
+      -33.413936
+     ],
+     [
+      -70.604035,
+      -33.413961
+     ],
+     [
+      -70.604175,
+      -33.414011
+     ],
+     [
+      -70.604308,
+      -33.414073
+     ],
+     [
+      -70.604639,
+      -33.414254
+     ],
+     [
+      -70.604818,
+      -33.414349
+     ],
+     [
+      -70.605045,
+      -33.414486
+     ],
+     [
+      -70.605143,
+      -33.414545
+     ],
+     [
+      -70.605194,
+      -33.414577
+     ],
+     [
+      -70.605491,
+      -33.414747
+     ]
+    ]
+   },
+   {
+    "id": "lk_ab_east_out",
+    "name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+    "from_node": "int_tobalaba",
+    "to_node": "ext_ab_east",
+    "length_m": 403,
+    "lanes": 3,
+    "capacity_veh": 45,
+    "transversal": false,
+    "coordinates": [
+     [
+      -70.605491,
+      -33.414747
+     ],
+     [
+      -70.605297,
+      -33.414521
+     ],
+     [
+      -70.605266,
+      -33.414484
+     ],
+     [
+      -70.605215,
+      -33.414424
+     ],
+     [
+      -70.605142,
+      -33.414339
+     ],
+     [
+      -70.604893,
+      -33.414005
+     ],
+     [
+      -70.604675,
+      -33.413695
+     ],
+     [
+      -70.604539,
+      -33.413472
+     ],
+     [
+      -70.604494,
+      -33.413398
+     ],
+     [
+      -70.604425,
+      -33.413289
+     ],
+     [
+      -70.604357,
+      -33.413177
+     ],
+     [
+      -70.603889,
+      -33.412402
+     ],
+     [
+      -70.603378,
+      -33.411589
+     ]
+    ]
+   }
+  ],
+  "intersections": [
+   {
+    "id": "int_tajamar",
+    "name": "Av. Andrés Bello con Nueva Tajamar",
+    "location": [
+     -70.606797,
+     -33.416049
+    ]
+   },
+   {
+    "id": "int_tobalaba",
+    "name": "Av. Andrés Bello con Nueva Tobalaba",
+    "location": [
+     -70.605491,
+     -33.414747
+    ]
+   }
+  ],
+  "scenarios": {
+   "base": {
+    "requested": 1680,
+    "completed": 1314,
+    "pending": 366,
+    "total_delay_veh_min": 5275.05,
+    "max_queue_by_link": {
+     "lk_ab_west_in": 36,
+     "lk_tajamar_south_in": 20,
+     "lk_ab_mid": 32,
+     "lk_tajamar_north_out": 4,
+     "lk_tobalaba_south_in": 16,
+     "lk_ab_east_out": 35
+    },
+    "max_external_by_link": {
+     "lk_tobalaba_south_in": 0,
+     "lk_ab_mid": 0,
+     "lk_tajamar_north_out": 0,
+     "lk_tajamar_south_in": 0,
+     "lk_ab_west_in": 288,
+     "lk_ab_east_out": 0
+    },
+    "spillback_any": [
+     "lk_ab_west_in"
+    ],
+    "frame": {
+     "time_s": 1740,
+     "link_queues": {
+      "lk_ab_west_in": 36,
+      "lk_tajamar_south_in": 15,
+      "lk_ab_mid": 32,
+      "lk_tajamar_north_out": 0,
+      "lk_tobalaba_south_in": 4,
+      "lk_ab_east_out": 14
+     },
+     "external_queues": {
+      "lk_ab_west_in": 261,
+      "lk_tajamar_south_in": 0,
+      "lk_ab_mid": 0,
+      "lk_tajamar_north_out": 0,
+      "lk_tobalaba_south_in": 0,
+      "lk_ab_east_out": 0
+     },
+     "spillback_links": [
+      "lk_ab_west_in"
+     ],
+     "completed_so_far": 1265
+    }
+   },
+   "fixed": {
+    "requested": 1680,
+    "completed": 1597,
+    "pending": 83,
+    "total_delay_veh_min": 1037.8,
+    "max_queue_by_link": {
+     "lk_ab_west_in": 36,
+     "lk_tajamar_south_in": 22,
+     "lk_ab_mid": 32,
+     "lk_tajamar_north_out": 4,
+     "lk_tobalaba_south_in": 17,
+     "lk_ab_east_out": 39
+    },
+    "max_external_by_link": {
+     "lk_tobalaba_south_in": 0,
+     "lk_ab_mid": 0,
+     "lk_tajamar_north_out": 0,
+     "lk_tajamar_south_in": 0,
+     "lk_ab_west_in": 3,
+     "lk_ab_east_out": 0
+    },
+    "spillback_any": [
+     "lk_ab_west_in"
+    ],
+    "frame": {
+     "time_s": 1740,
+     "link_queues": {
+      "lk_ab_west_in": 20,
+      "lk_tajamar_south_in": 15,
+      "lk_ab_mid": 26,
+      "lk_tajamar_north_out": 0,
+      "lk_tobalaba_south_in": 9,
+      "lk_ab_east_out": 20
+     },
+     "external_queues": {
+      "lk_ab_west_in": 0,
+      "lk_tajamar_south_in": 0,
+      "lk_ab_mid": 0,
+      "lk_tajamar_north_out": 0,
+      "lk_tobalaba_south_in": 0,
+      "lk_ab_east_out": 0
+     },
+     "spillback_links": [
+      "lk_ab_west_in"
+     ],
+     "completed_so_far": 1537
+    }
+   },
+   "karp": {
+    "requested": 1680,
+    "completed": 1469,
+    "pending": 211,
+    "total_delay_veh_min": 2831.33,
+    "max_queue_by_link": {
+     "lk_ab_west_in": 36,
+     "lk_tajamar_south_in": 20,
+     "lk_ab_mid": 20,
+     "lk_tajamar_north_out": 4,
+     "lk_tobalaba_south_in": 16,
+     "lk_ab_east_out": 36
+    },
+    "max_external_by_link": {
+     "lk_tobalaba_south_in": 0,
+     "lk_ab_mid": 0,
+     "lk_tajamar_north_out": 0,
+     "lk_tajamar_south_in": 0,
+     "lk_ab_west_in": 138,
+     "lk_ab_east_out": 0
+    },
+    "spillback_any": [],
+    "frame": {
+     "time_s": 1740,
+     "link_queues": {
+      "lk_ab_west_in": 36,
+      "lk_tajamar_south_in": 15,
+      "lk_ab_mid": 10,
+      "lk_tajamar_north_out": 0,
+      "lk_tobalaba_south_in": 13,
+      "lk_ab_east_out": 33
+     },
+     "external_queues": {
+      "lk_ab_west_in": 111,
+      "lk_tajamar_south_in": 0,
+      "lk_ab_mid": 0,
+      "lk_tajamar_north_out": 0,
+      "lk_tobalaba_south_in": 0,
+      "lk_ab_east_out": 0
+     },
+     "spillback_links": [],
+     "completed_so_far": 1409
+    }
+   }
+  },
+  "instant_s": 1740,
+  "instant_rule": "base: máxima cola externa entre los cuadros con traslado a tramo anterior",
+  "horizon_s": 1800,
+  "karp_feasible": true,
+  "fixed_rejected_for_spillover": true
+ },
+ "costanera_holanda_hospital": {
+  "name": "Costanera Center · Obra en Holanda frente al Hospital Metropolitano",
+  "center": [
+   -70.6042,
+   -33.4193
+  ],
+  "links": [
+   {
+    "id": "lk_holanda_south_in",
+    "name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+    "from_node": "ext_holanda_south",
+    "to_node": "int_holanda_hosp",
+    "length_m": 304,
+    "lanes": 2,
+    "capacity_veh": 24,
+    "transversal": false,
+    "coordinates": [
+     [
+      -70.603119,
+      -33.421874
+     ],
+     [
+      -70.603458,
+      -33.421082
+     ],
+     [
+      -70.603493,
+      -33.420995
+     ],
+     [
+      -70.603523,
+      -33.420932
+     ],
+     [
+      -70.603544,
+      -33.420881
+     ],
+     [
+      -70.603681,
+      -33.420547
+     ],
+     [
+      -70.603816,
+      -33.420252
+     ],
+     [
+      -70.603934,
+      -33.419994
+     ],
+     [
+      -70.603975,
+      -33.419905
+     ],
+     [
+      -70.604198,
+      -33.419416
+     ],
+     [
+      -70.604247,
+      -33.419308
+     ]
+    ]
+   },
+   {
+    "id": "lk_holanda_workzone",
+    "name": "Av. Holanda · Tramo intervenido frente a Hospital",
+    "from_node": "int_holanda_hosp",
+    "to_node": "int_holanda_ab",
+    "length_m": 233,
+    "lanes": 2,
+    "capacity_veh": 26,
+    "transversal": false,
+    "coordinates": [
+     [
+      -70.604247,
+      -33.419308
+     ],
+     [
+      -70.604289,
+      -33.419219
+     ],
+     [
+      -70.604308,
+      -33.41918
+     ],
+     [
+      -70.604571,
+      -33.418628
+     ],
+     [
+      -70.604711,
+      -33.418334
+     ],
+     [
+      -70.604931,
+      -33.41787
+     ],
+     [
+      -70.604972,
+      -33.417784
+     ],
+     [
+      -70.605,
+      -33.417722
+     ],
+     [
+      -70.605055,
+      -33.417603
+     ],
+     [
+      -70.605073,
+      -33.417548
+     ],
+     [
+      -70.605074,
+      -33.417501
+     ],
+     [
+      -70.605067,
+      -33.417444
+     ],
+     [
+      -70.605038,
+      -33.417344
+     ]
+    ]
+   },
+   {
+    "id": "lk_ab_holanda_in",
+    "name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+    "from_node": "ext_ab_west",
+    "to_node": "int_holanda_ab",
+    "length_m": 322,
+    "lanes": 3,
+    "capacity_veh": 34,
+    "transversal": true,
+    "coordinates": [
+     [
+      -70.608211,
+      -33.416364
+     ],
+     [
+      -70.607594,
+      -33.416386
+     ],
+     [
+      -70.607396,
+      -33.416399
+     ],
+     [
+      -70.607361,
+      -33.416402
+     ],
+     [
+      -70.607288,
+      -33.416404
+     ],
+     [
+      -70.607141,
+      -33.416415
+     ],
+     [
+      -70.607034,
+      -33.416432
+     ],
+     [
+      -70.606965,
+      -33.416451
+     ],
+     [
+      -70.606881,
+      -33.416475
+     ],
+     [
+      -70.606745,
+      -33.416512
+     ],
+     [
+      -70.606617,
+      -33.416564
+     ],
+     [
+      -70.605975,
+      -33.416892
+     ],
+     [
+      -70.605226,
+      -33.417252
+     ],
+     [
+      -70.605164,
+      -33.417281
+     ],
+     [
+      -70.605038,
+      -33.417344
+     ]
+    ]
+   },
+   {
+    "id": "lk_ab_holanda_out",
+    "name": "Av. Andrés Bello (salida oriente desde Holanda)",
+    "from_node": "int_holanda_ab",
+    "to_node": "ext_ab_east",
+    "length_m": 240,
+    "lanes": 3,
+    "capacity_veh": 45,
+    "transversal": false,
+    "coordinates": [
+     [
+      -70.605491,
+      -33.414747
+     ],
+     [
+      -70.605194,
+      -33.414577
+     ],
+     [
+      -70.605143,
+      -33.414545
+     ],
+     [
+      -70.605045,
+      -33.414486
+     ],
+     [
+      -70.604818,
+      -33.414349
+     ],
+     [
+      -70.604639,
+      -33.414254
+     ],
+     [
+      -70.604308,
+      -33.414073
+     ]
+    ]
+   }
+  ],
+  "intersections": [
+   {
+    "id": "int_holanda_hosp",
+    "name": "Av. Holanda · Acceso Hospital Metropolitano",
+    "location": [
+     -70.604247,
+     -33.419308
+    ]
+   },
+   {
+    "id": "int_holanda_ab",
+    "name": "Av. Holanda con Av. Andrés Bello",
+    "location": [
+     -70.605038,
+     -33.417344
+    ]
+   }
+  ],
+  "scenarios": {
+   "base": {
+    "requested": 1215,
+    "completed": 1161,
+    "pending": 54,
+    "total_delay_veh_min": 526.17,
+    "max_queue_by_link": {
+     "lk_holanda_south_in": 8,
+     "lk_holanda_workzone": 18,
+     "lk_ab_holanda_in": 34,
+     "lk_ab_holanda_out": 25
+    },
+    "max_external_by_link": {
+     "lk_holanda_south_in": 0,
+     "lk_ab_holanda_in": 3,
+     "lk_holanda_workzone": 0,
+     "lk_ab_holanda_out": 0
+    },
+    "spillback_any": [],
+    "frame": {
+     "time_s": 855,
+     "link_queues": {
+      "lk_holanda_south_in": 7,
+      "lk_holanda_workzone": 15,
+      "lk_ab_holanda_in": 14,
+      "lk_ab_holanda_out": 10
+     },
+     "external_queues": {
+      "lk_holanda_south_in": 0,
+      "lk_holanda_workzone": 0,
+      "lk_ab_holanda_in": 0,
+      "lk_ab_holanda_out": 0
+     },
+     "spillback_links": [],
+     "completed_so_far": 533
+    }
+   },
+   "fixed": {
+    "requested": 1215,
+    "completed": 1049,
+    "pending": 166,
+    "total_delay_veh_min": 2219.07,
+    "max_queue_by_link": {
+     "lk_holanda_south_in": 24,
+     "lk_holanda_workzone": 13,
+     "lk_ab_holanda_in": 34,
+     "lk_ab_holanda_out": 25
+    },
+    "max_external_by_link": {
+     "lk_holanda_south_in": 22,
+     "lk_ab_holanda_in": 76,
+     "lk_holanda_workzone": 0,
+     "lk_ab_holanda_out": 0
+    },
+    "spillback_any": [
+     "lk_holanda_south_in"
+    ],
+    "frame": {
+     "time_s": 855,
+     "link_queues": {
+      "lk_holanda_south_in": 24,
+      "lk_holanda_workzone": 11,
+      "lk_ab_holanda_in": 34,
+      "lk_ab_holanda_out": 8
+     },
+     "external_queues": {
+      "lk_holanda_south_in": 1,
+      "lk_holanda_workzone": 0,
+      "lk_ab_holanda_in": 18,
+      "lk_ab_holanda_out": 0
+     },
+     "spillback_links": [
+      "lk_holanda_south_in"
+     ],
+     "completed_so_far": 483
+    }
+   },
+   "karp": {
+    "requested": 1215,
+    "completed": 1160,
+    "pending": 55,
+    "total_delay_veh_min": 497.12,
+    "max_queue_by_link": {
+     "lk_holanda_south_in": 8,
+     "lk_holanda_workzone": 19,
+     "lk_ab_holanda_in": 32,
+     "lk_ab_holanda_out": 25
+    },
+    "max_external_by_link": {
+     "lk_holanda_south_in": 0,
+     "lk_ab_holanda_in": 1,
+     "lk_holanda_workzone": 0,
+     "lk_ab_holanda_out": 0
+    },
+    "spillback_any": [],
+    "frame": {
+     "time_s": 855,
+     "link_queues": {
+      "lk_holanda_south_in": 7,
+      "lk_holanda_workzone": 15,
+      "lk_ab_holanda_in": 14,
+      "lk_ab_holanda_out": 9
+     },
+     "external_queues": {
+      "lk_holanda_south_in": 0,
+      "lk_holanda_workzone": 0,
+      "lk_ab_holanda_in": 0,
+      "lk_ab_holanda_out": 0
+     },
+     "spillback_links": [],
+     "completed_so_far": 534
+    }
+   }
+  },
+  "instant_s": 855,
+  "instant_rule": "propuesta fija: máxima cola en el acceso al hospital (lk_holanda_south_in)",
+  "horizon_s": 1800,
+  "karp_feasible": true,
+  "fixed_rejected_for_spillover": true
+ }
+}

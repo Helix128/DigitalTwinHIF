@@ -1,0 +1,250 @@
+{
+ "compare-base": {
+  "anchors": {
+   "ext_lk_ab_west_in": {
+    "ext": 261,
+    "e": -308.2487468953493,
+    "n": -387.92901990875225
+   },
+   "west": {
+    "x": 1.970645898765994,
+    "y": 0.20885401614733579,
+    "foot": {
+     "x": 1.970645898765994,
+     "y": 0.328018955095923
+    },
+    "kind": "spill",
+    "link": "lk_ab_west_in",
+    "q": 36,
+    "cap": 36,
+    "ext": 261
+   },
+   "tajamar": {
+    "x": 0.727758419648363,
+    "y": 0.18715956312920035,
+    "foot": {
+     "x": 0.727758419648363,
+     "y": 0.3063245020777875
+    },
+    "kind": "ok",
+    "link": "lk_tajamar_south_in",
+    "q": 15,
+    "cap": 22,
+    "ext": 0
+   },
+   "mid": {
+    "x": 0.7717330988197442,
+    "y": 0.3399886755612357,
+    "foot": {
+     "x": 0.7717330988197442,
+     "y": 0.4591536145098229
+    },
+    "kind": "full",
+    "link": "lk_ab_mid",
+    "q": 32,
+    "cap": 32,
+    "ext": 0
+   }
+  },
+  "meta": {
+   "id": "compare-base",
+   "scenario": "base",
+   "caseId": "costanera_nueva_tajamar",
+   "instant_s": 1740,
+   "buildings": 59,
+   "cars": 288,
+   "moving": 12,
+   "hidden": 0,
+   "tallClamped": 11
+  }
+ },
+ "compare-karp": {
+  "anchors": {
+   "ext_lk_ab_west_in": {
+    "ext": 111,
+    "e": -308.2487468953493,
+    "n": -387.92901990875225
+   },
+   "west": {
+    "x": 1.970645898765994,
+    "y": 0.20885401614733579,
+    "foot": {
+     "x": 1.970645898765994,
+     "y": 0.328018955095923
+    },
+    "kind": "full",
+    "link": "lk_ab_west_in",
+    "q": 36,
+    "cap": 36,
+    "ext": 111
+   },
+   "tajamar": {
+    "x": 0.727758419648363,
+    "y": 0.18715956312920035,
+    "foot": {
+     "x": 0.727758419648363,
+     "y": 0.3063245020777875
+    },
+    "kind": "ok",
+    "link": "lk_tajamar_south_in",
+    "q": 15,
+    "cap": 22,
+    "ext": 0
+   },
+   "mid": {
+    "x": 0.3078271472004009,
+    "y": 0.3902667080448329,
+    "foot": {
+     "x": 0.3078271472004009,
+     "y": 0.50943164699342
+    },
+    "kind": "ok",
+    "link": "lk_ab_mid",
+    "q": 10,
+    "cap": 32,
+    "ext": 0
+   }
+  },
+  "meta": {
+   "id": "compare-karp",
+   "scenario": "karp",
+   "caseId": "costanera_nueva_tajamar",
+   "instant_s": 1740,
+   "buildings": 59,
+   "cars": 245,
+   "moving": 12,
+   "hidden": 0,
+   "tallClamped": 11
+  }
+ },
+ "holanda-fixed": {
+  "anchors": {
+   "ext_lk_holanda_south_in": {
+    "ext": 1,
+    "e": 103.14900202646673,
+    "n": -292.05758280801587
+   },
+   "ext_lk_ab_holanda_in": {
+    "ext": 18,
+    "e": -380.6733403865073,
+    "n": 324.88449685013603
+   },
+   "access": {
+    "x": 0.7038994333717383,
+    "y": 0.7185113766337916,
+    "foot": {
+     "x": 0.7038994333717383,
+     "y": 0.8210486496825757
+    },
+    "kind": "spill",
+    "link": "lk_holanda_south_in",
+    "q": 24,
+    "cap": 24,
+    "ext": 1
+   },
+   "ab": {
+    "x": -0.7251040540443823,
+    "y": -0.7121323284969125,
+    "foot": {
+     "x": -0.7251040540443823,
+     "y": -0.6095950554481284
+    },
+    "kind": "full",
+    "link": "lk_ab_holanda_in",
+    "q": 34,
+    "cap": 34,
+    "ext": 18
+   }
+  },
+  "meta": {
+   "id": "holanda-fixed",
+   "scenario": "fixed",
+   "caseId": "costanera_holanda_hospital",
+   "instant_s": 855,
+   "buildings": 88,
+   "cars": 248,
+   "moving": 4,
+   "hidden": 0,
+   "tallClamped": 6
+  }
+ },
+ "cierre": {
+  "anchors": {
+   "ext_lk_ab_west_in": {
+    "ext": 111,
+    "e": -308.2487468953493,
+    "n": -387.92901990875225
+   }
+  },
+  "meta": {
+   "id": "cierre",
+   "scenario": "karp",
+   "caseId": "costanera_nueva_tajamar",
+   "instant_s": 1740,
+   "buildings": 57,
+   "cars": 245,
+   "moving": 12,
+   "hidden": 0,
+   "tallClamped": 11
+  }
+ },
+ "hook": {
+  "anchors": {
+   "ext_lk_ab_west_in": {
+    "ext": 261,
+    "e": -308.2487468953493,
+    "n": -387.92901990875225
+   },
+   "west": {
+    "x": 1.970645898765994,
+    "y": 0.20885401614733579,
+    "foot": {
+     "x": 1.970645898765994,
+     "y": 0.328018955095923
+    },
+    "kind": "spill",
+    "link": "lk_ab_west_in",
+    "q": 36,
+    "cap": 36,
+    "ext": 261
+   },
+   "tajamar": {
+    "x": 0.727758419648363,
+    "y": 0.18715956312920035,
+    "foot": {
+     "x": 0.727758419648363,
+     "y": 0.3063245020777875
+    },
+    "kind": "ok",
+    "link": "lk_tajamar_south_in",
+    "q": 15,
+    "cap": 22,
+    "ext": 0
+   },
+   "mid": {
+    "x": 0.7717330988197442,
+    "y": 0.3399886755612357,
+    "foot": {
+     "x": 0.7717330988197442,
+     "y": 0.4591536145098229
+    },
+    "kind": "full",
+    "link": "lk_ab_mid",
+    "q": 32,
+    "cap": 32,
+    "ext": 0
+   }
+  },
+  "meta": {
+   "id": "hook",
+   "scenario": "base",
+   "caseId": "costanera_nueva_tajamar",
+   "instant_s": 1740,
+   "buildings": 59,
+   "cars": 288,
+   "moving": 12,
+   "hidden": 0,
+   "tallClamped": 11
+  }
+ }
+}

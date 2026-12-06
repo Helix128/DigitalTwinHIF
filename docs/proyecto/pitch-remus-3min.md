@@ -5,21 +5,22 @@
 
 ---
 
-## 1. Arquitectura Narrativa Final (9 Láminas + Demo en Vivo · 3:00 min + Lean Canvas)
+## 1. Arquitectura Narrativa (10 láminas · demo como lámina propia · 3:00 min)
 
 | Lámina | Bloque | Tiempo | Objetivo exacto |
 |---|---|---|---|
-| **S01** | **Portada misteriosa** | `0 s` *(telón)* | Solo fondo Basalt `#09090B` + isotipo/lockup **REMUS** (Acueducto Gemelo). |
-| **S02** | **Hook** | `0:00–0:15` | 1 frase cotidiana de impacto humano: arreglar una esquina y colapsar la de al lado. |
-| **S03** | **Problema (2 caras) + Datos duros** | `0:15–0:40` | **Ciudad:** Hospital Metropolitano + 5 recorridos Red desviados (*publicado*).<br>**Capital/Permisos:** hasta US$35M / >US$50M (*estimado publicado*), 58.000 UF Holanda, y en el SEIM solo **49,9%** cumple plazos (~**85 días** promedio). |
-| **S04** | **Solución: High-Concept → Cómo funciona → Beneficios** | `0:40–0:55` | **High-Concept:** *"El túnel de viento digital del tránsito urbano: certeza antes de construir."*<br>**3 pasos:** Cargas caso/PDF → Simulas misma demanda y detectas traslado → **Karp** optimiza + VPN.<br>**Beneficios:** evita rediseños millonarios y entrega un Brief trazable. |
-| *(App)* | **Demo en vivo (REMUS · Powered by Karp)** | `0:55–1:55` | **Diego (`25 s`):** misma demanda (`1.680 = 1.680`), capas reales (Censo, OSM, `PC207`) + IA con confirmación.<br>**Rodolfo (`35 s`):** traslado (`20 → 22` / `8 → 24`) → **Karp** (`5.275 → 2.831 veh·min`, `20/22`; Holanda en carga alta `feasible=False`) + VPN (`−102,21` a `−37,16` M USD *estimado*) + **El Cortijo** + Brief. |
-| **S05** | **Segmento + Mercado (`TAM/SAM/SOM`) + Modelo B2B/B2B2G** | `1:55–2:25` | Todo unido: quién paga primero, tamaño de mercado en Chile con fuentes MTT/SEIM y SEA, y cómo cobramos (**Piloto pagado** → validar salto a **SaaS**). |
-| **S06** | **Construido hoy + Next Steps (Ñuñoa & Patagónica) + Plan US$12.000** | `2:25–2:45` | Qué ya funciona hoy, brecha real en Ñuñoa (`MOV-Dcs-04` vs licitación `5482-101-LR26` de drones/seguridad), piloto El Cortijo y asignación exacta de los **US$12.000**. |
-| **S07** | **Equipo** | `2:45–2:52` | Diego Muñoz, Rodolfo Hidalgo, Juan Ignacio Rodríguez. |
-| **S08** | **Cierre en eco** | `2:52–3:00` | Pregunta retórica conectada al hook. |
-| **S09** | **Contraportada (Q&A)** | `0 s` *(fija)* | Logo **REMUS** + *"No planifiques a ciegas. Prueba Remus."* + *"¿Preguntas?"* |
-| **S10** | **Anexo / Hoja Maestra: Lean Canvas (9 bloques)** | *respaldo* | Grilla completa de los 9 bloques para Q&A de negocio. |
+| **01** | **Portada** | `0 s` *(telón)* | Fondo Basalt `#09090B` + isotipo/lockup **REMUS** (Acueducto Gemelo). |
+| **02** | **Hook** | `0:00–0:15` | Arreglar una esquina y colapsar la de al lado. Cifras visibles: **50 problemáticas · 20 casos · 3 modelados**. |
+| **03** | **Problema (2 caras) + Datos duros** | `0:15–0:40` | **Ciudad:** Hospital Metropolitano + 5 recorridos Red desviados (*publicado*).<br>**Capital/Permisos:** hasta US$35M / >US$50M (*estimado publicado*), 58.000 UF Holanda, y en el SEIM solo **49,9%** cumple plazos (~**85 días** promedio). |
+| **04** | **Solución** | `0:40–0:55` | *"El túnel de viento digital del tránsito urbano: certeza antes de construir."* Misma demanda, detección de traslado, **Karp** optimiza sin empeorar calles vecinas. |
+| **05** | **Demo en vivo (REMUS · Powered by Karp)** | `0:55–1:55` | **Diego (`25 s`):** misma demanda (`1.680 = 1.680`), capas reales (Censo, OSM, `PC207`) + IA con confirmación.<br>**Rodolfo (`35 s`):** traslado (`20 → 22` / `8 → 24`) → **Karp** (`5.275 → 2.831 veh·min`, `20/22`; Holanda en carga alta `feasible=False`) + VPN (`−102,21` a `−37,16` M USD *estimado*). |
+| **06** | **Mercado (`TAM/SAM/SOM`) + Modelo B2B/B2B2G** | `1:55–2:25` | Comprador ampliado: inmobiliarias, consultoras IMIV/EISTU, concesionarias, puertos y desarrolladores de centros comerciales. Tamaño de mercado en Chile (MTT/SEIM, SEA) y cobro (**Piloto pagado** → **SaaS**). |
+| **07** | **Construido hoy + Próximos pasos + Plan US$12.000** | `2:25–2:45` | Qué funciona hoy; próximos pasos con salidas de autopista, puertos, puentes, centros comerciales (**El Cortijo**, única mención) y el cruce que Ñuñoa priorizó (`MOV-Dcs-04`); uso de los **US$12.000**. |
+| **08** | **Equipo** | `2:45–2:52` | Juan Ignacio Rodríguez · Diego Muñoz · Rodolfo Hidalgo (orden de la lámina, izquierda a derecha). |
+| **09** | **Cierre en eco** | `2:52–3:00` | Pregunta retórica conectada al hook. |
+| **10** | **Preguntas (Q&A)** | `0 s` *(fija)* | Logo **REMUS** + *"No planifiques a ciegas. Prueba Remus."* + *"¿Preguntas?"* |
+
+> El Lean Canvas **ya no es lámina** del pitch; queda como respaldo de Q&A en la sección 4.
 
 ---
 
@@ -48,23 +49,26 @@
 
 ---
 
-## 3. Guion Completo Listo para Ensayar (3:00 min · 180 s)
+## 3. Guion Completo Listo para Ensayar (3:00 min · 180 s · ~155 ppm)
 
-| Tiempo | Lámina / Pantalla | Quién | Guion hablado exacto |
+| Tiempo | Lámina | Quién | Guion hablado exacto |
 |---|---|---|---|
-| `0:00–0:15` *(15 s)* | **S01** *(telón)* → **S02** | **Rodolfo** | «A todos nos ha pasado: arreglan el semáforo de una esquina… y el taco aparece al doble en la calle de al lado. El problema no es llegar 5 minutos tarde: es frenar una ambulancia, colapsar un paradero y gastar millones en obras que solo mueven el problema de vereda.» |
-| `0:15–0:40` *(25 s)* | **S03** | **Rodolfo** | «Miren Costanera Center: **54 medidas** con costo *estimado publicado* de hasta **35 millones de dólares** —y más de **50 millones** en valorización preliminar—, **58.000 UF** en la salida por Holanda frente al Hospital Metropolitano y **cinco recorridos de Red** desviados. ¿Por qué cuesta tanto destrabar esto? En Chile, en el **SEIM** solo el **49,9%** de los proyectos cumple plazos y demoran **85 días** en promedio, porque aprobar mirando solo promedios oculta si el taco se va a la calle vecina.» |
-| `0:40–0:55` *(15 s)* | **S04** | **Rodolfo** | «**REMUS es el túnel de viento digital del tránsito urbano: certeza antes de construir.** Subes un caso o PDF, simulamos Base vs Propuesta con la **misma demanda** para detectar si la fila se traslada, y nuestro motor **Karp** optimiza los tiempos sin empeorar transversales. Así evitas rediseños millonarios y entregas evidencia trazable a la autoridad. Diego se los muestra en vivo.» |
-| `0:55–1:20` *(25 s)* | **App REMUS en vivo** | **Diego** | «Cargamos **Nueva Tajamar** con capas reales: OSM, **12.098 residentes** del Censo 2024 y el paradero **PC207** vía Croma. Simulamos Base vs Propuesta con exactamente **1.680 viajes** en ambos escenarios (`0` viajes perdidos). Y si llega un PDF normativo, nuestra IA propone los cambios validados contra el grafo, siempre con **confirmación humana** antes de simular.» |
-| `1:20–1:55` *(35 s)* | **App REMUS en vivo** | **Rodolfo** | «Miren el resultado: la propuesta fija baja la demora, pero REMUS la **rechaza** porque sube la cola de salida de **20 a 22 vehículos** —y en Holanda sube hacia el hospital de **8 a 24**. Ahora apretamos **Karp**: en menos de un segundo baja la demora *estimada* de **5.275 a 2.831 veh·min** manteniendo la transversal en **20 de 22**. Y en Holanda con carga alta, si no da la física, avisa **infactible**. Todo eso baja a plata en **Costo del atraso**: bajo *supuestos* de 18 meses y US$35M, el VPN *estimado* cae entre **−102 y −37 millones**. Y el mismo motor corre hoy en **El Cortijo**, en Conchalí, para **Patagónica**.» |
-| `1:55–2:25` *(30 s)* | **S05** | **Rodolfo** | «¿Quién paga esto? Modelo **B2B y B2B2G**: vendemos a **desarrolladores inmobiliarios, operadores y consultoras IMIV/EISTU**, que llevan nuestro **Executive Brief** trazable a la autoridad —quien conserva la decisión. En Chile ingresan ~**1.780 proyectos/año** al SEIM (**TAM US$5,3M–8,9M** *estimado*), ~**650** de impacto medio/alto (**SAM US$3,2M–5,2M**). Partimos con **10–15 pilotos pagados** en RM y Concepción (**SOM US$40K–90K Año 1**) antes de escalar a **SaaS**.» |
-| `2:25–2:45` *(20 s)* | **S06** | **Rodolfo** | «Hoy ya construimos el motor completo, Karp, 3 escenarios y exportación offline. Nuestro siguiente paso es terreno: cerrar pilotos B2B con inmobiliarias y consultoras, adaptándonos a cada cruce o necesidad del cliente, con casos concretos como **El Cortijo** y el cruce **`MOV-Dcs-04` en Ñuñoa**. Con los **US$12.000** financiamos aforos para 2–3 pilotos pagados, calibración multi-corredor y salida comercial.» |
-| `2:45–2:52` *(7 s)* | **S07** | **Rodolfo** | «Somos tres ingenieros complementarios: **Diego Muñoz** en arquitectura e ingeniería de sistemas, **Juan Ignacio Rodríguez** en finanzas y evidencia regulatoria, y **Rodolfo Hidalgo** en producto, optimización y modelo de negocio.» |
-| `2:52–3:00` *(8 s)* | **S08** → **S09** | **Rodolfo** | «Si hoy puedes probar tu decisión en la ciudad antes de invertir, arrendar o construir… ¿por qué seguir decidiendo a ciegas? **No planifiques a ciegas. Prueba Remus.**» |
+| `0:00–0:15` *(15 s)* | **01** *(telón)* → **02** | **Rodolfo** | «Arreglan el semáforo de una esquina… y el taco aparece al doble en la calle de al lado. No es llegar tarde: es frenar una ambulancia y gastar millones en obras que solo mueven el problema.» |
+| `0:15–0:40` *(25 s)* | **03** | **Rodolfo** | «Miren Costanera Center: **54 medidas** con costo *estimado publicado* de hasta **35 millones de dólares** —y más de **50 millones** en valorización preliminar—, **58.000 UF** en la salida por Holanda frente al Hospital Metropolitano y **cinco recorridos de Red** desviados. ¿Por qué cuesta tanto destrabar esto? En el **SEIM** solo el **49,9%** de los proyectos cumple plazos y demoran **85 días** en promedio, porque aprobar mirando solo promedios oculta si el taco se va a la calle vecina.» |
+| `0:40–0:55` *(15 s)* | **04** | **Rodolfo** | «**REMUS es el túnel de viento digital del tránsito urbano.** Simulamos la propuesta con la misma demanda, detectamos si la fila se traslada, y **Karp** optimiza sin empeorar las calles vecinas. Diego se los muestra en vivo.» |
+| `0:55–1:20` *(25 s)* | **05** *(demo)* | **Diego** | «Cargamos **Nueva Tajamar** con capas reales: OSM, Censo 2024 y el paradero **PC207** vía Croma. Simulamos Base y Propuesta con exactamente **1.680 viajes** en ambos, cero perdidos. Si llega un PDF normativo, la IA propone cambios validados contra el grafo, con **confirmación humana** antes de simular.» *(Decir la frase del PDF solo si el flujo PDF → IA funciona de punta a punta en vivo; si no, omitirla.)* |
+| `1:20–1:55` *(35 s)* | **05** *(demo)* | **Rodolfo** | «La propuesta fija baja la demora, pero REMUS la **rechaza**: la cola de salida sube de **20 a 22**, y en Holanda, hacia el hospital, de **8 a 24**. Apretamos **Karp**: en menos de un segundo la demora *estimada* baja de **5.275 a 2.831 veh·min** sin pasar de **20 de 22**. Con más demanda, en Holanda, si la física no da, lo dice: **infactible**. Con 18 meses de atraso, el VPN *estimado* cae entre **−102 y −37 millones de dólares**. El mismo motor ya corre en otros accesos.» |
+| `1:55–2:25` *(30 s)* | **06** | **Rodolfo** | «¿Quién paga? Modelo **B2B y B2B2G**: inmobiliarias, consultoras **IMIV/EISTU**, concesionarias, puertos y desarrolladores de centros comerciales, que llevan nuestro **Executive Brief** trazable a la autoridad, quien conserva la decisión. En Chile ingresan ~**1.780 proyectos/año** al SEIM (**TAM US$5,3M–8,9M** *estimado*), ~**650** de impacto medio/alto (**SAM US$3,2M–5,2M**). Partimos con **10–15 pilotos pagados** (**SOM US$40K–90K Año 1**) antes de escalar a **SaaS**.» |
+| `2:25–2:45` *(20 s)* | **07** | **Rodolfo** | «Hoy ya funciona el motor completo: Karp, tres escenarios y exportación offline. El mismo motor ya tiene en carpeta salidas de autopista, puertos, puentes, nuevos centros comerciales —como **El Cortijo**— y un cruce que **Ñuñoa ya priorizó**. Con los **US$12.000** financiamos aforos para 2–3 pilotos pagados.» |
+| `2:45–2:52` *(7 s)* | **08** | **Rodolfo** | «Tres ingenieros: **Juan Ignacio Rodríguez** en finanzas y evidencia regulatoria, **Diego Muñoz** en arquitectura, simulación e integración, y yo en producto y optimización.» |
+| `2:52–3:00` *(8 s)* | **09** → **10** | **Rodolfo** | «Si hoy puedes probar tu decisión en la ciudad antes de invertir, arrendar o construir… ¿por qué seguir decidiendo a ciegas? **No planifiques a ciegas. Prueba Remus.**» |
+
+> «Infactible» corresponde solo a **Holanda con carga alta** (cola 34/34 > límite 85 %). Nueva Tajamar es factible en las tres cargas (largos OSM, *estimado*).
+> El Cortijo se nombra **una sola vez** (lámina 07); en la demo se dice «otros accesos».
 
 ---
 
-## 4. Lean Canvas (S10 · 9 Bloques)
+## 4. Lean Canvas (respaldo de Q&A, fuera del pitch)
 
 | Bloque | Contenido REMUS · Powered by Karp |
 |---|---|
