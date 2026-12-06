@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { assessAll, type ComparisonIntegrity } from "../domain/comparisonIntegrity";
 import { shortLoad } from "./labels";
 import { api, type Accepted } from "../infrastructure/api/client";
 import { allLayers, buildRedCoverageLayer, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayerKey, type ContextLayers } from "./contextLayers";
@@ -31,6 +32,8 @@ export function useAppState(initialEntry: string | null = null) {
   const projectsRef = useRef<ProjectSummary[] | null>(null);
   projectsRef.current = projects;
   const [notice, setNotice] = useState<string | null>(null);
+  /** Contrato: id pedido en la URL que no existe (ni proyecto ni caso). La UI debe avisar y ofrecer elegir. */
+  const [entryNotFound, setEntryNotFound] = useState<string | null>(null);
   const resim = useRef(false);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [comparisons, setComparisons] = useState<ComparisonResult[]>([]);
@@ -139,6 +142,7 @@ export function useAppState(initialEntry: string | null = null) {
         setCaseId(want);
         setProjectId(plist?.find((x) => x.kind === "demo" && x.base_case_id === want)?.id ?? null);
       } else if (ids.length) {
+        if (want) setEntryNotFound(want);
         const first = ids.includes("costanera_nueva_tajamar") ? "costanera_nueva_tajamar" : ids[0];
         setCaseId(first);
         setProjectId(plist?.find((x) => x.kind === "demo" && x.base_case_id === first)?.id ?? null);
@@ -376,7 +380,11 @@ export function useAppState(initialEntry: string | null = null) {
     if (detail && resim.current && detail.id === caseId) { resim.current = false; void simulate(null, caseId, { fromHistory: true }); }
   }, [detail, caseId, simulate]);
 
+  /** Contrato: integridad (misma demanda + balance) de TODAS las comparaciones vigentes. Sin `valid`, no hay veredicto ni exportación. */
+  const integrity: ComparisonIntegrity = useMemo(() => assessAll(comparisons), [comparisons]);
+
   return {
+    integrity, entryNotFound, clearEntryNotFound: () => setEntryNotFound(null),
     notice, clearNotice: () => setNotice(null), applyCalibration,
     caseIds, caseId, setCaseId, projects, projectId, projectDetail, selectEntry, createProject, reloadSaved, requestRefine, refreshProjects, detail, comparisons, selected, setSelected, usedProposal, evidence,
     vpnReq, setVpnReq, vpn, vpnUsedReq, usedPatch, layers, ctxVisible, setCtxVisible, draft, pipeline, confirmed, setConfirmed, busy,
