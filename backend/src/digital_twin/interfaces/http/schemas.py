@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -36,6 +38,18 @@ class CompareRequestDTO(BaseModel):
     dt_s: int = Field(default=5, ge=1, le=15)
     record_timeline: bool = True
     proposal: ProposalPatchDTO | None = None
+
+
+class OptimizeRequestDTO(BaseModel):
+    case_id: str
+    demand_id: str | None = None
+    dt_s: int = Field(default=5, ge=1, le=15)
+    max_transversal_saturation: float = Field(default=0.85, gt=0.0, le=1.0)
+    min_green_s: int = Field(default=10, ge=5, le=180)
+    max_green_s: int = Field(default=120, ge=5, le=180)
+    objective: Literal["veh_delay", "person_delay"] = "veh_delay"
+    preserve_cycle: bool = True
+    max_evaluations: int = Field(default=80, ge=1, le=300)
 
 
 class DelayVpnRequestDTO(BaseModel):
