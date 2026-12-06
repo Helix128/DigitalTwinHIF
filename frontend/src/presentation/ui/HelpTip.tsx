@@ -112,7 +112,7 @@ export function HelpTip({ text, label, side = "top", children, className, onActi
           } else if (event.detail) f.click();
           else f.toggle();
         }}
-        className={className ?? "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full align-middle text-ink-subtle transition-colors hover:text-accent focus-visible:text-accent"}>
+        className={className ?? "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full align-middle text-ink-subtle hover:text-accent focus-visible:text-accent"}>
         {children ?? <IconHelp width={15} height={15} />}
       </button>
       <Bubble id={id} text={text} f={f} />
