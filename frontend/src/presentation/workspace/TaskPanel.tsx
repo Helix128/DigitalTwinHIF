@@ -84,7 +84,7 @@ export function TaskPanel(p: Props) {
   const more: BarAction[] = plan.more.map((k) => ({ key: k, label: actions[k].label, onClick: actions[k].run, title: actions[k].title, disabled: !p.caseReady || busyAny }));
 
   return (
-    <div id="panel-intervencion" tabIndex={-1} className="flex flex-col outline-none">
+    <div className="flex flex-col">
       <TabList id="task" label={copy.tabs.label} tabs={[{ key: "probar", label: copy.tabs.probar }, { key: "ajustar", label: copy.tabs.ajustar }, { key: "proyecto", label: copy.tabs.proyecto }] as { key: TaskTab; label: string }[]}
         value={tab} onChange={setTab} className="grid grid-cols-3 border-b border-line bg-surface px-2" />
 

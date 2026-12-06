@@ -54,6 +54,8 @@ interface Props {
   comparisonValid?: boolean;
   /** Controles del contenedor al final de la barra (solo mapa, paneles, ayuda): un único sitio para mostrar u ocultar paneles. */
   toolbarEnd?: ReactNode;
+  /** «Saltar al panel»: el contenedor abre y enfoca el panel de intervención. */
+  onSkipToPanel?: () => void;
 }
 
 export function ComparisonMap(props: Props) {
@@ -162,7 +164,7 @@ export function ComparisonMap(props: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <button type="button" className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:left-2 focus-visible:top-2 focus-visible:z-30 btn btn-primary btn-sm"
-        onClick={() => { const el = document.getElementById("panel-intervencion"); el?.scrollIntoView({ block: "nearest" }); el?.focus(); }}>Saltar al panel</button>
+        onClick={() => { if (props.onSkipToPanel) props.onSkipToPanel(); else document.getElementById("panel-intervencion")?.focus(); }}>Saltar al panel</button>
       <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-1.5 text-body">
         {props.panelControls}
         <Disclosure label="Vista" panelClassName="w-[min(18rem,calc(100vw-2rem))] space-y-2">

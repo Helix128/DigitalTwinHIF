@@ -24,7 +24,7 @@ import { LoadingBanner, LoadingBar } from "../ui/Loading";
 
 const readShortcuts = () => { try { return window.localStorage.getItem(SHORTCUTS_KEY) !== "off"; } catch { return true; } };
 
-/** Mesa de trabajo: tarea (izq.) · escenario con mapas (centro) · respuesta (der.). En pantallas angostas: mapa arriba y hoja Probar/Resultado. */
+/** Mesa de trabajo: tarea (izq.) · escenario con mapas (centro) · respuesta (der.). En pantallas angostas: mapa arriba y hoja Intervención/Resultados. */
 export function Workspace() {
   const { query } = useRoute();
   const s = useAppState(query.get("p"));
@@ -77,6 +77,16 @@ export function Workspace() {
   const toggleSide = (side: Side) => {
     if (side === "left" ? leftOpen : rightOpen) rescueFocus([side]);
     update((l) => togglePanel(l, side));
+  };
+  /** «Saltar al panel»: abre la hoja o el panel si estaban ocultos y mueve el foco al panel de intervención. */
+  const skipToPanel = () => {
+    setSheet("probar");
+    if (!leftOpen) update((l) => togglePanel(l, "left"));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = document.getElementById("panel-intervencion");
+      el?.scrollIntoView({ block: "nearest" });
+      el?.focus();
+    }));
   };
   const focusMode = () => {
     if (!mapOnly) rescueFocus(["left", "right"]);
@@ -158,40 +168,19 @@ export function Workspace() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface">
-      <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface-elevated px-3 py-1.5 sm:min-h-12 sm:flex-nowrap sm:py-1 sm:px-4">
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-line bg-surface-elevated px-3 py-1.5 sm:min-h-12 sm:flex-nowrap sm:py-1 sm:px-4">
         <Link to="/" className="flex items-center gap-2 text-ink" aria-label="Remus, ir al inicio">
           <span aria-hidden="true"><RemusLockup height={26} /></span>
           <span className="sr-only">REMUS, ir al inicio</span>
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-body font-medium text-ink" title={title}>{title}</h1>
-        <nav aria-label="Principal" className="flex items-center gap-1 sm:ml-auto">
-          <Link to="/proyectos" className="btn btn-ghost btn-sm">Proyectos</Link>
-        </nav>
-        <ExecutiveBriefButton s={s} />
-        <Link to="/admin" className="text-meta text-ink-subtle underline-offset-2 hover:text-ink hover:underline" title="Zona del operador del sistema">Administración</Link>
-        {/* Avisos superpuestos bajo la barra: no empujan ni reducen la mesa. */}
-        {(s.entryNotFound || s.notice || s.error) && <div className="absolute inset-x-0 top-full z-30 flex flex-col bg-surface-elevated shadow-lg">
-        {s.entryNotFound && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-warning/50 bg-warning-soft px-4 py-2 text-body text-ink">
-            <IconAlert className="shrink-0 text-warning" />
-            <span className="min-w-0 flex-1">El proyecto «{s.entryNotFound}» no existe. No se cargó ningún caso.</span>
-            <Link to="/proyectos" className="btn btn-secondary btn-sm">Elegir un proyecto</Link>
-            <button type="button" onClick={s.clearEntryNotFound} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
-          </div>
-        )}
-        {s.notice && (
-          <div role="status" className="flex items-start gap-2 border-b border-positive/40 bg-positive-soft px-4 py-2 text-body text-ink">
-            <IconCheck className="mt-0.5 shrink-0 text-positive" /> <span className="min-w-0 flex-1">{s.notice}</span>
-            <button type="button" onClick={s.clearNotice} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
-          </div>
-        )}
-        {s.error && (
-          <div role="alert" className="flex items-start gap-2 border-b border-negative/40 bg-negative-soft px-4 py-2 text-body text-ink">
-            <IconAlert className="mt-0.5 shrink-0 text-negative" /> <span className="min-w-0 flex-1">{s.error}</span>
-            <button type="button" onClick={s.clearError} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
-          </div>
-        )}
-        </div>}
+        <h1 className="order-last w-full min-w-0 truncate text-body font-medium text-ink sm:order-none sm:w-auto sm:flex-1" title={title}>{title}</h1>
+        <div className="ml-auto flex items-center gap-1 sm:gap-3">
+          <nav aria-label="Principal" className="flex items-center gap-1">
+            <Link to="/proyectos" className="btn btn-ghost btn-sm">Proyectos</Link>
+          </nav>
+          <ExecutiveBriefButton s={s} />
+          <Link to="/admin" className="hidden text-meta text-ink-subtle underline-offset-2 hover:text-ink hover:underline sm:inline" title="Zona del operador del sistema">Administración</Link>
+        </div>
         {Object.values(s.busy).some(Boolean) && <LoadingBar label="Actividad del modelo" className="pointer-events-none absolute inset-x-0 bottom-0" />}
       </header>
 
@@ -218,18 +207,18 @@ export function Workspace() {
                 stopsGeoJson={readyLayer(s.layers.stops)?.fc ?? null}
                 contextVisible={s.ctxVisible} onContextVisibleChange={s.setCtxVisible}
                 layerStatus={s.layers} highlightId={hoverLink} onHoverLink={setHoverLink}
-                panelControls={leftToggle} toolbarEnd={toolbarEnd}
+                panelControls={leftToggle} toolbarEnd={toolbarEnd} onSkipToPanel={skipToPanel}
                 {...mapBridge} />
             )}
           </div>
         </main>
 
-        <TabList id="sheet" label="Hoja de trabajo" tabs={[{ key: "probar", label: "Probar" }, { key: "resultado", label: "Resultado" }] as { key: "probar" | "resultado"; label: string }[]}
+        <TabList id="sheet" label="Hoja de trabajo" tabs={[{ key: "probar", label: "Intervención" }, { key: "resultado", label: "Resultados" }] as { key: "probar" | "resultado"; label: string }[]}
           value={sheet} onChange={setSheet} controls={{ probar: "sheet-panel-probar", resultado: "sheet-panel-resultado" }}
           className="order-2 flex border-y border-line bg-surface-elevated lg:hidden"
           tabClass={(sel) => `label min-h-11 flex-1 border-b-2 text-title ${sel ? "border-accent text-ink" : "border-transparent font-normal text-ink-muted"}`} />
 
-        <aside id="panel-intervencion" aria-label="Intervención" className={`order-3 min-h-0 overscroll-contain bg-surface-elevated lg:order-1 lg:block ${leftOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "probar" ? "block" : "hidden"}`}>
+        <aside id="panel-intervencion" tabIndex={-1} aria-label="Intervención" className={`outline-none order-3 min-h-0 overscroll-contain bg-surface-elevated lg:order-1 lg:block ${leftOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "probar" ? "block" : "hidden"}`}>
           {!leftOpen && (
             <div aria-hidden className="hidden h-full flex-col items-center py-3 lg:flex">
               <span className="label select-none text-micro font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl] rotate-180">INTERVENCIÓN</span>
@@ -264,6 +253,31 @@ export function Workspace() {
         <PanelSplitter side="left" layout={layout} viewport={viewport} update={update} controls="panel-intervencion" label="de intervención" />
         <PanelSplitter side="right" layout={layout} viewport={viewport} update={update} controls="panel-resultados" label="de resultados" />
       </div>
+      {/* Avisos como toast abajo a la derecha: no empujan la mesa ni tapan la barra Vista/Capas ni el encabezado de Resultados. */}
+      {(s.entryNotFound || s.notice || s.error) && (
+        <div className="pointer-events-none fixed inset-x-3 bottom-3 z-40 flex flex-col items-stretch gap-2 sm:left-auto sm:right-4 sm:w-[min(26rem,calc(100vw-2rem))]">
+          {s.entryNotFound && (
+            <div role="alert" className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-control border border-warning/50 bg-warning-soft px-3 py-2 text-body text-ink shadow-lg">
+              <IconAlert className="shrink-0 text-warning" />
+              <span className="min-w-0 flex-1">El proyecto «{s.entryNotFound}» no existe. No se cargó ningún caso.</span>
+              <Link to="/proyectos" className="btn btn-secondary btn-sm">Elegir un proyecto</Link>
+              <button type="button" onClick={s.clearEntryNotFound} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
+            </div>
+          )}
+          {s.notice && (
+            <div role="status" className="pointer-events-auto flex items-start gap-2 rounded-control border border-positive/40 bg-positive-soft px-3 py-2 text-body text-ink shadow-lg">
+              <IconCheck className="mt-0.5 shrink-0 text-positive" /> <span className="min-w-0 flex-1">{s.notice}</span>
+              <button type="button" onClick={s.clearNotice} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
+            </div>
+          )}
+          {s.error && (
+            <div role="alert" className="pointer-events-auto flex items-start gap-2 rounded-control border border-negative/40 bg-negative-soft px-3 py-2 text-body text-ink shadow-lg">
+              <IconAlert className="mt-0.5 shrink-0 text-negative" /> <span className="min-w-0 flex-1">{s.error}</span>
+              <button type="button" onClick={s.clearError} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

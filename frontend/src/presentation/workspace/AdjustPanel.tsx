@@ -109,6 +109,8 @@ export function AdjustPanel(p: AdjustProps) {
 
   const chips = overrideChips(overrides, p.detail);
   const shown = allChips ? chips : chips.slice(0, MAX_CHIPS);
+  /** Con un plan optimizado ya mostrado y nada editado, no se ofrece un «Aplicar 0 ajustes». */
+  const planShown = !!p.optResult && !p.optRunning;
   const editable = !!p.projectId && !!p.project?.editable;
   const els = model.groups.find((g) => g.group === active)?.elements ?? [];
 
@@ -175,7 +177,10 @@ export function AdjustPanel(p: AdjustProps) {
         <p className="text-meta text-ink-subtle"><span className="font-semibold">{t.notModeled}:</span> {model.readOnly.map((s) => describeManualParam(s.parametro, p.detail)).join(" · ")}</p>
       )}
 
-      {mode === "manual" && tabs.length > 0 && (
+      {mode === "manual" && tabs.length > 0 && valid.length === 0 && planShown && (
+        <p role="status" className="text-meta text-ink-muted">{t.planShown}</p>
+      )}
+      {mode === "manual" && tabs.length > 0 && !(valid.length === 0 && planShown) && (
         <ActionBar sticky
           primary={{ label: p.applying ? t.applying : t.apply(valid.length), onClick: () => void applyManual(), busy: p.applying, disabled: !confirmed || valid.length === 0 || hasErrors || p.simulating }}
           note={valid.length > 0 ? (

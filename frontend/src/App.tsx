@@ -20,7 +20,8 @@ function ProjectLoadProblem({ failure, onRetry }: { failure: ProjectLoadFailure;
   useEffect(() => { title.current?.focus(); }, [failure]);
   return (
     <AppShell>
-      <main id="contenido" role="alert" className="mx-auto max-w-xl px-4 py-16">
+      <div className="mx-auto max-w-6xl px-4 py-16">
+      <main id="contenido" role="alert" className="max-w-xl">
         <h1 ref={title} tabIndex={-1} className="text-title text-ink outline-none">{copy.title}</h1>
         <p className="mt-2 text-body text-ink-muted">{copy.body}</p>
         <div className="mt-5 flex flex-wrap gap-2">
@@ -29,6 +30,7 @@ function ProjectLoadProblem({ failure, onRetry }: { failure: ProjectLoadFailure;
             : <Link to="/proyectos" className="btn btn-primary">{copy.primary}</Link>}
         </div>
       </main>
+      </div>
     </AppShell>
   );
 }
@@ -70,11 +72,13 @@ export function App() {
   if (path.startsWith("/admin/")) return <AppShell><Suspense fallback={<RouteLoading label="Cargando administración…" />}><AdminPage section={path.slice(7).split("/")[0]} /></Suspense></AppShell>;
   return (
     <AppShell>
-      <main id="contenido" className="mx-auto max-w-xl px-4 py-16">
+      <div className="mx-auto max-w-6xl px-4 py-16">
+      <main id="contenido" className="max-w-xl">
         <h1 className="text-2xl font-semibold text-ink">Página no encontrada</h1>
         <p className="mt-2 text-ink-muted">No encontramos esta dirección. Puedes volver a tus proyectos.</p>
         <Link to="/proyectos" className="btn btn-primary mt-5 inline-flex">Ir a mis proyectos</Link>
       </main>
+      </div>
     </AppShell>
   );
 }

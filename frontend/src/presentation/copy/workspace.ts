@@ -79,6 +79,7 @@ export const copy = {
     confirm: "Confirmo estos ajustes: quedan guardados como supuestos del proyecto y se aplican al simular",
     apply: (n: number) => `Aplicar ${n} ${n === 1 ? "ajuste" : "ajustes"} y simular`,
     applying: "Aplicando…",
+    planShown: "El plan propuesto ya se muestra en Resultados. Edita un valor si quieres aplicar tus propios ajustes.",
     nothingToApply: "Edita un valor para poder aplicarlo.",
     demoCopy: "Si partes de un caso demo, se crea un proyecto tuyo con los cambios; el caso original no se toca.",
     optimizer: {
