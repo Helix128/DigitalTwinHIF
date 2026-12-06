@@ -15,7 +15,7 @@ import { cleanSource, host, linkCodes } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
 import { Disclosure } from "../ui/Disclosure";
-import { progressLabel, useOsmCity } from "../../application/osm/useOsmCity";
+import { progressLabel, useOsmCity, type OsmProgress } from "../../application/osm/useOsmCity";
 import { SIMULATION_STATUS } from "../../application/labels";
 import { BUILDING_TONES } from "./city3d/extrusion";
 import { MAP } from "./palette";
@@ -23,6 +23,41 @@ import { CONTEXT_LAYERS, ScenarioMap, type ContextGeoJson, type ContextLayerKey,
 
 type Mode = "side" | "toggle";
 type View = "flat" | "city";
+export type MapViewport = { bbox: [number, number, number, number]; zoom: number };
+export type CameraPresetKey = "iso" | "corredor" | "planta";
+export const CAMERA_PRESETS: readonly { key: CameraPresetKey; label: string; pitch: number; bearing: number }[] = [
+  { key: "iso", label: "Isométrica", pitch: 55, bearing: -20 },
+  { key: "corredor", label: "Corredor", pitch: 66, bearing: 15 },
+  { key: "planta", label: "Planta", pitch: 0, bearing: 0 },
+];
+
+export function readMapViewport(m: MlMap): MapViewport | null {
+  const b = m.getBounds?.();
+  if (!b) return null;
+  const sw = b.getSouthWest(), ne = b.getNorthEast();
+  const zoom = m.getZoom();
+  if (!Number.isFinite(sw.lng) || !Number.isFinite(sw.lat) || !Number.isFinite(ne.lng) || !Number.isFinite(ne.lat) || !Number.isFinite(zoom)) return null;
+  return { bbox: [sw.lng, sw.lat, ne.lng, ne.lat], zoom };
+}
+
+export function countFrameCars(frame: MapFrame): number {
+  let queued = 0;
+  for (const f of frame.links.features) {
+    if (f.properties?.instant === true) {
+      queued += Math.max(0, Math.round(Number(f.properties.q) || 0));
+    }
+  }
+  return Math.min(3000, queued + frame.particles.features.length);
+}
+
+export function osmSourceSummary(p: OsmProgress): string {
+  if (p.phase === "idle") return "OSM en espera";
+  if (p.phase === "loading") return `OSM ${p.done}/${p.total}`;
+  if (p.phase === "done") return `OSM ${p.done}/${p.total}`;
+  if (p.phase === "partial") return `OSM ${p.done}/${p.total} parcial`;
+  if (p.phase === "fallback") return "Capa del caso";
+  return "Sin OSM";
+}
 const LS_VIEW = "remus.map.view", LS_LAYOUT = "remus.map.layout";
 function stored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try { const v = localStorage.getItem(key); return allowed.includes(v as T) ? (v as T) : fallback; } catch { return fallback; }
@@ -65,7 +100,17 @@ export function ComparisonMap(props: Props) {
   const setMode = (m: Mode) => withViewTransition(() => { setModeState(m); persist(LS_LAYOUT, m); }, flushSync, "map");
   const [view, setViewState] = useState<View>(() => stored<View>(LS_VIEW, ["flat", "city"], "flat"));
   const setView = (v: View) => withViewTransition(() => { setViewState(v); persist(LS_VIEW, v); }, flushSync, "map");
-  const osm = useOsmCity({ network, enabled: view === "city", fallbackBuildings: buildingsGeoJson });
+  const [viewport, setViewport] = useState<MapViewport | null>(null);
+  const vpTimer = useRef<number | null>(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  // Prop `viewport` para streaming dinámico por encuadre en `useOsmCity` (se reconcilia al integrar).
+  const osm = useOsmCity({
+    network,
+    enabled: view === "city",
+    viewport,
+    fallbackBuildings: buildingsGeoJson,
+  } as Parameters<typeof useOsmCity>[0]);
   const { contextVisible: ctxVisible, onContextVisibleChange: setCtxVisible } = props;
   const effectiveRedCoverageGeoJson = useMemo<ContextGeoJson>(() => {
     if (redCoverageGeoJson !== undefined) return redCoverageGeoJson;
@@ -81,6 +126,9 @@ export function ComparisonMap(props: Props) {
   const stopsSt = layerStatus?.stops;
   const stop = stopsSt?.status === "ready" && ctxVisible.stops ? { card: stopsSt.layer.stop ?? null, meta: stopsSt.layer.meta } : null;
   const [show, setShow] = useState<"base" | "proposal">("base");
+  const [cameraPreset, setCameraPreset] = useState<CameraPresetKey | null>(null);
+  const cameraPresetRef = useRef(cameraPreset);
+  cameraPresetRef.current = cameraPreset;
   const maps = useRef<{ base?: MlMap; proposal?: MlMap }>({});
   const syncing = useRef(false);
 
@@ -114,6 +162,8 @@ export function ComparisonMap(props: Props) {
   const particles = hasTl && !playback.reducedMotion;
   const hideBase = mode === "toggle" && show !== "base";
   const hideProp = mode === "toggle" && show !== "proposal";
+  const hideBaseRef = useRef(hideBase);
+  hideBaseRef.current = hideBase;
   // El mapa oculto (modo Alternar) no recalcula ni empuja geometrías: conserva su último cuadro.
   const lastFrames = useRef<{ base?: MapFrame; proposal?: MapFrame }>({});
   const frameFor = (key: "base" | "proposal", model: FlowModel, hidden: boolean): MapFrame => {
@@ -133,15 +183,75 @@ export function ComparisonMap(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sampleT, horizonS, comparison]);
 
+  const commitViewport = (m: MlMap) => {
+    const next = readMapViewport(m);
+    if (!next) return;
+    setViewport((prev) => {
+      if (prev && Math.abs(prev.zoom - next.zoom) < 0.02 && prev.bbox.every((v, i) => Math.abs(v - next.bbox[i]) < 1e-5)) return prev;
+      return next;
+    });
+  };
+  const scheduleViewport = (m: MlMap, delayMs = 280) => {
+    if (vpTimer.current !== null) window.clearTimeout(vpTimer.current);
+    if (viewRef.current !== "city") return;
+    if (delayMs <= 0) { vpTimer.current = null; commitViewport(m); return; }
+    vpTimer.current = window.setTimeout(() => { vpTimer.current = null; if (viewRef.current === "city") commitViewport(m); }, delayMs);
+  };
+  const attachedVp = useRef(new WeakSet<MlMap>());
+  useEffect(() => () => { if (vpTimer.current !== null) window.clearTimeout(vpTimer.current); }, []);
+
   const sync = (from: "base" | "proposal") => (m: MlMap) => {
     if (syncing.current) return;
+    const activeKey = cameraPresetRef.current;
+    if (activeKey) {
+      const p = CAMERA_PRESETS.find((x) => x.key === activeKey);
+      if (p && (Math.abs(m.getPitch() - p.pitch) > 2 || Math.abs(m.getBearing() - p.bearing) > 2)) {
+        setCameraPreset(null);
+      }
+    }
     const other = maps.current[from === "base" ? "proposal" : "base"];
-    if (!other) return;
-    syncing.current = true;
-    other.jumpTo({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() });
-    syncing.current = false;
+    if (other) {
+      syncing.current = true;
+      other.jumpTo({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() });
+      syncing.current = false;
+    }
+    if (viewRef.current === "city") scheduleViewport(m);
   };
-  const reg = (k: "base" | "proposal") => (m: MlMap) => { maps.current[k] = m; };
+  const reg = (k: "base" | "proposal") => (m: MlMap) => {
+    maps.current[k] = m;
+    if (!attachedVp.current.has(m)) {
+      attachedVp.current.add(m);
+      m.on("moveend", () => {
+        if (viewRef.current !== "city") return;
+        const active = (hideBaseRef.current ? maps.current.proposal : maps.current.base) ?? m;
+        if (m === active) scheduleViewport(m);
+      });
+    }
+    if (viewRef.current === "city" && (k === "base" ? !hideBaseRef.current : hideBaseRef.current)) {
+      scheduleViewport(m, 0);
+    }
+  };
+  useEffect(() => { setCameraPreset(null); }, [view, network.id]);
+  useEffect(() => {
+    if (view !== "city") {
+      if (vpTimer.current !== null) { window.clearTimeout(vpTimer.current); vpTimer.current = null; }
+      setViewport(null);
+      return;
+    }
+    const active = (hideBase ? maps.current.proposal : maps.current.base) ?? maps.current.base ?? maps.current.proposal;
+    if (active) scheduleViewport(active, 0);
+  }, [view, network.id, mode, show, hideBase]);
+
+  const applyCameraPreset = (preset: (typeof CAMERA_PRESETS)[number]) => {
+    setCameraPreset(preset.key);
+    const target = { pitch: preset.pitch, bearing: preset.bearing };
+    for (const m of [maps.current.base, maps.current.proposal]) {
+      if (!m) continue;
+      if (playback.reducedMotion) m.jumpTo(target);
+      else m.easeTo({ ...target, duration: 500 });
+    }
+  };
+  const visibleCars = countFrameCars(hideBase ? propFrame : baseFrame);
 
   // Al cambiar de modo o pestaña: resize explícito (además del ResizeObserver de cada mapa)
   // y re-sincronizar la cámara del mapa recién visible con la del otro.
@@ -195,12 +305,36 @@ export function ComparisonMap(props: Props) {
         <Disclosure label="Capas" panelClassName="w-[min(22rem,calc(100vw-2rem))]">
           <LayerToggles ctxData={ctxData} ctxVisible={ctxVisible} setCtxVisible={setCtxVisible} layerStatus={layerStatus} />
         </Disclosure>
-        {view === "city" && osm.progress.phase !== "idle" && (
-          <span role="status" aria-live="polite" className="text-micro tabular-nums text-ink-muted">{progressLabel(osm.progress)}</span>
-        )}
         <span className="ml-auto hidden text-meta text-ink-subtle sm:inline">{SIMULATION_STATUS} (salida del modelo), no medición</span>
         {props.toolbarEnd}
       </div>
+      {view === "city" && (
+        <div className="hud-3d-strip flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-micro">
+          <div role="group" aria-label="Cámara 3D" className="seg [&>button]:!px-2 [&>button]:!text-meta">
+            {CAMERA_PRESETS.map((preset) => (
+              <button key={preset.key} type="button" aria-pressed={cameraPreset === preset.key}
+                title={`${preset.label} (inclinación ${preset.pitch}°, rumbo ${preset.bearing}°)`}
+                onClick={() => applyCameraPreset(preset)}>
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <div role="status" aria-live="polite"
+            title={progressLabel(osm.progress) || "Telemetría de escena 2.5D"}
+            className="hud-3d-telemetry inline-flex items-center gap-1.5 px-2.5 py-0.5 text-micro text-ink-muted">
+            <span className="num text-ink">{osm.progress.buildings.toLocaleString("es-CL")}</span>
+            <span>edif.</span>
+            <span aria-hidden className="text-line-strong">·</span>
+            <span className="num text-ink">{osm.progress.trees.toLocaleString("es-CL")}</span>
+            <span>árb.</span>
+            <span aria-hidden className="text-line-strong">·</span>
+            <span className="num text-ink">{visibleCars.toLocaleString("es-CL")}</span>
+            <span>veh.</span>
+            <span aria-hidden className="text-line-strong">·</span>
+            <span className="num text-ink-subtle">{osmSourceSummary(osm.progress)}</span>
+          </div>
+        </div>
+      )}
 
       {/* Árbol estable (mismos wrappers en ambos modos): cambiar de modo solo cambia clases, nunca remonta MapLibre. */}
       <div className="@container min-h-[28rem] flex-1 shrink-0" data-vt-region="map">
@@ -222,8 +356,13 @@ export function ComparisonMap(props: Props) {
           <div className="mt-2 space-y-2 border-t border-line pt-2">
             <LinkPicker network={network} value={selectedLink ?? null} onChange={selectLink} />
             <div data-vt-region="sheet">
-              {link ? <LinkSheetView comparison={comparison} link={link} t={playback.t} />
-                : <p className="min-h-[7rem] text-body text-ink-subtle">Elige un tramo (o haz clic en el mapa) para ver su estado en el instante del reloj, su alerta de horizonte y sus máximos. Escape limpia la selección.</p>}
+              {link ? (
+                <div key={link.id} className="link-sheet-enter">
+                  <LinkSheetView comparison={comparison} link={link} t={playback.t} />
+                </div>
+              ) : (
+                <p className="min-h-[7rem] text-body text-ink-subtle">Elige un tramo (o haz clic en el mapa) para ver su estado en el instante del reloj, su alerta de horizonte y sus máximos. Escape limpia la selección.</p>
+              )}
             </div>
           </div>
         )}
