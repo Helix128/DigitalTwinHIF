@@ -241,6 +241,9 @@ function sharedTick(ts: number): void {
           srcSettled?.setData(settled);
         }
         srcAnim?.setData(animating);
+        if (map.getLayer("city-buildings-3d-anim")) {
+          map.setPaintProperty?.("city-buildings-3d-anim", "fill-extrusion-opacity", animator.lodFadeOpacity());
+        }
       }
       if (!animator.isActive()) {
         activeMaps.delete(map);
@@ -293,6 +296,9 @@ export function setCityData(
     (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(settled);
   }
   (map.getSource(CITY_SOURCES.buildingsAnim) as GeoJSONSource | undefined)?.setData(animating);
+  if (map.getLayer("city-buildings-3d-anim")) {
+    map.setPaintProperty?.("city-buildings-3d-anim", "fill-extrusion-opacity", animator.lodFadeOpacity());
+  }
 
   if (lastParksByMap.get(map) !== parks) {
     (map.getSource(CITY_SOURCES.parks) as GeoJSONSource | undefined)?.setData(parks);

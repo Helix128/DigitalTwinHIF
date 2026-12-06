@@ -264,7 +264,7 @@ describe("BuildingLifecycleAnimator", () => {
     expect(settledFc1.features[0]).toBe(settledFc2.features[0]);
   });
 
-  it("ejecuta micro-morph easeOutExpo 0.92 -> 1.0 en 240ms cuando cambia lod_tier", () => {
+  it("ejecuta fade de opacidad easeOutExpo 0.25 -> 1.0 en 240ms sin escalar Y cuando cambia lod_tier", () => {
     const animator = new BuildingLifecycleAnimator();
     const base = makePolyAtOffset("b-lod", 150, 20);
     const tier0 = { ...base, properties: { ...(base.properties ?? {}), lod_tier: 0 } };
@@ -272,18 +272,22 @@ describe("BuildingLifecycleAnimator", () => {
 
     animator.sync([tier0], 0, false);
     expect(animator.isActive()).toBe(false);
+    expect(animator.lodFadeOpacity()).toBe(1);
     expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
 
     expect(animator.sync([tier1], 1000, true)).toBe(true);
     expect(animator.isActive()).toBe(true);
-    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBeCloseTo(20 * 0.92, 5);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
+    expect(animator.lodFadeOpacity()).toBeCloseTo(0.25, 5);
 
     animator.step(1000 + LOD_TRANSITION_MS * 0.5);
-    const midExpected = 0.92 + (1 - 0.92) * easeOutExpo(0.5);
-    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBeCloseTo(20 * midExpected, 5);
+    const midExpected = 0.25 + 0.75 * easeOutExpo(0.5);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
+    expect(animator.lodFadeOpacity()).toBeCloseTo(midExpected, 5);
 
     animator.step(1000 + LOD_TRANSITION_MS);
     expect(animator.isActive()).toBe(false);
+    expect(animator.lodFadeOpacity()).toBe(1);
     expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
   });
 

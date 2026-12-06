@@ -214,7 +214,8 @@ interface BuildingTrack {
   targetHeight: number;
   currentScale: number;
   fromScale: number;
-  phase: "entering" | "settled" | "exiting";
+  lodOpacity: number;
+  phase: "entering" | "settled" | "exiting" | "lodFade";
   startMs: number;
   durationMs: number;
   settledFeature?: Feature;
@@ -290,9 +291,10 @@ export class BuildingLifecycleAnimator {
           prevTier !== nextTier &&
           activeAnimCount < MAX_ANIMATING_BUILDINGS
         ) {
-          existing.phase = "entering";
-          existing.fromScale = 0.92;
-          existing.currentScale = 0.92;
+          existing.phase = "lodFade";
+          existing.fromScale = 1;
+          existing.currentScale = 1;
+          existing.lodOpacity = 0.25;
           existing.startMs = nowMs;
           existing.durationMs = LOD_TRANSITION_MS;
           existing.settledFeature = undefined;
@@ -303,6 +305,7 @@ export class BuildingLifecycleAnimator {
           existing.phase = "settled";
           existing.fromScale = 1;
           existing.currentScale = 1;
+          existing.lodOpacity = 1;
           existing.settledFeature = undefined;
           this.settledDirty = true;
           changed = true;
@@ -319,6 +322,7 @@ export class BuildingLifecycleAnimator {
           targetHeight,
           currentScale: shouldAnimate ? 0 : 1,
           fromScale: shouldAnimate ? 0 : 1,
+          lodOpacity: 1,
           phase: shouldAnimate ? "entering" : "settled",
           startMs: nowMs,
           durationMs: ENTER_DURATION_MS,
@@ -366,12 +370,25 @@ export class BuildingLifecycleAnimator {
         if (t >= 1) {
           track.currentScale = 1;
           track.fromScale = 1;
+          track.lodOpacity = 1;
           track.phase = "settled";
           track.settledFeature = undefined;
           this.settledDirty = true;
         } else {
           const e = easeOutExpo(t);
           track.currentScale = track.fromScale + (1 - track.fromScale) * e;
+        }
+      } else if (track.phase === "lodFade") {
+        const t = (nowMs - track.startMs) / track.durationMs;
+        if (t >= 1) {
+          track.currentScale = 1;
+          track.fromScale = 1;
+          track.lodOpacity = 1;
+          track.phase = "settled";
+          track.settledFeature = undefined;
+          this.settledDirty = true;
+        } else {
+          track.lodOpacity = 0.25 + 0.75 * easeOutExpo(t);
         }
       } else {
         const t = (nowMs - track.startMs) / EXIT_DURATION_MS;
@@ -385,6 +402,17 @@ export class BuildingLifecycleAnimator {
     }
 
     return advanced;
+  }
+
+  /** Opacidad activa para edificios en transición LoD (`0.25 -> 1`); `1` en reposo o aparición/desaparición. */
+  lodFadeOpacity(): number {
+    let minOp = 1;
+    for (const track of this.tracks.values()) {
+      if (track.phase === "lodFade" && track.lodOpacity < minOp) {
+        minOp = track.lodOpacity;
+      }
+    }
+    return minOp;
   }
 
   private buildSettledFeature(track: BuildingTrack): Feature {
