@@ -56,8 +56,25 @@ class Link:
     is_external_entry: bool = False
     is_transversal: bool = False
     data_status: EvidenceStatus = EvidenceStatus.SUPUESTO
+    # Pérdida de capacidad en una ventana (carga y descarga, detención de buses, faena): la capacidad de servicio baja
+    # `window_loss_pct` % entre `window_start_s` y `window_end_s`; si el fin no supera al inicio, rige todo el horizonte.
+    # 0 % = sin pérdida (comportamiento previo).
+    window_loss_pct: float = 0.0
+    window_start_s: int = 0
+    window_end_s: int = 0
+
+    def effective_saturation_flow(self, time_s: int) -> float:
+        """Capacidad de servicio vigente en `time_s`. Sin pérdida devuelve exactamente `saturation_flow_vph`."""
+        if self.window_loss_pct <= 0.0:
+            return self.saturation_flow_vph
+        in_window = self.window_end_s <= self.window_start_s or self.window_start_s <= time_s < self.window_end_s
+        return self.saturation_flow_vph * (1.0 - self.window_loss_pct / 100.0) if in_window else self.saturation_flow_vph
 
     def __post_init__(self) -> None:
+        if not 0.0 <= self.window_loss_pct < 100.0:
+            raise DomainValidationError(f"Link {self.id}: window_loss_pct debe estar en [0, 100)")
+        if self.window_start_s < 0 or self.window_end_s < 0:
+            raise DomainValidationError(f"Link {self.id}: la ventana no puede tener tiempos negativos")
         if self.length_m <= 0:
             raise DomainValidationError(f"Link {self.id}: length_m debe ser > 0")
         if self.lanes < 0:

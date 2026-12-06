@@ -73,6 +73,9 @@ def parse_case(raw: dict[str, Any]) -> CaseStudy:
             is_external_entry=bool(lk.get("is_external_entry", False)),
             is_transversal=bool(lk.get("is_transversal", False)),
             data_status=EvidenceStatus(lk.get("data_status", "supuesto")),
+            window_loss_pct=float(lk.get("window_loss_pct", 0.0)),
+            window_start_s=int(lk.get("window_start_s", 0)),
+            window_end_s=int(lk.get("window_end_s", 0)),
         )
         for lk in net_raw["links"]
     )

@@ -81,7 +81,7 @@ def test_sensibilidad_mover_la_variable_cambia_el_resultado(var: VariableSpec, c
     changed = False
     for case in cases.values():
         base_sha = None
-        for spec in [s for s in catalog(case) if var.matches(s.parametro)][:6]:
+        for spec in [s for s in catalog(case) if var.matches(s.parametro)]:
             for target in _targets(spec):
                 try:
                     moved = apply_overrides(case, [(spec.parametro, target)])

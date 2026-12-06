@@ -38,6 +38,13 @@ describe("buildAdjustModel", () => {
     expect(m.groups[0].group).toBe("intersections");
     expect(shortParamLabel(spec("signal_plans.pl1.phases.f1.lost_time_s"), caso())).toBe("Tiempo perdido al partir · Verde norte");
   });
+  it("la pérdida de capacidad por ventana se edita en «Calles y pistas»", () => {
+    const m = buildAdjustModel([spec("links.a.window_loss_pct", 0, { entero: false, unidad: "%" }), spec("links.a.window_start_s", 0), spec("links.a.window_end_s", 0)], caso());
+    expect(m.readOnly).toHaveLength(0);
+    expect(m.groups[0].group).toBe("links");
+    expect(m.groups[0].elements[0].specs).toHaveLength(3);
+    expect(shortParamLabel(spec("links.a.window_loss_pct"), caso())).toBe("Pérdida de capacidad en la ventana");
+  });
   it("lo que el modelo no simula queda solo como lectura, nunca editable", () => {
     const m = buildAdjustModel([spec("paraderos.pc207.frecuencia"), spec("links.a.lanes", 2)], caso());
     expect(m.readOnly.map((s) => s.parametro)).toEqual(["paraderos.pc207.frecuencia"]);

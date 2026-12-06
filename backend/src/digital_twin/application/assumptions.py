@@ -9,6 +9,7 @@ Rutas de parámetro:
 - ``occupancy.<modo>``
 - ``pce.<modo>`` (peso de un vehículo del modo en equivalentes de auto: espacio de cola y capacidad de descarga)
 - ``links.<link_id>.lanes|saturation_flow_vph|free_flow_speed_kmh``
+- ``links.<link_id>.window_loss_pct|window_start_s|window_end_s`` (pérdida de capacidad en una ventana horaria)
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ SPEED_KMH = (10.0, 80.0)
 OCCUPANCY_LIMITS = {"auto": (1.0, 4.0), "bus": (10.0, 90.0)}
 OCCUPANCY_OTHER = (1.0, 90.0)
 PCE_LIMITS = (1.0, 6.0)
+WINDOW_LOSS_PCT = (0.0, 90.0)
 
 _FLOWS = re.compile(r"^demand\.([^.\[\]]+)\.flows\[(.+)\]$")
 
@@ -98,6 +100,7 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
             out.append(ParamSpec(f"{base}.lost_time_s", ph.lost_time_s, "s", LOST_TIME_MIN_S,
                                  LOST_TIME_MAX_S, f"Tiempo perdido al partir en '{ph.name}'", True))
     links = {lk.id: lk for lk in case.network.links}
+    horizon_s = float(max((d.horizon_s for d in case.demand_profiles), default=3600))
     for d in case.demand_profiles:
         counts = _origin_trips(d)
         modes_by_origin: dict[str, list[str]] = {}
@@ -143,6 +146,13 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
             ))
         out.append(ParamSpec(f"links.{lk.id}.free_flow_speed_kmh", lk.free_flow_speed_kmh,
                              "km/h", SPEED_KMH[0], SPEED_KMH[1], f"Velocidad libre de '{lk.name}'"))
+        if lk.saturation_flow_vph > 0:
+            out.append(ParamSpec(f"links.{lk.id}.window_loss_pct", lk.window_loss_pct, "%", WINDOW_LOSS_PCT[0],
+                                 WINDOW_LOSS_PCT[1], f"Pérdida de capacidad de '{lk.name}' en una ventana horaria"))
+            out.append(ParamSpec(f"links.{lk.id}.window_start_s", float(lk.window_start_s), "s", 0.0, horizon_s,
+                                 f"Inicio de la ventana de pérdida en '{lk.name}'", True))
+            out.append(ParamSpec(f"links.{lk.id}.window_end_s", float(lk.window_end_s), "s", 0.0, horizon_s,
+                                 f"Fin de la ventana de pérdida en '{lk.name}' (0 = todo el horizonte)", True))
     return out
 
 
@@ -277,6 +287,8 @@ def _apply_one(case: CaseStudy, parametro: str, v: float, touched: set[str]) -> 
                 saturation_flow_vph=round(lk.saturation_flow_vph * ratio, 1),
                 storage_capacity_veh=max(1, round(lk.storage_capacity_veh * ratio)),
             )
+        if fld in ("window_start_s", "window_end_s"):
+            return replace(lk, **{fld: int(v)})
         return replace(lk, **{fld: v})
 
     net = replace(case.network, links=tuple(edit_link(lk) for lk in case.network.links))

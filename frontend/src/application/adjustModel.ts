@@ -97,8 +97,8 @@ export function shortParamLabel(spec: AssumptionSpec, d: CaseDetail | null): str
     const what = { green_s: "Verde", yellow_s: "Amarillo", all_red_s: "Todo rojo", lost_time_s: "Tiempo perdido al partir", offset_s: "Desfase" }[m[3] as "green_s"];
     return phase ? `${what} · ${phase}` : what;
   }
-  m = /^links\.[^.]+\.(lanes|saturation_flow_vph|free_flow_speed_kmh)$/.exec(p);
-  if (m) return { lanes: "Pistas", saturation_flow_vph: "Flujo de saturación", free_flow_speed_kmh: "Velocidad libre" }[m[1] as "lanes"];
+  m = /^links\.[^.]+\.(lanes|saturation_flow_vph|free_flow_speed_kmh|window_loss_pct|window_start_s|window_end_s)$/.exec(p);
+  if (m) return { lanes: "Pistas", saturation_flow_vph: "Flujo de saturación", free_flow_speed_kmh: "Velocidad libre", window_loss_pct: "Pérdida de capacidad en la ventana", window_start_s: "Inicio de la ventana", window_end_s: "Fin de la ventana (0 = todo el horizonte)" }[m[1] as "lanes"];
   m = /^demand\.[^.]+\.flows\[[^\]:]+(?::([^\]]*))?\]$/.exec(p);
   if (m) return `${m[1] ? MODE[m[1]] ?? m[1] : "Autos"} por hora`;
   m = /^occupancy\.(.+)$/.exec(p);
