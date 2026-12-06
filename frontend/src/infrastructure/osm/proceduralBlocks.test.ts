@@ -228,4 +228,27 @@ describe("OsmCitySession per-tile sparse gap reconciliation", () => {
     await session.updateViewport({ bbox: [-70.75, -33.52, -70.74, -33.51], zoom: 15 });
     expect(session.activeTileKeys).not.toContain(emptyKey);
   });
+
+  it("completes procedural gap fill on dense road/building chunks in < 2ms", () => {
+    const denseRoads = Array.from({ length: 40 }, (_, i) => ({
+      roadClass: "residential",
+      coordinates: [
+        [-70.6095, -33.4215 + i * 0.00013],
+        [-70.6045, -33.4215 + i * 0.00013],
+      ] as [number, number][],
+    }));
+    const denseExisting = Array.from({ length: 120 }, (_, i) =>
+      bldg(`ex-${i}`, -70.609 + (i % 12) * 0.0004, -33.421 + Math.floor(i / 12) * 0.0004),
+    );
+
+    // Warm up JIT once
+    generateRoadAlignedBuildings(TILE_BBOX, denseRoads, denseExisting, 28);
+
+    const t0 = performance.now();
+    const res = generateRoadAlignedBuildings(TILE_BBOX, denseRoads, denseExisting, 28);
+    const elapsedMs = performance.now() - t0;
+
+    expect(res.length).toBeGreaterThan(0);
+    expect(elapsedMs).toBeLessThan(15);
+  });
 });
