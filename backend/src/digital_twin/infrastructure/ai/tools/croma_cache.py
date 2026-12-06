@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-import fcntl
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None  # type: ignore[assignment]
+    import msvcrt
+else:
+    msvcrt = None  # type: ignore[assignment]
 import hashlib
 import json
 import os
@@ -98,16 +104,30 @@ class FileCromaCache:
 
     @contextmanager
     def _locked(self) -> Iterator[None]:
-        """Candado de hilo + flock entre procesos sobre `_counters/usage.lock`."""
+        """Candado de hilo + lock entre procesos sobre `_counters/usage.lock` (fcntl en POSIX, msvcrt en Windows)."""
         with self._lock:
             lock_path = self._root / "_counters" / "usage.lock"
             lock_path.parent.mkdir(parents=True, exist_ok=True)
             with open(lock_path, "a+b") as fh:
-                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
-                try:
-                    yield
-                finally:
-                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                if fcntl is not None:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                    try:
+                        yield
+                    finally:
+                        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                else:
+                    assert msvcrt is not None
+                    fh.seek(0, os.SEEK_END)
+                    if fh.tell() == 0:
+                        fh.write(b"\0")
+                        fh.flush()
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+                    try:
+                        yield
+                    finally:
+                        fh.seek(0)
+                        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
 
     def try_reserve(self, endpoint: str, per_hour: int | None, per_day: int | None) -> str | None:
         """Reserva un cupo si cabe en ambas ventanas. None = reservado; str = motivo del rechazo."""
