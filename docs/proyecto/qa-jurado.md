@@ -12,7 +12,7 @@ Leer únicamente la respuesta en negrita y el texto que la sigue. Las referencia
 
 ### 3. ¿Cómo saben que el escenario propuesto recibe los mismos viajes?
 
-**Estimado.** Coincide la huella de demanda. En carga media de Nueva Tajamar, el base completa 1.246 viajes, deja 73 en red y 361 afuera. La propuesta completa 1.605, deja 75 en red y cero afuera. Ambas sumas dan 1.680. [Guion de demo](guion-demo.md) · [Caso versionado](../../cases/costanera_nueva_tajamar.json).
+**Estimado.** Coincide la huella de demanda. En carga media de Nueva Tajamar, el base completa 1.314 viajes, deja 78 en red y 288 afuera. La propuesta completa 1.597, deja 83 en red y cero afuera. Ambas sumas dan 1.680. [Guion de demo](guion-demo.md) · [Caso versionado](../../cases/costanera_nueva_tajamar.json).
 
 ### 4. ¿Por qué rechazar un ajuste que reduce la demora total?
 
@@ -44,7 +44,7 @@ Leer únicamente la respuesta en negrita y el texto que la sigue. Las referencia
 
 ### 11. ¿Cómo demostrarían que una configuración de obra preserva el acceso al hospital?
 
-**Estimado.** En carga media de Holanda, la propuesta eleva de 6 a 24 vehículos la cola hacia el hospital y bloquea la descarga anterior. Para decidir en terreno mediríamos minutos de bloqueo y percentil 95 de llegada, con el cronograma ejecutado y las rutas efectivas. [Guion de demo](guion-demo.md) · [Providencia, obra de Holanda](https://www.providencia.cl/provi/explora/noticias/municipalidad/esta-semana-parten-obras-para-descongestionar-el-entorno-del-costanera).
+**Estimado.** En carga media de Holanda, la propuesta eleva de 8 a 24 vehículos la cola hacia el hospital y bloquea la descarga anterior. Para decidir en terreno mediríamos minutos de bloqueo y percentil 95 de llegada, con el cronograma ejecutado y las rutas efectivas. [Guion de demo](guion-demo.md) · [Providencia, obra de Holanda](https://www.providencia.cl/provi/explora/noticias/municipalidad/esta-semana-parten-obras-para-descongestionar-el-entorno-del-costanera).
 
 ### 12. ¿Pueden recuperar el flujo si falla internet durante la demo?
 

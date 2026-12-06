@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T01:31:30+00:00",
+  "generated_at": "2026-12-06T12:28:06+00:00",
   "label": "Respaldo offline de ensayo",
   "notes": "Respuestas reales de la API local. Comparaciones con la propuesta por defecto, dt_s=5 y sin timeline. VPN con los supuestos de cada preset. Croma desde caché oficial con credenciales deshabilitadas.",
   "cases": {
@@ -15,12 +15,12 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 1260,
-              "completed_trips": 1104,
-              "pending_in_network": 64,
-              "pending_external": 92,
-              "total_delay_veh_min": 2311.93,
-              "external_wait_veh_min": 953.83,
-              "avg_delay_per_trip_min": 1.83,
+              "completed_trips": 1159,
+              "pending_in_network": 70,
+              "pending_external": 31,
+              "total_delay_veh_min": 1346.93,
+              "external_wait_veh_min": 204.67,
+              "avg_delay_per_trip_min": 1.07,
               "link_metrics": [
                 {
                   "link_id": "lk_ab_west_in",
@@ -28,10 +28,10 @@
                   "is_transversal": false,
                   "storage_capacity_veh": 36,
                   "max_queue_veh": 36,
-                  "max_external_queue_veh": 92,
-                  "spillback_steps": 93,
-                  "avg_queue_veh": 31.01,
-                  "throughput_veh": 517
+                  "max_external_queue_veh": 32,
+                  "spillback_steps": 89,
+                  "avg_queue_veh": 29.87,
+                  "throughput_veh": 578
                 },
                 {
                   "link_id": "lk_tajamar_south_in",
@@ -52,44 +52,45 @@
                   "max_queue_veh": 32,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 17.3,
-                  "throughput_veh": 704
+                  "avg_queue_veh": 15.46,
+                  "throughput_veh": 768
                 },
                 {
                   "link_id": "lk_tajamar_north_out",
                   "link_name": "Puente / Salida Nueva Tajamar hacia norte",
                   "is_transversal": true,
                   "storage_capacity_veh": 28,
-                  "max_queue_veh": 7,
+                  "max_queue_veh": 4,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 1.72,
-                  "throughput_veh": 154
+                  "avg_queue_veh": 0.86,
+                  "throughput_veh": 155
                 },
                 {
                   "link_id": "lk_tobalaba_south_in",
                   "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
                   "is_transversal": true,
                   "storage_capacity_veh": 24,
-                  "max_queue_veh": 12,
+                  "max_queue_veh": 13,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 5.84,
-                  "throughput_veh": 251
+                  "avg_queue_veh": 6.62,
+                  "throughput_veh": 250
                 },
                 {
                   "link_id": "lk_ab_east_out",
                   "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 35,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 10.59,
-                  "throughput_veh": 950
+                  "avg_queue_veh": 16.92,
+                  "throughput_veh": 1004
                 }
               ],
-              "total_person_delay_hours": 119.56,
+              "timeline": [],
+              "total_person_delay_hours": 68.13,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
             "proposal": {
@@ -98,23 +99,23 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 1260,
-              "completed_trips": 1204,
-              "pending_in_network": 56,
+              "completed_trips": 1200,
+              "pending_in_network": 60,
               "pending_external": 0,
-              "total_delay_veh_min": 711.52,
+              "total_delay_veh_min": 695.53,
               "external_wait_veh_min": 0.0,
-              "avg_delay_per_trip_min": 0.56,
+              "avg_delay_per_trip_min": 0.55,
               "link_metrics": [
                 {
                   "link_id": "lk_ab_west_in",
                   "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
                   "is_transversal": false,
                   "storage_capacity_veh": 36,
-                  "max_queue_veh": 23,
+                  "max_queue_veh": 27,
                   "max_external_queue_veh": 0,
-                  "spillback_steps": 36,
-                  "avg_queue_veh": 11.72,
-                  "throughput_veh": 623
+                  "spillback_steps": 10,
+                  "avg_queue_veh": 16.8,
+                  "throughput_veh": 618
                 },
                 {
                   "link_id": "lk_tajamar_south_in",
@@ -135,53 +136,69 @@
                   "max_queue_veh": 32,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 15.47,
-                  "throughput_veh": 803
+                  "avg_queue_veh": 12.98,
+                  "throughput_veh": 800
                 },
                 {
                   "link_id": "lk_tajamar_north_out",
                   "link_name": "Puente / Salida Nueva Tajamar hacia norte",
                   "is_transversal": true,
                   "storage_capacity_veh": 28,
-                  "max_queue_veh": 7,
+                  "max_queue_veh": 4,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 1.72,
-                  "throughput_veh": 153
+                  "avg_queue_veh": 0.86,
+                  "throughput_veh": 155
                 },
                 {
                   "link_id": "lk_tobalaba_south_in",
                   "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
                   "is_transversal": true,
                   "storage_capacity_veh": 24,
-                  "max_queue_veh": 12,
+                  "max_queue_veh": 13,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 6.42,
-                  "throughput_veh": 259
+                  "avg_queue_veh": 7.2,
+                  "throughput_veh": 258
                 },
                 {
                   "link_id": "lk_ab_east_out",
                   "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 37,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 11.74,
-                  "throughput_veh": 1051
+                  "avg_queue_veh": 17.51,
+                  "throughput_veh": 1045
                 }
               ],
-              "total_person_delay_hours": 26.66,
+              "timeline": [],
+              "total_person_delay_hours": 25.53,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
-            "delta_delay_veh_min": -1600.41,
-            "delta_delay_pct": -69.22,
-            "delta_completed_trips": 100,
-            "spillover_alerts": [],
-            "recommendation": "Mejora neta (-69.2% demora) sin traslado crítico de colas bajo demanda 'Carga baja (supuesto 0.75x)' (supuesto).",
+            "delta_delay_veh_min": -651.4,
+            "delta_delay_pct": -48.36,
+            "delta_completed_trips": 41,
+            "spillover_alerts": [
+              {
+                "link_id": "lk_ab_east_out",
+                "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                "base_max_queue": 35,
+                "proposal_max_queue": 37,
+                "delta_queue": 2,
+                "is_transversal": false,
+                "spillback_worsened": false,
+                "reason": "Aumenta cola máxima en tramo receptor"
+              }
+            ],
+            "recommendation": "Mejora neta (-48.4% demora) sin traslado crítico de colas bajo demanda 'Carga baja (supuesto 0.75x)' (supuesto).",
             "proposal_rejected_for_spillover": false,
-            "delta_person_delay_hours": -92.9
+            "delta_person_delay_hours": -42.6,
+            "staggered_origins": [],
+            "displacement_veh_min": 0.0,
+            "base_trip_set": "",
+            "proposal_trip_set": ""
           },
           {
             "case_id": "costanera_nueva_tajamar",
@@ -192,12 +209,12 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 1680,
-              "completed_trips": 1246,
-              "pending_in_network": 73,
-              "pending_external": 361,
-              "total_delay_veh_min": 6423.42,
-              "external_wait_veh_min": 4825.5,
-              "avg_delay_per_trip_min": 3.82,
+              "completed_trips": 1314,
+              "pending_in_network": 78,
+              "pending_external": 288,
+              "total_delay_veh_min": 5275.05,
+              "external_wait_veh_min": 3863.33,
+              "avg_delay_per_trip_min": 3.14,
               "link_metrics": [
                 {
                   "link_id": "lk_ab_west_in",
@@ -205,10 +222,10 @@
                   "is_transversal": false,
                   "storage_capacity_veh": 36,
                   "max_queue_veh": 36,
-                  "max_external_queue_veh": 361,
-                  "spillback_steps": 113,
-                  "avg_queue_veh": 33.32,
-                  "throughput_veh": 463
+                  "max_external_queue_veh": 288,
+                  "spillback_steps": 95,
+                  "avg_queue_veh": 33.56,
+                  "throughput_veh": 536
                 },
                 {
                   "link_id": "lk_tajamar_south_in",
@@ -229,19 +246,19 @@
                   "max_queue_veh": 32,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 18.64,
-                  "throughput_veh": 711
+                  "avg_queue_veh": 16.62,
+                  "throughput_veh": 788
                 },
                 {
                   "link_id": "lk_tajamar_north_out",
                   "link_name": "Puente / Salida Nueva Tajamar hacia norte",
                   "is_transversal": true,
                   "storage_capacity_veh": 28,
-                  "max_queue_veh": 8,
+                  "max_queue_veh": 4,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 2.29,
-                  "throughput_veh": 204
+                  "avg_queue_veh": 1.15,
+                  "throughput_veh": 206
                 },
                 {
                   "link_id": "lk_tobalaba_south_in",
@@ -251,22 +268,23 @@
                   "max_queue_veh": 16,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 8.15,
-                  "throughput_veh": 336
+                  "avg_queue_veh": 9.1,
+                  "throughput_veh": 335
                 },
                 {
                   "link_id": "lk_ab_east_out",
                   "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 35,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 11.61,
-                  "throughput_veh": 1042
+                  "avg_queue_veh": 18.66,
+                  "throughput_veh": 1108
                 }
               ],
-              "total_person_delay_hours": 349.72,
+              "timeline": [],
+              "total_person_delay_hours": 287.19,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
             "proposal": {
@@ -275,23 +293,23 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 1680,
-              "completed_trips": 1605,
-              "pending_in_network": 75,
+              "completed_trips": 1597,
+              "pending_in_network": 83,
               "pending_external": 0,
-              "total_delay_veh_min": 1057.5,
-              "external_wait_veh_min": 0.42,
-              "avg_delay_per_trip_min": 0.63,
+              "total_delay_veh_min": 1037.8,
+              "external_wait_veh_min": 4.5,
+              "avg_delay_per_trip_min": 0.62,
               "link_metrics": [
                 {
                   "link_id": "lk_ab_west_in",
                   "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
                   "is_transversal": false,
                   "storage_capacity_veh": 36,
-                  "max_queue_veh": 29,
-                  "max_external_queue_veh": 0,
-                  "spillback_steps": 112,
-                  "avg_queue_veh": 18.49,
-                  "throughput_veh": 831
+                  "max_queue_veh": 36,
+                  "max_external_queue_veh": 3,
+                  "spillback_steps": 78,
+                  "avg_queue_veh": 24.95,
+                  "throughput_veh": 825
                 },
                 {
                   "link_id": "lk_tajamar_south_in",
@@ -311,50 +329,51 @@
                   "storage_capacity_veh": 32,
                   "max_queue_veh": 32,
                   "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 20.09,
-                  "throughput_veh": 1072
+                  "spillback_steps": 37,
+                  "avg_queue_veh": 17.12,
+                  "throughput_veh": 1068
                 },
                 {
                   "link_id": "lk_tajamar_north_out",
                   "link_name": "Puente / Salida Nueva Tajamar hacia norte",
                   "is_transversal": true,
                   "storage_capacity_veh": 28,
-                  "max_queue_veh": 8,
+                  "max_queue_veh": 4,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 2.29,
-                  "throughput_veh": 202
+                  "avg_queue_veh": 1.15,
+                  "throughput_veh": 205
                 },
                 {
                   "link_id": "lk_tobalaba_south_in",
                   "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
                   "is_transversal": true,
                   "storage_capacity_veh": 24,
-                  "max_queue_veh": 16,
+                  "max_queue_veh": 17,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 9.02,
-                  "throughput_veh": 343
+                  "avg_queue_veh": 9.92,
+                  "throughput_veh": 342
                 },
                 {
                   "link_id": "lk_ab_east_out",
                   "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 39,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 15.66,
-                  "throughput_veh": 1403
+                  "avg_queue_veh": 23.37,
+                  "throughput_veh": 1392
                 }
               ],
-              "total_person_delay_hours": 39.06,
+              "timeline": [],
+              "total_person_delay_hours": 40.11,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
-            "delta_delay_veh_min": -5365.92,
-            "delta_delay_pct": -83.54,
-            "delta_completed_trips": 359,
+            "delta_delay_veh_min": -4237.25,
+            "delta_delay_pct": -80.33,
+            "delta_completed_trips": 283,
             "spillover_alerts": [
               {
                 "link_id": "lk_tajamar_south_in",
@@ -365,11 +384,35 @@
                 "is_transversal": true,
                 "spillback_worsened": false,
                 "reason": "Traslado de fila hacia acceso transversal"
+              },
+              {
+                "link_id": "lk_ab_mid",
+                "link_name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+                "base_max_queue": 32,
+                "proposal_max_queue": 32,
+                "delta_queue": 0,
+                "is_transversal": false,
+                "spillback_worsened": true,
+                "reason": "Aumenta bloqueo aguas arriba (spillback)"
+              },
+              {
+                "link_id": "lk_ab_east_out",
+                "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                "base_max_queue": 35,
+                "proposal_max_queue": 39,
+                "delta_queue": 4,
+                "is_transversal": false,
+                "spillback_worsened": false,
+                "reason": "Aumenta cola máxima en tramo receptor"
               }
             ],
-            "recommendation": "Descartar o ajustar: reduce demora total (-83.5%), pero traslada cola o empeora derrame en 1 acceso(s).",
+            "recommendation": "Descartar o ajustar: reduce demora total (-80.3%), pero traslada cola o empeora derrame en 3 acceso(s).",
             "proposal_rejected_for_spillover": true,
-            "delta_person_delay_hours": -310.66
+            "delta_person_delay_hours": -247.08,
+            "staggered_origins": [],
+            "displacement_veh_min": 0.0,
+            "base_trip_set": "",
+            "proposal_trip_set": ""
           },
           {
             "case_id": "costanera_nueva_tajamar",
@@ -380,12 +423,12 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 2184,
-              "completed_trips": 1391,
-              "pending_in_network": 99,
-              "pending_external": 694,
-              "total_delay_veh_min": 11691.43,
-              "external_wait_veh_min": 9770.67,
-              "avg_delay_per_trip_min": 5.35,
+              "completed_trips": 1466,
+              "pending_in_network": 102,
+              "pending_external": 616,
+              "total_delay_veh_min": 10490.23,
+              "external_wait_veh_min": 8763.17,
+              "avg_delay_per_trip_min": 4.8,
               "link_metrics": [
                 {
                   "link_id": "lk_ab_west_in",
@@ -393,10 +436,10 @@
                   "is_transversal": false,
                   "storage_capacity_veh": 36,
                   "max_queue_veh": 36,
-                  "max_external_queue_veh": 678,
-                  "spillback_steps": 114,
-                  "avg_queue_veh": 34.05,
-                  "throughput_veh": 404
+                  "max_external_queue_veh": 600,
+                  "spillback_steps": 113,
+                  "avg_queue_veh": 34.06,
+                  "throughput_veh": 482
                 },
                 {
                   "link_id": "lk_tajamar_south_in",
@@ -417,44 +460,45 @@
                   "max_queue_veh": 32,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 19.62,
-                  "throughput_veh": 709
+                  "avg_queue_veh": 17.62,
+                  "throughput_veh": 792
                 },
                 {
                   "link_id": "lk_tajamar_north_out",
                   "link_name": "Puente / Salida Nueva Tajamar hacia norte",
                   "is_transversal": true,
                   "storage_capacity_veh": 28,
-                  "max_queue_veh": 8,
+                  "max_queue_veh": 5,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 2.83,
-                  "throughput_veh": 250
+                  "avg_queue_veh": 1.42,
+                  "throughput_veh": 254
                 },
                 {
                   "link_id": "lk_tobalaba_south_in",
                   "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
                   "is_transversal": true,
                   "storage_capacity_veh": 24,
-                  "max_queue_veh": 20,
+                  "max_queue_veh": 21,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 11.21,
-                  "throughput_veh": 436
+                  "avg_queue_veh": 12.36,
+                  "throughput_veh": 435
                 },
                 {
                   "link_id": "lk_ab_east_out",
                   "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 35,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 12.71,
-                  "throughput_veh": 1141
+                  "avg_queue_veh": 20.38,
+                  "throughput_veh": 1212
                 }
               ],
-              "total_person_delay_hours": 629.99,
+              "timeline": [],
+              "total_person_delay_hours": 565.13,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
             "proposal": {
@@ -463,12 +507,12 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 2184,
-              "completed_trips": 1764,
-              "pending_in_network": 108,
-              "pending_external": 312,
-              "total_delay_veh_min": 6123.13,
-              "external_wait_veh_min": 4312.92,
-              "avg_delay_per_trip_min": 2.8,
+              "completed_trips": 1838,
+              "pending_in_network": 112,
+              "pending_external": 234,
+              "total_delay_veh_min": 4833.8,
+              "external_wait_veh_min": 3334.0,
+              "avg_delay_per_trip_min": 2.21,
               "link_metrics": [
                 {
                   "link_id": "lk_ab_west_in",
@@ -476,10 +520,10 @@
                   "is_transversal": false,
                   "storage_capacity_veh": 36,
                   "max_queue_veh": 36,
-                  "max_external_queue_veh": 220,
-                  "spillback_steps": 167,
-                  "avg_queue_veh": 32.58,
-                  "throughput_veh": 862
+                  "max_external_queue_veh": 142,
+                  "spillback_steps": 91,
+                  "avg_queue_veh": 32.74,
+                  "throughput_veh": 940
                 },
                 {
                   "link_id": "lk_tajamar_south_in",
@@ -499,65 +543,80 @@
                   "storage_capacity_veh": 32,
                   "max_queue_veh": 32,
                   "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 23.14,
-                  "throughput_veh": 1117
+                  "spillback_steps": 57,
+                  "avg_queue_veh": 18.84,
+                  "throughput_veh": 1201
                 },
                 {
                   "link_id": "lk_tajamar_north_out",
                   "link_name": "Puente / Salida Nueva Tajamar hacia norte",
                   "is_transversal": true,
                   "storage_capacity_veh": 28,
-                  "max_queue_veh": 8,
+                  "max_queue_veh": 5,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 2.45,
-                  "throughput_veh": 216
+                  "avg_queue_veh": 1.23,
+                  "throughput_veh": 220
                 },
                 {
                   "link_id": "lk_tobalaba_south_in",
                   "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
                   "is_transversal": true,
                   "storage_capacity_veh": 24,
-                  "max_queue_veh": 21,
+                  "max_queue_veh": 22,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 12.32,
-                  "throughput_veh": 443
+                  "avg_queue_veh": 13.66,
+                  "throughput_veh": 441
                 },
                 {
                   "link_id": "lk_ab_east_out",
                   "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 39,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 17.27,
-                  "throughput_veh": 1548
+                  "avg_queue_veh": 27.22,
+                  "throughput_veh": 1618
                 }
               ],
-              "total_person_delay_hours": 271.25,
+              "timeline": [],
+              "total_person_delay_hours": 197.82,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
-            "delta_delay_veh_min": -5568.3,
-            "delta_delay_pct": -47.63,
-            "delta_completed_trips": 373,
+            "delta_delay_veh_min": -5656.43,
+            "delta_delay_pct": -53.92,
+            "delta_completed_trips": 372,
             "spillover_alerts": [
               {
-                "link_id": "lk_ab_west_in",
-                "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
-                "base_max_queue": 36,
-                "proposal_max_queue": 36,
+                "link_id": "lk_ab_mid",
+                "link_name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+                "base_max_queue": 32,
+                "proposal_max_queue": 32,
                 "delta_queue": 0,
                 "is_transversal": false,
                 "spillback_worsened": true,
                 "reason": "Aumenta bloqueo aguas arriba (spillback)"
+              },
+              {
+                "link_id": "lk_ab_east_out",
+                "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                "base_max_queue": 35,
+                "proposal_max_queue": 39,
+                "delta_queue": 4,
+                "is_transversal": false,
+                "spillback_worsened": false,
+                "reason": "Aumenta cola máxima en tramo receptor"
               }
             ],
-            "recommendation": "Descartar o ajustar: reduce demora total (-47.6%), pero traslada cola o empeora derrame en 1 acceso(s).",
+            "recommendation": "Descartar o ajustar: reduce demora total (-53.9%), pero traslada cola o empeora derrame en 2 acceso(s).",
             "proposal_rejected_for_spillover": true,
-            "delta_person_delay_hours": -358.74
+            "delta_person_delay_hours": -367.31,
+            "staggered_origins": [],
+            "displacement_veh_min": 0.0,
+            "base_trip_set": "",
+            "proposal_trip_set": ""
           }
         ]
       },
@@ -740,95 +799,34 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 911,
-              "completed_trips": 878,
-              "pending_in_network": 33,
+              "completed_trips": 872,
+              "pending_in_network": 39,
               "pending_external": 0,
-              "total_delay_veh_min": 329.68,
+              "total_delay_veh_min": 365.08,
               "external_wait_veh_min": 0.0,
-              "avg_delay_per_trip_min": 0.36,
+              "avg_delay_per_trip_min": 0.4,
               "link_metrics": [
                 {
                   "link_id": "lk_holanda_south_in",
                   "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
                   "is_transversal": false,
                   "storage_capacity_veh": 24,
-                  "max_queue_veh": 4,
+                  "max_queue_veh": 6,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 3.52,
-                  "throughput_veh": 252
+                  "avg_queue_veh": 4.92,
+                  "throughput_veh": 250
                 },
                 {
                   "link_id": "lk_holanda_workzone",
                   "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
                   "is_transversal": false,
                   "storage_capacity_veh": 26,
-                  "max_queue_veh": 14,
+                  "max_queue_veh": 13,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 7.5,
-                  "throughput_veh": 247
-                },
-                {
-                  "link_id": "lk_ab_holanda_in",
-                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
-                  "is_transversal": true,
-                  "storage_capacity_veh": 34,
-                  "max_queue_veh": 23,
-                  "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 11.86,
-                  "throughput_veh": 634
-                },
-                {
-                  "link_id": "lk_ab_holanda_out",
-                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
-                  "is_transversal": false,
-                  "storage_capacity_veh": 45,
-                  "max_queue_veh": 23,
-                  "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 9.78,
-                  "throughput_veh": 878
-                }
-              ],
-              "total_person_delay_hours": 7.14,
-              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
-            },
-            "proposal": {
-              "scenario_label": "costanera_holanda_hospital:prop_holanda_obra_etapada:dem_low",
-              "demand_fingerprint": "1c4752f69884e627b70f229b7b8dd4f5eafd237ef6ee086d3995628eb9f0dc69",
-              "horizon_s": 1800,
-              "dt_s": 5,
-              "requested_trips": 911,
-              "completed_trips": 874,
-              "pending_in_network": 37,
-              "pending_external": 0,
-              "total_delay_veh_min": 388.62,
-              "external_wait_veh_min": 0.0,
-              "avg_delay_per_trip_min": 0.43,
-              "link_metrics": [
-                {
-                  "link_id": "lk_holanda_south_in",
-                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
-                  "is_transversal": false,
-                  "storage_capacity_veh": 24,
-                  "max_queue_veh": 4,
-                  "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 3.52,
-                  "throughput_veh": 252
-                },
-                {
-                  "link_id": "lk_holanda_workzone",
-                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
-                  "is_transversal": false,
-                  "storage_capacity_veh": 13,
-                  "max_queue_veh": 12,
-                  "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 6.97,
-                  "throughput_veh": 247
+                  "avg_queue_veh": 7.58,
+                  "throughput_veh": 245
                 },
                 {
                   "link_id": "lk_ab_holanda_in",
@@ -838,8 +836,70 @@
                   "max_queue_veh": 26,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 14.36,
+                  "avg_queue_veh": 15.43,
                   "throughput_veh": 630
+                },
+                {
+                  "link_id": "lk_ab_holanda_out",
+                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 23,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 9.71,
+                  "throughput_veh": 872
+                }
+              ],
+              "timeline": [],
+              "total_person_delay_hours": 7.91,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "costanera_holanda_hospital:prop_holanda_obra_etapada:dem_low",
+              "demand_fingerprint": "1c4752f69884e627b70f229b7b8dd4f5eafd237ef6ee086d3995628eb9f0dc69",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 911,
+              "completed_trips": 869,
+              "pending_in_network": 42,
+              "pending_external": 0,
+              "total_delay_veh_min": 423.87,
+              "external_wait_veh_min": 0.0,
+              "avg_delay_per_trip_min": 0.47,
+              "link_metrics": [
+                {
+                  "link_id": "lk_holanda_south_in",
+                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 6,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 4.92,
+                  "throughput_veh": 250
+                },
+                {
+                  "link_id": "lk_holanda_workzone",
+                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 13,
+                  "max_queue_veh": 12,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 7.05,
+                  "throughput_veh": 245
+                },
+                {
+                  "link_id": "lk_ab_holanda_in",
+                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 34,
+                  "max_queue_veh": 30,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 17.93,
+                  "throughput_veh": 627
                 },
                 {
                   "link_id": "lk_ab_holanda_out",
@@ -849,23 +909,24 @@
                   "max_queue_veh": 25,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 9.74,
-                  "throughput_veh": 874
+                  "avg_queue_veh": 9.68,
+                  "throughput_veh": 869
                 }
               ],
-              "total_person_delay_hours": 8.42,
+              "timeline": [],
+              "total_person_delay_hours": 9.18,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
-            "delta_delay_veh_min": 58.94,
-            "delta_delay_pct": 17.88,
-            "delta_completed_trips": -4,
+            "delta_delay_veh_min": 58.79,
+            "delta_delay_pct": 16.1,
+            "delta_completed_trips": -3,
             "spillover_alerts": [
               {
                 "link_id": "lk_ab_holanda_in",
                 "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
-                "base_max_queue": 23,
-                "proposal_max_queue": 26,
-                "delta_queue": 3,
+                "base_max_queue": 26,
+                "proposal_max_queue": 30,
+                "delta_queue": 4,
                 "is_transversal": true,
                 "spillback_worsened": false,
                 "reason": "Traslado de fila hacia acceso transversal"
@@ -881,9 +942,13 @@
                 "reason": "Aumenta cola máxima en tramo receptor"
               }
             ],
-            "recommendation": "Conservar plan base: propuesta aumenta demora (+17.9%) bajo demanda 'Carga baja (supuesto 0.75x)'.",
+            "recommendation": "Conservar plan base: propuesta aumenta demora (+16.1%) bajo demanda 'Carga baja (supuesto 0.75x)'.",
             "proposal_rejected_for_spillover": true,
-            "delta_person_delay_hours": 1.28
+            "delta_person_delay_hours": 1.27,
+            "staggered_origins": [],
+            "displacement_veh_min": 0.0,
+            "base_trip_set": "",
+            "proposal_trip_set": ""
           },
           {
             "case_id": "costanera_holanda_hospital",
@@ -894,23 +959,23 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 1215,
-              "completed_trips": 1168,
-              "pending_in_network": 47,
+              "completed_trips": 1161,
+              "pending_in_network": 54,
               "pending_external": 0,
-              "total_delay_veh_min": 478.7,
-              "external_wait_veh_min": 0.0,
-              "avg_delay_per_trip_min": 0.39,
+              "total_delay_veh_min": 526.17,
+              "external_wait_veh_min": 4.33,
+              "avg_delay_per_trip_min": 0.43,
               "link_metrics": [
                 {
                   "link_id": "lk_holanda_south_in",
                   "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
                   "is_transversal": false,
                   "storage_capacity_veh": 24,
-                  "max_queue_veh": 6,
+                  "max_queue_veh": 8,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 4.69,
-                  "throughput_veh": 335
+                  "avg_queue_veh": 6.55,
+                  "throughput_veh": 333
                 },
                 {
                   "link_id": "lk_holanda_workzone",
@@ -920,69 +985,8 @@
                   "max_queue_veh": 18,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 10.46,
-                  "throughput_veh": 329
-                },
-                {
-                  "link_id": "lk_ab_holanda_in",
-                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
-                  "is_transversal": true,
-                  "storage_capacity_veh": 34,
-                  "max_queue_veh": 30,
-                  "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 16.66,
-                  "throughput_veh": 846
-                },
-                {
-                  "link_id": "lk_ab_holanda_out",
-                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
-                  "is_transversal": false,
-                  "storage_capacity_veh": 45,
-                  "max_queue_veh": 25,
-                  "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 13.04,
-                  "throughput_veh": 1168
-                }
-              ],
-              "total_person_delay_hours": 10.37,
-              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
-            },
-            "proposal": {
-              "scenario_label": "costanera_holanda_hospital:prop_holanda_obra_etapada:dem_mid",
-              "demand_fingerprint": "6a941422294b25128662dfb7f32aa10966e5cd82975cffaef5d61adc640546ff",
-              "horizon_s": 1800,
-              "dt_s": 5,
-              "requested_trips": 1215,
-              "completed_trips": 1126,
-              "pending_in_network": 74,
-              "pending_external": 15,
-              "total_delay_veh_min": 1143.63,
-              "external_wait_veh_min": 125.33,
-              "avg_delay_per_trip_min": 0.94,
-              "link_metrics": [
-                {
-                  "link_id": "lk_holanda_south_in",
-                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
-                  "is_transversal": false,
-                  "storage_capacity_veh": 24,
-                  "max_queue_veh": 24,
-                  "max_external_queue_veh": 21,
-                  "spillback_steps": 319,
-                  "avg_queue_veh": 17.14,
-                  "throughput_veh": 303
-                },
-                {
-                  "link_id": "lk_holanda_workzone",
-                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
-                  "is_transversal": false,
-                  "storage_capacity_veh": 13,
-                  "max_queue_veh": 13,
-                  "max_external_queue_veh": 0,
-                  "spillback_steps": 0,
-                  "avg_queue_veh": 11.62,
-                  "throughput_veh": 290
+                  "avg_queue_veh": 10.29,
+                  "throughput_veh": 326
                 },
                 {
                   "link_id": "lk_ab_holanda_in",
@@ -992,7 +996,7 @@
                   "max_queue_veh": 34,
                   "max_external_queue_veh": 3,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 20.53,
+                  "avg_queue_veh": 21.56,
                   "throughput_veh": 841
                 },
                 {
@@ -1000,44 +1004,101 @@
                   "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 25,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 12.55,
-                  "throughput_veh": 1126
+                  "avg_queue_veh": 12.96,
+                  "throughput_veh": 1161
                 }
               ],
-              "total_person_delay_hours": 24.78,
+              "timeline": [],
+              "total_person_delay_hours": 11.4,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
-            "delta_delay_veh_min": 664.93,
-            "delta_delay_pct": 138.9,
-            "delta_completed_trips": -42,
+            "proposal": {
+              "scenario_label": "costanera_holanda_hospital:prop_holanda_obra_etapada:dem_mid",
+              "demand_fingerprint": "6a941422294b25128662dfb7f32aa10966e5cd82975cffaef5d61adc640546ff",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1215,
+              "completed_trips": 1049,
+              "pending_in_network": 74,
+              "pending_external": 92,
+              "total_delay_veh_min": 2219.07,
+              "external_wait_veh_min": 1010.67,
+              "avg_delay_per_trip_min": 1.83,
+              "link_metrics": [
+                {
+                  "link_id": "lk_holanda_south_in",
+                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 24,
+                  "max_external_queue_veh": 22,
+                  "spillback_steps": 312,
+                  "avg_queue_veh": 17.76,
+                  "throughput_veh": 302
+                },
+                {
+                  "link_id": "lk_holanda_workzone",
+                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 13,
+                  "max_queue_veh": 13,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.53,
+                  "throughput_veh": 289
+                },
+                {
+                  "link_id": "lk_ab_holanda_in",
+                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 34,
+                  "max_queue_veh": 34,
+                  "max_external_queue_veh": 76,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 30.68,
+                  "throughput_veh": 765
+                },
+                {
+                  "link_id": "lk_ab_holanda_out",
+                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 25,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.7,
+                  "throughput_veh": 1049
+                }
+              ],
+              "timeline": [],
+              "total_person_delay_hours": 48.08,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": 1692.9,
+            "delta_delay_pct": 321.74,
+            "delta_completed_trips": -112,
             "spillover_alerts": [
               {
                 "link_id": "lk_holanda_south_in",
                 "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
-                "base_max_queue": 6,
+                "base_max_queue": 8,
                 "proposal_max_queue": 24,
-                "delta_queue": 18,
+                "delta_queue": 16,
                 "is_transversal": false,
                 "spillback_worsened": true,
                 "reason": "Aumenta bloqueo aguas arriba (spillback)"
-              },
-              {
-                "link_id": "lk_ab_holanda_in",
-                "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
-                "base_max_queue": 30,
-                "proposal_max_queue": 34,
-                "delta_queue": 4,
-                "is_transversal": true,
-                "spillback_worsened": false,
-                "reason": "Traslado de fila hacia acceso transversal"
               }
             ],
-            "recommendation": "Conservar plan base: propuesta aumenta demora (+138.9%) bajo demanda 'Carga media (supuesto 1.0x)'.",
+            "recommendation": "Conservar plan base: propuesta aumenta demora (+321.7%) bajo demanda 'Carga media (supuesto 1.0x)'.",
             "proposal_rejected_for_spillover": true,
-            "delta_person_delay_hours": 14.41
+            "delta_person_delay_hours": 36.68,
+            "staggered_origins": [],
+            "displacement_veh_min": 0.0,
+            "base_trip_set": "",
+            "proposal_trip_set": ""
           },
           {
             "case_id": "costanera_holanda_hospital",
@@ -1048,34 +1109,34 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 1519,
-              "completed_trips": 1452,
-              "pending_in_network": 64,
-              "pending_external": 3,
-              "total_delay_veh_min": 726.2,
-              "external_wait_veh_min": 16.67,
-              "avg_delay_per_trip_min": 0.48,
+              "completed_trips": 1412,
+              "pending_in_network": 66,
+              "pending_external": 41,
+              "total_delay_veh_min": 1285.55,
+              "external_wait_veh_min": 448.0,
+              "avg_delay_per_trip_min": 0.85,
               "link_metrics": [
                 {
                   "link_id": "lk_holanda_south_in",
                   "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
                   "is_transversal": false,
                   "storage_capacity_veh": 24,
-                  "max_queue_veh": 7,
+                  "max_queue_veh": 9,
                   "max_external_queue_veh": 0,
-                  "spillback_steps": 3,
-                  "avg_queue_veh": 5.88,
-                  "throughput_veh": 419
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 8.19,
+                  "throughput_veh": 417
                 },
                 {
                   "link_id": "lk_holanda_workzone",
                   "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
                   "is_transversal": false,
                   "storage_capacity_veh": 26,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 25,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 15.83,
-                  "throughput_veh": 406
+                  "avg_queue_veh": 15.46,
+                  "throughput_veh": 404
                 },
                 {
                   "link_id": "lk_ab_holanda_in",
@@ -1083,24 +1144,25 @@
                   "is_transversal": true,
                   "storage_capacity_veh": 34,
                   "max_queue_veh": 34,
-                  "max_external_queue_veh": 6,
+                  "max_external_queue_veh": 42,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 21.81,
-                  "throughput_veh": 1057
+                  "avg_queue_veh": 30.19,
+                  "throughput_veh": 1019
                 },
                 {
                   "link_id": "lk_ab_holanda_out",
                   "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 25,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 16.23,
-                  "throughput_veh": 1452
+                  "avg_queue_veh": 15.78,
+                  "throughput_veh": 1412
                 }
               ],
-              "total_person_delay_hours": 15.73,
+              "timeline": [],
+              "total_person_delay_hours": 27.85,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
             "proposal": {
@@ -1109,12 +1171,12 @@
               "horizon_s": 1800,
               "dt_s": 5,
               "requested_trips": 1519,
-              "completed_trips": 1268,
+              "completed_trips": 1051,
               "pending_in_network": 74,
-              "pending_external": 177,
-              "total_delay_veh_min": 3549.02,
-              "external_wait_veh_min": 2162.83,
-              "avg_delay_per_trip_min": 2.34,
+              "pending_external": 394,
+              "total_delay_veh_min": 6719.48,
+              "external_wait_veh_min": 5391.33,
+              "avg_delay_per_trip_min": 4.42,
               "link_metrics": [
                 {
                   "link_id": "lk_holanda_south_in",
@@ -1122,10 +1184,10 @@
                   "is_transversal": false,
                   "storage_capacity_veh": 24,
                   "max_queue_veh": 24,
-                  "max_external_queue_veh": 103,
+                  "max_external_queue_veh": 105,
                   "spillback_steps": 338,
-                  "avg_queue_veh": 20.98,
-                  "throughput_veh": 305
+                  "avg_queue_veh": 21.34,
+                  "throughput_veh": 303
                 },
                 {
                   "link_id": "lk_holanda_workzone",
@@ -1135,8 +1197,8 @@
                   "max_queue_veh": 13,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 11.74,
-                  "throughput_veh": 292
+                  "avg_queue_veh": 11.7,
+                  "throughput_veh": 290
                 },
                 {
                   "link_id": "lk_ab_holanda_in",
@@ -1144,44 +1206,49 @@
                   "is_transversal": true,
                   "storage_capacity_veh": 34,
                   "max_queue_veh": 34,
-                  "max_external_queue_veh": 79,
+                  "max_external_queue_veh": 294,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 30.2,
-                  "throughput_veh": 981
+                  "avg_queue_veh": 31.31,
+                  "throughput_veh": 766
                 },
                 {
                   "link_id": "lk_ab_holanda_out",
                   "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
                   "is_transversal": false,
                   "storage_capacity_veh": 45,
-                  "max_queue_veh": 26,
+                  "max_queue_veh": 25,
                   "max_external_queue_veh": 0,
                   "spillback_steps": 0,
-                  "avg_queue_veh": 14.13,
-                  "throughput_veh": 1268
+                  "avg_queue_veh": 11.72,
+                  "throughput_veh": 1051
                 }
               ],
-              "total_person_delay_hours": 76.9,
+              "timeline": [],
+              "total_person_delay_hours": 145.59,
               "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
             },
-            "delta_delay_veh_min": 2822.82,
-            "delta_delay_pct": 388.71,
-            "delta_completed_trips": -184,
+            "delta_delay_veh_min": 5433.93,
+            "delta_delay_pct": 422.69,
+            "delta_completed_trips": -361,
             "spillover_alerts": [
               {
                 "link_id": "lk_holanda_south_in",
                 "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
-                "base_max_queue": 7,
+                "base_max_queue": 9,
                 "proposal_max_queue": 24,
-                "delta_queue": 17,
+                "delta_queue": 15,
                 "is_transversal": false,
                 "spillback_worsened": true,
                 "reason": "Aumenta bloqueo aguas arriba (spillback)"
               }
             ],
-            "recommendation": "Conservar plan base: propuesta aumenta demora (+388.7%) bajo demanda 'Carga alta (supuesto 1.25x)'.",
+            "recommendation": "Conservar plan base: propuesta aumenta demora (+422.7%) bajo demanda 'Carga alta (supuesto 1.25x)'.",
             "proposal_rejected_for_spillover": true,
-            "delta_person_delay_hours": 61.17
+            "delta_person_delay_hours": 117.74,
+            "staggered_origins": [],
+            "displacement_veh_min": 0.0,
+            "base_trip_set": "",
+            "proposal_trip_set": ""
           }
         ]
       },

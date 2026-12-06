@@ -20,8 +20,9 @@ El MVP ya está implementado, integrado y verificado de punta a punta (`45 passe
 ## 2. El problema exacto que resuelve el optimizador
 
 Hoy en `costanera_nueva_tajamar`, la propuesta fija (`default_proposal`) reduce la demora total, pero **queda rechazada en carga media y alta**:
-- En carga media (`dem_mid`): demora baja de `6.423,4` a `1.057,5 veh·min`, pero la cola máxima en `lk_tajamar_south_in` (transversal) sube de `20` a `22` vehículos y activa la alerta de traslado.
-- En carga alta (`dem_high`): además empeora el derrame en `lk_ab_west_in`.
+- En carga media (`dem_mid`): demora baja de `5.275,1` a `1.037,8 veh·min`, pero la cola máxima en `lk_tajamar_south_in` (transversal) sube de `20` a `22` vehículos y activa la alerta de traslado.
+- En carga alta (`dem_high`): además empeora el derrame en `lk_ab_mid`.
+- Con los largos de tramo OSM (estimado), el optimizador halla plan factible en Nueva Tajamar con las tres cargas (`dem_mid`: `5.275,1` → `2.831,3 veh·min`; `dem_high`: `10.490,2` → `9.670,6`). El caso infactible es Holanda con `dem_high`: la cola del acceso hospitalario llega a 34/34 (100 %, límite 85 %) y el plan entregado queda igual al base (`1.285,5 veh·min`).
 
 ### Formulación objetivo del optimizador
 - **Variables de decisión:**
@@ -99,7 +100,7 @@ Para que el frontend (Diego) y el backend (Rodolfo) integren sin fricción:
 
 **Acuerdo de integración UI y guion:**
 - **Frontend:** Diego conecta el botón **"Optimizar sin trasladar cola"** contra este contrato congelado (al mergear `feat/optimizador-rodolfo` o en paralelo).
-- **Guion (`1:15–2:00`):** se reservan ~15 s dentro del bloque de Rodolfo en [guion-demo.md](../proyecto/guion-demo.md) para disparar el optimizador y mostrar la solución factible (o el límite físico `feasible=false` en carga alta).
+- **Guion (`1:15–2:00`):** se reservan ~15 s dentro del bloque de Rodolfo en [guion-demo.md](../proyecto/guion-demo.md) para disparar el optimizador y mostrar la solución factible (o el límite físico `feasible=false` en Holanda con carga alta).
 
 ---
 
