@@ -69,9 +69,9 @@ export const copy = {
     noGroups: "Carga un caso o proyecto para editar sus parámetros.",
     vars: {
       summary: (n: number, total: number) => (n === total ? `Variables de este proyecto (${n})` : `Variables de este proyecto (${n} de ${total} activas)`),
-      help: "Elige qué variables ves y ajustas. Apagar una solo la oculta; no cambia el modelo.",
-      lever: "Se pueden ajustar para mejorar el resultado",
-      calib: "Describen la demanda (se aplican igual a Base y Propuesta)",
+      help: "Elige qué variables ves y ajustas. Apagar una solo la oculta; no cambia el modelo. Lo que ajustas aquí cambia el punto de partida de Base y de Propuesta por igual.",
+      lever: "Una propuesta o el optimizador también pueden cambiarlas",
+      calib: "Describen la demanda: ninguna propuesta las cambia",
       notSimulated: "No simuladas todavía",
       notSimulatedHelp: "El modelo aún no las representa, por eso no se pueden activar.",
       askAi: "Elegir con IA",

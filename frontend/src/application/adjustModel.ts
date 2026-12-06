@@ -38,6 +38,7 @@ function classify(spec: AssumptionSpec, d: CaseDetail | null): { group: ElementG
   m = dem.exec(p);
   if (m) return { group: "demand", key: `acceso:${m[1]}`, name: `Entrada por ${d?.network.links.find((l) => l.id === m![1])?.name ?? m[1]}` };
   if (p.startsWith("occupancy.")) return { group: "demand", key: "ocupacion", name: "Personas por vehículo" };
+  if (p.startsWith("pce.")) return { group: "demand", key: "peso", name: "Peso de cada vehículo" };
   return null;
 }
 
@@ -102,6 +103,8 @@ export function shortParamLabel(spec: AssumptionSpec, d: CaseDetail | null): str
   if (m) return `${m[1] ? MODE[m[1]] ?? m[1] : "Autos"} por hora`;
   m = /^occupancy\.(.+)$/.exec(p);
   if (m) return `Personas por ${m[1] === "auto" ? "auto" : m[1].startsWith("bus") ? "bus" : m[1]}`;
+  m = /^pce\.(.+)$/.exec(p);
+  if (m) return `Peso de un ${m[1] === "auto" ? "auto" : m[1].startsWith("bus") ? "bus" : m[1]} (en autos)`;
   return describeManualParam(p, d);
 }
 

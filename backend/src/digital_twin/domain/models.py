@@ -125,8 +125,12 @@ class Trip:
     path_link_ids: tuple[str, ...]
     mode: str = "auto"
     occupancy: float = 1.3
+    # Equivalente en autos: cuánto espacio de cola y capacidad de descarga ocupa (bus, camión). 1.0 = un auto.
+    pce: float = 1.0
 
     def __post_init__(self) -> None:
+        if not self.pce > 0:
+            raise DomainValidationError(f"Trip {self.id}: pce debe ser > 0")
         if self.depart_s < 0:
             raise DomainValidationError(f"Trip {self.id}: depart_s debe ser >= 0")
         if not self.path_link_ids or self.path_link_ids[0] != self.origin_link_id:
@@ -153,6 +157,7 @@ class DemandSet:
             "seed": self.seed,
             "trips": [
                 (t.id, t.depart_s, t.origin_link_id, t.path_link_ids, t.mode, t.occupancy)
+                + ((t.pce,) if t.pce != 1.0 else ())  # solo si cambia: la huella de los casos previos no se altera
                 for t in self.trips
             ],
         }

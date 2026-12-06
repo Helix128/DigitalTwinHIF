@@ -23,6 +23,8 @@ export function describeParam(parametro: string, d: CaseDetail | null): string {
   if (m) { const [origin, mode] = m[1].split(":"); return `${mode ? `${modeWord(mode)[0].toUpperCase()}${modeWord(mode).slice(1)}` : "Autos"} por hora que entran por ${linkName(origin)}`; }
   m = /^occupancy\.(.+)$/.exec(parametro);
   if (m) return `Personas por ${m[1] === "auto" ? "auto" : m[1].startsWith("bus") ? "bus" : m[1]}`;
+  m = /^pce\.(.+)$/.exec(parametro);
+  if (m) return `Peso de un ${m[1] === "auto" ? "auto" : m[1].startsWith("bus") ? "bus" : m[1]} en cola y descarga (1 = un auto)`;
   m = /^links\.([^.]+)\.saturation_flow_vph$/.exec(parametro);
   if (m) return `Autos por hora que pasan con verde en ${linkName(m[1])}`;
   m = /^links\.([^.]+)\.free_flow_speed_kmh$/.exec(parametro);

@@ -66,6 +66,8 @@ class DiscreteQueueTrafficSimulator:
         link_queues: dict[str, deque[_ActiveVehicle]] = {lid: deque() for lid in links}
         external_queues: dict[str, deque[Trip]] = {lid: deque() for lid in links}
         discharge_budget: dict[str, float] = {lid: 0.0 for lid in links}
+        # Carga de cada tramo en equivalentes en autos (== largo de cola cuando todo pesa 1.0).
+        load: dict[str, float] = {lid: 0.0 for lid in links}
 
         # Acumuladores de métricas
         max_queue: dict[str, int] = {lid: 0 for lid in links}
@@ -100,8 +102,9 @@ class DiscreteQueueTrafficSimulator:
             for lid, ext_q in external_queues.items():
                 link = links[lid]
                 in_q = link_queues[lid]
-                while ext_q and len(in_q) < link.storage_capacity_veh:
+                while ext_q and load[lid] < link.storage_capacity_veh:
                     trip = ext_q.popleft()
+                    load[lid] += trip.pce
                     in_q.append(
                         _ActiveVehicle(
                             trip=trip,
@@ -116,22 +119,21 @@ class DiscreteQueueTrafficSimulator:
             for lid, link in links.items():
                 q = link_queues[lid]
                 if not q:
-                    discharge_budget[lid] = 0.0
+                    discharge_budget[lid] = min(0.0, discharge_budget[lid])  # el sobrante se pierde; la deuda de peso no
                     continue
 
                 if not self._is_link_green(lid, t, green_lookup.get(lid)):
-                    discharge_budget[lid] = 0.0
+                    discharge_budget[lid] = min(0.0, discharge_budget[lid])
                     continue
 
                 # Flujo de saturación en vehículos por paso step_duration_s
                 discharge_budget[lid] += (link.saturation_flow_vph / 3600.0) * step_duration_s
-                can_release = int(discharge_budget[lid])
-                if can_release <= 0:
+                if discharge_budget[lid] < 1.0:
                     continue
 
-                released = 0
                 blocked_by_downstream = False
-                while released < can_release and q:
+                # Cada vehículo gasta `pce` del presupuesto; con todo en 1.0 equivale a soltar int(presupuesto).
+                while discharge_budget[lid] >= 1.0 and q:
                     veh = q[0]
                     if veh.ready_to_exit_at_s > t:
                         break
@@ -139,9 +141,10 @@ class DiscreteQueueTrafficSimulator:
                     if next_idx >= len(veh.trip.path_link_ids):
                         # Completa viaje saliendo de la red
                         q.popleft()
+                        load[lid] -= veh.trip.pce
                         completed_trips += 1
                         throughput[lid] += 1
-                        released += 1
+                        discharge_budget[lid] -= veh.trip.pce
                         free_total = sum(free_flow_time_by_link[p] for p in veh.trip.path_link_ids)
                         actual_total = min(demand.horizon_s, t + step_duration_s) - veh.trip.depart_s
                         trip_delay_s = max(0, actual_total - free_total)
@@ -150,11 +153,13 @@ class DiscreteQueueTrafficSimulator:
                     else:
                         next_lid = veh.trip.path_link_ids[next_idx]
                         next_link = links[next_lid]
-                        if len(link_queues[next_lid]) >= next_link.storage_capacity_veh:
+                        if load[next_lid] >= next_link.storage_capacity_veh:
                             # Bloqueo físico aguas arriba (spillback)
                             blocked_by_downstream = True
                             break
                         q.popleft()
+                        load[lid] -= veh.trip.pce
+                        load[next_lid] += veh.trip.pce
                         link_queues[next_lid].append(
                             _ActiveVehicle(
                                 trip=veh.trip,
@@ -164,9 +169,8 @@ class DiscreteQueueTrafficSimulator:
                             )
                         )
                         throughput[lid] += 1
-                        released += 1
+                        discharge_budget[lid] -= veh.trip.pce
 
-                discharge_budget[lid] = max(0.0, discharge_budget[lid] - released)
                 if blocked_by_downstream:
                     spillback_steps[lid] += 1
                     step_spill_links.append(lid)
