@@ -126,13 +126,16 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
 
       <div className="w-full space-y-1.5 border-t border-line pt-2">
         <p>Resumen del instante, ligado al reloj <HelpTip label="derrame o spillback" text={GLOSSARY.spillback} /></p>
-        <p className="min-h-[2.75rem] text-ink">
+        <div className="min-h-[2.75rem] space-y-0.5 text-ink">
           {summary?.map((r) => (
-            <span key={r.label} className="mr-3 inline-block">
-              {r.label} · {r.sampleTimeS === undefined ? "sin muestra aún" : `en t=${fmt(r.sampleTimeS, 0)} s: ${r.networkQueueVeh} veh en cola en la red, ${r.completedSoFar} de ${r.requested} viajes completados hasta ahora, ${r.spillbackLinks} tramo(s) en derrame`}
-            </span>
+            <p key={r.label}>
+              <strong className="font-semibold">{r.label}</strong>
+              <span className="sr-only">: </span>
+              <span aria-hidden> · </span>
+              {r.sampleTimeS === undefined ? "sin muestra aún" : `en t=${fmt(r.sampleTimeS, 0)} s, ${r.networkQueueVeh} veh en cola en la red, ${r.completedSoFar} de ${r.requested} viajes completados hasta ahora y ${r.spillbackLinks === 1 ? "1 tramo con la cola desbordada" : `${r.spillbackLinks} tramos con la cola desbordada`}.`}
+            </p>
           ))}
-        </p>
+        </div>
         <div className="min-h-[5.5rem] space-y-1">
           {active.map((event) => <p key={event.id}><strong>{event.title}</strong> · {event.detail}</p>)}
           {!comparisonValid && <p className="text-warning">Comparación no válida: sin hitos comparativos (traslado y brecha). Se muestran solo hitos de cada corrida.</p>}
