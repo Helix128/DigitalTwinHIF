@@ -356,8 +356,8 @@ text(
     radius=0.35,
     name="Badge Camila",
 )
-set_title(s, None, ["Abren un edificio nuevo.", "Su calle queda tapada."], M, 1.4, 5.75, 2.25, size=36, anchor="t")
-text(s, M, 3.88, 5.65, 1.35, "Toma la micro ahí todos los días. A dos cuadras hay un hospital y las ambulancias también se frenan.", size=20, color=BODY, line=1.25, name="Bajada")
+set_title(s, None, ["Abren un edificio nuevo.", "Cambia todo su barrio."], M, 1.4, 5.75, 2.25, size=36, anchor="t")
+text(s, M, 3.88, 5.65, 1.35, "Su paradero, el almacén, el colegio y el hospital a dos cuadras dependen de esa misma esquina.", size=19, color=BODY, line=1.25, name="Bajada")
 hline(s, M, 5.45, 2.2, ACC, 2.0)
 
 gx, gy, gw, gh = 6.65, 0.7, 5.98, 5.85
@@ -369,12 +369,12 @@ callout(s, gx + 3.25, gy + 0.28, 2.45, 1.22, ACC, BG, MUTED, INK, ACC, "CALLE DE
 mx, my = anchor_xy("hook", "mid", gx, gy, gw, gh, gcrop)
 callout(s, gx + 0.25, gy + 4.35, 2.55, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SPILL, "CUADRA LLENA", "32 / 32 autos", "HORA PUNTA · ESTIMADO", (mx, my), side="r")
 footer(s, 2, "SIMULACIÓN ESTIMADA · DEMANDA SUPUESTA")
-set_notes(s, "Punteo: Presentar a Camila como vecina del barrio. Toma la micro ahí todos los días y a dos cuadras hay un hospital. NO nombrar el producto todavía.")
+set_notes(s, "Punteo: Presentar a Camila y su barrio como un pequeño ecosistema (paradero, almacén, colegio, hospital) que se rompe cuando abren una obra nueva. NO nombrar el producto todavía.")
 
 # ===== 3 · Problema conectado a barrios enteros (CERO mención a REMUS) =====
 s = S[2]; clear(s); set_bg(s, BG)
-header(s, "02 · LE PASA A BARRIOS ENTEROS")
-set_title(s, None, "Ya pasó en Costanera Center y costó caro", M, 0.62, 11.9, 0.8, size=36)
+header(s, "02 · EL PROBLEMA · PASA EN TODO CHILE")
+set_title(s, None, "Nadie mide el microecosistema del barrio", M, 0.62, 11.9, 0.8, size=34)
 
 cards_p = [
     (tag(SKY, "PUBLICADO"), "58.000 UF", "Salida junto al hospital y 5 líneas de buses desviadas"),
@@ -396,19 +396,19 @@ text(
     5.4,
     W - 2 * M - 0.7,
     1.2,
-    [[("Hoy se evalúa mirando promedios, ", {"bold": True, "color": INK}), ("y eso esconde cuando el taco se corre a la calle de Camila.", {"color": SPILL_INK})]],
+    [[("Hoy las obras se aprueban mirando la avenida y los promedios. ", {"bold": True, "color": INK}), ("La esquina, la micro y el hospital quedan fuera.", {"color": SPILL_INK})]],
     size=19,
     line=1.18,
     anchor="m",
     name="Texto alerta problema",
 )
 footer(s, 3, "FUENTES: MTT · PROVIDENCIA · RED MOVILIDAD")
-set_notes(s, "Punteo: En Costanera Center desvió 5 líneas de buses junto al Hospital Metropolitano (58.000 UF), costó US$35M en arreglos después y solo 49,9% de los permisos sale a tiempo (~85 días). NO nombrar el producto todavía.")
+set_notes(s, "Punteo: El problema: las obras se aprueban sin medir cómo afectan al microecosistema del barrio, en comunidades de todo Chile. Ejemplo Costanera Center: 5 líneas de buses desviadas junto al Hospital Metropolitano (58.000 UF), US$35M en arreglos después y solo 49,9% de permisos a tiempo (~85 días). NO nombrar el producto todavía.")
 
 # ===== 4 · La solución: AQUÍ aparece REMUS por primera vez =====
 s = S[3]; clear(s); set_bg(s, BG)
 header(s, "03 · LA SOLUCIÓN: REMUS")
-set_title(s, None, "Probar el barrio antes de construir", M, 0.62, 6.8, 1.15, size=38)
+set_title(s, None, "Ver el barrio completo antes de construir", M, 0.62, 6.8, 1.15, size=34)
 
 steps = [
     ("01", "Los mismos autos", "Ningún auto desaparece al comparar.", False),
@@ -433,7 +433,7 @@ round_card(s, M, 5.82, W - 2 * M, 0.92, fill=PANEL, border=BORDER, bw=1.0, radiu
 text(s, M + 0.28, 5.82, 3.6, 0.92, "US$ 37M a 102M", size=30, font=DISPLAY, bold=True, color=ACC, anchor="m", name="Valor cifra")
 text(s, M + 3.95, 5.82, 8.0, 0.92, "Lo que se pierde en atrasos si no se prueba antes (estimado)", size=17, color=BODY, anchor="m", name="Valor etiqueta")
 footer(s, 4, "RESULTADOS EN MENOS DE 1 SEGUNDO")
-set_notes(s, "AQUÍ aparece REMUS por primera vez: hicimos REMUS para que quien construye un proyecto nuevo pueda probar cómo su obra cambia el tráfico del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después.")
+set_notes(s, "AQUÍ aparece REMUS por primera vez: hicimos REMUS para que quien construye pueda ver cómo su obra afecta el microecosistema del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después. En menos de un segundo probamos la esquina con los mismos autos, avisamos si el taco se corre a un hospital o a la calle de al lado y damos el ajuste que funciona.")
 
 # ===== 5 · Así cambia la esquina de Camila =====
 s = S[4]; clear(s); set_bg(s, BG)
@@ -472,7 +472,7 @@ set_notes(s, "Punteo: En mesa mostrar app en vivo o esta lámina. Mismos 1.680 v
 # ===== 6 · Cuántos barrios cambian al año y quién paga =====
 s = S[5]; clear(s); set_bg(s, BG)
 header(s, "05 · CUÁNTOS BARRIOS CAMBIAN AL AÑO")
-set_title(s, None, "1.780 obras nuevas al año en Chile", M, 0.62, 11.9, 0.75, size=34)
+set_title(s, None, "1.780 obras al año cambian barrios en Chile", M, 0.62, 11.9, 0.75, size=34)
 
 picture(s, MEDIA / "image-6-1.png", M, 1.75, 3.9, 3.9, alt="Círculos de tamaño de mercado en Chile")
 text(s, M + 0.5, 1.95, 2.9, 0.6, [[("TODO CHILE", {"font": MONO, "size": 13, "color": MUTED, "bold": True, "spc": 40})], [("US$ 5,3M a 8,9M", {"font": DISPLAY, "size": 18, "bold": True, "color": INK})]], align="c", line=0.95, name="Todo Chile círculo")
@@ -575,7 +575,7 @@ text(
     2.1,
     W - 2 * M,
     1.65,
-    "Hoy podemos probar cómo una obra cambia el barrio de Camila antes de construir.",
+    "Hoy podemos ver cómo una obra cambia el barrio de Camila antes de construir.",
     size=38,
     font=DISPLAY,
     bold=True,
