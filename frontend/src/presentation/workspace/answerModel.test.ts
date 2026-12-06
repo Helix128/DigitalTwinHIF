@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assessAll } from "../../domain/comparisonIntegrity";
 import { comparison } from "../../test/fixtures";
 import { invalidComparison } from "../../test/fixturesC";
-import { answerView, horizonLabel } from "./answerModel";
+import { answerView, horizonLabel, verdict } from "./answerModel";
 
 describe("answerView", () => {
   it("vacío sin comparaciones", () => {
@@ -36,5 +36,20 @@ describe("answerView", () => {
   });
   it("horizonLabel usa horizon_s", () => {
     expect(horizonLabel(comparison())).toContain("1.800 s");
+  });
+});
+
+describe("verdict tone", () => {
+  it("mejora con traslado: ámbar, no rojo", () => {
+    const v = verdict({ ...comparison(), proposal_rejected_for_spillover: true });
+    expect(v.tone).toBe("warn");
+    expect(v.text).toMatch(/baja 83,5/);
+  });
+  it("empeora: rojo", () => {
+    const c = comparison();
+    expect(verdict({ ...c, delta_delay_veh_min: 5, delta_delay_pct: 2 }).tone).toBe("bad");
+  });
+  it("mejora limpia: verde", () => {
+    expect(verdict({ ...comparison(), proposal_rejected_for_spillover: false, spillover_alerts: [] }).tone).toBe("good");
   });
 });

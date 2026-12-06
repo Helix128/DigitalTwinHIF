@@ -8,7 +8,9 @@ import { runBalance } from "../../domain/comparisonIntegrity";
 import { DEMAND_STATUS, SIMULATION_STATUS, fmt } from "../../application/labels";
 import type { DataStatus } from "../../domain/types";
 
-export interface Verdict { text: string; good: boolean }
+/** `good` verde (sin alertas), `warn` ámbar (mejora con traslado o aumentos de cola), `bad` rojo (empeora). */
+export type VerdictTone = "good" | "warn" | "bad";
+export interface Verdict { text: string; good: boolean; tone: VerdictTone }
 export interface BalanceRow { title: string; balance: RunBalance }
 export interface Provenance { label: string; status: DataStatus }
 
@@ -22,11 +24,11 @@ export function verdict(c: ComparisonResult): Verdict {
   const pct = fmt(Math.abs(c.delta_delay_pct));
   const perTrip = c.proposal.avg_delay_per_trip_min - c.base.avg_delay_per_trip_min;
   const min = fmt(Math.abs(perTrip), 2);
-  if (c.delta_delay_veh_min > 0) return { text: `Empeora: cada viaje pierde ${min} min más (+${pct} %).`, good: false };
+  if (c.delta_delay_veh_min > 0) return { text: `Empeora: cada viaje pierde ${min} min más (+${pct} %).`, good: false, tone: "bad" };
   const delay = c.delta_delay_veh_min < 0 ? `La demora total baja ${pct} %` : "La demora total se mantiene";
-  if (c.proposal_rejected_for_spillover) return { text: `${delay}, pero hay traslado de cola o más derrame. Revisa los tramos señalados.`, good: false };
-  if (c.spillover_alerts.length > 0) return { text: `${delay}, con aumentos de cola en algunos tramos.`, good: false };
-  return { text: `${delay}. Sin alertas nuevas de cola con esta carga.`, good: true };
+  if (c.proposal_rejected_for_spillover) return { text: `${delay}, pero hay traslado de cola o más derrame. Revisa los tramos señalados.`, good: false, tone: "warn" };
+  if (c.spillover_alerts.length > 0) return { text: `${delay}, con aumentos de cola en algunos tramos.`, good: false, tone: "warn" };
+  return { text: `${delay}. Sin alertas nuevas de cola con esta carga.`, good: true, tone: "good" };
 }
 
 /** Rótulo de las cifras finales: no cambian con el reloj del mapa. */
