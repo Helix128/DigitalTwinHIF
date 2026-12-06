@@ -1,8 +1,26 @@
 # Fuentes de datos y límites
 
-La evidencia del MVP se toma de publicaciones oficiales localizadas o extraídas con Croma. La institución emisora es la fuente y Croma es el canal de acceso. Alcance de la consulta: entorno de la salida del viaducto Chacabuco. [Perímetro y contingencia](../decisiones/alcance.md)
+La evidencia del MVP se toma de publicaciones oficiales localizadas o extraídas con Croma. La institución emisora es la fuente y Croma es el canal de acceso. Alcance vigente de la consulta: Costanera Center (Escenario 1 Andrés Bello–Nueva Tajamar y Escenario 2 Holanda–Hospital Metropolitano). Chacabuco queda como caso futuro. [Perímetro y contingencia](../decisiones/alcance.md)
 
-## Inventario para Chacabuco
+## Inventario para Costanera Center
+
+| Insumo | Fuente oficial | Acceso y estado | Uso en el MVP |
+|---|---|---|---|
+| Residentes y viviendas del entorno | [INE, Censo 2024, capa de manzanas](https://services5.arcgis.com/hUyD8u3TeZLKPe4T/arcgis/rest/services/Censo2024_v2/FeatureServer/6) | **Publicado.** Recorte de 115 manzanas en `cases/layers/censo_2024_costanera.geojson`. Describe residencia, no demanda horaria. | Contexto de exposición. La demanda horaria sigue como **supuesto**. |
+| Huellas de edificios | [OpenStreetMap](https://www.openstreetmap.org/copyright/es) | **Publicado.** 747 huellas en `cases/layers/osm_costanera_buildings.geojson`, capturadas el 5-12-2026. | Capa visual de contexto. |
+| Recorridos y paraderos de bus | [Red Movilidad](https://www.red.cl/) vía Croma | **Publicado.** Caché en `cases/cache/croma_red_geometries.json` y `cases/cache/croma_stop_pc207.json`; corte 16-11-2026. | Oferta programada. La ocupación de buses es una brecha. |
+| Historial normativo y dictámenes | Contraloría y CMF vía Croma | **Publicado.** Caché en `cases/cache/croma_legal_cmf.json`. CMF indexa normativa general, no estados financieros de emisores. | Antecedentes documentales, sin atribuir pérdidas contables. |
+| Capacidad hospitalaria | [DEIS, REM-20](https://datos.gob.cl/dataset/indicadores-hospitalarios-rem20/resource/657cc933-eac8-4bfc-b004-c4d6dcd988a8) | **Observado** (registro administrativo, 2021). | Contexto del Escenario 2; la atribución a obras requiere más evidencia. |
+| Aforos por giro y programación semafórica | [UOCT/Subtrans, ficha ChileAtiende](https://www.chileatiende.gob.cl/fichas/23628-solicitar-informacion-de-transito) | Ficha localizada; describe un trámite de cotización. Aforos y plan local sin confirmar. Brecha declarada en ambos casos. | En su ausencia, viajes sintéticos y plan base de referencia, rotulados **supuesto**. |
+| Colas y capacidad de descarga | Operación UOCT, mandante y conteo de terreno | Sin series locales confirmadas. | Estimar almacenamiento con longitud útil declarada; rotular **supuesto** lo no medido. |
+| Ocupación de buses | Operador (DTPM / Red) | No entregada por Croma. Brecha declarada en Nueva Tajamar. | Ocupación por modo como **supuesto**. |
+| Cronograma de obra y acceso asistencial (Holanda) | Municipalidad de Providencia, hospital, Seremitt | Brechas declaradas en el caso Holanda: cronograma efectivo, ambulancias, material particulado en fachada. | Pendiente de solicitud formal. |
+
+Los `data_gaps` de cada caso están en `cases/costanera_nueva_tajamar.json` y `cases/costanera_holanda_hospital.json`; ver también el [expediente Costanera](costanera-center.md).
+
+## Caso futuro: Chacabuco
+
+Inventario conservado para un caso no implementado en `cases/`.
 
 | Insumo | Fuente oficial | Acceso por Croma y estado | Uso en el MVP |
 |---|---|---|---|
@@ -35,7 +53,7 @@ La evidencia del MVP se toma de publicaciones oficiales localizadas o extraídas
 
 Se revisó el [catálogo público](https://api.croma.run/catalog) completo: 470 endpoints, 48 de Chile al momento de la consulta. El subconjunto chileno incluye Poder Judicial (14), SII (8), Red Movilidad (6), CMF (6), LeyChile (3), Contraloría (2), Tribunal Constitucional (2), Dirección del Trabajo (2), SUSESO (2), tribunales tributarios y aduaneros (2) y SII Mapas (1).
 
-- **Red Movilidad** entrega datos operativos de Santiago. La consulta de la ruta 506 devolvió frecuencias por franja y sentido. Las llegadas de bus son estimaciones del momento. Sirven como insumo, con histórico de paso y ocupación pendientes.
+- **Red Movilidad** entrega datos operativos de Santiago. Para Costanera se usan los recorridos 405, 405c, 445c, C03 y C33c y la ficha del paradero PC207. Una consulta previa de la ruta 506 devolvió frecuencias por franja y sentido. Las llegadas de bus son estimaciones del momento. Sirven como insumo, con histórico de paso y ocupación pendientes.
 - **LeyChile y Contraloría** sirven para rastrear el marco normativo, dictámenes y decretos. En una consulta posterior, Croma recuperó la [Ley 20.958](https://www.bcn.cl/leychile/navegar?idNorma=1095541). Una búsqueda textual por movilidad y Ñuñoa no devolvió resultados, mientras la búsqueda web sí encontró el plan municipal y su promulgación.
 - **Búsqueda y extracción web** ayudan a localizar evidencia de instituciones externas. No se identificaron conectores directos chilenos para aforos UOCT, telemetría ASAT, contratos MOP/DGC ni adjudicaciones de ChileCompra.
 - El costo de viajar, el costo del piloto y el beneficio social se calculan por separado. Por ejemplo, 1.200 viajes de personas con 3 minutos de ahorro equivalen a 60 horas-persona. Pasadas de vehículos, población y beneficiarios únicos no son equivalentes.
