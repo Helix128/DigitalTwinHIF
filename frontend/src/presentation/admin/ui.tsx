@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { LoadingBanner, SkeletonLines } from "../ui/Loading";
 
 /** Carga una sección; `reload` vuelve a pedir sin parpadeo. */
 export function useLoad<T>(fn: () => Promise<T>, onAuthLost: () => void) {
@@ -40,7 +41,13 @@ export function Loadable<T>({ state, children }: { state: { data: T | null; erro
       </div>
     );
   }
-  if (!state.data) return <p className="text-sm text-ink-muted">Cargando…</p>;
+  if (!state.data) {
+    return (
+      <LoadingBanner title="Cargando panel de administración…" detail="Consultando cuotas, caché y estado de servicios.">
+        <SkeletonLines lines={3} className="mt-3" />
+      </LoadingBanner>
+    );
+  }
   return <>{children(state.data)}</>;
 }
 

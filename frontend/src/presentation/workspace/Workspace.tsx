@@ -10,6 +10,7 @@ import { TaskPanel } from "./TaskPanel";
 import { AnswerPanel } from "./AnswerPanel";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { IconAlert, IconCheck, IconClose, IconColumns, IconMaximize, IconPanelLeft, IconPanelRight, Mark } from "../ui/icons";
+import { LoadingBanner, LoadingBar } from "../ui/Loading";
 import { OptimizerPanel } from "./OptimizerPanel";
 import { CalibrationPanel } from "./CalibrationPanel";
 
@@ -116,6 +117,7 @@ export function Workspace() {
         <div className="w-full sm:w-auto"><ExecutiveBriefButton s={s} /></div>
       </header>
 
+      {Object.values(s.busy).some(Boolean) && <LoadingBar label="Actividad del modelo" className="shrink-0 rounded-none" />}
       {s.notice && (
         <div role="status" className="flex shrink-0 items-start gap-2 border-b border-positive/40 bg-positive-soft px-4 py-2 text-sm text-ink">
           <IconCheck className="mt-0.5 shrink-0 text-positive" /> <span className="min-w-0 flex-1">{s.notice}</span>
@@ -139,7 +141,9 @@ export function Workspace() {
                     {s.projectDetail!.assumption_overrides!.length} supuestos ajustados
                   </button>
                 )}</p>
-            ) : <p className="text-sm text-ink-muted" aria-live="polite">{s.busy.cases || s.busy.case ? "Cargando caso…" : "Elige un caso en la barra superior."}</p>}
+            ) : (s.busy.cases || s.busy.case) ? (
+              <LoadingBanner compact title="Cargando caso y red vial…" detail="Preparando intersecciones, pistas y capas geográficas." />
+            ) : <p className="text-sm text-ink-muted" aria-live="polite">Elige un caso en la barra superior.</p>}
           </div>
           <div className="min-h-0 flex-1">
             {s.detail && (

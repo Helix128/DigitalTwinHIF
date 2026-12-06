@@ -3,6 +3,7 @@ import type { AssumptionSpec, CalibResult, CaseDetail, Hora, ProjectDetail } fro
 import { ApiError, api, type Accepted } from "../../infrastructure/api/client";
 import { citeLabel, describeParam } from "../../application/paramLabels";
 import { StatusBadge } from "../dashboard/StatusBadge";
+import { LoadingBanner, Spinner } from "../ui/Loading";
 
 const HORAS: { v: Hora; label: string }[] = [
   { v: "punta_manana", label: "Punta mañana" },
@@ -295,7 +296,7 @@ export function CalibrationPanel(p: Props) {
             <p className="text-[0.8125rem] text-ink-muted">
               Ajusta directamente pistas, verdes de semáforo o demanda propia sin usar IA. El simulador recalcula todas las métricas.
             </p>
-            {loadingCatalog && <p className="text-[0.75rem] text-ink-subtle">Cargando catálogo de parámetros…</p>}
+            {loadingCatalog && <LoadingBanner compact title="Cargando catálogo de parámetros…" />}
             {specs.length === 0 ? (
               <p className="text-[0.8125rem] text-ink-muted">Carga un caso o proyecto para editar sus parámetros.</p>
             ) : (
@@ -418,9 +419,9 @@ export function CalibrationPanel(p: Props) {
                 {HORAS.map((h) => <button key={h.v} type="button" aria-pressed={hora === h.v} className={hora === h.v ? "is-active" : ""} onClick={() => setHora(h.v)}>{h.label}</button>)}
               </div>
             </fieldset>
-            <button type="button" className="btn btn-secondary w-full" onClick={review} disabled={!p.caseId || loading} aria-busy={loading}>{loading ? "Revisando…" : "Revisar supuestos con Inkling"}</button>
+            <button type="button" className="btn btn-secondary w-full" onClick={review} disabled={!p.caseId || loading} aria-busy={loading}>{loading && <Spinner />}{loading ? "Revisando…" : "Revisar supuestos con Inkling"}</button>
             <div aria-live="polite">
-              {loading && <p className="flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />Inkling 2 Mini está leyendo la red y la demanda…</p>}
+              {loading && <LoadingBanner compact className="mt-2" title="Inkling 2 Mini está leyendo la red y la demanda…" />}
               {err && <p role="alert" className="border-l-2 border-negative bg-negative-soft px-2 py-1.5 text-[0.8125rem] text-ink">{err}</p>}
             </div>
 

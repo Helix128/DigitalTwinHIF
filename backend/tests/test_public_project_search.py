@@ -16,6 +16,7 @@ from digital_twin.application.project_search import (
 )
 from digital_twin.domain.documents import DocumentExtract, SourceDocument
 from digital_twin.domain.errors import DomainValidationError, ExternalIntegrationError
+from digital_twin.infrastructure.documents.models import HybridOcrAdapter
 from digital_twin.domain.organismo import Organismo
 
 
@@ -482,3 +483,37 @@ def test_preview_filters_dead_linked_pdfs() -> None:
     )
     pdf_urls = [p.url for p in preview.linked_pdfs]
     assert pdf_urls == ["https://concesiones.mop.gob.cl/uploads/bases-vivas.pdf"]
+
+
+class _SpyMistralOcr:
+    model_name = "mistral-ocr-latest"
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    async def read(self, content: bytes, content_type: str, filename: str) -> list[str]:
+        self.calls.append((content_type, filename))
+        return ["Texto OCR Mistral"]
+
+
+def test_hybrid_ocr_skips_mistral_on_digital_pdf_and_calls_on_images_or_scans(monkeypatch) -> None:
+    spy = _SpyMistralOcr()
+    hybrid = HybridOcrAdapter(spy)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(
+        "digital_twin.infrastructure.documents.models._extract_native_pdf_pages",
+        lambda _b: ["Página 1 digital con suficiente contenido de tránsito."],
+    )
+    pages_digital = asyncio.run(hybrid.read(b"%PDF-digital", "application/pdf", "digital.pdf"))
+    assert pages_digital == ["Página 1 digital con suficiente contenido de tránsito."]
+    assert spy.calls == []
+
+    monkeypatch.setattr(
+        "digital_twin.infrastructure.documents.models._extract_native_pdf_pages",
+        lambda _b: None,
+    )
+    pages_scan = asyncio.run(hybrid.read(b"%PDF-scan", "application/pdf", "scan.pdf"))
+    pages_img = asyncio.run(hybrid.read(b"PNG", "image/png", "plano.png"))
+    assert pages_scan == ["Texto OCR Mistral"]
+    assert pages_img == ["Texto OCR Mistral"]
+    assert spy.calls == [("application/pdf", "scan.pdf"), ("image/png", "plano.png")]

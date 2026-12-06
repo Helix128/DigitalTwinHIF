@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
+import shutil
+import subprocess
 from typing import Any
 
 import httpx
@@ -36,6 +39,49 @@ class MistralOcrAdapter:
         except Exception as exc:  # noqa: BLE001 - SDK lanza tipos variados
             raise ExternalIntegrationError(f"Fallo de OCR Mistral: {exc}") from exc
         return [p.markdown for p in resp.pages]
+
+
+def _extract_native_pdf_pages(content: bytes) -> list[str] | None:
+    """Extrae texto nativo de PDFs digitales vía pdftotext; devuelve None si parece escaneado/imagen."""
+    if not shutil.which("pdftotext"):
+        return None
+    try:
+        proc = subprocess.run(
+            ["pdftotext", "-enc", "UTF-8", "-", "-"],
+            input=content,
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    raw = proc.stdout.decode("utf-8", errors="replace")
+    pages = raw.split("\x0c")
+    if pages and not pages[-1].strip():
+        pages.pop()
+    if not pages:
+        return None
+    non_empty = sum(1 for p in pages if len(p.strip()) >= 40)
+    if non_empty / len(pages) < 0.6:
+        return None
+    return [p.strip() for p in pages]
+
+
+class HybridOcrAdapter:
+    """Usa texto nativo en PDFs digitales y reserva Mistral OCR completo para escaneados e imágenes."""
+
+    def __init__(self, mistral: MistralOcrAdapter) -> None:
+        self._mistral = mistral
+        self.model_name = mistral.model_name
+
+    async def read(self, content: bytes, content_type: str, filename: str) -> list[str]:
+        if content_type == "application/pdf":
+            native = await asyncio.to_thread(_extract_native_pdf_pages, content)
+            if native is not None:
+                return native
+        return await self._mistral.read(content, content_type, filename)
 
 
 class InklingTextModel:

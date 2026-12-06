@@ -5,6 +5,7 @@ import { SUGGESTED_SOURCES } from "../../application/suggestedSources";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { LocationPicker } from "../map/LocationPicker";
 import { IconClose } from "../ui/icons";
+import { LoadingBanner, LoadingBar, SkeletonLines, Spinner } from "../ui/Loading";
 import { TypePicker, fromType, type Chosen } from "./TypePicker";
 import { GROUPS, PROJECT_TYPES, norm, typeById } from "../../application/projectTypes";
 import { AreaPanel, useAreaZone, type AreaTipo } from "./AreaPanel";
@@ -227,10 +228,9 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
       <div aria-live="polite" className="rounded-[6px] border border-line bg-surface p-4">
         <p className="label mb-2 text-[0.75rem] font-semibold uppercase tracking-wide text-ink-muted">Extracto / Vista previa</p>
         {preview.loading ? (
-          <div aria-hidden className="space-y-2">
-            <div className="h-4 w-11/12 animate-pulse rounded bg-surface-elevated" />
-            <div className="h-4 w-9/12 animate-pulse rounded bg-surface-elevated" />
-            <div className="h-4 w-10/12 animate-pulse rounded bg-surface-elevated" />
+          <div className="space-y-3">
+            <LoadingBar label="Cargando vista previa" />
+            <SkeletonLines lines={4} />
           </div>
         ) : (
           <div className="space-y-2 text-[0.8125rem] leading-relaxed text-ink-muted">
@@ -260,6 +260,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
             </div>
             {pendingUrls.length > 0 ? (
               <button type="button" className="btn btn-primary btn-sm" disabled={addingMany || loadingDoc !== null} aria-busy={addingMany} onClick={() => onAddMany(pendingUrls)}>
+                {addingMany && <Spinner />}
                 {addingMany ? "Agregando todos…" : `Agregar todos los PDFs (${pendingUrls.length})`}
               </button>
             ) : (
@@ -417,10 +418,10 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     finally { setLoadingDoc(null); }
   };
   const addManyDocs = async (urls: string[]) => {
-    const room = Math.max(0, 10 - docs.length);
+    const room = Math.max(0, 25 - docs.length);
     const targets = urls.filter((u) => !docs.some((d) => d.url === u)).slice(0, room);
     if (!targets.length) {
-      if (docs.length >= 10) setErr("Ya tienes el máximo de 10 documentos en este proyecto.");
+      if (docs.length >= 25) setErr("Ya tienes el máximo de 25 documentos en este proyecto.");
       return;
     }
     setAddingMany(true); setErr(null);
@@ -429,13 +430,13 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     if (okDocs.length) {
       setDocs((prev) => {
         const next = [...prev];
-        for (const d of okDocs) if (!next.some((x) => x.id === d.id) && next.length < 10) next.push(d);
+        for (const d of okDocs) if (!next.some((x) => x.id === d.id) && next.length < 25) next.push(d);
         return next;
       });
     }
     const failed = settled.length - okDocs.length;
     if (failed > 0) setErr(`Agregué ${okDocs.length} PDF(s); ${failed} no pudieron descargarse desde la fuente oficial.`);
-    else if (urls.length > targets.length) setErr(`Agregué ${okDocs.length} PDF(s) (tope de 10 documentos por proyecto).`);
+    else if (urls.length > targets.length) setErr(`Agregué ${okDocs.length} PDF(s) (tope de 25 documentos por proyecto).`);
     setAddingMany(false);
   };
   const readDocs = async () => {
@@ -546,9 +547,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
         {step === "docs" && !activePreview && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(1); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
         {step === "plan" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(3); }}>Escribir mi plan</button>}
         {mode && step !== "crear" && step !== "docs" && step !== "plan" && <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} disabled={nextDisabled}>Siguiente</button>}
-        {step === "docs" && !activePreview && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working ? "Extrayendo…" : "Leer y extraer con Mistral + Inkling"}</button>}
-        {step === "plan" && <button type="button" className="btn btn-primary" onClick={draftPlan} disabled={working || nextDisabled} aria-busy={working}>{working ? "Redactando…" : "Proponer plan con IA"}</button>}
-        {step === "crear" && <button type="button" className="btn btn-primary" onClick={create} disabled={busy || !name.trim() || !locOk || (hasAi && !reviewed)} aria-busy={busy}>{busy ? "Creando…" : "Crear proyecto"}</button>}
+        {step === "docs" && !activePreview && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working && <Spinner />}{working ? "Extrayendo…" : "Leer y extraer con Mistral + Inkling"}</button>}
+        {step === "plan" && <button type="button" className="btn btn-primary" onClick={draftPlan} disabled={working || nextDisabled} aria-busy={working}>{working && <Spinner />}{working ? "Redactando…" : "Proponer plan con IA"}</button>}
+        {step === "crear" && <button type="button" className="btn btn-primary" onClick={create} disabled={busy || !name.trim() || !locOk || (hasAi && !reviewed)} aria-busy={busy}>{busy && <Spinner />}{busy ? "Creando…" : "Crear proyecto"}</button>}
       </div>
     </div>
   );
@@ -642,9 +643,12 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                       placeholder="Ej.: Iquique, Costanera, Teleférico, Condominio" aria-label="Buscar proyecto público"
                       className="field min-w-[12rem] flex-1 px-2.5 py-1.5 text-[0.8125rem]" />
                     <button type="button" className="btn btn-secondary btn-sm" disabled={searching || searchQ.trim().length < 2} aria-busy={searching} onClick={() => void runSearch()}>
+                      {searching && <Spinner />}
                       {searching ? "Buscando…" : "Buscar"}
                     </button>
                   </div>
+                  {searching && <LoadingBanner compact title="Buscando obras y proyectos oficiales…" detail="Consultando MOP, SEA / SEIA y verificando enlaces PDF activos." />}
+                  {addingMany && <LoadingBanner compact title="Descargando PDFs de la concesión…" detail="Guardando los archivos oficiales en el proyecto." />}
                   {searchRes && (
                     <div className="space-y-2">
                       {searchRes.hits.length === 0 && (
@@ -691,7 +695,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                   </Field>
                 </div>
               )}
-              {working && <p aria-live="polite" className="mt-2 flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />Leyendo páginas con Mistral OCR y extrayendo supuestos con Inkling 2 Mini…</p>}
+              {working && <LoadingBanner compact className="mt-2" title="Leyendo páginas con Mistral OCR…" detail="Inkling 2 Mini está extrayendo ubicación, rango, horizonte y supuestos con citas." />}
             </div>
           )}
 
@@ -753,7 +757,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             <div>
               <p className="label font-semibold text-ink">¿Qué quieres lograr?</p>
               <Field id="np-obj" label="Objetivo"><textarea id="np-obj" rows={3} value={objetivo} onChange={(e) => setObjetivo(e.target.value)} className="field w-full p-2 text-[0.8125rem]" placeholder="p. ej.: que la fila de entrada al estacionamiento no bloquee la calle en hora punta" /></Field>
-              {working && <p aria-live="polite" className="mt-2 flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />Redactando plan con Inkling 2 Mini…</p>}
+              {working && <LoadingBanner compact className="mt-2" title="Redactando plan inicial con Inkling 2 Mini…" />}
             </div>
           )}
 

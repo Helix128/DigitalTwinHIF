@@ -4,6 +4,7 @@ import { api } from "../../infrastructure/api/client";
 import type { ProjectSummary } from "../../domain/types";
 import { EditableStudyButton } from "./EditableStudyButton";
 import { AppShell } from "../shell/AppShell";
+import { LoadingBanner, SkeletonLines } from "../ui/Loading";
 import { NewProjectDialog } from "../workspace/NewProjectDialog";
 
 const fmtDate = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" }); };
@@ -42,7 +43,11 @@ export function ProjectsPage() {
         {error && (
           <p role="alert" className="mt-4 rounded border border-negative/40 bg-negative-soft px-3 py-2 text-sm text-ink">No pudimos conectar con Remus. Revisa que el servidor esté encendido y vuelve a intentarlo.</p>
         )}
-        {!projects && !error && <p className="mt-6 text-ink-muted">Cargando proyectos…</p>}
+        {!projects && !error && (
+          <LoadingBanner className="mt-6" title="Cargando proyectos…" detail="Obteniendo estudios base y tus proyectos guardados.">
+            <SkeletonLines lines={3} className="mt-3" />
+          </LoadingBanner>
+        )}
 
         {projects && (
           <ul aria-label="Proyectos de estudio" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

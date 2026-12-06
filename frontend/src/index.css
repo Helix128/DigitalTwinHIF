@@ -315,4 +315,46 @@
   .maplibregl-popup { z-index: 20; }
   .maplibregl-popup-tip { border-top-color: var(--border-strong) !important; border-bottom-color: var(--border-strong) !important; }
   .maplibregl-ctrl-attrib { font-family: var(--font-sans); font-size: 0.6875rem; }
+
+  /* Sistema de carga REMUS D5 (Verdigris + Basalto/Grafito) */
+  .loading-bar {
+    position: relative;
+    height: 3px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--border) 85%, transparent);
+  }
+  .loading-bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 42%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--karp-accent-hover), transparent);
+    animation: remus-indeterminate 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--surface-elevated) 20%,
+      var(--surface-hover) 50%,
+      var(--surface-elevated) 80%
+    );
+    background-size: 200% 100%;
+    animation: remus-shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes remus-indeterminate {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(250%); }
+  }
+  @keyframes remus-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loading-bar-fill, .skeleton-shimmer, .plotter-run::after, .legend-pulse {
+      animation: none !important;
+    }
+    .loading-bar-fill { width: 65%; left: 17%; }
+  }
 }

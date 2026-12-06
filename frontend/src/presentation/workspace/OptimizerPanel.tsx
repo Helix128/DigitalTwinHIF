@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
+import { LoadingBanner, Spinner } from "../ui/Loading";
 import type { CaseDetail, OptimizeOptions, OptimizeResult } from "../../domain/types";
 
 const OBJ: { v: OptimizeOptions["objective"]; label: string }[] = [{ v: "veh_delay", label: "Priorizar autos" }, { v: "person_delay", label: "Priorizar personas" }];
@@ -42,10 +43,11 @@ export function OptimizerPanel(p: Props) {
       <p className="mt-1 text-[0.8125rem] text-ink-muted">Prueba muchos repartos de verde y se queda con el que más baja la demora sin que la fila se devuelva al cruce anterior.</p>
       <button type="button" className="btn btn-secondary mt-2.5 w-full" disabled={!p.detail || p.running || p.simulating} aria-busy={p.running}
         onClick={() => p.onRun({ objective, max_transversal_saturation: sat })}>
+        {p.running && <Spinner />}
         {p.running ? "Buscando…" : "Buscar el mejor plan de semáforos"}
       </button>
       <div aria-live="polite">
-        {p.running && <p className="mt-2 flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />Probando repartos de verde con los mismos viajes…</p>}
+        {p.running && <LoadingBanner compact className="mt-2" title="Optimizando reparto de verdes…" detail="Probando escenarios con exactamente los mismos viajes." />}
       </div>
       <details className="mt-2 text-[0.8125rem]">
         <summary className="cursor-pointer text-ink-muted">Opciones de búsqueda</summary>

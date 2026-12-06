@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { EvidencePack, EvidenceRecord, PackTrace } from "../../domain/types";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { cleanSource, host } from "../../application/labels";
+import { LoadingBanner, Spinner } from "../ui/Loading";
 
 const STAGES = ["Buscando en fuentes oficiales…", "Leyendo documentos y normas…", "Armando el paquete con sus enlaces…"];
 
@@ -35,8 +36,7 @@ function Progress() {
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
   }, []);
   return (
-    <p className="mt-2 flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />
-      {STAGES[i]} <span className="text-ink-subtle">(puede tardar hasta un minuto y medio)</span></p>
+    <LoadingBanner compact className="mt-2" title={STAGES[i]} detail="Puede tardar hasta un minuto y medio." />
   );
 }
 
@@ -89,9 +89,11 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
       <p className="text-[0.8125rem] text-ink-muted">Recorridos, paraderos y normativa publicados por fuentes oficiales chilenas, con fecha y enlace. No incluye aforos ni pérdidas contables. <HelpTip label="evidencia pública" text={GLOSSARY.evidence} /></p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={p.onGather} disabled={p.gathering} aria-busy={p.gathering} className="btn btn-primary btn-sm">
+          {p.gathering && <Spinner />}
           {p.gathering ? "Buscando…" : "Buscar evidencia con Inkling"}
         </button>
         <button type="button" onClick={p.onLoad} disabled={p.loading} aria-busy={p.loading} className="btn btn-secondary btn-sm">
+          {p.loading && <Spinner />}
           {p.loading ? "Consultando…" : "Consultar fuentes públicas"}
         </button>
       </div>

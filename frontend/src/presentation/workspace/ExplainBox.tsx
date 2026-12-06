@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ComparisonResult, ExplainResult } from "../../domain/types";
 import { ApiError, api } from "../../infrastructure/api/client";
+import { LoadingBanner, Spinner } from "../ui/Loading";
 
 const cache = new Map<string, ExplainResult>();
 /** Resumen sin la línea de tiempo (pesada): solo cifras del simulador. */
@@ -27,9 +28,9 @@ export function ExplainBox({ c }: { c: ComparisonResult }) {
   };
   return (
     <div className="mt-2">
-      {!r && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void go()} disabled={loading} aria-busy={loading}>{loading ? "Explicando…" : "Explícamelo simple"}</button>}
+      {!r && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void go()} disabled={loading} aria-busy={loading}>{loading && <Spinner />}{loading ? "Explicando…" : "Explícamelo simple"}</button>}
       <div aria-live="polite">
-        {loading && <p className="mt-1 flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />Redactando la explicación…</p>}
+        {loading && <LoadingBanner compact className="mt-2" title="Redactando explicación en lenguaje claro…" />}
         {err && <p role="alert" className="mt-1 border-l-2 border-negative bg-negative-soft px-2 py-1 text-[0.8125rem] text-ink">{err}</p>}
         {r && (
           <div className="border-l-2 border-accent bg-surface-sunken px-3 py-2 text-[0.8125rem]">

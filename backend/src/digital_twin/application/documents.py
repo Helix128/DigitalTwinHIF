@@ -63,6 +63,7 @@ ALLOWED_CONTENT_TYPES = (
     "image/tiff",
 )
 MAX_CHARS_PER_DOC = 24000
+MAX_TOTAL_CORPUS_CHARS = 120000
 
 
 @dataclass(frozen=True)
@@ -311,9 +312,10 @@ class DraftProjectFromDocumentsUseCase:
             doc, extract = await self._reader.execute(doc_id)
             docs[doc.id] = doc
             extracts[doc.id] = extract
+        per_doc_limit = min(MAX_CHARS_PER_DOC, max(4000, MAX_TOTAL_CORPUS_CHARS // max(1, len(extracts))))
         corpus = "\n\n".join(
             f"=== DOCUMENTO {d} ({docs[d].title}) ===\n"
-            + "\n".join(f"[Página {i}]\n{t}" for i, t in enumerate(e.pages, start=1))[:MAX_CHARS_PER_DOC]
+            + "\n".join(f"[Página {i}]\n{t}" for i, t in enumerate(e.pages, start=1))[:per_doc_limit]
             for d, e in extracts.items()
         )
         user = f"Instrucciones: {instrucciones or '(ninguna)'}\n\n{corpus}"

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DraftPipeline, ProjectDetail, ProposalPatch, SavedProposal } from "../../domain/types";
 import { EditableStudyButton } from "../user/EditableStudyButton";
 import { IconInfo, IconPlay } from "../ui/icons";
+import { LoadingBanner, SkeletonLines, Spinner } from "../ui/Loading";
 
 const PLACEHOLDER = "Describe qué quieres probar, p. ej.: más verde para salir por Nueva Tajamar en hora punta. Las cifras las calcula el simulador.";
 
@@ -89,7 +90,7 @@ export function TaskPanel(p: Props) {
 
               <div className="mt-2" aria-label="Sugerencias">
                 {p.suggestions.loading ? (
-                  <div aria-hidden className="space-y-1.5">{[0, 1, 2].map((i) => <div key={i} className="h-6 animate-pulse rounded-control bg-surface-sunken" style={{ width: `${88 - i * 14}%` }} />)}</div>
+                  <SkeletonLines lines={3} />
                 ) : (
                   <div className="flex flex-wrap gap-1">
                     {p.suggestions.items.map((t) => (
@@ -113,11 +114,12 @@ export function TaskPanel(p: Props) {
               {!p.draft && (
                 <button type="button" className={`${cls("draft")} mt-2.5`} disabled={p.drafting || !hasText || !p.caseReady} aria-busy={p.drafting}
                   onClick={() => p.onDraft(prompt, pdf)}>
+                  {p.drafting && <Spinner />}
                   {p.drafting ? "Redactando…" : "Redactar borrador"}
                 </button>
               )}
               <div aria-live="polite" className="min-h-0">
-                {stageText && <p className="mt-2 flex items-center gap-2 text-[0.75rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />{stageText}</p>}
+                {stageText && <LoadingBanner compact className="mt-2.5" title={stageText} detail="Los cálculos de tráfico se ejecutan luego en el simulador." />}
               </div>
 
               {p.draft && (
@@ -145,6 +147,7 @@ export function TaskPanel(p: Props) {
                     Confirmo revisión humana de supuestos y brechas
                   </label>
                   <button type="button" className={cls("simDraft")} onClick={p.onSimulateDraft} disabled={!p.confirmed || p.simulating} aria-busy={p.simulating}>
+                    {p.simulating && <Spinner />}
                     {p.simulating ? "Simulando…" : "Simular borrador confirmado"}
                   </button>
                   {!p.confirmed && <p className="flex items-center gap-1.5 text-[0.75rem] text-warning"><IconInfo className="shrink-0" /> Requiere tu confirmación antes de simular.</p>}
@@ -156,7 +159,7 @@ export function TaskPanel(p: Props) {
               <h3 id="task-step-simulate" className="label text-[0.875rem] font-semibold text-ink">Propuesta del estudio</h3>
               {dp && <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted"><b className="font-semibold text-ink">{dp.name}</b>. {dp.summary}</p>}
               <button type="button" className={`${cls("default")} mt-2.5`} disabled={!p.caseReady || p.simulating} aria-busy={p.simulating} onClick={p.onSimulateDefault}>
-                <IconPlay width={14} height={14} />{p.simulating ? "Simulando…" : "Simular propuesta del estudio"}
+                {p.simulating ? <Spinner /> : <IconPlay width={14} height={14} />}{p.simulating ? "Simulando…" : "Simular propuesta del estudio"}
               </button>
               {p.hasResult && <p className="mt-2 text-[0.75rem] text-ink-subtle">En simulación: {usedName}. Una propuesta simulada no es una medida aprobada.</p>}
               <button type="button" className="btn btn-ghost btn-sm mt-1.5 w-full" disabled={!p.caseReady || p.simulating} onClick={p.onDemo}

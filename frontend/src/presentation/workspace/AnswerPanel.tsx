@@ -5,6 +5,7 @@ import { GLOSSARY } from "../../application/glossary";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { HelpTip } from "../ui/HelpTip";
 import { IconAlert, IconCheck } from "../ui/icons";
+import { LoadingBanner, SkeletonLines } from "../ui/Loading";
 import { DetailTab } from "./DetailTab";
 import { CostTab } from "./CostTab";
 import { SourcesTab } from "./SourcesTab";
@@ -70,14 +71,18 @@ export function AnswerPanel(p: Props) {
   if (p.comparisons.length === 0) {
     return (
       <div className="space-y-4 p-3.5 text-sm text-ink-muted">
-        <div className="rounded-[6px] border border-line bg-surface p-3">
-          <p className="label text-[0.9375rem] font-semibold text-ink">{p.simulating ? "Simulando escenario…" : "Resultados de comparación"}</p>
-          <p className="mt-1.5 text-[0.8125rem] leading-relaxed">
-            {p.simulating
-              ? "Se evalúa la situación base y la propuesta con exactamente los mismos viajes."
-              : "Redacta una intervención o ejecuta la propuesta del estudio en Intervención para medir demora, horas-persona, colas y riesgo de derrame."}
-          </p>
-        </div>
+        {p.simulating ? (
+          <LoadingBanner title="Simulando escenario…" detail="Se evalúa la situación base y la propuesta con exactamente los mismos viajes.">
+            <SkeletonLines lines={3} className="mt-3" />
+          </LoadingBanner>
+        ) : (
+          <div className="rounded-[6px] border border-line bg-surface p-3">
+            <p className="label text-[0.9375rem] font-semibold text-ink">Resultados de comparación</p>
+            <p className="mt-1.5 text-[0.8125rem] leading-relaxed">
+              Redacta una intervención o ejecuta la propuesta del estudio en Intervención para medir demora, horas-persona, colas y riesgo de derrame.
+            </p>
+          </div>
+        )}
         <details className="rounded-[6px] border border-line bg-surface p-3">
           <summary className="label cursor-pointer text-[0.875rem] font-semibold text-ink">Fuentes públicas</summary>
           <div className="mt-2">

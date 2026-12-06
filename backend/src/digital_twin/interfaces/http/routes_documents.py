@@ -40,6 +40,7 @@ from digital_twin.infrastructure.documents.http_fetcher import (
     HttpUrlHealthChecker,
 )
 from digital_twin.infrastructure.documents.models import (
+    HybridOcrAdapter,
     InklingTextModel,
     MistralOcrAdapter,
     MistralTextModel,
@@ -61,7 +62,7 @@ def get_fetcher() -> DocumentFetcherPort:
 
 def get_ocr() -> OcrPort:
     s = dependencies.get_settings()
-    return MistralOcrAdapter(api_key=s.mistral_api_key, model=s.mistral_ocr_model)
+    return HybridOcrAdapter(MistralOcrAdapter(api_key=s.mistral_api_key, model=s.mistral_ocr_model))
 
 
 def get_text_model() -> TextModelPort:
@@ -93,7 +94,7 @@ class PublicPreviewRequest(BaseModel):
 
 
 class ProjectDraftRequest(BaseModel):
-    document_ids: list[str] = Field(default_factory=list, max_length=10)
+    document_ids: list[str] = Field(default_factory=list, max_length=25)
     instrucciones: str = Field(default="", max_length=2000)
 
 
