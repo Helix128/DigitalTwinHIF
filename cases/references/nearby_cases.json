@@ -1,0 +1,210 @@
+{
+ "generated_at": "2026-12-06",
+ "accessed": "2026-12-06",
+ "records": [
+  {
+   "id": "costanera-center",
+   "name": "Costanera Center (Providencia)",
+   "lat": null,
+   "lon": null,
+   "comuna": "Providencia",
+   "typology": "megaproyecto_mall_oficinas_mitigacion_vial",
+   "events": [
+    {
+     "date": "2009",
+     "kind": "aprobacion",
+     "description": "EISTU aprobado en 2009; fija cinco grandes obras de mitigacion vial.",
+     "count": 5,
+     "url": "https://www.df.cl/empresas/retail/cencosud-solicita-dividir-en-etapas-obras-de-mitigacion-de-costanera-center",
+     "quote": "De acuerdo con el Estudio de Impacto Sobre el Transporte Urbano (Eistu), aprobado en 2009, Cencosud deberá desarrollar cinco grandes obras.",
+     "source_date": "2014-03-31",
+     "status": "publicado"
+    },
+    {
+     "date": "2016-02-25",
+     "kind": "rediseño",
+     "description": "Se reporta que la obra emblematica de soterrar Andres Bello (Suecia-Nueva Tajamar) podria no construirse.",
+     "count": null,
+     "url": "https://www.df.cl/empresas/retail/costanera-center-cencosud-evalua-opciones-para-evitar-construir-tunel",
+     "quote": "este proyecto que tiene un costo de US$ 30 millones y generaría una gran área verde sobre Andrés Bello frente a la denominada Gran Torre Costanera, podría quedar en nada.",
+     "source_date": "2016-02-25",
+     "status": "publicado"
+    },
+    {
+     "date": "2019-03-19",
+     "kind": "rediseño",
+     "description": "Seremitt aprueba readecuaciones del plan: 54 mitigaciones.",
+     "count": 54,
+     "url": "https://www.infraestructurapublica.cl/la-inversion-hara-cencosud-las-54-nuevas-mitigaciones-viales-del-costanera-center/",
+     "quote": "Esta es una de las 54 mitigaciones viales que deberá realizar Cencosud, con un costo estimado de hasta US$ 35 millones, luego que el gobierno autorizara las modificaciones al plan de mitigación vial",
+     "source_date": "2019-03-20",
+     "status": "publicado"
+    },
+    {
+     "date": "2019-03-19",
+     "kind": "mitigacion_exigida",
+     "description": "Obras en cuatro etapas; cada etapa recepcionada libera ~25 mil m2.",
+     "count": 4,
+     "url": "https://www.infraestructurapublica.cl/la-inversion-hara-cencosud-las-54-nuevas-mitigaciones-viales-del-costanera-center/",
+     "quote": "La empresa deberá concretar las obras subdivididas en cuatro etapas; tras la recepción de cada una se permitirá la apertura de aproximadamente 25 mil metros cuadrados de la superficie construida.",
+     "source_date": "2019-03-20",
+     "status": "publicado"
+    },
+    {
+     "date": "2020-04-22",
+     "kind": "atraso",
+     "description": "Inicio de la tercera etapa pospuesto por cuarentena.",
+     "count": null,
+     "url": "https://www.df.cl/empresas/construccion/reactivan-las-obras-de-mitigacion-vial-del-costanera-center",
+     "quote": "Pese a que originalmente se contemplaba el inicio de ejecuciones en marzo, debido a la cuarentena decretada en varias comunas del sector oriente de la capital, entre ellas Providencia, el programa se tuvo que posponer hasta nuevo aviso.",
+     "source_date": "2020-04-22",
+     "status": "publicado"
+    }
+   ],
+   "reported_effects": [
+    {
+     "description": "Demarcacion de pista exclusiva de transporte publico en Los Conquistadores como parte de la tercera etapa (20 obras).",
+     "url": "https://www.df.cl/empresas/construccion/reactivan-las-obras-de-mitigacion-vial-del-costanera-center",
+     "quote": "Con la demarcación de la nueva pista exclusiva para el transporte público en calle Los Conquistadores, el jueves pasado se reanudaron las obras de mitigación vial que debe costear Cencosud",
+     "source_date": "2020-04-22",
+     "status": "publicado"
+    },
+    {
+     "description": "Mitigaciones incluyen convertir Pedro de Valdivia en calle bidireccional.",
+     "url": "https://www.infraestructurapublica.cl/la-inversion-hara-cencosud-las-54-nuevas-mitigaciones-viales-del-costanera-center/",
+     "quote": "Transformar la Av. Pedro de Valdivia entre Providencia y Los Conquistadores en una calle bidireccional.",
+     "source_date": "2019-03-20",
+     "status": "publicado"
+    }
+   ]
+  },
+  {
+   "id": "mall-vivo-nunoa",
+   "name": "Mall Vivo Santiago (Ñuñoa)",
+   "lat": null,
+   "lon": null,
+   "comuna": "Ñuñoa",
+   "typology": "megaproyecto_mall_sea",
+   "events": [
+    {
+     "date": "2020-10-22",
+     "kind": "recurso_judicial",
+     "description": "Recurso de proteccion vecinal acogido; se ordena participacion ciudadana en la DIA. (La nota atribuye el fallo a Corte de Apelaciones y a Corte Suprema; no se distingue.)",
+     "count": null,
+     "url": "https://www.24horas.cl/nacional/corte-de-apelaciones-frena-construccion-del-mall-vivo-santiago-y-acoge-recurso-de-vecinos-4500230",
+     "quote": "la Corte de Apelaciones de Santiago acogió el recurso de protección interpuesto por un grupo de vecinos de la comuna de Ñuñoa",
+     "source_date": "2020-10-22",
+     "status": "publicado"
+    },
+    {
+     "date": "2020-10-22",
+     "kind": "participacion_ciudadana",
+     "description": "Se ordena apertura de procedimiento de participacion ciudadana.",
+     "count": null,
+     "url": "https://www.24horas.cl/nacional/corte-de-apelaciones-frena-construccion-del-mall-vivo-santiago-y-acoge-recurso-de-vecinos-4500230",
+     "quote": "la apertura de un procedimiento de Participación Ciudadana respecto de la Declaración de Impacto Ambiental del proyecto",
+     "source_date": "2020-10-22",
+     "status": "publicado"
+    },
+    {
+     "date": "2021-03-05",
+     "kind": "observaciones_ciudadanas",
+     "description": "SEA declara admisibles observaciones ciudadanas; una pide nuevo EISTU.",
+     "count": null,
+     "url": "https://www.df.cl/empresas/construccion/sea-declara-admisible-consulta-ciudadana-para-que-mall-vivo-santiago",
+     "quote": "Una de las solicitudes que hicieron quienes participaron del proceso es que la empresa tenga que realizar un nuevo Estudio de Impacto sobre el Sistema del Transporte Urbano (Eistu)",
+     "source_date": "2021-03-05",
+     "status": "publicado"
+    },
+    {
+     "date": "2021-07-19",
+     "kind": "aprobacion",
+     "description": "Comision de Evaluacion Ambiental Metropolitana da luz verde.",
+     "count": null,
+     "url": "https://www.elmostrador.cl/cultura/2021/07/29/vecinos-de-nunoa-protestan-contra-proyecto-mall-vivo/",
+     "quote": "el pasado 19 de julio la Comisión de Evaluación Ambiental Metropolitana (SEA) diera luz verde a la iniciativa",
+     "source_date": "2021-07-29",
+     "status": "publicado"
+    },
+    {
+     "date": "2021-07-29",
+     "kind": "protesta_reclamo_vecinal",
+     "description": "Vecinos anuncian protesta.",
+     "count": null,
+     "url": "https://www.elmostrador.cl/cultura/2021/07/29/vecinos-de-nunoa-protestan-contra-proyecto-mall-vivo/",
+     "quote": "Vecinos de Ñuñoa han anunciado para la mañana de este jueves una protesta contra el proyecto del Mall Vivo que el Grupo Saieh pretende construir",
+     "source_date": "2021-07-29",
+     "status": "publicado"
+    },
+    {
+     "date": "2024-08-02",
+     "kind": "reclamacion",
+     "description": "Alegatos ante el 2° Tribunal Ambiental por reclamacion contra la RCA.",
+     "count": null,
+     "url": "https://www.defensoriaambiental.org/2024/08/02/vecinas-y-vecinos-de-nunoa-arremeten-judicialmente-contra-el-proyecto-mall-vivo/",
+     "quote": "se llevaron a cabo los alegatos por el Recurso de Reclamación interpuesto en contra de la Resolución de Calificación Ambiental que aprueba la construcción de este Mega Centro Comercial",
+     "source_date": "2024-08-02",
+     "status": "publicado"
+    }
+   ],
+   "reported_effects": [
+    {
+     "description": "Escala del proyecto reportada por organizaciones vecinales: 2.504 estacionamientos para autos; inversion de 200 millones de dolares.",
+     "url": "https://www.elmostrador.cl/cultura/2021/07/29/vecinos-de-nunoa-protestan-contra-proyecto-mall-vivo/",
+     "quote": "2.504 estacionamientos para autos y 1.290 estacionamientos para bicicletas",
+     "source_date": "2021-07-29",
+     "status": "publicado"
+    },
+    {
+     "description": "Impactos alegados por vecinos (congestion vehicular entre otros); es alegacion, no resultado.",
+     "url": "https://www.defensoriaambiental.org/2024/08/02/vecinas-y-vecinos-de-nunoa-arremeten-judicialmente-contra-el-proyecto-mall-vivo/",
+     "quote": "la contaminación al aire durante la construcción, la congestión vehicular y la contaminación acústica.",
+     "source_date": "2024-08-02",
+     "status": "publicado"
+    },
+    {
+     "description": "Critica vecinal: EISTU de 2016 desfasado.",
+     "url": "https://www.df.cl/empresas/construccion/sea-declara-admisible-consulta-ciudadana-para-que-mall-vivo-santiago",
+     "quote": "El estudio se presentó a la autoridad el mes de septiembre de 2016, es decir, casi 5 años desfasado",
+     "source_date": "2021-03-05",
+     "status": "publicado"
+    }
+   ]
+  },
+  {
+   "id": "manquehue-tunel-las-condes",
+   "name": "Tuneles bajo Manquehue entre Kennedy y Apoquindo (Las Condes)",
+   "lat": null,
+   "lon": null,
+   "comuna": "Las Condes",
+   "typology": "mitigacion_vial_financiada_por_inmobiliarias",
+   "events": [
+    {
+     "date": "2018-10-10",
+     "kind": "mitigacion_exigida",
+     "description": "Inmobiliarias aportaran recursos via mitigaciones viales.",
+     "count": null,
+     "url": "https://www.infraestructurapublica.cl/inmobiliarias-financiaran-tunel-manquehue-kennedy-apoquindo/",
+     "quote": "Como parte de las mitigaciones viales que deben desarrollar los promotores de los nuevos edificios que se construyen en la zona, las empresas aportarán recursos",
+     "source_date": "2018-10-10",
+     "status": "publicado"
+    }
+   ],
+   "reported_effects": [
+    {
+     "description": "Costo extraoficial de la obra reportado por DF.",
+     "url": "https://www.infraestructurapublica.cl/inmobiliarias-financiaran-tunel-manquehue-kennedy-apoquindo/",
+     "quote": "de manera extraoficial- se estima en US$ 80 millones",
+     "source_date": "2018-10-10",
+     "status": "publicado"
+    }
+   ]
+  }
+ ],
+ "gaps": [
+  "No se encontraron fuentes verificables (con cita) para Alto Las Condes 2, Hospital Metropolitano/Holanda, Kennedy, Nueva Tajamar ni Andres Bello mas alla de las mitigaciones del EISTU de Costanera Center.",
+  "Sin conteos de observaciones ciudadanas ni de reclamos en las fuentes revisadas; count solo se informa cuando la cifra aparece en la cita (obras, etapas).",
+  "lat/lon null: no verificados en fuente.",
+  "Las noticias son prensa/ONG, no resoluciones SEIA originales; el texto de 24horas atribuye el mismo fallo a Corte de Apelaciones y a Corte Suprema."
+ ]
+}
