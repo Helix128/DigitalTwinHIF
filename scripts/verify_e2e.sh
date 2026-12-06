@@ -172,17 +172,37 @@ else:
             server.wait()
 PY
 
+smoke_msg=""
 if [[ -f "$repo_root/frontend/package.json" ]]; then
     cd "$repo_root/frontend"
     if [[ -f pnpm-lock.yaml ]]; then
-        pnpm install --frozen-lockfile
+        pnpm install --frozen-lockfile || status=1
     else
-        pnpm install --lockfile=false
+        pnpm install --lockfile=false || status=1
     fi
     pnpm build || status=1
     pnpm exec tsc --noEmit || status=1
+    pnpm test || status=1
+
+    cd "$repo_root"
+    if node scripts/smoke_browser.mjs --check 2>/dev/null; then
+        if node scripts/smoke_browser.mjs; then
+            smoke_msg="smoke navegador OK"
+        else
+            smoke_msg="smoke navegador FALLÓ"; status=1
+        fi
+    else
+        smoke_msg="smoke omitido: falta chromium/playwright"
+        printf '%s\n' "$smoke_msg"
+    fi
 else
     printf '%s\n' 'Frontend omitido: no existe frontend/package.json.'
+    smoke_msg="frontend y smoke omitidos"
 fi
 
+if [[ $status -eq 0 ]]; then
+    printf 'Resumen: pytest, API, build, tsc y vitest OK; %s.\n' "${smoke_msg:-smoke no ejecutado}"
+else
+    printf 'Resumen: HAY FALLOS (revisa arriba); %s.\n' "${smoke_msg:-smoke no ejecutado}"
+fi
 exit "$status"

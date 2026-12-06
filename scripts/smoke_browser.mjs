@@ -1,20 +1,59 @@
-// Requiere frontend/dist, el entorno uv del backend y Playwright 1.65.2.
+// Requiere frontend/dist (pnpm build), el entorno uv del backend, Playwright y Chromium.
+// Variables: CHROMIUM_PATH (binario; respaldo: búsqueda en PATH) y PLAYWRIGHT_DIR
+// (carpeta con node_modules/playwright; respaldo: raíz, frontend/, NODE_PATH).
+// `--check` solo comprueba que Playwright y Chromium existen (exit 0/1) y no arranca nada.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { accessSync, constants, existsSync } from "node:fs";
+import { delimiter, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const require = createRequire(import.meta.url);
-const { chromium } = require(require.resolve("playwright", {
-  paths: [root, join(homedir(), ".local/share/hackathon-tools")],
-}));
+
+function resolvePlaywright() {
+  const dirs = [process.env.PLAYWRIGHT_DIR, root, join(root, "frontend"),
+    ...(process.env.NODE_PATH ?? "").split(delimiter)].filter(Boolean);
+  try {
+    return require(require.resolve("playwright", { paths: dirs }));
+  } catch {
+    return null;
+  }
+}
+
+function resolveChromium() {
+  const isExecutable = file => {
+    try { accessSync(file, constants.X_OK); return true; } catch { return false; }
+  };
+  const fromEnv = process.env.CHROMIUM_PATH;
+  if (fromEnv) return isExecutable(fromEnv) ? fromEnv : null;
+  for (const name of ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"]) {
+    for (const dir of (process.env.PATH ?? "").split(delimiter).filter(Boolean)) {
+      const file = join(dir, name);
+      if (existsSync(file) && isExecutable(file)) return file;
+    }
+  }
+  return null;
+}
+
+const playwright = resolvePlaywright();
+const chromiumPath = resolveChromium();
+if (!playwright || !chromiumPath) {
+  console.error(`smoke omitido: falta ${[!chromiumPath && "chromium (CHROMIUM_PATH o PATH)",
+    !playwright && "playwright (PLAYWRIGHT_DIR o NODE_PATH)"].filter(Boolean).join(" y ")}`);
+  process.exit(process.argv.includes("--check") ? 1 : 2);
+}
+if (process.argv.includes("--check")) process.exit(0);
+if (!existsSync(join(root, "frontend/dist/index.html"))) {
+  console.error("Falta frontend/dist: ejecuta `pnpm build` en frontend/ antes del smoke.");
+  process.exit(3);
+}
+const { chromium } = playwright;
 const host = "127.0.0.1";
 const processes = [];
 
@@ -84,7 +123,7 @@ try {
     host, "--port", String(previewPort), "--strictPort", "--bypass-lock"], join(root, "frontend"), preview);
 
   browser = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
+    executablePath: chromiumPath,
     args: ["--enable-unsafe-swiftshader"],
   });
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } });

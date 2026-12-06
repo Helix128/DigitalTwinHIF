@@ -27,13 +27,13 @@ Proyecto para el Track 02 de Hack Infra Futuro: gemelo digital reproducible para
 - Linux / macOS: `./remus.sh`
 - Windows: doble clic en `remus.cmd` (o `.\remus.ps1` en PowerShell)
 
-Requiere [uv](https://docs.astral.sh/uv/) y Node.js 20+. El script crea `.env` si falta, genera `ADMIN_TOKEN`, instala dependencias, libera los puertos 8000/5173 si los ocupa un Remus anterior, levanta API y web y abre `http://localhost:5173`. Ctrl+C detiene todo.
+Requiere [uv](https://docs.astral.sh/uv/), Node.js 20+, pnpm y curl. El script crea `.env` si falta, genera `ADMIN_TOKEN`, instala dependencias, libera los puertos 8000/5173 si los ocupa un Remus anterior, levanta API y web y abre `http://localhost:5173`. Ctrl+C detiene todo.
 
 Croma: con plan pagado (`CROMA_PLAN=paid`, defecto) el único límite son los créditos; Remus aplica solo un freno diario por servicio (`CROMA_DAILY_BUDGET_PER_ENDPOINT`, 0 = sin tope). El saldo se ve en `/admin/cuotas`. Estado completo y pendientes: [docs/proyecto/traspaso-agy.md](docs/proyecto/traspaso-agy.md).
 
 **Manual:**
 
-1. Copia `.env.example` a `.env` y agrega tus credenciales (`MISTRAL_API_KEY`, `CROMA_API_KEY`).
+1. Copia `.env.example` a `.env` y agrega tus claves (`MISTRAL_API_KEY`, `CROMA_API_KEY`, `FIRECRAWL_API_KEY`); todas son opcionales.
 2. Ejecuta los tests del backend con `uv`:
    ```bash
    cd backend
@@ -45,6 +45,8 @@ Croma: con plan pagado (`CROMA_PLAN=paid`, defecto) el único límite son los cr
    cd backend
    uv run uvicorn digital_twin.interfaces.http.app:create_app --factory --reload
    ```
+
+Pasos completos desde un checkout limpio (tests, build, e2e, smoke y qué no está en git): [docs/proyecto/reproducir.md](docs/proyecto/reproducir.md).
 
 ## Mapa del repo
 

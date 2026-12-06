@@ -17,9 +17,13 @@ fail() { printf '\033[1;31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 # 1. Herramientas
 command -v uv >/dev/null || fail "Falta uv. Instálalo con: curl -LsSf https://astral.sh/uv/install.sh | sh"
 command -v node >/dev/null || fail "Falta Node.js (20 o más). Instálalo desde https://nodejs.org"
+command -v curl >/dev/null || fail "Falta curl (se usa para esperar a la API y la web). Instálalo con tu gestor de paquetes (apt/dnf/pacman/brew install curl)."
+command -v lsof >/dev/null || command -v ss >/dev/null \
+  || printf '\033[1;33m! Faltan lsof y ss: no se detectarán puertos ocupados (8000/5173).\033[0m\n' >&2
+# Gestor único: pnpm (lockfile pnpm-lock.yaml; versión fijada en frontend/package.json).
 if command -v pnpm >/dev/null; then PNPM=(pnpm)
 elif command -v corepack >/dev/null; then PNPM=(corepack pnpm)
-else PNPM=(npx --yes pnpm@10); fi
+else fail "Falta pnpm. Instálalo con: corepack enable   (o https://pnpm.io/installation)"; fi
 
 # 2. Configuración (.env en la raíz)
 cd "$ROOT"
