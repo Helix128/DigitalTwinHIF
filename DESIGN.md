@@ -239,6 +239,66 @@ El plano usa Three.js para representar una red esquemática en perspectiva. Se c
 
 La mesa ocupa el viewport: barra superior con marca, nombre de proyecto, navegación y menú de exportación de informe HTML/Markdown; panel de intervención, escenario de mapas y panel de respuesta. En pantallas estrechas, el mapa permanece primero y la hoja de tarea/respuesta cambia mediante pestañas Probar/Resultado. Los paneles admiten redimensionado y scroll interno para mantener disponibles comparación, reproducción y evidencia. Mantener visibles las leyendas y procedencias junto a sus datos (`frontend/src/presentation/workspace/Workspace.tsx`).
 
+
+## Próxima iteración de la portada
+
+Esta especificación queda lista para implementación. La portada de referencia ya ofrece el hero en Three.js, respaldo SVG, los estados Definir, Comparar, Rastrear y Decidir, un recorrido textual, evidencia y acceso a pilotos. El siguiente pase extiende el lenguaje visual y el movimiento al resto de la página. El diagnóstico se refiere a esa base. La propuesta de esta sección queda pendiente.
+
+### Propósito y recorrido
+
+El visitante debe entender que puede probar un cambio antes de intervenir y revisar qué efectos tiene en otros puntos de la red. La frase de marca es **«No planifiques a ciegas. Prueba Remus.»**. La acción **«Validar un proyecto»** abre `/proyectos?nuevo=1`. `#como-funciona` lleva a los controles del flujo. Los pilotos son ejemplos enlazados cerca del cierre.
+
+| Tramo de la página | Tratamiento visual | Qué debe entenderse |
+| --- | --- | --- |
+| Hero | Maqueta Three.js en perspectiva ortográfica con planta, espesor y líneas de distinta jerarquía. Mantener el mismo cruce y la misma cámara entre estados. Identificar Base por trazo continuo y Propuesta por trazo discontinuo y texto. | Qué se modifica y cómo se compara con los mismos viajes solicitados. |
+| Efecto indirecto | Corte longitudinal SVG original, a lo ancho, con cotas descriptivas, trama recortada y guías desde el cruce hacia el acceso anterior. | Una fila puede trasladarse o bloquear el tramo anterior. El corte explica la posibilidad y se rotula como esquema. |
+| Recorrido | Caso, Simular, Veredicto, Costo y Evidencia como estaciones de un eje continuo. Mantener las cinco etapas legibles y suprimir descripciones que dupliquen los controles del hero. | Qué ocurre después de definir el cambio y qué deberá verificar la persona. |
+| Cierre | Un trazado se abre en dos ramas, costo del atraso y evidencia. Composición asimétrica con una acción final visible y los pilotos como enlaces de apoyo. | El costo se presenta como rango estimado. Los antecedentes públicos y la procedencia respaldan un brief para revisión. |
+
+Mantener el vocabulario de marca D5, Outfit, IBM Plex, superficies y acentos semánticos. En dibujo, usar peso de línea para distinguir silueta, geometría secundaria y objeto activo. Reservar la trama para superficies cortadas y ajustar su densidad a la escala. Construir intersecciones, ramales y llamadas con curvas Bézier y máscaras o recortes SVG cuando mejoren la lectura. En 3D, usar profundidad, color de caras y luces para revelar el volumen. Usar cotas cualitativas en esquemas. Conservar la forma y el significado al cambiar tema, tamaño o preferencia de movimiento. Como punto de partida en escritorio, usar 0,75–1 px en líneas auxiliares, 1,25–1,5 px en red y 2,25–2,75 px en el trazo activo. Aplicar `vector-effect: non-scaling-stroke` donde convenga y mantener las etiquetas en HTML cuando deban crecer o reorganizarse.
+
+### Investigación y decisiones de diseño
+
+| Área | Fuente consultada y criterio de aplicación |
+| --- | --- |
+| Teoría del diseño | Cross trata el modelado como parte del conocimiento del diseño. La portada adopta una representación que permite explorar una decisión y seguir sus consecuencias. [Cross, *Designerly Ways of Knowing*, Design Studies (1982)](https://oro.open.ac.uk/39253/14/Designerly%20Ways%20of%20Knowing%20DS.pdf). |
+| Diseño avanzado y sistemas | Buchanan aborda la formulación de problemas complejos de diseño. Remus presenta la intervención en su contexto y conserva el tramo anterior, el costo y la evidencia dentro del recorrido. [Buchanan, *Wicked Problems in Design Thinking*, Design Issues (1992)](https://www.jstor.org/stable/1511637). |
+| Diseño creativo | Dorst y Cross estudian la coevolución entre problema y solución. En la landing, encontrar un efecto indirecto puede llevar a replantear la propuesta. Los controles conservan los anclajes para hacer visible esa relación. [Dorst y Cross, *Creativity in the Design Process*, Design Studies (2001)](https://oro.open.ac.uk/3278/1/Creativity_-_coevolution.pdf). |
+| Dibujo romano y recepción vitruviana | El estudio sobre Barbaro aporta contexto para planta, alzado y perspectiva dentro de la tradición vitruviana. Se toma la coordinación de vistas como referencia de dibujo. El corte longitudinal y la codificación CSS son decisiones contemporáneas de Remus. [Vitruvio, *De architectura*, I.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Vitruvius/1%2A.html) · [*From Vitruvius to the Science of Drawing*, Venezia Arti (2020)](https://edizionicafoscari.unive.it/en/edizioni4/riviste/venezia-arti/2020/1/from-vitruvius-to-the-science-of-drawing/). |
+| Diseño moderno y contemporáneo | Retícula flexible, jerarquía tipográfica y asimetría deliberada. El estudio de Barbieri y Berthod sitúa el legado suizo en una discusión contemporánea. La revisión de Wagemans y colegas sustenta la distinción figura-fondo y la agrupación por continuidad. [*Remaking Sense of Swissness in Graphic Design*, Journal of Design History (2026)](https://academic.oup.com/jdh/advance-article/doi/10.1093/jdh/epag033/8914378) · [Wagemans y cols., *A Century of Gestalt Psychology in Visual Perception I*, Psychological Bulletin (2012)](https://doi.org/10.1037/a0029333). |
+| Movimiento y visualización | La lista clásica procede de Frank Thomas y Ollie Johnston, *The Illusion of Life*. Lasseter adapta principios de animación tradicional a 3D. Heer y Robertson estudian transiciones entre gráficos estadísticos. En Remus se toma como criterio de diseño conservar referencias espaciales y separar los cambios difíciles de seguir. [Lasseter, SIGGRAPH (1987)](https://dl.acm.org/doi/10.1145/37401.37407) · [Heer y Robertson, IEEE TVCG (2007)](https://idl.uw.edu/papers/animated-transitions). |
+
+### Los 12 principios y su traducción a la interfaz
+
+Cada principio tiene una aplicación verificable. Dibujo sólido, atractivo y puesta en escena también deben apreciarse con el movimiento desactivado.
+
+| Principio | Aplicación propuesta |
+| --- | --- |
+| Compresión y extensión | El indicador circular seleccionado comprime un eje y estira el otro unos puntos porcentuales antes de recuperar su forma. La etiqueta y el área de toque mantienen sus dimensiones. |
+| Anticipación | El anclaje de origen gana énfasis durante los primeros 60–80 ms antes de que se revele el tramo. La selección y su explicación cambian de inmediato. |
+| Puesta en escena | La ruta activa gana jerarquía y las capas secundarias bajan de intensidad. Los dos extremos del tramo siguen visibles con la cámara fija. |
+| Acción directa y pose a pose | Se dibuja de forma continua la conexión nueva con `stroke-dashoffset` y `pathLength`. Comparar, Rastrear y Decidir tienen estados finales definidos para permitir saltos entre poses sin perder orientación. |
+| Continuación y superposición | El recorrido se asienta antes de que aparezca el aro o la llamada de destino. Limitar el desfase al final de la misma secuencia. |
+| Aceleración y desaceleración | Aplicar una curva de entrada y salida a la propagación y al asentamiento. Evitar ritmos lineales en el énfasis y rebotes repetidos. |
+| Arcos | Dibujar las derivaciones y el gesto del tramo aguas arriba sobre una Bézier con origen y destino compartidos. |
+| Acción secundaria | Una guía, muesca o trama de destino acompaña brevemente la lectura del tramo afectado. El foco permanece en el recorrido principal. |
+| Temporización | Respuesta al pulsar de 100–150 ms. Transición ilustrativa completa de hasta 320 ms. Interrumpirla al elegir otro estado. |
+| Exageración | Aumentar brevemente el grosor del tramo activo o del aro de destino. La forma del territorio y cualquier dato conservan su escala. |
+| Dibujo sólido | Construir carcasa, trama de corte, orden de capas y luminancia de caras coherentes entre la maqueta y el SVG. |
+| Atractivo | Unificar el carácter con tipografía editorial, contraste entre trazo continuo y discontinuo, espacio negativo y acento Karp reservado a acciones y énfasis. |
+
+### Verificación para el próximo pase
+
+- Abrir el hero y seguir los cuatro estados con puntero, toque y teclado. La explicación, el estado seleccionado y el dibujo deben coincidir. Confirmar la selección rápida de varios estados.
+- Revisar la lectura de toda la página a 320, 390, 768 y 1440 px, también a 1280×720. Comprobar que el CTA, los títulos y las leyendas sean legibles en oscuro y claro.
+- Activar `prefers-reduced-motion: reduce` y deshabilitar WebGL por separado. En ambos casos deben verse el estado final y los mismos controles. Sin desplazamiento forzado, bucles decorativos ni carga nueva de imagen de gran tamaño. [W3C, técnica C39](https://www.w3.org/WAI/WCAG22/Techniques/css/C39).
+- Preservar la demanda común, el balance de viajes y las clases observado, publicado, estimado y supuesto. Representar los esquemas como ilustraciones. Croma localiza antecedentes públicos. El motor calcula métricas y Mistral, cuando aparece, solo genera borradores revisables.
+- Ejecutar `cd frontend && npm run build` y, desde la raíz, `node scripts/smoke_browser.mjs`. Ejecutar `sh <directorio-del-skill>/scripts/impeccable detect --json frontend/src/presentation/landing`. Hacer una revisión visual de la transición y otra del estado en reposo. Registrar limitaciones reales.
+
+### Prompt de relevo
+
+> Trabaja en la landing de Remus. Lee `AGENTS.md`, el manual de marca D5 y «Próxima iteración de la portada» en `DESIGN.md`. Implementa solo esa iteración de la landing. Mantén el titular exacto «No planifiques a ciegas. Prueba Remus.», el CTA «Validar un proyecto» hacia `/proyectos?nuevo=1`, y el foco en validar los efectos de un cambio sobre toda la red. Usa Three.js dinámico en el hero y dibujo técnico original con SVG/CSS en el efecto indirecto, el recorrido y el cierre. Adapta los doce principios según la matriz, con movimiento breve y vinculado a la acción, estados finales accesibles, respaldo sin WebGL y movimiento reducido. Aplica Impeccable Polish y Humanizer respetando la marca y la evidencia. Conserva los pilotos como ejemplos secundarios. Valida los tamaños, los temas, el teclado, ambas rutas de renderizado y los comandos de la sección. Respeta el trabajo local existente y reporta las decisiones, pruebas y limitaciones.
+
 ## Mesa de trabajo
 
 La distribución operativa vigente es mapa al centro, intervención a la izquierda y respuesta a la derecha; la portada y la lista de proyectos usan el shell público.

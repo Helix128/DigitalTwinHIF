@@ -1,0 +1,10 @@
+export const deck: { width: number; depth: number; thickness: number; bevel: number };
+export const cameraPose: { position: [number, number, number]; target: [number, number, number]; frustum: number };
+export const anchors: Record<string, [number, number]>;
+export const selectedArea: [number, number][];
+export const base: [number, number][];
+export const proposal: [number, number][];
+export const trace: [number, number][];
+export const decisions: [number, number][][];
+export const streets: Array<{ width: number; points: [number, number][] }>;
+export const blocks: [number, number, number, number, number, number][];

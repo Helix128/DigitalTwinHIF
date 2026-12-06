@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 600" fill="none" aria-hidden="true">
+  <defs>
+    <pattern id="remus-flow-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="var(--ink-muted, #94A3B8)" opacity=".24"/>
+    </pattern>
+    <linearGradient id="remus-flow-fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".35" stop-color="white" stop-opacity=".6"/>
+      <stop offset=".72" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity=".66"/>
+    </linearGradient>
+    <mask id="remus-flow-mask"><path d="M0 0h920v600H0z" fill="url(#remus-flow-fade)"/></mask>
+  </defs>
+  <g data-flow="survey" mask="url(#remus-flow-mask)">
+    <path d="M96 229 410 58 863 185 908 437 676 569 227 472Z" fill="url(#remus-flow-dots)"/>
+    <path d="M6 399 435 166 911 304 M112 522 526 322 917 428 M181 586 618 386 921 529 M176 245 506 59 914 166 M240 517 689 273 923 342 M292 510 177 238 495 59 M469 572 346 190 572 61 M618 597 475 155 665 89 M725 588 602 172 870 45 M852 557 740 188 920 96" stroke="var(--ink-muted, #94A3B8)" opacity=".42"/>
+    <path d="M388 211 443 181 473 190 416 220Z M547 178 606 145 649 157 589 190Z M661 223 714 193 762 208 709 239Z M635 473 730 424 767 438 674 487Z M730 340 815 297 863 312 777 355Z M466 484 533 448 566 459 501 496Z M295 351 352 322 375 332 318 362Z" fill="var(--ink-muted, #94A3B8)" opacity=".12"/>
+    <path d="M929 146 527 45 124 262 215 524 666 608 931 470" stroke="var(--ink-muted, #94A3B8)" opacity=".35" stroke-dasharray="2 7"/>
+  </g>
+  <g data-flow="definir" opacity=".48">
+    <path d="m211 302 141-79 179 51-5 48-132 72-144-39Z" fill="var(--accent, #2DD4BF)" fill-opacity=".045" stroke="var(--accent, #2DD4BF)" stroke-width="1.5" stroke-dasharray="4 6"/>
+    <path d="m68 424 62-38 115 11 158-89 123 14" stroke="var(--ink-muted, #94A3B8)" stroke-width="2"/>
+    <circle cx="245" cy="397" r="5" fill="var(--surface, #09090B)" stroke="var(--ink-muted, #94A3B8)" stroke-width="2"/>
+  </g>
+  <g data-flow="comparar" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m130 386 153-86 133-31 110 53 96-53 152 42 136-71" stroke="var(--surface, #09090B)" stroke-width="9"/>
+    <path d="m130 386 153-86 133-31 110 53 96-53 152 42 136-71" stroke="var(--ink-muted, #94A3B8)" stroke-width="3"/>
+    <path d="m130 386 115 11 158-89 123 14 117 46 131-57 136-71" stroke="var(--accent, #2DD4BF)" stroke-width="3" stroke-dasharray="10 8"/>
+  </g>
+  <g data-flow="rastrear" opacity=".45" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m526 322-40-105-140-27-22-63" stroke="var(--accent, #2DD4BF)" stroke-width="2.6" stroke-dasharray="3 7"/>
+    <circle cx="346" cy="190" r="15" fill="var(--surface, #09090B)" stroke="var(--accent, #2DD4BF)" stroke-width="2"/>
+    <circle cx="346" cy="190" r="21" stroke="var(--accent, #2DD4BF)" stroke-dasharray="2 5"/>
+  </g>
+  <g data-flow="decidir" opacity=".5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m526 322 117 46 63 46 60-33h97 M706 414l64 77h38" stroke="var(--accent, #2DD4BF)" stroke-width="2.6"/>
+    <circle cx="706" cy="414" r="5" fill="var(--accent, #2DD4BF)"/>
+    <rect x="755" y="370" width="22" height="22" rx="4" fill="var(--surface, #09090B)" stroke="var(--ink-muted, #94A3B8)" stroke-width="1.7"/>
+    <path d="M760 381h12m-11-3v6m10-6v6" stroke="var(--accent, #2DD4BF)" stroke-width="1.5"/>
+    <rect x="797" y="480" width="22" height="22" rx="4" fill="var(--surface, #09090B)" stroke="var(--ink-muted, #94A3B8)" stroke-width="1.7"/>
+    <path d="M803 488h10m-10 4h10m-10 4h7" stroke="var(--accent, #2DD4BF)" stroke-width="1.5"/>
+  </g>
+  <g data-flow="anchors" stroke-width="2">
+    <circle cx="130" cy="386" r="7" fill="var(--surface, #09090B)" stroke="var(--ink-muted, #94A3B8)"/>
+    <circle cx="774" cy="311" r="6" fill="var(--surface, #09090B)" stroke="var(--ink-muted, #94A3B8)"/>
+    <circle cx="526" cy="322" r="24" fill="var(--surface, #09090B)" stroke="var(--ink-muted, #94A3B8)" stroke-width="1" stroke-dasharray="2 5"/>
+    <circle cx="526" cy="322" r="17" stroke="var(--accent, #2DD4BF)" stroke-width="2.8"/>
+    <path d="M517 322h18m-9-9v18" stroke="var(--accent, #2DD4BF)" stroke-linecap="round"/>
+  </g>
+</svg>
