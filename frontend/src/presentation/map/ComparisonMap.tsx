@@ -192,7 +192,7 @@ export function ComparisonMap(props: Props) {
       return next;
     });
   };
-  const scheduleViewport = (m: MlMap, delayMs = 280) => {
+  const scheduleViewport = (m: MlMap, delayMs = 120) => {
     if (vpTimer.current !== null) window.clearTimeout(vpTimer.current);
     if (viewRef.current !== "city") return;
     if (delayMs <= 0) { vpTimer.current = null; commitViewport(m); return; }

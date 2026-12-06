@@ -50,5 +50,6 @@ export interface SupplementalGeoResult {
 /** Puerto de descarga OSM por streaming: lotes por teselas; `signal` cancela todo (cambio de caso/proyecto, desmontaje). */
 export interface OsmSource {
   load(tiles: OsmTile[], onBatch: (b: OsmBatch) => void, signal: AbortSignal): Promise<OsmLoadResult>;
+  seedFromVectorTiles?(req: Omit<SupplementalGeoRequest, "signal">): SupplementalGeoResult;
   loadFallback?(opts: SupplementalGeoRequest): Promise<SupplementalGeoResult>;
 }
