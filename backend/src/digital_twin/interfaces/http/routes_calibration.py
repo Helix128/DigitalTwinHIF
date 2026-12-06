@@ -11,6 +11,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from digital_twin.application.decision_brief import DecisionBriefUseCase
 from digital_twin.application.ai_calibration import (
     AcceptedSuggestion,
     ApplyCalibrationUseCase,
@@ -83,6 +84,10 @@ class ApplyRequest(BaseModel):
 
 class ExplainRequest(BaseModel):
     comparison: Any
+
+
+class DecisionBriefRequest(BaseModel):
+    options: Any  # la respuesta de POST /options/evaluate que el cliente ya tiene
 
 
 def _provider() -> str:
@@ -287,4 +292,20 @@ async def explain(req: ExplainRequest) -> dict:
             "ocr_model": None,
             "intentos": r.intentos,
         },
+    }
+
+
+@router.post("/api/ai/decision-brief")
+async def decision_brief(req: DecisionBriefRequest) -> dict:
+    text = routes_documents.get_text_model()
+    try:
+        r = await DecisionBriefUseCase(text, get_prompts()).execute(req.options)
+    except DomainValidationError as exc:
+        raise _http(exc) from exc
+    return {
+        "titular": r.titular, "resumen": r.resumen, "opcion_id": r.opcion_id, "compromisos": r.compromisos,
+        "que_falta": r.que_falta, "que_hacer": r.que_hacer, "advertencias": r.advertencias,
+        "hechos": r.facts, "source": _provider() if r.source == "modelo" else "plantilla", "validated": True,
+        "pipeline": {"text_model": text.model_name if r.source == "modelo" else None, "ocr_model": None,
+                     "intentos": r.intentos},
     }

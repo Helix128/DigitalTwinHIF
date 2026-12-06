@@ -14,6 +14,8 @@ import { LoadingBanner } from "../ui/Loading";
 import { Section } from "../ui/Section";
 import { CriterionRow, OptionCard, type OptionUse } from "./OptionCard";
 import { OptionsReferences } from "./OptionsReferences";
+import { DecisionBriefCard } from "./DecisionBriefCard";
+import { useDecisionBrief } from "./useDecisionBrief";
 
 /**
  * «Opciones» (Ajustar): evalúa borradores de intervención con el optimizador multicriterio, frente Pareto primero.
@@ -29,6 +31,12 @@ export function AdjustOptions({ caseId, detail, applying, simulating, onApply }:
   const [usingId, setUsingId] = useState<string | null>(null);
   const [usedId, setUsedId] = useState<string | null>(null);
   const seq = useRef(0);
+  const brief = useDecisionBrief(result);
+  const nombresPorId = useMemo(() => {
+    const m: Record<string, string> = {};
+    if (result) for (const o of [result.baseline, ...result.candidates]) m[o.id] = o.label;
+    return m;
+  }, [result]);
 
   useEffect(() => { seq.current++; setResult(null); setError(null); setLoading(false); setDrafts({}); setUsingId(null); setUsedId(null); }, [caseId]);
 
@@ -157,6 +165,18 @@ export function AdjustOptions({ caseId, detail, applying, simulating, onApply }:
             )}
             {result.notes.length > 0 && <ul className="list-disc pl-5 text-meta text-ink-subtle">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
             <p className="text-meta text-ink-subtle">{u.note}</p>
+
+            <div className="space-y-2" aria-live="polite">
+              <Button variant="secondary" size="sm" onClick={brief.ask} disabled={brief.loading || loading}>{brief.loading ? "Preparando resumen…" : "¿Qué conviene?"}</Button>
+              {brief.error && !brief.loading && (
+                <div role="alert" className="rounded-control border border-line-strong px-3 py-2">
+                  <p className="text-body font-semibold text-negative">No se pudo preparar el resumen</p>
+                  <p className="text-meta text-ink-muted">{brief.error}</p>
+                  <Button variant="ghost" size="sm" className="mt-1" onClick={brief.ask}>{t.retry}</Button>
+                </div>
+              )}
+              {brief.brief && !brief.loading && <DecisionBriefCard brief={{ ...brief.brief, nombresPorId }} />}
+            </div>
           </div>
         )}
 

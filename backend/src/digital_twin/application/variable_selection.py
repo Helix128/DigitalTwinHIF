@@ -307,6 +307,7 @@ class ReasonedSelectVariablesUseCase:
                          "documentos": [d.title[:120] for d in project.documents[:8]]},
             "caso": case_summary(case),
             "entorno": entorno,
+            "fuentes_firecrawl": self._tools.fuentes.public() if self._tools.has_firecrawl else [],
             "variables": [
                 {"id": v.id, "etiqueta": v.label_for(family), "rol": v.role, "mecanismo": v.mechanism, "unidad": v.unit}
                 for v in cands
@@ -321,7 +322,7 @@ class ReasonedSelectVariablesUseCase:
         if self._tools.has_firecrawl:
             from digital_twin.application.city_context import firecrawl_tool_schema
 
-            schemas.append(firecrawl_tool_schema())
+            schemas.append(firecrawl_tool_schema(self._tools.fuentes))
 
         async def run_tool(call: ToolCall) -> ToolResult:
             if call.name not in REASON_TOOLS:

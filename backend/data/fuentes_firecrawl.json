@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "verificado_el": "2026-12-06",
+ "nota": "Fuentes que Firecrawl puede leer, por necesidad. Cada dominio debe pertenecer a un organismo verificado de organismos.json (se comprueba al cargar). Las semillas se verificaron con HEAD/GET 200. `croma_prefijos` lista los endpoints de Croma que cubren la necesidad: Firecrawl solo entra después de que Croma respondió vacío o con error. Sin prefijos, Croma no cubre la necesidad (catálogo público revisado 2026-12-06).",
+ "fuentes": [
+  {"id": "red-movilidad", "necesidad": "transporte", "organismo_id": "red", "nombre": "Red Movilidad (paraderos, recorridos)", "dominios": ["red.cl"], "croma_prefijos": ["/cl/red-movilidad/"], "estatus": "publicado",
+   "datos": "Paraderos, recorridos y horarios de buses de Santiago.",
+   "semillas": [{"url": "https://www.red.cl/", "descripcion": "Portada de Red Movilidad"}]},
+  {"id": "dtpm", "necesidad": "transporte", "organismo_id": "dtpm", "nombre": "DTPM", "dominios": ["dtpm.cl"], "croma_prefijos": ["/cl/red-movilidad/"], "estatus": "publicado",
+   "datos": "Directorio de Transporte Público Metropolitano: datos y estudios del sistema.",
+   "semillas": [{"url": "https://www.dtpm.cl/", "descripcion": "Portada DTPM"}]},
+  {"id": "metro", "necesidad": "transporte", "organismo_id": "metro", "nombre": "Metro de Santiago", "dominios": ["metro.cl"], "croma_prefijos": ["/cl/red-movilidad/"], "estatus": "publicado",
+   "datos": "Estaciones, líneas e informes del Metro.",
+   "semillas": [{"url": "https://www.metro.cl/", "descripcion": "Portada de Metro"}]},
+  {"id": "leychile", "necesidad": "normativa", "organismo_id": "bcn", "nombre": "LeyChile (BCN)", "dominios": ["bcn.cl"], "croma_prefijos": ["/cl/leychile/"], "estatus": "publicado",
+   "datos": "Leyes, decretos y normas vigentes.",
+   "semillas": [{"url": "https://www.bcn.cl/leychile", "descripcion": "Portal LeyChile"}]},
+  {"id": "contraloria", "necesidad": "normativa", "organismo_id": "cgr", "nombre": "Contraloría General", "dominios": ["contraloria.cl"], "croma_prefijos": ["/cl/contraloria-cl/"], "estatus": "publicado",
+   "datos": "Dictámenes y jurisprudencia administrativa.",
+   "semillas": [{"url": "https://www.contraloria.cl/", "descripcion": "Portada Contraloría"}]},
+  {"id": "ine-censo", "necesidad": "censo", "organismo_id": "ine", "nombre": "INE: Censo de Población y Vivienda", "dominios": ["ine.gob.cl"], "croma_prefijos": [], "estatus": "publicado",
+   "datos": "Población y viviendas por territorio (Censo 2024) y geodatos abiertos.",
+   "semillas": [
+    {"url": "https://censo2024.ine.gob.cl", "descripcion": "Sitio del Censo 2024"},
+    {"url": "https://www.ine.gob.cl/estadisticas/sociales/censos-de-poblacion-y-vivienda", "descripcion": "Censos de población y vivienda"},
+    {"url": "https://www.ine.gob.cl/herramientas/portal-de-mapas/geodatos-abiertos", "descripcion": "Geodatos abiertos (cartografía censal)"}]},
+  {"id": "deis-salud", "necesidad": "salud", "organismo_id": "minsal", "nombre": "MINSAL / DEIS: establecimientos y atenciones", "dominios": ["minsal.cl"], "croma_prefijos": [], "estatus": "publicado",
+   "datos": "Establecimientos de salud, atenciones de urgencia y REM.",
+   "semillas": [{"url": "https://deis.minsal.cl/", "descripcion": "Portada DEIS (datos abiertos y REM)"}]},
+  {"id": "mineduc-datos", "necesidad": "educacion", "organismo_id": "mineduc-datos", "nombre": "MINEDUC: datos abiertos", "dominios": ["datosabiertos.mineduc.cl"], "croma_prefijos": [], "estatus": "publicado",
+   "datos": "Directorio de establecimientos educacionales y matrícula.",
+   "semillas": [
+    {"url": "https://datosabiertos.mineduc.cl/", "descripcion": "Portal de datos abiertos"},
+    {"url": "https://datosabiertos.mineduc.cl/directorio-de-establecimientos-educacionales/", "descripcion": "Directorio de establecimientos"}]},
+  {"id": "sinca-aire", "necesidad": "aire", "organismo_id": "mma", "nombre": "SINCA (MMA): calidad del aire", "dominios": ["mma.gob.cl"], "croma_prefijos": [], "estatus": "publicado",
+   "datos": "Mediciones de estaciones de calidad del aire. Es medición de estación, no se cruza con el motor.",
+   "semillas": [{"url": "https://sinca.mma.gob.cl/", "descripcion": "Portal SINCA"}]}
+ ]
+}

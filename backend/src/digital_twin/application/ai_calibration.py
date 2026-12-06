@@ -458,7 +458,8 @@ def forbidden_terms_in(text: str) -> list[str]:
 
 def _add_rounded(out: set[str], v: float) -> None:
     for k in range(3):  # entero, 1 y 2 decimales (mitades hacia arriba y hacia el par)
-        for r in (round(v, k), round(v + 10 ** -(k + 6), k)):
+        trunc = math.floor(v * 10**k + 1e-9) / 10**k  # truncar también es un redondeo trivial: 553,45 -> 553,4
+        for r in (round(v, k), round(v + 10 ** -(k + 6), k), trunc):
             s = f"{r:.{k}f}"
             out.update(numbers_in(s))
             if "." in s:
