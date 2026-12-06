@@ -1,4 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;600&display=swap");
+/* Tipografía de marca autoalojada (@fontsource, funciona offline). Manual: Outfit 500/700, Plex Sans 400/600, Plex Mono 500/600. */
+@import "@fontsource/outfit/500.css";
+@import "@fontsource/outfit/700.css";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
 @import "tailwindcss";
 
 /*
@@ -72,12 +78,25 @@
   --chart-grid: #27272A;
   --chart-reference: var(--warning);
 
-  --radius: 6px;     /* lámina y bloques */
-  --radius-sm: 4px;  /* controles */
-  --font-sans: "Barlow", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-label: "Barlow Semi Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --focus: var(--accent);
+  /* Controles no textuales (WCAG 1.4.11, ≥3:1 frente a --surface y --surface-elevated).
+     Oscuro #71717A: 4,12:1 / 3,80:1. Claro #71717A: 4,83:1 / 4,41:1. */
+  --control-track: #71717A;
+  /* Anillo de foco = Verdigris del tema. Oscuro #2DD4BF: 10,69:1 / 9,87:1. Claro #0F766E: 5,47:1 / 4,99:1. */
+  --focus-ring: var(--accent);
+
+  --radius: 12px;    /* paneles (manual de marca) */
+  --radius-sm: 6px;  /* controles (manual de marca) */
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Outfit", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-label: var(--font-sans); /* alias: ya no hay familia condensada */
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --focus: var(--focus-ring);
+
+  /* Movimiento (PROPUESTA #12 aprobada): independiente del tema; 0ms con prefers-reduced-motion. */
+  --motion-fast: 120ms;  /* hover / foco */
+  --motion-base: 200ms;  /* paneles */
+  --motion-slow: 320ms;  /* cambios de vista */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --header-h: 3.5rem;
 }
 
@@ -91,7 +110,7 @@
   --remus-text: #09090B;
   --remus-muted: #475569;
   --karp-accent: #0F766E;
-  --karp-accent-hover: #0D9488;
+  --karp-accent-hover: #115E59; /* 7,58:1 con --accent-ink (#0D9488 daba 3,74:1) */
   --karp-accent-soft: rgba(15, 118, 110, 0.12);
 
   --surface: #FFFFFF;
@@ -100,11 +119,11 @@
   --surface-hover: #EAE6DE;
   --ink: #09090B;
   --ink-muted: #475569;
-  --ink-subtle: #64748B;
+  --ink-subtle: #5B6577; /* ≥4,72:1 sobre todas las superficies claras (#64748B daba 4,34:1 sobre panel) */
   --border: #E2E8F0;
   --border-strong: #CBD5E1;
   --accent: #0F766E;
-  --accent-hover: #0D9488;
+  --accent-hover: #115E59;
   --accent-ink: #FFFFFF;
   --accent-soft: rgba(15, 118, 110, 0.12);
   --positive: #047857;
@@ -177,9 +196,11 @@
   --color-st-publicado: var(--status-publicado);
   --color-st-estimado: var(--status-estimado);
   --color-st-supuesto: var(--status-supuesto);
-  --radius-panel: var(--radius);
-  --radius-control: var(--radius-sm);
+  --color-control-track: var(--control-track);
+  --radius-panel: 12px;   /* utilidad rounded-panel */
+  --radius-control: 6px;  /* utilidad rounded-control */
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display); /* utilidad font-display (Outfit) */
   --font-label: var(--font-label);
   --font-mono: var(--font-mono);
   /* Escala tipográfica fija (operar ≠ persuadir): pasos 1,15–1,2 */
@@ -202,20 +223,34 @@
     caret-color: var(--accent);
   }
   ::selection { background: var(--accent-soft); color: var(--ink); }
-  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
   a:hover { color: var(--accent-hover); }
   h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.012em; line-height: 1.2; }
   p { text-wrap: pretty; }
-  input[type="range"] { accent-color: var(--accent); }
+  /* Deslizadores: pista ≥3:1 (--control-track), pulgar Verdigris, objetivo de 24 px de alto (WCAG 2.5.8). */
+  input[type="range"] { accent-color: var(--accent); appearance: none; -webkit-appearance: none; background: transparent; height: 1.5rem; cursor: pointer; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--control-track); }
+  input[type="range"]::-moz-range-track { height: 4px; border-radius: 999px; background: var(--control-track); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--control-track); }
+  input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--control-track); }
+  input[type="range"]:disabled { cursor: not-allowed; opacity: 0.45; }
+  /* Movimiento reducido: sin animaciones ni transiciones no esenciales (el estado se comunica con texto, no con movimiento). */
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+    :root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; }
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important; transition-delay: 0s !important;
+      animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
-  /* Rótulo técnico: Barlow Semi Condensed, nunca en mayúsculas sostenidas. */
+  /* Rótulo técnico: Plex Sans, nunca en mayúsculas sostenidas. */
   .label { font-family: var(--font-label); font-weight: 500; letter-spacing: 0.005em; }
+  /* Cifras técnicas, ids y datos tabulares: Plex Mono con cifras tabulares. */
+  .num { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
 
   /* Vocabulario de controles: una sola forma de botón en toda la app. */
   .btn {
@@ -223,22 +258,28 @@
     min-height: 2.25rem; border-radius: var(--radius-sm); padding: 0.4rem 0.85rem;
     font-family: var(--font-label); font-size: 0.9375rem; font-weight: 600; line-height: 1.2;
     border: 1px solid transparent; white-space: nowrap;
-    transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms, color 160ms;
+    transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
   }
-  .btn:disabled { cursor: not-allowed; opacity: 0.45; }
+  .btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
+  .btn:not(:disabled):not([aria-disabled="true"]):active { transform: translateY(1px); }
+  /* Foco: el anillo global (:focus-visible) también cubre a los botones; aquí se garantiza sobre fondos propios. */
+  .btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .btn-primary { background: var(--accent); color: var(--accent-ink); }
   .btn-primary:not(:disabled):hover { background: var(--accent-hover); }
-  .btn-secondary { background: var(--surface-elevated); color: var(--ink); border-color: var(--border-strong); }
+  .btn-primary:not(:disabled):active { background: color-mix(in oklch, var(--accent-hover) 82%, var(--accent-ink)); }
+  .btn-secondary { background: var(--surface-elevated); color: var(--ink); border-color: var(--control-track); }
   .btn-secondary:not(:disabled):hover { background: var(--surface-hover); border-color: var(--ink-subtle); }
+  .btn-secondary:not(:disabled):active { background: var(--surface-sunken); border-color: var(--ink-muted); }
   .btn-ghost { background: transparent; color: var(--ink-muted); }
   .btn-ghost:not(:disabled):hover { background: var(--surface-hover); color: var(--ink); }
+  .btn-ghost:not(:disabled):active { background: var(--surface-sunken); color: var(--ink); }
   .btn-sm { min-height: 1.75rem; padding: 0.2rem 0.6rem; font-size: 0.8125rem; }
   .btn[aria-busy="true"] { cursor: progress; }
 
   .field {
     background: var(--surface-elevated); color: var(--ink);
-    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
-    transition: border-color 160ms;
+    border: 1px solid var(--control-track); border-radius: var(--radius-sm);
+    transition: border-color var(--motion-fast) var(--ease-standard);
   }
   .field:hover { border-color: var(--ink-subtle); }
 
@@ -248,9 +289,9 @@
   /* Control segmentado (vista, escenario, carga) */
   .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
   .seg > button {
-    min-height: 1.75rem; padding: 0.15rem 0.7rem; border-radius: 3px;
+    min-height: 1.75rem; padding: 0.15rem 0.7rem; border-radius: calc(var(--radius-sm) - 2px);
     font-family: var(--font-label); font-size: 0.875rem; font-weight: 500; color: var(--ink-muted);
-    transition: background-color 160ms, color 160ms;
+    transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
   }
   .seg > button:hover { color: var(--ink); background: var(--surface-hover); }
   .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] {
@@ -300,7 +341,7 @@
   .frame-tick { position: absolute; font-family: var(--font-label); font-size: 0.6875rem; line-height: 1; color: var(--ink-muted); white-space: nowrap; }
   .frame-tick-x { bottom: 0; transform: translateX(-50%); padding-bottom: 6px; }
   .frame-tick-x::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 5px; background: var(--ink); }
-  .frame-tick-y { transform: translateY(-50%); padding: 2px 4px; border-radius: 2px; color: var(--ink);
+  .frame-tick-y { transform: translateY(-50%); padding: 2px 4px; border-radius: calc(var(--radius-sm) - 2px); color: var(--ink);
     background: color-mix(in oklch, var(--surface-elevated) 84%, transparent); }
   .frame-tick-y::before { content: ""; position: absolute; top: 50%; width: 6px; height: 1px; background: var(--ink); }
   .frame-tick-left { left: 7px; } .frame-tick-left::before { left: -7px; }
@@ -325,10 +366,12 @@
     overflow: hidden;
     background: color-mix(in oklch, var(--border) 85%, transparent);
   }
+  /* Progreso determinado: escala horizontal (transform), nunca transición de width. */
   .loading-bar-determinate {
-    height: 100%;
+    height: 100%; width: 100%;
     background: var(--accent);
-    transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: left center;
+    transition: transform var(--motion-base) var(--ease-standard);
   }
   .loading-bar-fill {
     position: absolute;
