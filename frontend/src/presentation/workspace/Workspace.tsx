@@ -9,7 +9,7 @@ import { ExecutiveBriefButton } from "../panels/ExecutiveBriefButton";
 import { TaskPanel } from "./TaskPanel";
 import { AnswerPanel } from "./AnswerPanel";
 import { NewProjectDialog } from "./NewProjectDialog";
-import { IconAlert, IconCheck, IconClose, Mark } from "../ui/icons";
+import { IconAlert, IconCheck, IconClose, IconColumns, IconMaximize, IconPanelLeft, IconPanelRight, Mark } from "../ui/icons";
 import { OptimizerPanel } from "./OptimizerPanel";
 import { CalibrationPanel } from "./CalibrationPanel";
 
@@ -23,6 +23,8 @@ export function Workspace() {
   const [hoverLink, setHoverLink] = useState<string | null>(null);
   const [wizard, setWizard] = useState(() => query.get("nuevo") === "1");
   const [sheet, setSheet] = useState<"probar" | "resultado">("probar");
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
   const codes = useMemo(() => linkCodes(s.detail?.network.links.map((l) => l.id) ?? []), [s.detail]);
   const mine = (s.projects ?? []).filter((p) => p.kind === "user");
   const curProj = s.projects?.find((p) => p.id === s.projectId) ?? null;
@@ -33,6 +35,56 @@ export function Workspace() {
   // En pantallas angostas, al llegar la respuesta se muestra sola.
   useEffect(() => { if (hasResult) setSheet("resultado"); }, [hasResult]);
   useEffect(() => { setSheet("probar"); }, [s.caseId]);
+
+  const mapOnly = !leftOpen && !rightOpen;
+  const toggleFocus = () => {
+    if (mapOnly) { setLeftOpen(true); setRightOpen(true); }
+    else { setLeftOpen(false); setRightOpen(false); }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (e.key === "[") setLeftOpen((v) => !v);
+      else if (e.key === "]") setRightOpen((v) => !v);
+      else if (e.key === "f" || e.key === "F") {
+        const next = !leftOpen && !rightOpen;
+        setLeftOpen(next);
+        setRightOpen(next);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [leftOpen, rightOpen]);
+
+  const gridCols = leftOpen && rightOpen
+    ? "lg:grid-cols-[19rem_minmax(0,1fr)_21rem] min-[1440px]:grid-cols-[21rem_minmax(0,1fr)_23rem]"
+    : leftOpen
+      ? "lg:grid-cols-[19rem_minmax(0,1fr)_2.75rem] min-[1440px]:grid-cols-[21rem_minmax(0,1fr)_2.75rem]"
+      : rightOpen
+        ? "lg:grid-cols-[2.75rem_minmax(0,1fr)_21rem] min-[1440px]:grid-cols-[2.75rem_minmax(0,1fr)_23rem]"
+        : "lg:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]";
+
+  const panelControls = (
+    <div role="group" aria-label="Paneles laterales" className="hidden items-center gap-1 lg:inline-flex">
+      <button type="button" onClick={() => setLeftOpen((v) => !v)} aria-pressed={leftOpen}
+        title={leftOpen ? "Ocultar panel de tarea ([)" : "Mostrar panel de tarea ([)"}
+        className={`btn btn-sm ${leftOpen ? "btn-secondary" : "btn-ghost"}`}>
+        <IconPanelLeft /><span>Tarea</span>
+      </button>
+      <button type="button" onClick={toggleFocus} aria-pressed={mapOnly}
+        title={mapOnly ? "Restaurar paneles (F)" : "Solo mapa (F)"}
+        className={`btn btn-sm ${mapOnly ? "btn-primary" : "btn-ghost"}`}>
+        {mapOnly ? <IconColumns /> : <IconMaximize />}<span className="hidden xl:inline">{mapOnly ? "Paneles" : "Solo mapa"}</span>
+      </button>
+      <button type="button" onClick={() => setRightOpen((v) => !v)} aria-pressed={rightOpen}
+        title={rightOpen ? "Ocultar panel de respuesta (])" : "Mostrar panel de respuesta (])"}
+        className={`btn btn-sm ${rightOpen ? "btn-secondary" : "btn-ghost"}`}>
+        <IconPanelRight /><span>Respuesta</span>
+      </button>
+    </div>
+  );
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface">
@@ -76,13 +128,13 @@ export function Workspace() {
         </div>
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[58dvh_auto_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)_22rem] min-[1440px]:grid-cols-[22rem_minmax(0,1fr)_24rem] lg:grid-rows-1">
+      <div className={`grid min-h-0 flex-1 grid-cols-1 grid-rows-[58dvh_auto_minmax(0,1fr)] ${gridCols} lg:grid-rows-1`}>
         <main aria-label="Escenario" className="order-1 flex min-h-0 min-w-0 flex-col lg:order-2 lg:border-x lg:border-line">
           <div className="shrink-0 border-b border-line px-3 py-1.5">
             {s.detail ? (
               <p className="truncate text-[0.9375rem]"><b className="font-semibold text-ink">{s.detail.name}</b>
                 {(s.projectDetail?.assumption_overrides?.length ?? 0) > 0 && (
-                  <button type="button" className="ml-2 rounded-[3px] bg-accent-soft px-1.5 text-[0.75rem] font-semibold text-ink underline" onClick={() => { const d = document.getElementById("calib") as HTMLDetailsElement | null; if (d) { d.open = true; setSheet("probar"); d.scrollIntoView({ block: "start" }); } }}>
+                  <button type="button" className="ml-2 rounded-[3px] bg-accent-soft px-1.5 text-[0.75rem] font-semibold text-ink underline" onClick={() => { setLeftOpen(true); requestAnimationFrame(() => { const d = document.getElementById("calib") as HTMLDetailsElement | null; if (d) { d.open = true; setSheet("probar"); d.scrollIntoView({ block: "start" }); } }); }}>
                     {s.projectDetail!.assumption_overrides!.length} supuestos ajustados
                   </button>
                 )}</p>
@@ -97,7 +149,8 @@ export function Workspace() {
                 waysGeoJson={readyLayer(s.layers.ways)?.fc ?? null}
                 stopsGeoJson={readyLayer(s.layers.stops)?.fc ?? null}
                 contextVisible={s.ctxVisible} onContextVisibleChange={s.setCtxVisible}
-                layerStatus={s.layers} highlightId={hoverLink} onHoverLink={setHoverLink} />
+                layerStatus={s.layers} highlightId={hoverLink} onHoverLink={setHoverLink}
+                panelControls={panelControls} />
             )}
           </div>
         </main>
@@ -109,19 +162,52 @@ export function Workspace() {
           ))}
         </div>
 
-        <aside aria-label="Tarea" className={`order-3 min-h-0 overflow-y-auto overscroll-contain bg-surface-elevated lg:order-1 lg:block ${sheet === "probar" ? "block" : "hidden"}`}>
-          <TaskPanel caseReady={!!s.detail} caseSummary={s.detail?.summary ?? null} suggestions={suggestions} defaultProposal={s.detail?.default_proposal ?? null} usedProposal={s.usedProposal} hasResult={hasResult}
-            draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
-            onDraft={s.requestDraft} onConfirm={s.setConfirmed} onSimulateDraft={s.simulateConfirmedDraft}
-            onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} extra={<><OptimizerPanel detail={s.detail} running={!!s.busy.optimize} simulating={busySim} result={s.optResult} onRun={s.optimize} /><CalibrationPanel caseId={s.caseId} projectId={s.projectId} detail={s.detail} project={s.projectDetail} applying={!!s.busy.calib} simulating={busySim} onApply={s.applyCalibration} /></>} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
+        <aside aria-label="Tarea" className={`order-3 min-h-0 overscroll-contain bg-surface-elevated lg:order-1 lg:block ${leftOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "probar" ? "block" : "hidden"}`}>
+          {!leftOpen && (
+            <div className="hidden h-full flex-col items-center gap-3 py-2 lg:flex">
+              <button type="button" onClick={() => setLeftOpen(true)} aria-label="Mostrar panel de tarea" aria-expanded={false} title="Mostrar panel de tarea ([)" className="btn btn-ghost btn-sm px-1.5">
+                <IconPanelLeft />
+              </button>
+              <span aria-hidden className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl] rotate-180">TAREA</span>
+            </div>
+          )}
+          <div className={leftOpen ? "" : "lg:hidden"}>
+            <div className="sticky top-0 z-10 hidden items-center justify-between border-b border-line bg-surface-elevated/95 px-3 py-1.5 backdrop-blur-xs lg:flex">
+              <span className="label text-2xs font-semibold tracking-wide text-ink-muted">TAREA</span>
+              <button type="button" onClick={() => setLeftOpen(false)} aria-label="Ocultar panel de tarea" aria-expanded={true} title="Ocultar panel ([)" className="btn btn-ghost btn-sm">
+                <IconPanelLeft />
+              </button>
+            </div>
+            <TaskPanel caseReady={!!s.detail} caseSummary={s.detail?.summary ?? null} suggestions={suggestions} defaultProposal={s.detail?.default_proposal ?? null} usedProposal={s.usedProposal} hasResult={hasResult}
+              draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
+              onDraft={s.requestDraft} onConfirm={s.setConfirmed} onSimulateDraft={s.simulateConfirmedDraft}
+              onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} extra={<><OptimizerPanel detail={s.detail} running={!!s.busy.optimize} simulating={busySim} result={s.optResult} onRun={s.optimize} /><CalibrationPanel caseId={s.caseId} projectId={s.projectId} detail={s.detail} project={s.projectDetail} applying={!!s.busy.calib} simulating={busySim} onApply={s.applyCalibration} /></>} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
+          </div>
         </aside>
 
-        <aside aria-label="Respuesta" className={`order-4 min-h-0 overflow-y-auto overscroll-contain bg-surface-elevated lg:order-3 lg:block ${sheet === "resultado" ? "block" : "hidden"}`}>
-          <AnswerPanel comparisons={s.comparisons} selected={s.selected} onSelect={s.setSelected} simulating={busySim}
-            codes={codes} highlightId={hoverLink} onHoverLink={setHoverLink}
-            vpnReq={s.vpnReq} vpnUsedReq={s.vpnUsedReq} vpn={s.vpn} vpnLoading={!!s.busy.vpn} onVpnChange={s.setVpnReq} onVpnCompute={() => s.computeVpn()}
-            evidence={s.evidence} evidenceLoading={!!s.busy.croma} onLoadEvidence={() => s.loadCroma()}
-            pack={s.pack} gathering={!!s.busy.gather} onGather={s.gatherEvidence} />
+        <aside aria-label="Respuesta" className={`order-4 min-h-0 overscroll-contain bg-surface-elevated lg:order-3 lg:block ${rightOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "resultado" ? "block" : "hidden"}`}>
+          {!rightOpen && (
+            <div className="hidden h-full flex-col items-center gap-3 py-2 lg:flex">
+              <button type="button" onClick={() => setRightOpen(true)} aria-label="Mostrar panel de respuesta" aria-expanded={false} title="Mostrar panel de respuesta (])" className="btn btn-ghost btn-sm px-1.5">
+                <IconPanelRight />
+              </button>
+              {hasResult && <span aria-hidden className="h-2 w-2 rounded-full bg-accent" title="Resultado disponible" />}
+              <span aria-hidden className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl]">RESPUESTA</span>
+            </div>
+          )}
+          <div className={rightOpen ? "" : "lg:hidden"}>
+            <div className="sticky top-0 z-10 hidden items-center justify-between border-b border-line bg-surface-elevated/95 px-3 py-1.5 backdrop-blur-xs lg:flex">
+              <span className="label text-2xs font-semibold tracking-wide text-ink-muted">RESPUESTA</span>
+              <button type="button" onClick={() => setRightOpen(false)} aria-label="Ocultar panel de respuesta" aria-expanded={true} title="Ocultar panel (])" className="btn btn-ghost btn-sm">
+                <IconPanelRight />
+              </button>
+            </div>
+            <AnswerPanel comparisons={s.comparisons} selected={s.selected} onSelect={s.setSelected} simulating={busySim}
+              codes={codes} highlightId={hoverLink} onHoverLink={setHoverLink}
+              vpnReq={s.vpnReq} vpnUsedReq={s.vpnUsedReq} vpn={s.vpn} vpnLoading={!!s.busy.vpn} onVpnChange={s.setVpnReq} onVpnCompute={() => s.computeVpn()}
+              evidence={s.evidence} evidenceLoading={!!s.busy.croma} onLoadEvidence={() => s.loadCroma()}
+              pack={s.pack} gathering={!!s.busy.gather} onGather={s.gatherEvidence} />
+          </div>
         </aside>
       </div>
       {wizard && s.projects && <NewProjectDialog projects={s.projects} busy={!!s.busy.project} onClose={() => { setWizard(false); if (query.get("nuevo")) navigate(query.get("p") ? `/mesa?p=${encodeURIComponent(query.get("p")!)}` : "/mesa", { replace: true }); }} onCreate={s.createProject} />}

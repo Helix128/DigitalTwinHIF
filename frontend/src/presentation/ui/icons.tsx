@@ -29,3 +29,7 @@ export const IconCruce = (p: P) => <svg {...base(p)}><path d="M9 3v18M15 3v18M3 
 export const IconAcceso = (p: P) => <svg {...base(p)}><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" /></svg>;
 export const IconCorredor = (p: P) => <svg {...base(p)}><path d="M8 3 5 21M16 3l3 18M12 5v2.5M12 11v2.5M12 17v2.5" /></svg>;
 export const IconBarrio = (p: P) => <svg {...base(p)}><path d="M4 20V10h5v10M10 20V5h5v15M16 20v-8h4v8M3 20h18" /></svg>;
+export const IconPanelLeft = (p: P) => <svg {...base(p)}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></svg>;
+export const IconPanelRight = (p: P) => <svg {...base(p)}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" /></svg>;
+export const IconMaximize = (p: P) => <svg {...base(p)}><path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" /></svg>;
+export const IconColumns = (p: P) => <svg {...base(p)}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M15 4v16" /></svg>;

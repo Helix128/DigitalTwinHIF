@@ -25,6 +25,8 @@ interface Props {
   highlightId: string | null; onHoverLink: (id: string | null) => void;
   /** Viñeta de la lámina: va pegada a las convenciones, antes de fichas y fuentes. */
   footer?: ReactNode;
+  /** Controles de paneles laterales (solo desktop) inyectados en la barra del mapa. */
+  panelControls?: ReactNode;
 }
 
 export function ComparisonMap(props: Props) {
@@ -86,6 +88,7 @@ export function ComparisonMap(props: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-1.5 text-sm">
+        {props.panelControls}
         <div role="group" aria-label="Modo de vista" className="seg">
           {(["side", "toggle"] as const).map((m) => (
             <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}>{m === "side" ? "Lado a lado" : "Alternar"}</button>
@@ -108,8 +111,8 @@ export function ComparisonMap(props: Props) {
       </div>
 
       {/* Árbol estable (mismos wrappers en ambos modos): cambiar de modo solo cambia clases, nunca remonta MapLibre. */}
-      <div className="@container min-h-[21rem] flex-1">
-      <div ref={gridRef} className={`grid h-full gap-3 px-3 pt-2 ${mode === "side" ? "grid-cols-1 grid-rows-2 @[30rem]:grid-cols-2 @[30rem]:grid-rows-1" : "grid-cols-1 grid-rows-1"}`}>
+      <div className="@container min-h-[22rem] flex-1">
+      <div ref={gridRef} className={`grid h-full gap-2.5 px-2.5 pt-1.5 ${mode === "side" ? "grid-cols-1 grid-rows-2 @[30rem]:grid-cols-2 @[30rem]:grid-rows-1" : "grid-cols-1 grid-rows-1"}`}>
         <div key="b" className={hideBase ? "hidden" : mapCell}>
           <ScenarioMap network={network} frame={baseFrame} title="Sin cambio (Base)" side="left" {...layerProps} onReady={reg("base")} onUserMove={sync("base")} />
         </div>
@@ -222,31 +225,102 @@ const Swatch = ({ className = "", style }: { className?: string; style?: CSSProp
 
 /**
  * Convenciones de la lámina: leyenda permanente bajo los lienzos (nunca encima: no tapa el mapa a 1280×720).
- * Explica cada marca del simulador; pasa el cursor o toca un tramo/cruce para ver su ficha.
+ * Explica estado vial, sentidos de circulación (único vs doble sentido) e infraestructura.
  */
 function MapLegend() {
   return (
     <details role="group" aria-label="Leyenda del mapa" className="text-[0.8125rem] text-ink-muted">
-      <summary className="label w-fit cursor-pointer text-ink-muted hover:text-ink">Leyenda del mapa</summary>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <span className="flex items-center gap-1.5">
-          <span className="flex flex-col">
-            <Swatch className="h-2 w-16 rounded-full" style={{ background: "linear-gradient(90deg,var(--positive),var(--warning) 50%,var(--negative))" }} />
-            <span className="mt-0.5 flex w-16 justify-between text-[0.625rem] leading-none text-ink-subtle"><span>0%</span><span>50%</span><span>100%</span></span>
+      <summary className="flex w-full cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted hover:text-ink">
+        <span className="label font-semibold text-ink">Leyenda y simbología</span>
+        <span aria-hidden className="inline-flex items-center gap-2 text-2xs text-ink-subtle">
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block h-1.5 w-10 rounded-full" style={{ background: "linear-gradient(90deg,var(--positive),var(--warning) 50%,var(--negative))" }} />
+            0–100%
           </span>
-          cola de la calle (color y grosor)
-          <HelpTip label="color de los tramos" text={GLOSSARY.queueColor} />
+          <span className="inline-flex items-center gap-1">
+            <svg width="20" height="10" viewBox="0 0 20 10"><line x1="1" y1="5" x2="19" y2="5" stroke="var(--positive)" strokeWidth="3" strokeLinecap="round" /><path d="M8 2.5L12 5L8 7.5" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            1 sentido
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <svg width="20" height="12" viewBox="0 0 20 12"><line x1="1" y1="3" x2="19" y2="3" stroke="var(--positive)" strokeWidth="2.2" strokeLinecap="round" /><line x1="1" y1="9" x2="19" y2="9" stroke="var(--warning)" strokeWidth="2.2" strokeLinecap="round" /><path d="M9 1.3L12 3L9 4.7M11 7.3L8 9L11 10.7" fill="none" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            2 sentidos
+          </span>
         </span>
-        <span className="flex items-center gap-1.5"><Swatch className="legend-pulse h-2.5 w-6 rounded-full bg-negative/70 blur-[1px]" /> la fila se devuelve</span>
-        <span className="flex items-center gap-1.5"><Swatch className="h-3 w-3 rounded-full border-[1.5px] border-[#7e22ce] bg-[#a855f7]/50" /> fila fuera de la red modelada</span>
-        <span className="flex items-center gap-1.5"><Swatch className="h-2.5 w-2.5 rounded-full border-2 border-ink bg-surface-elevated" /> cruce con semáforo</span>
-        <span className="flex items-center gap-1.5">
-          <Swatch className="h-3 w-3 rounded-full border-2 border-ink bg-[#f97316]" /> PC207
-          <Swatch className="ml-1 h-2.5 w-2.5 rounded-full bg-[#2563eb] ring-1 ring-white" /> paraderos Red
-        </span>
-        <span className="flex items-center gap-1.5"><Swatch className="w-6 border-t-2 border-dashed border-current" /> recorrido Red (no indica congestión)</span>
-        <span className="text-ink-subtle">Pasa el cursor por una calle: se resalta en ambos mapas y en el detalle.</span>
+      </summary>
+
+      <div className="mt-2 grid grid-cols-1 gap-3 border-t border-line pt-2 md:grid-cols-3">
+        <div className="space-y-1.5">
+          <p className="label text-2xs font-semibold text-ink">Estado vial y colas</p>
+          <div className="flex items-center gap-2">
+            <span className="flex flex-col">
+              <Swatch className="h-2 w-20 rounded-full" style={{ background: "linear-gradient(90deg,var(--positive),var(--warning) 50%,var(--negative))" }} />
+              <span className="mt-0.5 flex w-20 justify-between text-[0.625rem] leading-none text-ink-subtle"><span>0%</span><span>50%</span><span>100%</span></span>
+            </span>
+            <span>Cola del tramo</span>
+            <HelpTip label="color de los tramos" text={GLOSSARY.queueColor} />
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="legend-pulse h-2.5 w-7 rounded-full bg-negative/75 blur-[1px]" />
+            <span>Derrame (fila se devuelve)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="h-3 w-3 rounded-full border-[1.5px] border-[#7e22ce] bg-[#a855f7]/50" />
+            <span>Cola fuera de la red modelada</span>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <p className="label text-2xs font-semibold text-ink">Sentido y flujo vehicular</p>
+          <div className="flex items-center gap-2">
+            <svg aria-hidden width="34" height="12" viewBox="0 0 34 12" className="shrink-0">
+              <line x1="2" y1="6" x2="32" y2="6" stroke="var(--positive)" strokeWidth="4.5" strokeLinecap="round" />
+              <path d="M9 3.5L13 6L9 8.5M21 3.5L25 6L21 8.5" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>Sentido único (flujo en 1 dirección)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <svg aria-hidden width="34" height="16" viewBox="0 0 34 16" className="shrink-0">
+              <line x1="2" y1="4" x2="32" y2="4" stroke="var(--positive)" strokeWidth="3" strokeLinecap="round" />
+              <line x1="2" y1="12" x2="32" y2="12" stroke="var(--warning)" strokeWidth="3" strokeLinecap="round" />
+              <path d="M14 2L18 4L14 6" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M20 10L16 12L20 14" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>Doble sentido (calzadas separadas)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <svg aria-hidden width="34" height="12" viewBox="0 0 34 12" className="shrink-0">
+              <line x1="2" y1="6" x2="32" y2="6" stroke="var(--border-strong)" strokeWidth="2" strokeLinecap="round" />
+              <path d="M11 2L19 6L11 10L13.5 6Z" fill="var(--ink)" stroke="#fff" strokeWidth="1" />
+              <path d="M22 2L30 6L22 10L24.5 6Z" fill="var(--negative)" stroke="#fff" strokeWidth="1" />
+            </svg>
+            <span>Partículas orientadas (velocidad ∝ flujo)</span>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <p className="label text-2xs font-semibold text-ink">Infraestructura y contexto</p>
+          <div className="flex items-center gap-2">
+            <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="shrink-0">
+              <circle cx="8" cy="8" r="6" fill="#fff" stroke="#1f2937" strokeWidth="1.8" />
+              <circle cx="8" cy="5.2" r="1.1" fill="var(--negative)" />
+              <circle cx="8" cy="8" r="1.1" fill="var(--warning)" />
+              <circle cx="8" cy="10.8" r="1.1" fill="var(--positive)" />
+            </svg>
+            <span>Cruce semaforizado</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="h-3 w-3 rounded-full border-2 border-ink bg-[#f97316]" />
+            <span>PC207</span>
+            <Swatch className="ml-1 h-2.5 w-2.5 rounded-full bg-[#2563eb] ring-1 ring-white" />
+            <span>Paraderos Red</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="w-7 border-t-2 border-dashed border-current" />
+            <span>Recorrido Red (no indica congestión)</span>
+          </div>
+        </div>
       </div>
+      <p className="mt-1.5 text-2xs text-ink-subtle">Pasa el cursor por una calle para ver sentido, pistas y cola en ambos mapas y en el detalle.</p>
     </details>
   );
 }

@@ -82,8 +82,13 @@ function featureTipNode(layer: "links" | "nodes", p: Record<string, unknown>): H
   }
   const q = num(p.q), cap = num(p.cap), e = num(p.e), ratio = cap > 0 ? q / cap : num(p.ratio);
   const spill = p.spill === true || p.spill === "true";
+  const bidir = p.bidirectional === true || p.bidirectional === "true";
+  const dir = typeof p.dirLabel === "string" && p.dirLabel ? ` · ${p.dirLabel}` : "";
+  const lanes = num(p.lanes);
+  const laneTxt = lanes > 0 ? ` · ${lanes} ${lanes === 1 ? "pista" : "pistas"}` : "";
   const [state, color] = spill ? ["Derrame / Alerta", "var(--negative)"] : ratio >= 0.5 ? ["En congestión", "var(--warning)"] : ["Fluido", "var(--positive)"];
   line(`${p.code ? `${p.code} · ` : ""}${p.name ?? p.id ?? "Tramo"}`, "font-weight:600");
+  line(`${bidir ? "Doble sentido (esta calzada)" : "Sentido único"}${dir}${laneTxt}`, "color:var(--ink-muted);font-size:12px");
   line(`Cola: ${q.toLocaleString("es-CL", { maximumFractionDigits: 0 })} / ${cap.toLocaleString("es-CL", { maximumFractionDigits: 0 })} veh (${Math.round(ratio * 100)} %)`);
   if (e > 0) line(`Cola exterior: ${e.toLocaleString("es-CL", { maximumFractionDigits: 0 })} veh`);
   line(state, `font-weight:600;color:${color}`);
@@ -94,9 +99,73 @@ function featureTipNode(layer: "links" | "nodes", p: Record<string, unknown>): H
 const ramp = (pal: FlowPalette): ExpressionSpecification =>
   ["interpolate", ["linear"], ["get", "ratio"], 0, pal.ok, 0.5, pal.warn, 1, pal.bad];
 
+/** Genera un icono 2× DPR en canvas sin depender de sprites remotos (funciona también offline). */
+function makeIcon(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void): { width: number; height: number; data: Uint8ClampedArray } {
+  const c = document.createElement("canvas");
+  c.width = size; c.height = size;
+  const ctx = c.getContext("2d");
+  if (ctx) draw(ctx, size);
+  return { width: size, height: size, data: ctx ? ctx.getImageData(0, 0, size, size).data : new Uint8ClampedArray(size * size * 4) };
+}
+
+function ensureMapImages(map: MlMap, pal: FlowPalette) {
+  const add = (id: string, size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void) => {
+    if (map.hasImage(id)) return;
+    map.addImage(id, makeIcon(size, draw), { pixelRatio: 2 });
+  };
+  // Chevrón de sentido sobre la línea (apunta hacia +X = dirección del tramo).
+  add("dir-chevron", 28, (ctx, s) => {
+    const m = s / 2;
+    ctx.translate(m, m);
+    ctx.beginPath();
+    ctx.moveTo(-4, -6.5); ctx.lineTo(5.5, 0); ctx.lineTo(-4, 6.5);
+    ctx.lineTo(-1.2, 0); ctx.closePath();
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.78)";
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.fill();
+  });
+  // Partícula direccional de flujo (apunta hacia -Y = 0° Norte para icon-rotate: bearing).
+  const drawDart = (fill: string) => (ctx: CanvasRenderingContext2D, s: number) => {
+    const m = s / 2;
+    ctx.translate(m, m);
+    ctx.beginPath();
+    ctx.moveTo(0, -7.5); ctx.lineTo(5.5, 5.5); ctx.lineTo(0, 2.5); ctx.lineTo(-5.5, 5.5); ctx.closePath();
+    ctx.strokeStyle = pal.halo;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  add("flow-arrow", 24, drawDart(pal.ink));
+  add("flow-arrow-alert", 24, drawDart(pal.bad));
+  // Cruce semaforizado: disco técnico blanco con anillo grafito y 3 micro-luces.
+  add("signal-node", 28, (ctx, s) => {
+    const m = s / 2;
+    ctx.beginPath();
+    ctx.arc(m, m, 9.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    const lights: [number, string][] = [[m - 4, pal.bad], [m, pal.warn], [m + 4, pal.ok]];
+    for (const [y, color] of lights) {
+      ctx.beginPath();
+      ctx.arc(m, y, 1.55, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+  });
+}
+
 function ensureLayers(map: MlMap, offline: boolean) {
   const t = offline ? THEME.paper : THEME.positron;
   const pal = flowPalette();
+  ensureMapImages(map, pal);
   for (const s of SRC) if (!map.getSource(s)) map.addSource(s, s === "links" ? { type: "geojson", data: EMPTY, promoteId: "id" } : { type: "geojson", data: EMPTY });
   for (const s of Object.values(CTX_SRC)) if (!map.getSource(s)) map.addSource(s, { type: "geojson", data: EMPTY });
   if (map.getLayer("links")) return;
@@ -115,25 +184,49 @@ function ensureLayers(map: MlMap, offline: boolean) {
   map.addLayer({ id: "ctx-bus-line", type: "line", source: CTX_SRC.bus, layout: { visibility: "none", "line-cap": "round" },
     // Color oficial del recorrido si viene en la capa (Red Movilidad); si no, amarillo.
     paint: { "line-color": ["coalesce", ["get", "color"], "#ca8a04"], "line-width": 3, "line-dasharray": [2, 1.5], "line-opacity": 0.95 } });
-  // Casing bajo los tramos: integra verde/ámbar/rojo a la calzada (ancho = tramo + 3).
+  // Casing bajo los tramos: adapta el ancho en calzadas bidireccionales para que no se solapen.
   map.addLayer({ id: "links-casing", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-width": ["+", 6, ["*", 7, ["get", "ratio"]]], "line-color": t.casing, "line-opacity": 0.85 } });
+    paint: {
+      "line-width": ["case", ["get", "bidirectional"], ["+", 4.5, ["*", 4.5, ["get", "ratio"]]], ["+", 6, ["*", 7, ["get", "ratio"]]]],
+      "line-color": t.casing, "line-opacity": 0.85,
+    } });
   map.addLayer({ id: "links-alert", type: "line", source: "links", filter: ["==", ["get", "spill"], true],
     paint: { "line-color": pal.bad, "line-width": 16, "line-opacity": 0.55, "line-blur": 2 } });
   map.addLayer({ id: "links", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-width": ["+", 3, ["*", 7, ["get", "ratio"]]],
+      "line-width": ["case", ["get", "bidirectional"], ["+", 2.4, ["*", 4.2, ["get", "ratio"]]], ["+", 3.4, ["*", 6.5, ["get", "ratio"]]]],
       "line-color": ramp(pal),
     } });
   // Fila real: desde la línea de detención (fin del tramo) hacia atrás, largo = ocupación × largo del tramo.
   map.addLayer({ id: "links-queue", type: "line", source: "queues", layout: { "line-cap": "butt", "line-join": "round" },
-    paint: { "line-width": ["+", 6, ["*", 8, ["get", "ratio"]]], "line-color": ramp(pal), "line-opacity": 0.95 } });
-  // Flujo: puntos que avanzan por el tramo; rojo si hay derrame.
-  map.addLayer({ id: "particles", type: "circle", source: "particles",
-    paint: { "circle-radius": 2.6, "circle-color": ["case", ["==", ["get", "spill"], 1], pal.bad, pal.ink],
-      "circle-stroke-color": pal.halo, "circle-stroke-width": 1, "circle-opacity": 0.95, "circle-pitch-alignment": "map" } });
-  map.addLayer({ id: "nodes", type: "circle", source: "nodes",
-    paint: { "circle-radius": 5.5, "circle-color": "#ffffff", "circle-stroke-color": INK, "circle-stroke-width": 2 } });
+    paint: {
+      "line-width": ["case", ["get", "bidirectional"], ["+", 4.5, ["*", 4.8, ["get", "ratio"]]], ["+", 6, ["*", 8, ["get", "ratio"]]]],
+      "line-color": ramp(pal), "line-opacity": 0.95,
+    } });
+  // Flechas permanentes de sentido de circulación sobre cada calzada.
+  map.addLayer({ id: "links-arrows", type: "symbol", source: "links",
+    layout: {
+      "symbol-placement": "line", "symbol-spacing": 52, "icon-image": "dir-chevron",
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.42, 16, 0.62, 18, 0.78],
+      "icon-rotation-alignment": "map", "icon-pitch-alignment": "map",
+      "icon-allow-overlap": false, "icon-ignore-placement": false,
+    },
+    paint: { "icon-opacity": 0.9 } });
+  // Flujo: marcadores direccionales orientados según el sentido real del tramo; rojo si hay derrame.
+  map.addLayer({ id: "particles", type: "symbol", source: "particles",
+    layout: {
+      "icon-image": ["case", ["==", ["get", "spill"], 1], "flow-arrow-alert", "flow-arrow"],
+      "icon-rotate": ["get", "bearing"],
+      "icon-rotation-alignment": "map", "icon-pitch-alignment": "map",
+      "icon-allow-overlap": true, "icon-ignore-placement": true,
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.48, 16, 0.72],
+    } });
+  map.addLayer({ id: "nodes", type: "symbol", source: "nodes",
+    layout: {
+      "icon-image": "signal-node",
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.58, 16, 0.82],
+      "icon-allow-overlap": true, "icon-ignore-placement": true,
+    } });
   // Paraderos encima de todo: PC207 destacado en naranjo, cercanos en azul (círculos: no dependen de glifos del estilo).
   map.addLayer({ id: "ctx-stops-circle", type: "circle", source: CTX_SRC.stops, layout: { visibility: "none" },
     paint: {
@@ -151,9 +244,13 @@ function ensureLayers(map: MlMap, offline: boolean) {
 function applyHighlight(map: MlMap, id: string | null) {
   if (!map.getLayer("links")) return;
   map.setPaintProperty("links", "line-opacity", id ? ["case", ["==", ["get", "id"], id], 1, 0.3] : 1);
+  if (map.getLayer("links-queue")) map.setPaintProperty("links-queue", "line-opacity", id ? ["case", ["==", ["get", "id"], id], 0.98, 0.28] : 0.95);
+  if (map.getLayer("links-arrows")) map.setPaintProperty("links-arrows", "icon-opacity", id ? ["case", ["==", ["get", "id"], id], 1, 0.35] : 0.9);
   map.setPaintProperty("links-casing", "line-width", id
-    ? ["case", ["==", ["get", "id"], id], ["+", 10, ["*", 7, ["get", "ratio"]]], ["+", 6, ["*", 7, ["get", "ratio"]]]]
-    : ["+", 6, ["*", 7, ["get", "ratio"]]]);
+    ? ["case", ["==", ["get", "id"], id],
+        ["case", ["get", "bidirectional"], ["+", 8, ["*", 4.5, ["get", "ratio"]]], ["+", 10, ["*", 7, ["get", "ratio"]]]],
+        ["case", ["get", "bidirectional"], ["+", 4.5, ["*", 4.5, ["get", "ratio"]]], ["+", 6, ["*", 7, ["get", "ratio"]]]]]
+    : ["case", ["get", "bidirectional"], ["+", 4.5, ["*", 4.5, ["get", "ratio"]]], ["+", 6, ["*", 7, ["get", "ratio"]]]]);
   map.setPaintProperty("links-casing", "line-color", id ? ["case", ["==", ["get", "id"], id], INK, "#ffffff"] : "#ffffff");
 }
 
@@ -326,8 +423,11 @@ export function ScenarioMap(props: Props) {
 
   return (
     <figure className="flex h-full min-w-0 flex-col" aria-label={`Mapa ${title}`}>
-      <figcaption className="flex items-baseline justify-between gap-2 pb-1">
-        <span className="label text-[0.9375rem] font-semibold text-ink">{title}</span>
+      <figcaption className="flex items-center justify-between gap-2 pb-0.5">
+        <span className="label flex items-center gap-1.5 text-[0.875rem] font-semibold text-ink">
+          <span aria-hidden className={`inline-block h-2 w-2 rounded-full ${side === "left" ? "bg-ink-subtle" : "bg-accent"}`} />
+          {title}
+        </span>
       </figcaption>
       {/* Regla superior: longitudes reales del encuadre (se re-calculan al mover o hacer zoom). */}
       <div ref={topRef} aria-hidden className="frame-ruler relative h-4 shrink-0" />
