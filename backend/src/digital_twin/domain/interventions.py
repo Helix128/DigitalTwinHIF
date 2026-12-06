@@ -21,6 +21,7 @@ class InterventionType(StrEnum):
     LOADING_WINDOW = "loading_window"
     EMERGENCY_ACCESS_PRIORITY = "emergency_access_priority"
     STAGGERED_HOURS = "staggered_hours"
+    ACCESS_SERVICE_CAPACITY = "access_service_capacity"
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,9 @@ _SPECS: tuple[InterventionSpec, ...] = (
                      True, "signal_overrides (verde extra a la fase que sirve el acceso sensible)",
                      "semaforizacion", "interseccion", ("semaforizacion", "gestion_obra"),
                      requires_works=False),
+    InterventionSpec(_S.ACCESS_SERVICE_CAPACITY, "Más capacidad de servicio del acceso", "operativa", True,
+                     "lane_overrides (misma cantidad de pistas, mayor capacidad de servicio del acceso)",
+                     "control_de_acceso", "unidad"),
     InterventionSpec(_S.STAGGERED_HOURS, "Escalonar horarios del polo atractor", "operativa",
                      False, "", "gestion_demanda", "mes", ("gestion_demanda",),
                      "Cambia la demanda; la comparación exige los mismos viajes."),

@@ -9,7 +9,7 @@ Estado: **en implementación** (rama `diego`).
 | 3. Selector Inkling con heurística de respaldo (`application/variable_selection.py`, `/api/projects/{id}/variables`) | Hecho |
 | 4. Mecanismos de motor M4 a M7 | Hecho (M7 solo como supuesto de entrada) |
 | 5. Ejecutor acotado con razonamiento y herramientas (`application/bounded_agent.py`) | Hecho |
-| 6. Candidatos del optimizador sin semáforo | Pendiente |
+| 6. Candidatos del optimizador sin semáforo (`service_moves`) | Hecho (escalonar como palanca queda pendiente) |
 
 ## Problema
 
@@ -153,7 +153,7 @@ Se extrae el bucle de `application/data_agent.py` (`Budget`, `MAX_STEPS`, `TIMEO
 5. Ejecutor acotado con razonamiento y herramientas.
 6. Candidatos del optimizador para tipos sin semáforo (ajuste de servicio y escalonamiento).
 
-## Pendientes de verificar antes de codificar
+## Pendientes de verificar antes de codificar (resueltos al implementar)
 
 - Si el motor usa `pedestrian_phase` hoy.
 - Qué devuelve `build_pool` cuando no hay semáforos.
@@ -199,3 +199,20 @@ Verdes, desfases, pistas y capacidad de servicio del tramo (vía `LaneOverride` 
 Un enrutador (`needs_reasoning`) decide cuándo se razona: tipo fuera del catálogo o proyecto con documentos. Un tipo del catálogo, o sin tipo, usa la selección simple con JSON, sin gastar herramientas. Si el agente no entrega una selección válida, se cae a la selección simple y luego a la heurística. Las citas solo se conservan si la URL apareció en un resultado de herramienta de esa corrida. `tests/test_bounded_agent.py` incluye un modelo falso que pide herramientas sin parar y demuestra que el bucle termina.
 
 `data_agent` conserva sus propios topes (12 pasos, 90 s, 3 llamadas por endpoint de Croma) y ahora también rechaza repeticiones y se corta tras 3 turnos sin progreso.
+
+## Candidatos del optimizador sin semáforo (paso 6)
+
+Verificado en el código: `pedestrian_phase` no lo lee el motor (`signal.pedestrian` sigue como «no simulado»), y `build_pool` sin planes de semáforo solo daba «pista adicional» por tramo.
+
+`option_candidates.service_moves` agrega, para cada acceso de entrada **sin semáforo**, +20 % y +40 % de capacidad de servicio con la misma cantidad de pistas (`LaneOverride` con `saturation_flow_vph`, sin pasar el tope de `SAT_FLOW_PER_LANE` del catálogo). Detalles:
+
+- Tipo de intervención nuevo `ACCESS_SERVICE_CAPACITY` (requiere obra). No hay licitaciones comparables de «control de acceso», así que el CAPEX sale **sin valor y como supuesto**, no en cero.
+- `_signature` ahora incluye `saturation_flow_vph`; sin eso +20 % y +40 % se habrían deduplicado como la misma propuesta.
+- La interfaz ya convertía `saturation_flow_vph` de una opción en el ajuste `links.<id>.saturation_flow_vph`, así que «Usar esta opción» funciona sin cambios.
+- Efecto en los casos actuales: solo Escenario 2 (Holanda–Hospital Metropolitano) recibe 2 opciones nuevas (pool de 16, bajo el tope de 40). Escenario 1 y El Cortijo no cambian. La simulación de Base y Propuesta de los tres casos es idéntica (huella de regresión).
+
+## Pendiente
+
+- Escalonar horarios como palanca de propuesta (ver arriba: invariante, costo de desplazamiento y marca).
+- Tasas de generación de viajes por tipo (`demand.trip_rate`): falta una fuente publicada con fecha y URL; no se asumen de memoria. Sigue registrada como «no simulada».
+- Fase peatonal, prioridad al bus, giros prohibidos, desvío, búsqueda de estacionamiento, cambio de modo, cartel, ruido y emisiones: el motor no las representa.
