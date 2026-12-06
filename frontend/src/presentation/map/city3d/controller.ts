@@ -27,10 +27,20 @@ export class CityController {
   private motion = true;
   private linksRef: unknown; private links: LinkInput[] = []; private polys: Poly[] = []; private queue: QueuePlacement | null = null;
   private partsRef: unknown; private moving: Placed[] = []; private extRef: unknown; private ext: ExtMarker[] = [];
-  private staticDirty = true; private lastLod = { moving: false, stat: true }; private lastCityZoom: number | null = null;
+  private staticDirty = true; private lastLod = { moving: false, stat: true };
+  private lastCityZoom: number | null = null; private lastCityCenter: string | null = null;
+  private quantizeZoom = (z: number) => Math.round(z * 2) / 2;
+  private cityCenterKey = () => {
+    const c = this.map.getCenter?.();
+    return c ? `${c.lng.toFixed(3)},${c.lat.toFixed(3)}` : null;
+  };
   private onZoom = () => this.refreshLod();
   private onMove = () => {
     if (this.disposed || !this.on || !this.styleReady || !this.scene) return;
+    const z = this.map.getZoom?.();
+    const qz = typeof z === "number" ? this.quantizeZoom(z) : null;
+    const ck = this.cityCenterKey();
+    if (qz === this.lastCityZoom && ck === this.lastCityCenter) return;
     this.pushCityData(this.scene);
   };
 
@@ -88,7 +98,7 @@ export class CityController {
     if (!this.styleReady || this.disposed) return;
     ensureCityLayers(this.map);
     applyAstraAtmosphere(this.map, true);
-    this.sceneApplied = -1; this.lastCityZoom = null; this.flushScene(); this.staticDirty = true;
+    this.sceneApplied = -1; this.lastCityZoom = null; this.lastCityCenter = null; this.flushScene(); this.staticDirty = true;
     if (this.handle || this.loading) return;
     this.loading = true;
     try {
@@ -116,7 +126,8 @@ export class CityController {
   private pushCityData(s: CityScene): void {
     const c = this.map.getCenter?.();
     const zoom = this.map.getZoom?.();
-    this.lastCityZoom = typeof zoom === "number" ? zoom : null;
+    this.lastCityZoom = typeof zoom === "number" ? this.quantizeZoom(zoom) : null;
+    this.lastCityCenter = c ? `${c.lng.toFixed(3)},${c.lat.toFixed(3)}` : null;
     const opts: { center?: { lon: number; lat: number }; zoom?: number; animate?: boolean } = {
       ...(c ? { center: { lon: c.lng, lat: c.lat } } : {}),
       ...(typeof zoom === "number" ? { zoom } : {}),
@@ -182,7 +193,9 @@ export class CityController {
     this.handle.setMovingVisible(mv);
     this.handle.setDetailVisible?.(z >= 14.5);
     this.handle.setZoom?.(z);
-    if (this.scene && this.on && this.styleReady && this.lastCityZoom !== z) this.pushCityData(this.scene);
+    const qz = this.quantizeZoom(z);
+    const ck = this.cityCenterKey();
+    if (this.scene && this.on && this.styleReady && (this.lastCityZoom !== qz || this.lastCityCenter !== ck)) this.pushCityData(this.scene);
     if (st !== this.lastLod.stat) { this.lastLod.stat = st; this.staticDirty = true; this.pushStatic(); }
     this.lastLod.moving = mv;
   }

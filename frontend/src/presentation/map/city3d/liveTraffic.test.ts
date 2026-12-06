@@ -118,8 +118,8 @@ describe("liveTraffic: buses Red Movilidad y fases de semáforo", () => {
   });
 });
 
-describe("liveTraffic: createCityLayer LoDs, allShadows unificada y limpieza", () => {
-  it("contabiliza buses, semáforos, sombras unificadas y limpia recursos en onRemove", () => {
+describe("liveTraffic: createCityLayer LoDs, staticShadows + dynamicShadows y limpieza", () => {
+  it("contabiliza buses, semáforos, sombras estáticas/dinámicas y limpia recursos en onRemove", () => {
     const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
     const carTris = triangleCount(carGeometry());
     const busTris = triangleCount(busGeometry());
@@ -148,8 +148,8 @@ describe("liveTraffic: createCityLayer LoDs, allShadows unificada y limpieza", (
     expect(s1.cars).toBe(2);
     expect(s1.buses).toBe(1);
     expect(s1.signals).toBe(2);
-    expect(s1.shadows).toBe(5); // 1 cola + 1 auto + 1 bus + 2 semáforos en 1 draw call
-    expect(s1.drawCalls).toBe(5); // allShadows + car + bus + signal + signalLamp
+    expect(s1.shadows).toBe(5); // 2 estáticas (semáforos) + 3 dinámicas (1 cola + 1 auto + 1 bus)
+    expect(s1.drawCalls).toBe(6); // staticShadows + dynamicShadows + car + bus + signal + signalLamp
     expect(s1.triangles).toBe(2 * carTris + busTris + 5 * 2 + 2 * (sigTris + lampTris));
 
     handle.setMotion?.(false);
@@ -257,6 +257,19 @@ describe("liveTraffic: createCityLayer LoDs, allShadows unificada y limpieza", (
     handle.setZoom?.(15.0);
     expect(handle.stats().shadows).toBe(8);
 
+    handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
+  });
+
+  it("limita árboles estáticos activos a 1200 en setStatic", () => {
+    const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
+    const trees = Array.from({ length: 1500 }, (_, i) => ({
+      e: (i % 50) * 15,
+      n: Math.floor(i / 50) * 15,
+      heading: 0,
+      seed: i,
+    }));
+    handle.setStatic({ trees, signals: [], shelter: null });
+    expect(handle.stats().trees).toBe(1200);
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
 });

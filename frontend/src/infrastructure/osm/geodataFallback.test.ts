@@ -4,7 +4,13 @@ import type { VectorTileQueryLike } from "../../application/osm/ports";
 import { loadTiles, type TileProgressBatch } from "./tileLoader";
 import { OverpassError } from "./overpassStream";
 import { OVERPASS_ENDPOINTS, runMultiSourceFallback } from "./workerOsmSource";
-import { extractVectorTileFallback, SPARSE_BUILDING_THRESHOLD } from "./vectorTileFallback";
+import {
+  CENTROID_CELL_DEG,
+  extractVectorTileFallback,
+  isDuplicateCentroid,
+  SPARSE_BUILDING_THRESHOLD,
+  SpatialCentroidIndex,
+} from "./vectorTileFallback";
 import { fetchChileGeoFallback, isChileBbox } from "./chileGeoFallback";
 
 const SANTIAGO_BBOX: Bbox = {
@@ -311,5 +317,24 @@ describe("Multi-source fallback trigger (< 8 buildings) & offline resilience", (
     );
     expect(fb.features).toEqual([]);
     expect(fb.sources).toEqual([]);
+  });
+});
+
+describe("SpatialCentroidIndex O(N) centroid deduplication", () => {
+  it("detects duplicates across cell boundaries via 3x3 neighbor lookup and keeps distant centroids", () => {
+    expect(CENTROID_CELL_DEG).toBe(0.00012);
+    const index = new SpatialCentroidIndex();
+    // Place centroid just inside one cell boundary
+    const baseLon = -70.608001;
+    const baseLat = -33.418001;
+    index.add(baseLon, baseLat);
+    expect(index.size).toBe(1);
+
+    // ~2m across the 0.00012 cell boundary -> caught by 3x3 neighbor check
+    expect(isDuplicateCentroid(-70.60799, -33.41799, index, 6)).toBe(true);
+    // ~25m away -> not a duplicate
+    expect(isDuplicateCentroid(-70.6077, -33.4180, index, 6)).toBe(false);
+    // Array overload still works for callers passing [number, number][]
+    expect(isDuplicateCentroid(-70.60799, -33.41799, [[baseLon, baseLat]], 6)).toBe(true);
   });
 });

@@ -203,9 +203,9 @@ describe("OsmCitySession dynamic viewport streaming & fallback labels", () => {
     };
 
     const session = new OsmCitySession(source, () => undefined);
-    expect(BUILDING_STREAM_RADIUS_M).toBe(2200);
-    expect(MAX_VIEWPORT_TILES).toBe(96);
-    expect(MAX_ACTIVE_TILES).toBe(144);
+    expect(BUILDING_STREAM_RADIUS_M).toBe(1800);
+    expect(MAX_VIEWPORT_TILES).toBe(48);
+    expect(MAX_ACTIVE_TILES).toBe(72);
     const centerBbox = fixedRadiusBbox(-70.606, -33.418, BUILDING_STREAM_RADIUS_M);
 
     // Zoom 11 (< former VIEWPORT_MIN_ZOOM) still streams normally

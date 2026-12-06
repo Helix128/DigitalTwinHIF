@@ -1,5 +1,5 @@
 import { M_LAT, M_LON, type Bbox, type OsmFeature } from "../../domain/osm";
-import { ringCentroid } from "./vectorTileFallback";
+import { ringCentroid, SpatialCentroidIndex } from "./vectorTileFallback";
 
 export type InferredBuildingFeature = Extract<OsmFeature, { k: "b" }> & {
   height_source: "assumed";
@@ -26,6 +26,24 @@ const SAMPLE_STEP_M = 26;
 const ROAD_OFFSET_M = 13;
 const MIN_ROAD_DIST_M = 9;
 const MIN_BUILDING_DIST_M = 12;
+const SEG_CELL_M = 32;
+const SEG_CELL_OFFSET = 32_768;
+const SEG_CELL_STRIDE = 65_536;
+
+interface SegmentBound {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+}
+
+function segCellKey(ix: number, iy: number): number {
+  return (ix + SEG_CELL_OFFSET) * SEG_CELL_STRIDE + (iy + SEG_CELL_OFFSET);
+}
 
 function isSkippedRoadClass(roadClass?: string): boolean {
   if (!roadClass) return false;
@@ -97,8 +115,9 @@ export function generateRoadAlignedBuildings(
     originLat + y / M_LAT,
   ];
 
-  // Collect all road segments (including skipped classes) so footprints never overlap any street/rail.
-  const allSegments: [number, number, number, number][] = [];
+  // Collect all road segments (including skipped classes) with expanded AABB + spatial grid
+  // so footprints never overlap any street/rail without O(N*M) segment scans.
+  const segGrid = new Map<number, SegmentBound[]>();
   const urbanPolylines: [number, number][][] = [];
 
   for (const road of roads) {
@@ -112,7 +131,30 @@ export function generateRoadAlignedBuildings(
     }
     if (pts.length < 2) continue;
     for (let i = 0; i < pts.length - 1; i++) {
-      allSegments.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]]);
+      const ax = pts[i][0];
+      const ay = pts[i][1];
+      const bx = pts[i + 1][0];
+      const by = pts[i + 1][1];
+      const minX = (ax < bx ? ax : bx) - MIN_ROAD_DIST_M;
+      const maxX = (ax > bx ? ax : bx) + MIN_ROAD_DIST_M;
+      const minY = (ay < by ? ay : by) - MIN_ROAD_DIST_M;
+      const maxY = (ay > by ? ay : by) + MIN_ROAD_DIST_M;
+      const bound: SegmentBound = { minX, minY, maxX, maxY, ax, ay, bx, by };
+      const ix0 = Math.floor(minX / SEG_CELL_M);
+      const ix1 = Math.floor(maxX / SEG_CELL_M);
+      const iy0 = Math.floor(minY / SEG_CELL_M);
+      const iy1 = Math.floor(maxY / SEG_CELL_M);
+      for (let ix = ix0; ix <= ix1; ix++) {
+        for (let iy = iy0; iy <= iy1; iy++) {
+          const key = segCellKey(ix, iy);
+          let bucket = segGrid.get(key);
+          if (!bucket) {
+            bucket = [];
+            segGrid.set(key, bucket);
+          }
+          bucket.push(bound);
+        }
+      }
     }
     if (!isSkippedRoadClass(road.roadClass)) {
       urbanPolylines.push(pts);
@@ -121,15 +163,16 @@ export function generateRoadAlignedBuildings(
 
   if (!urbanPolylines.length) return [];
 
-  const occupied: [number, number][] = [];
+  const cellDeg = Math.max(0.00015, (MIN_BUILDING_DIST_M + 1) / mLon);
+  const occupiedIndex = new SpatialCentroidIndex(cellDeg);
   for (const f of existingFeatures) {
     if (f.k !== "b") continue;
     const c = ringCentroid(f.r);
-    if (c) occupied.push(toXY(c[0], c[1]));
+    if (c) occupiedIndex.add(c[0], c[1]);
   }
 
   const minRoadDistSq = MIN_ROAD_DIST_M * MIN_ROAD_DIST_M;
-  const minBldDistSq = MIN_BUILDING_DIST_M * MIN_BUILDING_DIST_M;
+  const minBuildingClearanceM = MIN_BUILDING_DIST_M - 1e-6;
   const out: InferredBuildingFeature[] = [];
 
   for (const pts of urbanPolylines) {
@@ -159,25 +202,21 @@ export function generateRoadAlignedBuildings(
           const [cLon, cLat] = toLonLat(cx, cy);
           if (!insideBbox(cLon, cLat, bbox)) continue;
 
+          if (occupiedIndex.hasNear(cLon, cLat, minBuildingClearanceM)) continue;
+
           let tooCloseToRoad = false;
-          for (const seg of allSegments) {
-            if (pointToSegmentDistSq(cx, cy, seg[0], seg[1], seg[2], seg[3]) < minRoadDistSq) {
-              tooCloseToRoad = true;
-              break;
+          const nearbySegs = segGrid.get(segCellKey(Math.floor(cx / SEG_CELL_M), Math.floor(cy / SEG_CELL_M)));
+          if (nearbySegs) {
+            for (let s = 0; s < nearbySegs.length; s++) {
+              const sb = nearbySegs[s];
+              if (cx < sb.minX || cx > sb.maxX || cy < sb.minY || cy > sb.maxY) continue;
+              if (pointToSegmentDistSq(cx, cy, sb.ax, sb.ay, sb.bx, sb.by) < minRoadDistSq) {
+                tooCloseToRoad = true;
+                break;
+              }
             }
           }
           if (tooCloseToRoad) continue;
-
-          let tooCloseToBuilding = false;
-          for (const [ox, oy] of occupied) {
-            const ex = cx - ox;
-            const ey = cy - oy;
-            if (ex * ex + ey * ey < minBldDistSq) {
-              tooCloseToBuilding = true;
-              break;
-            }
-          }
-          if (tooCloseToBuilding) continue;
 
           const qKey = `${cLon.toFixed(6)},${cLat.toFixed(6)}`;
           const uW = hashUnit(`${qKey}:w`);
@@ -193,7 +232,7 @@ export function generateRoadAlignedBuildings(
           const c3 = toLonLat(cx + ux * halfW + nx * halfD, cy + uy * halfW + ny * halfD);
           const c4 = toLonLat(cx - ux * halfW + nx * halfD, cy - uy * halfW + ny * halfD);
 
-          occupied.push([cx, cy]);
+          occupiedIndex.add(cLon, cLat);
           out.push({
             k: "b",
             id: `inferred-${qKey}`,
