@@ -8,7 +8,6 @@ import {
   LOD_FAR_M,
   LOD_HORIZON_M,
   LOD_MID_M,
-  LOD_NEAR_M,
   LOD_TRANSITION_MS,
   MAX_ANIMATING_BUILDINGS,
   applyBuildingLod,
@@ -67,12 +66,13 @@ describe("easeOutExpo", () => {
 describe("applyBuildingLod", () => {
   it("etiqueta lod_tier=0 sin centro y aplica los 4 tramos de distancia en zoom 16", () => {
     const nearSmall = makePolyAtOffset("near-small", 200, 3.5);
-    const midSmall = makePolyAtOffset("mid-small", (LOD_NEAR_M + LOD_MID_M) / 2, 4.9);
-    const midMed = makePolyAtOffset("mid-med", (LOD_NEAR_M + LOD_MID_M) / 2, 10.0, true);
-    const farLow = makePolyAtOffset("far-low", (LOD_MID_M + LOD_FAR_M) / 2, 9.5);
-    const farSkyline = makePolyAtOffset("far-skyline", (LOD_MID_M + LOD_FAR_M) / 2, 14.0, true);
-    const horizonLow = makePolyAtOffset("horizon-low", (LOD_FAR_M + LOD_HORIZON_M) / 2, 17.5);
-    const horizonTower = makePolyAtOffset("horizon-tower", (LOD_FAR_M + LOD_HORIZON_M) / 2, 24.0, true);
+    // makePolyAtOffset tiene huella 20x20m (~28.3m, tolerancia ~1.57x) -> escalar distancias para probar los 4 tramos.
+    const midSmall = makePolyAtOffset("mid-small", 800, 4.9);
+    const midMed = makePolyAtOffset("mid-med", 800, 10.0, true);
+    const farLow = makePolyAtOffset("far-low", 1450, 9.5);
+    const farSkyline = makePolyAtOffset("far-skyline", 1450, 14.0, true);
+    const horizonLow = makePolyAtOffset("horizon-low", 2250, 17.5);
+    const horizonTower = makePolyAtOffset("horizon-tower", 2250, 18.5);
     const beyond = makePolyAtOffset("beyond", LOD_HORIZON_M + 80, 60.0);
 
     const noCenter = applyBuildingLod([nearSmall, beyond]);
@@ -95,7 +95,7 @@ describe("applyBuildingLod", () => {
     expect(byId.has("far-low")).toBe(false);
     const farBld = lod.find((f) => f.properties?.lod_tier === 2);
     expect(farBld).toBeDefined();
-    expect(String(farBld?.id)).toMatch(/^cluster:2:-?\d+:-?\d+$/);
+    expect(String(farBld?.id)).toMatch(/^cluster:2:\d+:-?\d+:-?\d+/);
     const simplifiedFar = (farBld?.geometry as GeoJSON.Polygon).coordinates[0];
     expect(simplifiedFar).toHaveLength(5);
     expect(simplifiedFar[0]).toEqual(simplifiedFar[4]);
@@ -103,7 +103,7 @@ describe("applyBuildingLod", () => {
     expect(byId.has("horizon-low")).toBe(false);
     const tower = lod.find((f) => f.properties?.lod_tier === 3);
     expect(tower).toBeDefined();
-    expect(String(tower?.id)).toMatch(/^cluster:3:-?\d+:-?\d+$/);
+    expect(String(tower?.id)).toMatch(/^cluster:3:\d+:-?\d+:-?\d+/);
     const simplifiedTower = (tower?.geometry as GeoJSON.Polygon).coordinates[0];
     expect(simplifiedTower).toHaveLength(5);
     expect(simplifiedTower[0]).toEqual(simplifiedTower[4]);
@@ -112,60 +112,96 @@ describe("applyBuildingLod", () => {
   });
 
   it("ajusta agresivamente los anillos internos por zoom manteniendo fijo el horizonte de 2300 m", () => {
-    // zoom 14 -> zoomScale clamped a 0.30 -> near=96m, mid=204m, far=405m, horizon=2300m.
-    const b150 = makePolyAtOffset("b150", 150, 8.0, true);
-    const b300 = makePolyAtOffset("b300", 300, 12.0, true);
-    const b500 = makePolyAtOffset("b500", 500, 20.0, true);
+    // zoom 14 -> zoomScale clamped a 0.30 -> near=96m, mid=204m, far=405m, horizon=2300m (ponderado por tamaño del edificio).
+    const b200 = makePolyAtOffset("b200", 200, 8.0, true);
+    const b450 = makePolyAtOffset("b450", 450, 12.0, true);
+    const b900 = makePolyAtOffset("b900", 900, 20.0, true);
     const b2100 = makePolyAtOffset("b2100", 2100, 20.0, true);
 
-    const lod14 = applyBuildingLod([b150, b300, b500, b2100], CENTER, 14);
+    const lod14 = applyBuildingLod([b200, b450, b900, b2100], CENTER, 14);
     const byId = new Map(lod14.map((f) => [String(f.id), f]));
 
-    expect(byId.get("b150")?.properties?.lod_tier).toBe(1);
+    expect(byId.get("b200")?.properties?.lod_tier).toBe(1);
     const tier2 = lod14.filter((f) => f.properties?.lod_tier === 2);
     const tier3 = lod14.filter((f) => f.properties?.lod_tier === 3);
     expect(tier2).toHaveLength(1);
     expect(tier3).toHaveLength(2);
   });
 
-  it("agrupa edificios cercanos en Tiers 2 y 3 en celdas ~48m conservando altura máxima y fachada del más alto", () => {
+  it("otorga mayor tolerancia LoD a edificios grandes/altos que a casas chicas a la misma distancia", () => {
     const cosLat = Math.cos((CENTER.lat * Math.PI) / 180);
-    const cellLonFor = (eastM: number) => Math.floor((CENTER.lon + eastM / (111320 * cosLat)) / 0.00052);
-    const lonFromCell = (cellLon: number, frac: number) => (cellLon + frac) * 0.00052;
-    const makeInCell = (id: string, eastM: number, frac: number, height: number, facade_variant: string): Feature => {
-      const lon = lonFromCell(cellLonFor(eastM), frac);
-      const lat = CENTER.lat;
-      const d = 0.00004;
+    const lon600 = CENTER.lon + 600 / (111320 * cosLat);
+    const smallD = 0.00004; // ~8m huella -> sizeTolerance=0.75 -> effectiveDist=800m (Tier 2)
+    const bigD = 0.0002; // ~40m huella + 80m altura -> sizeTolerance=4.0 -> effectiveDist=150m (Tier 0)
+    const smallHouse: Feature = {
+      type: "Feature",
+      id: "small-house",
+      geometry: {
+        type: "Polygon",
+        coordinates: [[[lon600 - smallD, CENTER.lat - smallD], [lon600 + smallD, CENTER.lat - smallD], [lon600 + smallD, CENTER.lat + smallD], [lon600 - smallD, CENTER.lat + smallD], [lon600 - smallD, CENTER.lat - smallD]]],
+      },
+      properties: { height: 10 },
+    };
+    const bigTower: Feature = {
+      type: "Feature",
+      id: "big-tower",
+      geometry: {
+        type: "Polygon",
+        coordinates: [[[lon600 - bigD, CENTER.lat - bigD], [lon600 + bigD, CENTER.lat - bigD], [lon600 + bigD, CENTER.lat + bigD], [lon600 - bigD, CENTER.lat + bigD], [lon600 - bigD, CENTER.lat - bigD]]],
+      },
+      properties: { height: 80 },
+    };
+
+    const lod = applyBuildingLod([smallHouse, bigTower], CENTER, 16);
+    const tower = lod.find((f) => f.id === "big-tower");
+    const houseCluster = lod.find((f) => f.properties?.lod_tier === 2);
+    expect(tower?.properties?.lod_tier).toBe(0);
+    expect(houseCluster).toBeDefined();
+  });
+
+  it("une edificios contiguos (<=7.5m) con altura ponderada por área y preserva calles (>=12m sin unir)", () => {
+    const cosLat = Math.cos((CENTER.lat * Math.PI) / 180);
+    const makeBox = (id: string, eastM: number, halfWidthM: number, height: number, facade_variant: string): Feature => {
+      const cLon = CENTER.lon + eastM / (111320 * cosLat);
+      const dLon = halfWidthM / (111320 * cosLat);
+      const dLat = halfWidthM / 110540;
       return {
         type: "Feature",
         id,
         geometry: {
           type: "Polygon",
-          coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]],
+          coordinates: [[[cLon - dLon, CENTER.lat - dLat], [cLon + dLon, CENTER.lat - dLat], [cLon + dLon, CENTER.lat + dLat], [cLon - dLon, CENTER.lat + dLat], [cLon - dLon, CENTER.lat - dLat]]],
         },
         properties: { height, facade_variant },
       };
     };
 
-    const f1 = makeInCell("far-a", 1000, 0.25, 14, "stone-a");
-    const f2 = makeInCell("far-b", 1000, 0.75, 28, "stone-c");
-    const h1 = makeInCell("hor-a", 1800, 0.25, 22, "stone-b");
-    const h2 = makeInCell("hor-b", 1800, 0.75, 42, "tower");
+    // f1 (6x6m, h=12) y f2 (12x12m, h=18) separados por hueco de 4m (misma manzana, ambos Tier 2) -> deben unirse.
+    // f3 (8x8m, h=15) separado por calle de 16m -> NO debe unirse.
+    const f1 = makeBox("far-a", 950, 3, 12, "stone-a");
+    const f2 = makeBox("far-b", 963, 6, 18, "stone-c"); // gap = (963-6) - (950+3) = 4m <= 7.5m
+    const f3 = makeBox("far-across-street", 989, 4, 15, "stone-b"); // gap = (989-4) - (963+6) = 16m > 7.5m
 
-    const lod = applyBuildingLod([f1, f2, h1, h2], CENTER, 16);
-    expect(lod).toHaveLength(2);
+    // h1 y h2 en Tier 3 contiguos (gap = 4m, banda 20..44m) -> deben unirse con altura promedio ponderada.
+    const h1 = makeBox("hor-a", 1950, 3, 22, "stone-b");
+    const h2 = makeBox("hor-b", 1963, 6, 26, "tower"); // gap = 4m
 
-    const c2 = lod.find((f) => f.properties?.lod_tier === 2)!;
-    const c3 = lod.find((f) => f.properties?.lod_tier === 3)!;
-    expect(String(c2.id)).toMatch(/^cluster:2:-?\d+:-?\d+$/);
-    expect(c2.properties?.height).toBe(28);
-    expect(c2.properties?.facade_variant).toBe("stone-c");
-    expect((c2.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(5);
+    const lod = applyBuildingLod([f1, f2, f3, h1, h2], CENTER, 16);
+    const tier2 = lod.filter((f) => f.properties?.lod_tier === 2);
+    const tier3 = lod.filter((f) => f.properties?.lod_tier === 3);
 
-    expect(String(c3.id)).toMatch(/^cluster:3:-?\d+:-?\d+$/);
-    expect(c3.properties?.height).toBe(42);
-    expect(c3.properties?.facade_variant).toBe("tower");
-    expect((c3.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(5);
+    expect(tier2).toHaveLength(2); // (f1+f2) unido + f3 separado al otro lado de la calle
+    expect(tier3).toHaveLength(1); // (h1+h2) unido
+
+    const merged2 = tier2.find((f) => Number(f.properties?.height) !== 15)!;
+    // Altura ponderada por área: (36*12 + 144*18) / 180 = 16.8 (ni min 12 ni max 18)
+    expect(merged2.properties?.height).toBeCloseTo(16.8, 1);
+    expect(merged2.properties?.facade_variant).toBe("stone-c");
+    expect((merged2.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(5);
+
+    // (36*22 + 144*26) / 180 = 25.2
+    expect(tier3[0].properties?.height).toBeCloseTo(25.2, 1);
+    expect(tier3[0].properties?.facade_variant).toBe("tower");
   });
 });
 

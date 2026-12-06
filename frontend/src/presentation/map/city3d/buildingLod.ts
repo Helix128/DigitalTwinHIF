@@ -91,21 +91,145 @@ function boundingPolygon(bounds: readonly [number, number, number, number]): Geo
   };
 }
 
-const CLUSTER_CELL_LON = 0.00052;
-const CLUSTER_CELL_LAT = 0.00044;
+const CLUSTER_CELL_LON = 0.00028; // ~26 m
+const CLUSTER_CELL_LAT = 0.00023; // ~25 m
+const MAX_MERGE_GAP_M = 7.5;
+const MAX_CLUSTER_SPAN_M = 65;
+
+interface FarCandidate {
+  tier: 2 | 3;
+  band: 0 | 1 | 2;
+  bounds: [number, number, number, number];
+  areaM2: number;
+  height: number;
+  feature: Feature;
+}
 
 interface FarCluster {
   tier: 2 | 3;
-  clusterId: string;
+  band: 0 | 1 | 2;
   bounds: [number, number, number, number];
-  maxHeight: number;
-  tallestFeature: Feature;
+  sumAreaHeight: number;
+  sumArea: number;
+  maxArea: number;
+  dominantFeature: Feature;
+}
+
+function boundsGapM(a: readonly [number, number, number, number], b: readonly [number, number, number, number], cosLat: number): number {
+  const dLon = Math.max(0, a[0] - b[2], b[0] - a[2]) * 111320 * cosLat;
+  const dLat = Math.max(0, a[1] - b[3], b[1] - a[3]) * 110540;
+  return Math.hypot(dLon, dLat);
+}
+
+/**
+ * Une edificios lejanos contiguos (hueco <= 7,5 m, misma banda de altura y envergadura <= 65 m)
+ * preservando calles y calzadas abiertas, con altura promedio ponderada por área.
+ */
+function mergeNearbyFarBuildings(candidates: readonly FarCandidate[], result: Feature[]): void {
+  const clusters: FarCluster[] = [];
+  const grid = new Map<string, number[]>();
+
+  for (const cand of candidates) {
+    const cLon = (cand.bounds[0] + cand.bounds[2]) * 0.5;
+    const cLat = (cand.bounds[1] + cand.bounds[3]) * 0.5;
+    const cosLat = Math.cos((cLat * Math.PI) / 180);
+    const cx = Math.floor(cLon / CLUSTER_CELL_LON);
+    const cy = Math.floor(cLat / CLUSTER_CELL_LAT);
+
+    let targetIdx = -1;
+    let bestGap = Infinity;
+
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const bucket = grid.get(`${cx + dx}:${cy + dy}`);
+        if (!bucket) continue;
+        for (const idx of bucket) {
+          const cl = clusters[idx];
+          if (cl.tier !== cand.tier || cl.band !== cand.band) continue;
+          const gap = boundsGapM(cl.bounds, cand.bounds, cosLat);
+          if (gap > MAX_MERGE_GAP_M || gap >= bestGap) continue;
+          const nextW = (Math.max(cl.bounds[2], cand.bounds[2]) - Math.min(cl.bounds[0], cand.bounds[0])) * 111320 * cosLat;
+          const nextD = (Math.max(cl.bounds[3], cand.bounds[3]) - Math.min(cl.bounds[1], cand.bounds[1])) * 110540;
+          if (nextW > MAX_CLUSTER_SPAN_M || nextD > MAX_CLUSTER_SPAN_M) continue;
+          bestGap = gap;
+          targetIdx = idx;
+        }
+      }
+    }
+
+    if (targetIdx >= 0) {
+      const cl = clusters[targetIdx];
+      if (cand.bounds[0] < cl.bounds[0]) cl.bounds[0] = cand.bounds[0];
+      if (cand.bounds[1] < cl.bounds[1]) cl.bounds[1] = cand.bounds[1];
+      if (cand.bounds[2] > cl.bounds[2]) cl.bounds[2] = cand.bounds[2];
+      if (cand.bounds[3] > cl.bounds[3]) cl.bounds[3] = cand.bounds[3];
+      cl.sumArea += cand.areaM2;
+      cl.sumAreaHeight += cand.areaM2 * cand.height;
+      if (cand.areaM2 > cl.maxArea) {
+        cl.maxArea = cand.areaM2;
+        cl.dominantFeature = cand.feature;
+      }
+    } else {
+      const idx = clusters.length;
+      clusters.push({
+        tier: cand.tier,
+        band: cand.band,
+        bounds: [cand.bounds[0], cand.bounds[1], cand.bounds[2], cand.bounds[3]],
+        sumArea: cand.areaM2,
+        sumAreaHeight: cand.areaM2 * cand.height,
+        maxArea: cand.areaM2,
+        dominantFeature: cand.feature,
+      });
+      const key = `${cx}:${cy}`;
+      const bucket = grid.get(key);
+      if (bucket) bucket.push(idx);
+      else grid.set(key, [idx]);
+    }
+  }
+
+  const usedIds = new Map<string, number>();
+  for (const cl of clusters) {
+    const cLon = (cl.bounds[0] + cl.bounds[2]) * 0.5;
+    const cLat = (cl.bounds[1] + cl.bounds[3]) * 0.5;
+    const baseId = `cluster:${cl.tier}:${cl.band}:${Math.floor(cLon / CLUSTER_CELL_LON)}:${Math.floor(cLat / CLUSTER_CELL_LAT)}`;
+    const seen = usedIds.get(baseId) ?? 0;
+    usedIds.set(baseId, seen + 1);
+    const id = seen === 0 ? baseId : `${baseId}#${seen}`;
+    const baseProps = cl.dominantFeature.properties ?? {};
+    const meanHeight = Math.round((cl.sumAreaHeight / Math.max(1e-3, cl.sumArea)) * 10) / 10;
+    result.push({
+      type: "Feature",
+      id,
+      geometry: boundingPolygon(cl.bounds),
+      properties: {
+        ...baseProps,
+        height: meanHeight,
+        lod_tier: cl.tier,
+      },
+    });
+  }
 }
 
 /**
  * Aplica 4 niveles de LoD horizontales con ajuste agresivo por zoom en los anillos internos
  * (manteniendo fijo el horizonte de 2300 m) y agrupación espacial (~48x48 m) en Tiers 2 y 3.
  */
+/**
+ * Factor de tolerancia LoD según tamaño 3D real del edificio (huella + altura).
+ * Casas chicas (~12 m) caen antes (`0.75×`); torres/malls grandes (≥72 m) retienen alto detalle hasta `4.0×` más lejos.
+ */
+export function buildingScreenSizeFactor(
+  bounds: readonly [number, number, number, number],
+  height: number,
+): number {
+  const cLat = (bounds[1] + bounds[3]) * 0.5;
+  const cosLat = Math.cos((cLat * Math.PI) / 180);
+  const widthM = (bounds[2] - bounds[0]) * 111320 * cosLat;
+  const depthM = (bounds[3] - bounds[1]) * 110540;
+  const sizeM = Math.max(height, Math.hypot(widthM, depthM));
+  return Math.min(4.0, Math.max(0.75, sizeM / 18));
+}
+
 export function applyBuildingLod(
   features: readonly Feature[],
   center?: { lon: number; lat: number },
@@ -127,7 +251,7 @@ export function applyBuildingLod(
   const farM = LOD_FAR_M * zoomScale;
 
   const result: Feature[] = [];
-  const clusters = new Map<string, FarCluster>();
+  const farCandidates: FarCandidate[] = [];
 
   for (const feature of features) {
     const bounds = collectBounds(feature.geometry);
@@ -139,8 +263,9 @@ export function applyBuildingLod(
     if (distM > LOD_HORIZON_M) continue;
 
     const height = Number(feature.properties?.height ?? 9);
+    const effectiveDistM = distM / buildingScreenSizeFactor(bounds, height);
 
-    if (distM <= nearM) {
+    if (effectiveDistM <= nearM) {
       result.push({
         ...feature,
         properties: {
@@ -151,7 +276,7 @@ export function applyBuildingLod(
       continue;
     }
 
-    if (distM <= midM) {
+    if (effectiveDistM <= midM) {
       if (height < 5) continue;
       result.push({
         ...feature,
@@ -163,49 +288,18 @@ export function applyBuildingLod(
       continue;
     }
 
-    const tier: 2 | 3 = distM <= farM ? 2 : 3;
+    const tier: 2 | 3 = effectiveDistM <= farM ? 2 : 3;
     if (tier === 2 && height < 10) continue;
     if (tier === 3 && height < 18) continue;
 
-    const cellLon = Math.floor(cLon / CLUSTER_CELL_LON);
-    const cellLat = Math.floor(cLat / CLUSTER_CELL_LAT);
-    const clusterId = `cluster:${tier}:${cellLon}:${cellLat}`;
-    const existing = clusters.get(clusterId);
-
-    if (!existing) {
-      clusters.set(clusterId, {
-        tier,
-        clusterId,
-        bounds: [bounds[0], bounds[1], bounds[2], bounds[3]],
-        maxHeight: height,
-        tallestFeature: feature,
-      });
-    } else {
-      if (bounds[0] < existing.bounds[0]) existing.bounds[0] = bounds[0];
-      if (bounds[1] < existing.bounds[1]) existing.bounds[1] = bounds[1];
-      if (bounds[2] > existing.bounds[2]) existing.bounds[2] = bounds[2];
-      if (bounds[3] > existing.bounds[3]) existing.bounds[3] = bounds[3];
-      if (height > existing.maxHeight) {
-        existing.maxHeight = height;
-        existing.tallestFeature = feature;
-      }
-    }
+    const cosLat = Math.cos((cLat * Math.PI) / 180);
+    const wM = Math.max(1, (bounds[2] - bounds[0]) * 111320 * cosLat);
+    const dM = Math.max(1, (bounds[3] - bounds[1]) * 110540);
+    const band: 0 | 1 | 2 = height < 20 ? 0 : height < 45 ? 1 : 2;
+    farCandidates.push({ tier, band, bounds, areaM2: wM * dM, height, feature });
   }
 
-  for (const cluster of clusters.values()) {
-    const baseProps = cluster.tallestFeature.properties ?? {};
-    result.push({
-      type: "Feature",
-      id: cluster.clusterId,
-      geometry: boundingPolygon(cluster.bounds),
-      properties: {
-        ...baseProps,
-        height: cluster.maxHeight,
-        lod_tier: cluster.tier,
-      },
-    });
-  }
-
+  mergeNearbyFarBuildings(farCandidates, result);
   return result;
 }
 
