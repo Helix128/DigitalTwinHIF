@@ -3,7 +3,7 @@ import type { DataStatus } from "../domain/types";
 
 export const GLOSSARY = {
   delay:
-    "Demora total (veh·min): minutos que todos los vehículos pierden frente a circular a flujo libre, sumados en el horizonte simulado. Es una proyección del modelo (supuesto), no una medición.",
+    "Demora total (veh·min): minutos que todos los vehículos pierden frente a circular a flujo libre, sumados en el horizonte simulado. Es una proyección del modelo (estimado, salida del modelo), no una medición.",
   personHours:
     "Horas-persona: la demora vehicular multiplicada por una ocupación por modo que asumimos (p. ej. auto o bus) y pasada a horas. Sirve para comparar impacto en personas; no es un conteo de pasajeros.",
   spillback:
@@ -40,5 +40,5 @@ export const STATUS_HELP: Record<DataStatus, string> = {
   observado: "Observado: medido en terreno (conteo, sensor o registro).",
   publicado: "Publicado: dato oficial publicado por una fuente identificada, con fecha y URL.",
   estimado: "Estimado: calculado a partir de datos reales con un método explícito.",
-  supuesto: "Supuesto: parámetro o proyección del modelo; sirve para comparar escenarios, no como dato medido.",
+  supuesto: "Supuesto: parámetro de entrada sin medición (p. ej. ocupación o demanda); sirve para comparar escenarios. Las salidas del modelo se rotulan «estimado».",
 };

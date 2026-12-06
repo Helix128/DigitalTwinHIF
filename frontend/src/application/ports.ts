@@ -5,7 +5,7 @@
 import type {
   CalibSuggestion, CaseDetail, CaseLayerInfo, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline,
   EvidencePack, EvidenceRecord, OptimizeResult, ProjectDetail, ProjectLocation, ProjectDocument, ProjectSummary, ProposalPatch,
-  SimulateRequest, Suggestion, ApplyResult,
+  SimulateRequest, Suggestion, ApplyResult, ExplainResult,
 } from "../domain/types";
 
 export type Accepted = Pick<CalibSuggestion, "parametro" | "razonamiento" | "citas" | "confianza"> & {
@@ -45,5 +45,6 @@ export interface AppApi {
   refineProposal(caseId: string, proposal: ProposalPatch, instruccion: string): Promise<{ draft: ProposalPatch; pipeline?: DraftPipeline | null }>;
   saveProposal(id: string, label: string, origin: "manual" | "ia" | "caso" | "optimizador", patch: ProposalPatch): Promise<ProjectDetail>;
   saveRun(id: string, proposalRef: string, metrics: Record<string, number>, label: string): Promise<ProjectDetail>;
+  explain(comparison: unknown, signal?: AbortSignal): Promise<ExplainResult>;
   suggestions(body: { case_id: string; project_id?: string; last_run?: unknown }): Promise<{ suggestions: Suggestion[]; source: "inkling" | "mistral" | "grafo"; pipeline?: DraftPipeline | null }>;
 }

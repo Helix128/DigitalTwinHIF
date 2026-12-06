@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ComparisonResult, ExplainResult } from "../../domain/types";
-import { ApiError, api } from "../../infrastructure/api/client";
+import { ApiError } from "../../infrastructure/api/client";
+import { useApi } from "../../application/ApiContext";
 import { LoadingBanner, Spinner } from "../ui/Loading";
 
 const cache = new Map<string, ExplainResult>();
@@ -14,6 +15,7 @@ const sourceText = (s: ExplainResult["source"]) => s === "plantilla" ? "Resumen 
 
 /** "Explícamelo simple": titular, resumen, puntos, siguiente paso y advertencias plegadas; cacheado por resultado. */
 export function ExplainBox({ c }: { c: ComparisonResult }) {
+  const api = useApi();
   const k = keyOf(c);
   const [r, setR] = useState<ExplainResult | null>(cache.get(k) ?? null);
   const [loading, setLoading] = useState(false);
@@ -34,7 +36,8 @@ export function ExplainBox({ c }: { c: ComparisonResult }) {
         {err && <p role="alert" className="mt-1 border-l-2 border-negative bg-negative-soft px-2 py-1 text-[0.8125rem] text-ink">{err}</p>}
         {r && (
           <div className="border-l-2 border-accent bg-surface-sunken px-3 py-2 text-[0.8125rem]">
-            <p className="font-semibold text-ink">{r.titular}</p>
+            <p className="label text-2xs font-semibold uppercase tracking-wider text-ink-muted">Borrador de IA · revísalo antes de usarlo</p>
+            <p className="mt-1 font-semibold text-ink">{r.titular}</p>
             <p className="mt-1 text-ink-muted">{r.resumen}</p>
             {r.puntos.length > 0 && <ul className="mt-1.5 list-disc pl-5 text-ink-muted">{r.puntos.slice(0, 3).map((x, i) => <li key={i}>{x}</li>)}</ul>}
             {r.que_hacer && <p className="mt-1.5 text-ink"><span className="font-semibold">Siguiente paso: </span>{r.que_hacer}</p>}
