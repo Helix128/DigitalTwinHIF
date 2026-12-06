@@ -199,7 +199,7 @@ export function ComparisonMap(props: Props) {
       </div>
 
       {/* Árbol estable (mismos wrappers en ambos modos): cambiar de modo solo cambia clases, nunca remonta MapLibre. */}
-      <div className="@container min-h-[22rem] flex-1" data-vt-region="map">
+      <div className="@container min-h-[28rem] flex-1 shrink-0" data-vt-region="map">
       <div ref={gridRef} className={`grid h-full gap-2.5 px-2.5 pt-1.5 ${mode === "side" ? "grid-cols-1 grid-rows-2 @[30rem]:grid-cols-2 @[30rem]:grid-rows-1" : "grid-cols-1 grid-rows-1"}`}>
         <div key="b" className={hideBase ? "hidden" : mapCell}>
           <ScenarioMap network={network} frame={baseFrame} title="Sin cambio (Base)" side="left" {...layerProps} onReady={reg("base")} onUserMove={sync("base")} />

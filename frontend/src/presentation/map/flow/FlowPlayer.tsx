@@ -9,7 +9,6 @@ import { jumpToEvent, PAGE_STEP_S, sampleStep, sliderKeyTarget } from "../../../
 import { fmt } from "../../../application/labels";
 import type { FlowPlayback, PlaybackSpeed } from "./useFlowPlayback";
 
-const LANE_PX = 28;
 const iconOf = (e: TimelineEvent) => e.kind === "cierre" ? IconCheck : e.kind === "brecha" ? IconArrowDown : e.kind === "derrame" || e.kind === "traslado" ? IconAlert : IconCorredor;
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--accent))]";
 
@@ -47,7 +46,6 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
   const active = events.filter((e) => e.t === activeTime);
   const summary = comparison ? instantSummary(comparison, p.t) : null;
   const horizonS = comparison?.base.horizon_s ?? p.duration;
-  const laneCount = Math.max(1, ...lanes.map((l) => l.lane + 1));
   const pause = () => { if (p.playing) p.toggle(); };
   const jump = (dir: 1 | -1) => { const target = jumpToEvent(eventTimes, p.t, dir); if (target !== undefined) { pause(); p.seek(target); } };
 
@@ -91,34 +89,37 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
       <span className="label w-56 shrink-0 text-ink tabular-nums">t={fmt(p.t, 0)} s de {fmt(horizonS, 0)} s <span className="text-ink-subtle">· modelo</span></span>
 
       <div className="w-full px-4" role="group" aria-label="Hitos de la simulación">
-        <div className="relative" style={{ height: LANE_PX * laneCount + 4 + 20 }}
+        <div className="relative" style={{ height: 44 }}
           onPointerMove={onPointerMove} onPointerLeave={() => setHover(null)}>
           <input ref={sliderRef} type="range" min={0} max={p.duration} step="any" value={p.t} onChange={(e) => p.seek(Number(e.target.value))} onKeyDown={onSliderKey}
             className={`absolute -inset-x-2 bottom-5 h-8 w-[calc(100%+1rem)] cursor-pointer appearance-none bg-transparent ${FOCUS} [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[var(--control-track,var(--border-strong))] [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent [&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[var(--control-track,var(--border-strong))] [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-accent`}
             aria-label="Instante de la simulación" aria-valuetext={valueText} />
-          {events.map((event, i) => {
-            const { fraction, lane } = lanes[i];
+          {events.map((event, i) => (
+            <span key={event.id} aria-hidden className={`absolute bottom-[1.875rem] z-0 h-3 w-0.5 -translate-x-1/2 rounded-full ${event.t === activeTime ? "bg-accent" : "bg-line-strong"}`} style={{ left: `${lanes[i].fraction * 100}%` }} />
+          ))}
+          <div className="absolute inset-x-0 bottom-0 h-5 text-2xs text-ink-subtle tabular-nums" aria-hidden>
+            {hover !== null && <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(hover / Math.max(1, p.duration)) * 100}%` }}>Vista previa: t={fmt(hover, 0)} s</span>}
+          </div>
+        </div>
+        <ul aria-label="Hitos (en orden de tiempo)" className="-mx-1 mt-1 flex gap-1.5 overflow-x-auto px-1 pb-1.5">
+          {events.map((event) => {
             const Icon = iconOf(event);
             const isActive = event.t === activeTime;
             const selected = selectedEventId === event.id;
             const related = !!relatedEventIds?.has(event.id);
             const label = `${event.title} · t=${fmt(event.t, 0)} s${related ? " · afecta al tramo seleccionado" : ""}`;
-            const shiftX = fraction < 0.1 ? "0%" : fraction > 0.9 ? "-100%" : "-50%";
             return (
-              <div key={event.id} className="absolute z-10" style={{ left: `${fraction * 100}%`, bottom: 24 + lane * LANE_PX, transform: `translateX(${shiftX})` }}>
+              <li key={event.id} className="shrink-0">
                 <HelpTip label={label} text={<><strong>{label}</strong><br />{event.detail}</>}
                   onActivate={() => { pause(); p.seek(event.t); onSelectEvent?.(selected ? null : event.id); }} pressed={isActive}
                   className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-control border px-1.5 text-2xs shadow-sm ${FOCUS} ${isActive ? "border-accent bg-accent text-[var(--accent-ink)]" : "border-line-strong bg-surface-elevated text-ink hover:border-accent"} ${selected ? "ring-2 ring-[var(--focus-ring,var(--accent))]" : ""} ${related ? "!border-2 !border-dashed !border-ink" : ""}`}>
                   {related && <span aria-hidden className="inline-block size-1.5 rounded-full bg-current" />}
                   <Icon width={13} height={13} aria-hidden /><span>{event.label}</span>
                 </HelpTip>
-              </div>
+              </li>
             );
           })}
-          <div className="absolute inset-x-0 bottom-0 h-5 text-2xs text-ink-subtle tabular-nums" aria-hidden>
-            {hover !== null && <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(hover / Math.max(1, p.duration)) * 100}%` }}>Vista previa: t={fmt(hover, 0)} s</span>}
-          </div>
-        </div>
+        </ul>
       </div>
       <p id="flow-player-keys" className="w-full text-2xs text-ink-subtle">
         Teclado en el deslizador: ← → = {fmt(step, 0)} s (1 muestra) · Re Pág / Av Pág = {PAGE_STEP_S} s · Inicio / Fin · K o Espacio = ▶/⏸ · [ ] = hito anterior/siguiente.
