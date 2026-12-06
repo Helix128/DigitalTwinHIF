@@ -10,12 +10,16 @@ from digital_twin.application.use_cases import (
     CompareScenariosUseCase,
     DraftProposalUseCase,
     EnrichCaseEvidenceUseCase,
+    OptimizeSignalPlanUseCase,
 )
 from digital_twin.infrastructure.config.settings import Settings
 from digital_twin.infrastructure.finance.vpn_calculator import DeterministicVpnCalculator
 from digital_twin.infrastructure.integrations.croma_adapter import CromaEvidenceAdapter
 from digital_twin.infrastructure.integrations.inkling_adapter import InklingProposalDrafterAdapter
 from digital_twin.infrastructure.integrations.mistral_adapter import MistralProposalDrafterAdapter
+from digital_twin.infrastructure.optimization.constrained_signal_optimizer import (
+    ConstrainedSignalOptimizer,
+)
 from digital_twin.infrastructure.persistence.json_case_repository import JsonCaseRepository
 from digital_twin.infrastructure.simulation.discrete_queue_engine import (
     DiscreteQueueTrafficSimulator,
@@ -35,6 +39,13 @@ def get_compare_use_case() -> CompareScenariosUseCase:
     return CompareScenariosUseCase(
         case_repo=get_case_repository(),
         simulator=DiscreteQueueTrafficSimulator(),
+    )
+
+
+def get_optimize_use_case() -> OptimizeSignalPlanUseCase:
+    return OptimizeSignalPlanUseCase(
+        case_repo=get_case_repository(),
+        optimizer=ConstrainedSignalOptimizer(simulator=DiscreteQueueTrafficSimulator()),
     )
 
 

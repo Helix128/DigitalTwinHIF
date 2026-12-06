@@ -10,6 +10,8 @@ from digital_twin.domain.models import (
     EvidenceRecord,
     FinancialAssumptions,
     Network,
+    OptimizationConstraints,
+    OptimizationResult,
     ProposalPatch,
     SignalPlan,
     SimulationRunResult,
@@ -49,6 +51,17 @@ class EvidenceProviderPort(Protocol):
         center_lon: float,
         normative_query: str | None = None,
     ) -> list[EvidenceRecord]: ...
+
+
+class SignalOptimizerPort(Protocol):
+    def optimize(
+        self,
+        *,
+        case: CaseStudy,
+        demand_id: str,
+        constraints: OptimizationConstraints,
+        dt_s: int = 5,
+    ) -> OptimizationResult: ...
 
 
 class ProposalDrafterPort(Protocol):

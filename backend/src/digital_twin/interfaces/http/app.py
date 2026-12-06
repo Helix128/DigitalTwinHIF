@@ -18,6 +18,7 @@ from digital_twin.domain.errors import (
 from digital_twin.domain.models import (
     FinancialAssumptions,
     LaneOverride,
+    OptimizationConstraints,
     ProposalPatch,
     SignalPhaseOverride,
 )
@@ -26,6 +27,7 @@ from digital_twin.interfaces.http.dependencies import (
     get_compare_use_case,
     get_croma_use_case,
     get_mistral_use_case,
+    get_optimize_use_case,
     get_settings,
     get_vpn_use_case,
 )
@@ -33,6 +35,7 @@ from digital_twin.interfaces.http.schemas import (
     CompareRequestDTO,
     CromaEnrichRequestDTO,
     DelayVpnRequestDTO,
+    OptimizeRequestDTO,
 )
 
 
@@ -185,6 +188,31 @@ def create_app() -> FastAPI:
                 record_timeline=req.record_timeline,
             )
             return {"comparisons": [asdict(r) for r in results]}
+        except CaseNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (DomainValidationError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except InvariantViolationError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @app.post("/api/simulate/optimize")
+    def optimize_signal_plan(req: OptimizeRequestDTO) -> dict:
+        try:
+            constraints = OptimizationConstraints(
+                max_transversal_saturation=req.max_transversal_saturation,
+                min_green_s=req.min_green_s,
+                max_green_s=req.max_green_s,
+                objective=req.objective,
+                preserve_cycle=req.preserve_cycle,
+                max_evaluations=req.max_evaluations,
+            )
+            result = get_optimize_use_case().execute(
+                case_id=req.case_id,
+                demand_id=req.demand_id,
+                constraints=constraints,
+                dt_s=req.dt_s,
+            )
+            return asdict(result)
         except CaseNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except (DomainValidationError, ValueError) as exc:

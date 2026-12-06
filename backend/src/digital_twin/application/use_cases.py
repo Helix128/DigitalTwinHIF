@@ -9,15 +9,17 @@ from digital_twin.application.ports import (
     EvidenceProviderPort,
     FinanceCalculatorPort,
     ProposalDrafterPort,
+    SignalOptimizerPort,
     TrafficSimulatorPort,
 )
 from digital_twin.domain.models import (
-    CaseStudy,
     ComparisonResult,
     DemandSet,
     EvidenceRecord,
     FinancialAssumptions,
     Network,
+    OptimizationConstraints,
+    OptimizationResult,
     ProposalPatch,
     QueueSpilloverAlert,
     SignalPlan,
@@ -110,6 +112,71 @@ def detect_spillover_alerts(
     return tuple(alerts)
 
 
+def build_comparison_result(
+    case_id: str,
+    demand: DemandSet,
+    base_res: SimulationRunResult,
+    prop_res: SimulationRunResult,
+) -> ComparisonResult:
+    """Regla única de comparación Base vs Propuesta (compartida con el optimizador)."""
+    alerts = detect_spillover_alerts(base_res, prop_res)
+    delta_delay = round(prop_res.total_delay_veh_min - base_res.total_delay_veh_min, 2)
+    delta_person_delay_hours = round(
+        prop_res.total_person_delay_hours - base_res.total_person_delay_hours,
+        2,
+    )
+    delta_pct = (
+        round((delta_delay / base_res.total_delay_veh_min) * 100.0, 2)
+        if base_res.total_delay_veh_min > 0
+        else 0.0
+    )
+    delta_completed = prop_res.completed_trips - base_res.completed_trips
+    severe_spill = any(a.spillback_worsened or a.is_transversal for a in alerts)
+    rejected = delta_delay > 0 or severe_spill
+
+    if delta_delay < 0 and not severe_spill:
+        rec = (
+            f"Mejora neta ({delta_pct:+.1f}% demora) sin traslado crítico de colas "
+            f"bajo demanda '{demand.label}' (supuesto)."
+        )
+    elif delta_delay < 0 and severe_spill:
+        rec = (
+            f"Descartar o ajustar: reduce demora total ({delta_pct:+.1f}%), pero traslada "
+            f"cola o empeora derrame en {len(alerts)} acceso(s)."
+        )
+    elif delta_delay == 0 and not severe_spill:
+        rec = (
+            f"Sin cambio neto en demora total (0.0%) ni traslado crítico de colas "
+            f"bajo demanda '{demand.label}'."
+        )
+    elif delta_delay == 0 and severe_spill:
+        rec = (
+            f"Descartar o ajustar: sin cambio en demora total (0.0%), pero traslada "
+            f"cola o empeora derrame en {len(alerts)} acceso(s)."
+        )
+    else:
+        rec = (
+            f"Conservar plan base: propuesta aumenta demora ({delta_pct:+.1f}%) "
+            f"bajo demanda '{demand.label}'."
+        )
+
+    comp = ComparisonResult(
+        case_id=case_id,
+        demand_label=demand.label,
+        base=base_res,
+        proposal=prop_res,
+        delta_delay_veh_min=delta_delay,
+        delta_delay_pct=delta_pct,
+        delta_completed_trips=delta_completed,
+        spillover_alerts=alerts,
+        recommendation=rec,
+        proposal_rejected_for_spillover=rejected,
+        delta_person_delay_hours=delta_person_delay_hours,
+    )
+    comp.validate_invariants()
+    return comp
+
+
 class CompareScenariosUseCase:
     def __init__(
         self,
@@ -160,63 +227,46 @@ class CompareScenariosUseCase:
                 dt_s=dt_s,
                 record_timeline=capture_tl,
             )
-            alerts = detect_spillover_alerts(base_res, prop_res)
-            delta_delay = round(prop_res.total_delay_veh_min - base_res.total_delay_veh_min, 2)
-            delta_person_delay_hours = round(
-                prop_res.total_person_delay_hours - base_res.total_person_delay_hours,
-                2,
-            )
-            delta_pct = (
-                round((delta_delay / base_res.total_delay_veh_min) * 100.0, 2)
-                if base_res.total_delay_veh_min > 0
-                else 0.0
-            )
-            delta_completed = prop_res.completed_trips - base_res.completed_trips
-            severe_spill = any(a.spillback_worsened or a.is_transversal for a in alerts)
-            rejected = delta_delay > 0 or severe_spill
-
-            if delta_delay < 0 and not severe_spill:
-                rec = (
-                    f"Mejora neta ({delta_pct:+.1f}% demora) sin traslado crítico de colas "
-                    f"bajo demanda '{demand.label}' (supuesto)."
-                )
-            elif delta_delay < 0 and severe_spill:
-                rec = (
-                    f"Descartar o ajustar: reduce demora total ({delta_pct:+.1f}%), pero traslada "
-                    f"cola o empeora derrame en {len(alerts)} acceso(s)."
-                )
-            elif delta_delay == 0 and not severe_spill:
-                rec = (
-                    f"Sin cambio neto en demora total (0.0%) ni traslado crítico de colas "
-                    f"bajo demanda '{demand.label}'."
-                )
-            elif delta_delay == 0 and severe_spill:
-                rec = (
-                    f"Descartar o ajustar: sin cambio en demora total (0.0%), pero traslada "
-                    f"cola o empeora derrame en {len(alerts)} acceso(s)."
-                )
-            else:
-                rec = (
-                    f"Conservar plan base: propuesta aumenta demora ({delta_pct:+.1f}%) "
-                    f"bajo demanda '{demand.label}'."
-                )
-
-            comp = ComparisonResult(
-                case_id=case.id,
-                demand_label=demand.label,
-                base=base_res,
-                proposal=prop_res,
-                delta_delay_veh_min=delta_delay,
-                delta_delay_pct=delta_pct,
-                delta_completed_trips=delta_completed,
-                spillover_alerts=alerts,
-                recommendation=rec,
-                proposal_rejected_for_spillover=rejected,
-                delta_person_delay_hours=delta_person_delay_hours,
-            )
-            comp.validate_invariants()
-            results.append(comp)
+            results.append(build_comparison_result(case.id, demand, base_res, prop_res))
         return results
+
+
+class OptimizeSignalPlanUseCase:
+    """Busca un plan semafórico acotado por restricciones de cola transversal y spillback."""
+
+    def __init__(
+        self,
+        case_repo: CaseRepositoryPort,
+        optimizer: SignalOptimizerPort,
+    ) -> None:
+        self._case_repo = case_repo
+        self._optimizer = optimizer
+
+    def execute(
+        self,
+        *,
+        case_id: str,
+        demand_id: str | None = None,
+        constraints: OptimizationConstraints | None = None,
+        dt_s: int = 5,
+    ) -> OptimizationResult:
+        case = self._case_repo.get_case(case_id)
+        if not case.demand_profiles:
+            raise ValueError(f"Caso '{case_id}' no tiene perfiles de demanda")
+        if demand_id is None:
+            demand_id = case.demand_profiles[len(case.demand_profiles) // 2].id
+        if not any(d.id == demand_id for d in case.demand_profiles):
+            raise ValueError(f"DemandSet '{demand_id}' no existe en caso '{case_id}'")
+
+        result = self._optimizer.optimize(
+            case=case,
+            demand_id=demand_id,
+            constraints=constraints or OptimizationConstraints(),
+            dt_s=dt_s,
+        )
+        # Guardrail de dominio: la propuesta óptima no puede inventar cruces ni fases
+        case.network.validate_proposal_patch(result.best_proposal, case.base_plans)
+        return result
 
 
 class CalculateDelayVpnUseCase:

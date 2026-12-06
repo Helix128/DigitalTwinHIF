@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from enum import StrEnum
 from hashlib import sha256
-import json
 
 from digital_twin.domain.errors import DomainValidationError, InvariantViolationError
 
@@ -337,6 +337,55 @@ class ComparisonResult:
             raise InvariantViolationError(
                 "Comparación inválida: Base y Propuesta tienen horizontes distintos"
             )
+
+
+OPTIMIZATION_OBJECTIVES: frozenset[str] = frozenset({"veh_delay", "person_delay"})
+
+
+@dataclass(frozen=True)
+class OptimizationConstraints:
+    """Restricciones del optimizador semafórico (búsqueda acotada sobre el simulador)."""
+
+    max_transversal_saturation: float = 0.85
+    min_green_s: int = 10
+    max_green_s: int = 120
+    objective: str = "veh_delay"  # "veh_delay" o "person_delay"
+    preserve_cycle: bool = True
+    green_step_s: int = 5
+    offset_step_s: int = 5
+    max_evaluations: int = 80
+
+    def __post_init__(self) -> None:
+        if not (0.0 < self.max_transversal_saturation <= 1.0):
+            raise DomainValidationError("max_transversal_saturation debe estar en (0, 1]")
+        if not (5 <= self.min_green_s <= self.max_green_s <= 180):
+            raise DomainValidationError(
+                "Se requiere 5 <= min_green_s <= max_green_s <= 180 "
+                f"(recibido min={self.min_green_s}, max={self.max_green_s})"
+            )
+        if self.objective not in OPTIMIZATION_OBJECTIVES:
+            raise DomainValidationError(
+                f"objective '{self.objective}' inválido; use 'veh_delay' o 'person_delay'"
+            )
+        if self.green_step_s < 1:
+            raise DomainValidationError("green_step_s debe ser >= 1")
+        if self.offset_step_s < 1:
+            raise DomainValidationError("offset_step_s debe ser >= 1")
+        if self.max_evaluations < 1:
+            raise DomainValidationError("max_evaluations debe ser >= 1")
+
+
+@dataclass(frozen=True)
+class OptimizationResult:
+    case_id: str
+    demand_id: str
+    feasible: bool
+    best_proposal: ProposalPatch
+    comparison: ComparisonResult
+    iterations_evaluated: int
+    reason: str
+    objective_used: str = "veh_delay"
+    elapsed_ms: float = 0.0
 
 
 @dataclass(frozen=True)
