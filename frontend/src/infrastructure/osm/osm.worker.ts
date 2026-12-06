@@ -4,22 +4,38 @@
  * Privacidad: solo se envía la caja de la tesela (consulta pública); ningún dato del usuario.
  */
 import { overpassQuery, type OsmFeature, type OsmTile } from "../../domain/osm";
+import type { TileFeatureGroup } from "../../application/osm/ports";
 import { loadTiles, type TileLoaderDeps } from "./tileLoader";
 import { streamOverpassResponse } from "./overpassStream";
 
 export type WorkerIn = { type: "start"; tiles: OsmTile[]; endpoints: string[] } | { type: "abort" };
 export type WorkerOut =
-  | { type: "batch"; features: OsmFeature[]; done: number; failed: number; total: number; cached: number }
+  | { type: "batch"; features: OsmFeature[]; tileFeatures?: TileFeatureGroup[]; done: number; failed: number; total: number; cached: number; mirrors?: string[] }
   | { type: "done"; failed: number; done: number } | { type: "error"; message: string };
 
 const CACHE_NAME = "remus-osm-v1";
+const TILE_TIMEOUT_MS = 28_000;
 const cacheUrl = (key: string) => `https://remus-osm-cache.invalid/${encodeURIComponent(key)}`;
 let ctl: AbortController | null = null;
 
 const deps: TileLoaderDeps = {
   async fetchTile(tile, endpoint, signal, onFeature) {
-    const res = await fetch(endpoint, { method: "POST", body: new URLSearchParams({ data: overpassQuery(tile.bbox) }), signal, headers: { Accept: "application/json" } });
-    await streamOverpassResponse(res, onFeature, signal);
+    const reqCtl = new AbortController();
+    const onAbort = () => reqCtl.abort(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => reqCtl.abort(new DOMException("timeout", "TimeoutError")), TILE_TIMEOUT_MS);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        body: new URLSearchParams({ data: overpassQuery(tile.bbox) }),
+        signal: reqCtl.signal,
+        headers: { Accept: "application/json" },
+      });
+      await streamOverpassResponse(res, onFeature, reqCtl.signal);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+    }
   },
   async cacheGet(key) {
     if (typeof caches === "undefined") return null;
