@@ -96,8 +96,9 @@ export interface ProjectSummary {
 }
 export interface SavedProposal { label: string; created_at: string; origin: "manual" | "ia" | "caso" | "optimizador"; patch: ProposalPatch }
 export interface RunSummary { id: string; created_at: string; proposal_ref: string; metrics: Record<string, number>; label: string }
+export interface ProjectDocument { title: string; url: string; source: string; fetched_at: string; status: string }
 export interface ProjectDetail extends ProjectSummary {
-  saved_proposals: SavedProposal[]; runs: RunSummary[]; assumption_overrides?: AssumptionOverride[]; documents: { title: string; url: string; source: string; fetched_at: string; status: string }[]; notes: string;
+  saved_proposals: SavedProposal[]; runs: RunSummary[]; assumption_overrides?: AssumptionOverride[]; documents: ProjectDocument[]; notes: string;
 }
 export interface SourceDocument {
   id: string; title: string; url: string; organismo: string; source: string; fetched_at: string;
@@ -133,7 +134,10 @@ export type BaseTipo = "cruce" | "acceso" | "corredor" | "barrio";
 export interface IntentOption { label: string; descripcion: string; base_tipo: BaseTipo; tipo_catalogo_id: string | null; confianza: number }
 export interface IntentResult { opciones: IntentOption[]; source: "inkling" | "mistral" | "local"; pipeline?: DraftPipeline | null }
 
-export interface AssumptionOverride { parametro: string; valor: number; unidad: string; status: "publicado" | "supuesto"; razonamiento: string; citas: string[]; confianza: string }
+export interface AssumptionSpec {
+  parametro: string; valor_actual: number; unidad: string; limites: [number, number]; descripcion: string; entero?: boolean;
+}
+export interface AssumptionOverride { parametro: string; valor: number; unidad: string; status: "publicado" | "supuesto"; razonamiento: string; citas: string[]; confianza: string; source?: "ia" | "manual" }
 export interface CalibSuggestion {
   parametro: string; valor_actual: number; valor_sugerido: number; rango: [number, number]; unidad: string;
   status: "publicado" | "supuesto"; citas: Record<string, unknown>[]; razonamiento: string; confianza: string; limites: [number, number]; informado_por_ia: boolean;

@@ -1,8 +1,11 @@
 import type {
-  AreaBuildResult, AreaMeta, ApplyResult, CalibSuggestion, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDraft, ProjectLocation, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
+  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibSuggestion, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
 } from "../../domain/types";
 
-export type Accepted = Pick<CalibSuggestion, "parametro" | "razonamiento" | "citas" | "confianza"> & { valor_sugerido: number };
+export type Accepted = Pick<CalibSuggestion, "parametro" | "razonamiento" | "citas" | "confianza"> & {
+  valor_sugerido: number;
+  source?: "ia" | "manual";
+};
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
@@ -38,8 +41,14 @@ const normArea = (a: AreaMeta): AreaMeta => {
 export const api = {
   listProjects: () => request<{ projects: ProjectSummary[] }>("/api/projects").then((r) => r.projects),
   getProject: (id: string) => request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}`),
-  createProject: (body: { from_id: string; name: string; location?: ProjectLocation; mode?: "existente" | "planificar"; template_id?: string; area_id?: string }) =>
+  createProject: (body: { from_id: string; name: string; location?: ProjectLocation; mode?: "existente" | "planificar"; template_id?: string; area_id?: string; documents?: ProjectDocument[] }) =>
     request<ProjectDetail>("/api/projects", json(body)),
+  getEffectiveCase: (projectId: string) =>
+    request<CaseDetail>(`/api/projects/${encodeURIComponent(projectId)}/effective-case`),
+  getProjectAssumptions: (projectId: string) =>
+    request<{ assumptions?: AssumptionSpec[]; params?: AssumptionSpec[]; items?: AssumptionSpec[] } | AssumptionSpec[]>(
+      `/api/projects/${encodeURIComponent(projectId)}/assumptions`,
+    ).then((r) => (Array.isArray(r) ? r : r.assumptions ?? r.params ?? r.items ?? [])),
   chileGeo: () => request<GeoJSON.Geometry | GeoJSON.Feature | GeoJSON.FeatureCollection>("/api/geo/chile"),
   listAreas: () => request<{ areas: AreaMeta[] }>("/api/areas").then((r) => r.areas.map(normArea)),
   buildArea: (body: { lat: number; lon: number; tipo?: string; tamano?: string; descripcion_proyecto?: string; radius_m?: number; name?: string }, signal?: AbortSignal) =>

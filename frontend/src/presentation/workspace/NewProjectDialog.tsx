@@ -158,7 +158,19 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   })();
   const create = async () => {
     if (!pt) return;
-    const ok = await onCreate({ from_id: baseId(), ...(z.chosen ? { area_id: z.chosen.id } : {}), name: name.trim(), location: { ...pt, address: address.trim(), comuna: comuna.trim() }, mode: mode ?? "existente" }, notes);
+    const sourceDocs = draftDocs.length ? draftDocs : docs;
+    const documents = sourceDocs.map((d) => ({
+      title: d.title, url: d.url, source: d.source || d.organismo || "usuario",
+      fetched_at: d.fetched_at, status: d.status,
+    }));
+    const ok = await onCreate({
+      from_id: baseId(),
+      ...(z.chosen ? { area_id: z.chosen.id } : {}),
+      ...(documents.length > 0 ? { documents } : {}),
+      name: name.trim(),
+      location: { ...pt, address: address.trim(), comuna: comuna.trim() },
+      mode: mode ?? "existente",
+    }, notes);
     if (ok) onClose();
   };
 
@@ -348,6 +360,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.8125rem]">
                 <dt className="text-ink-subtle">Ubicación</dt><dd>{address}{comuna ? `, ${comuna}` : ""}</dd>
                 <dt className="text-ink-subtle">Red para simular</dt><dd>{baseName()}{far && <span className="text-warning"> · red de plantilla, supuesto</span>}</dd>
+                {(draftDocs.length || docs.length) > 0 && (
+                  <><dt className="text-ink-subtle">Documentos</dt><dd>{(draftDocs.length || docs.length)} adjunto(s) persistidos en el proyecto</dd></>
+                )}
               </dl>
               {hasAi && (
                 <label className="mt-3 flex items-start gap-2 text-[0.8125rem] font-medium">

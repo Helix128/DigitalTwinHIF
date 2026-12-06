@@ -156,12 +156,15 @@ export function useAppState(initialEntry: string | null = null) {
     setComparisons([]); setEvidence([]); setOptResult(null); setPack(null); setDraft(null); setPipeline(null); setConfirmed(false); setVpn(null); setVpnUsedReq(null); setUsedPatch(null); setUsedProposal("default_proposal");
     setVpnReq(null); // evita calcular VPN con los supuestos del caso anterior
     setProjectDetail(null);
-    const proj = projectId ? projects?.find((x) => x.id === projectId) : null;
+    const proj = projectId ? projectsRef.current?.find((x) => x.id === projectId) ?? null : null;
     if (proj) api.getProject(proj.id).then((d) => { if (my === seq.current) setProjectDetail(d); }).catch(() => undefined);
-    if (proj?.kind === "user") {
-      api.latestEvidencePack(proj.id).then((pk) => { if (my === seq.current && pk) setPack(pk); }).catch(() => undefined);
+    const isUserProj = proj?.kind === "user" || (!!projectId && !projectId.startsWith("demo:") && !projectId.startsWith("tpl:"));
+    if (isUserProj && projectId) {
+      api.latestEvidencePack(projectId).then((pk) => { if (my === seq.current && pk) setPack(pk); }).catch(() => undefined);
     }
-    const p = api.getCase(caseId);
+    const p = isUserProj && projectId
+      ? api.getEffectiveCase(projectId).catch(() => api.getCase(caseId))
+      : api.getCase(caseId);
     detailRef.current = { id: caseId, p };
     run("case", async () => {
       const d = await p;
@@ -248,6 +251,12 @@ export function useAppState(initialEntry: string | null = null) {
       resim.current = true; projIdRef.current = r.project.id;
       setProjectId(r.project.id); setCaseId(r.project.base_case_id);
     } else {
+      const eff = await api.getEffectiveCase(r.project.id).catch(() => null);
+      if (eff && isCurrent(id)) {
+        detailRef.current = { id, p: Promise.resolve(eff) };
+        setDetail(eff);
+        setEvidence(eff.evidence);
+      }
       setNotice("Supuestos aplicados. Volví a simular con ellos.");
       await simulate(usedPatchRef.current, id, { fromHistory: true });
     }
@@ -297,8 +306,13 @@ export function useAppState(initialEntry: string | null = null) {
       return d;
     });
     if (!p) return false;
-    const list = await api.listProjects().catch(() => null);
-    if (list) setProjects(list);
+    const [list, ids] = await Promise.all([
+      api.listProjects().catch(() => null),
+      api.listCases().catch(() => null),
+    ]);
+    if (ids) setCaseIds(ids);
+    if (list) { setProjects(list); projectsRef.current = list; }
+    projIdRef.current = p.id;
     setProjectId(p.id); setCaseId(p.base_case_id);
     return true;
   }, [run]);

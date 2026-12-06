@@ -27,7 +27,7 @@ export const CONTEXT_LAYER_LABEL: Record<ContextLayerKey, string> = {
   censo: "Censo 2024 (manzanas)",
   bus: "Recorridos Red",
   ways: "Vías OSM",
-  stops: "Paraderos Red (PC207)",
+  stops: "Paraderos (Red / OSM)",
   redCoverage: `Cobertura Red (${RED_COVERAGE_RADIUS_M} m)`,
 };
 /** Candidatos por orden de preferencia; se usa el primero que el caso declare `available`. */
@@ -35,8 +35,8 @@ export const LAYER_SOURCES: Record<ContextLayerKey, string[]> = {
   buildings: ["osm_costanera_buildings"],
   censo: ["censo_2024_costanera"],
   bus: ["croma_red_geometries"],
-  ways: ["osm_costanera_ways", "osm_el_cortijo_ways"],
-  stops: ["croma_stop_pc207"],
+  ways: ["osm_costanera_ways", "osm_el_cortijo_ways", "vias"],
+  stops: ["croma_stop_pc207", "paraderos"],
   redCoverage: [],
 };
 
@@ -55,7 +55,11 @@ const isFC = (x: unknown): x is FeatureCollection =>
 export function normalizeLayer(name: string, raw: Record<string, unknown>): ContextLayer {
   const fc = isFC(raw) ? raw : isFC(raw.geojson) ? raw.geojson : null;
   if (!fc) throw new Error(`Capa ${name}: respuesta sin FeatureCollection`);
-  const meta = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as LayerMetadata;
+  const baseMeta = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as LayerMetadata;
+  const attribution = typeof raw.attribution === "string" && raw.attribution.trim() ? raw.attribution.trim() : null;
+  const meta: LayerMetadata = attribution && !baseMeta.source_name
+    ? { ...baseMeta, source_name: attribution, status: baseMeta.status ?? "publicado" }
+    : baseMeta;
   return { name, fc, meta, stop: parseStopCard(raw) };
 }
 

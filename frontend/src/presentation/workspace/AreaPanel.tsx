@@ -7,7 +7,7 @@ export type AreaTipo = import("../../application/projectTypes").BaseTipo;
 export type Tamano = "inmediato" | "recomendado" | "amplio";
 const PREVIEW_R = 600; // solo marca el punto mientras el sistema decide el tamaño real
 export const TAMANOS: { v: Tamano; label: string }[] = [{ v: "inmediato", label: "Solo el entorno inmediato" }, { v: "recomendado", label: "Entorno recomendado" }, { v: "amplio", label: "Sector amplio" }];
-const STAGES = ["Descargando calles de OpenStreetMap…", "Armando la red para simular…"];
+const STAGES = ["Descargando calles, semáforos y paraderos de OpenStreetMap…", "Armando la red simulable y capas del mapa…"];
 const STAGE_MS = 7000;
 const DEBOUNCE_MS = 700;
 
@@ -147,6 +147,7 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
               <p className="mt-0.5 text-[0.75rem] text-ink-subtle">Radio de la zona: ~{n(match.radius_m)} m.</p>
               {done && <p className="mt-1">{done.cacheHit ? "Ya estaba preparada por otra persona: se reutiliza." : "Zona nueva preparada ahora y guardada para todos."}</p>}
               {match.stale && <p className="mt-1 border-l-2 border-warning bg-warning-soft px-2 py-1">Datos de hace más de 30 días. Conviene actualizar la zona.</p>}
+              <p className="mt-1 text-[0.75rem] text-ink-muted">Al crear el proyecto podrás ver las capas OSM/paraderos en el mapa y ajustar pistas, semáforos o demanda manualmente.</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {z.chosen && <span className="inline-flex items-center border border-positive px-2 py-1 font-semibold">Se usará esta zona ✓</span>}
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => void z.refresh(match)} disabled={z.refreshing} aria-busy={z.refreshing}>{z.refreshing ? "Actualizando…" : "Actualizar zona"}</button>
