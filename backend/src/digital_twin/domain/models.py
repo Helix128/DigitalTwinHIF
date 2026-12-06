@@ -86,9 +86,12 @@ class SignalPhase:
     all_red_s: int
     served_link_ids: tuple[str, ...]
     pedestrian_phase: bool = False
+    # Tiempo perdido al partir: segundos del inicio del verde en que la cola aún no descarga a flujo de saturación.
+    # No suma al ciclo ni a la duración de la fase. 0 = sin pérdida (comportamiento previo).
+    lost_time_s: int = 0
 
     def __post_init__(self) -> None:
-        if self.green_s < 0 or self.yellow_s < 0 or self.all_red_s < 0:
+        if self.green_s < 0 or self.yellow_s < 0 or self.all_red_s < 0 or self.lost_time_s < 0:
             raise DomainValidationError(f"Fase {self.id}: tiempos deben ser >= 0")
 
     @property

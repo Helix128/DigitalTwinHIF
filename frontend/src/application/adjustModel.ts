@@ -90,11 +90,11 @@ const MODE: Record<string, string> = { auto: "Autos", bus: "Buses", camion: "Cam
 /** Etiqueta corta de un parámetro dentro del editor de su elemento (el nombre del elemento ya está en el encabezado). */
 export function shortParamLabel(spec: AssumptionSpec, d: CaseDetail | null): string {
   const p = spec.parametro;
-  let m = /^signal_plans\.([^.]+)\.(?:phases\.([^.]+)\.)?(green_s|yellow_s|all_red_s|offset_s)$/.exec(p);
+  let m = /^signal_plans\.([^.]+)\.(?:phases\.([^.]+)\.)?(green_s|yellow_s|all_red_s|lost_time_s|offset_s)$/.exec(p);
   if (m) {
     const plan = plansOf(d).find((x) => x.id === m![1]);
     const phase = m[2] ? plan?.phases?.find((x) => x.id === m![2])?.name ?? m[2] : null;
-    const what = { green_s: "Verde", yellow_s: "Amarillo", all_red_s: "Todo rojo", offset_s: "Desfase" }[m[3] as "green_s"];
+    const what = { green_s: "Verde", yellow_s: "Amarillo", all_red_s: "Todo rojo", lost_time_s: "Tiempo perdido al partir", offset_s: "Desfase" }[m[3] as "green_s"];
     return phase ? `${what} · ${phase}` : what;
   }
   m = /^links\.[^.]+\.(lanes|saturation_flow_vph|free_flow_speed_kmh)$/.exec(p);
