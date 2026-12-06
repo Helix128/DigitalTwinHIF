@@ -22,6 +22,15 @@ Proyecto para el Track 02 de Hack Infra Futuro: gemelo digital reproducible para
 
 ## Configuración rápida (Fase 1 · Clean Architecture)
 
+**Arranque rápido (un comando):**
+
+- Linux / macOS: `./remus.sh`
+- Windows: doble clic en `remus.cmd` (o `.\remus.ps1` en PowerShell)
+
+Requiere [uv](https://docs.astral.sh/uv/) y Node.js 20+. El script crea `.env` si falta, genera `ADMIN_TOKEN`, instala dependencias, libera los puertos 8000/5173 si los ocupa un Remus anterior, levanta API y web y abre `http://localhost:5173`. Ctrl+C detiene todo.
+
+**Manual:**
+
 1. Copia `.env.example` a `.env` y agrega tus credenciales (`MISTRAL_API_KEY`, `CROMA_API_KEY`).
 2. Ejecuta los tests del backend con `uv`:
    ```bash
