@@ -119,10 +119,24 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
     expect(parkPaint["fill-opacity"]).toBe(0.58);
 
     const bldPaint = m.layers.get("city-buildings-3d")?.paint as Record<string, unknown>;
+    expect(bldPaint["fill-extrusion-height"]).toEqual(["coalesce", ["get", "render_height"], ["get", "height"]]);
     expect(bldPaint["fill-extrusion-color"]).toBeDefined();
     expect(bldPaint["fill-extrusion-pattern"]).toBeUndefined();
     expect(bldPaint["fill-extrusion-vertical-gradient"]).toBe(true);
     expect(bldPaint["fill-extrusion-opacity"]).toEqual(["match", ["get", "height_source"], "assumed", 0.8, 0.96]);
+
+    expect(m.layers.get("city-buildings-ao-halo")?.filter).toEqual(["==", ["coalesce", ["get", "lod_tier"], 0], 0]);
+    expect(m.layers.get("city-buildings-blob-shadow")?.filter).toEqual(["==", ["coalesce", ["get", "lod_tier"], 0], 0]);
+    const blobPaint = m.layers.get("city-buildings-blob-shadow")?.paint as Record<string, unknown>;
+    expect(blobPaint["fill-opacity"]).toEqual([
+      "interpolate",
+      ["linear"],
+      ["coalesce", ["get", "render_height"], ["get", "height"], 0],
+      0, 0,
+      3, 0.14,
+      18, 0.28,
+      45, 0.38,
+    ]);
   });
 
   it("enriquece facade_variant sin mutar la entrada y asigna assumed o tower cuando corresponde", () => {

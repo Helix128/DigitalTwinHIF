@@ -1,6 +1,7 @@
 import type { GeoJSONSource, Map as MlMap, StyleImageSource } from "maplibre-gl";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { ASTRA_PALETTE, MAP } from "../palette";
+import { BuildingLifecycleAnimator, applyBuildingLod } from "./buildingLod";
 import { createBuildingFacadeImage, type BuildingFacadeVariant } from "./textures";
 
 /** Capas 2.5D nativas de MapLibre: parques (fill), AO/sombras y edificios (fill-extrusion). Los autos/árboles/semáforos van en la capa three. */
@@ -88,16 +89,18 @@ export function ensureCityLayers(map: MlMap): void {
   if (!map.getLayer("city-buildings-ao-halo")) {
     map.addLayer({
       id: "city-buildings-ao-halo", type: "line", source: CITY_SOURCES.buildings,
+      filter: ["==", ["coalesce", ["get", "lod_tier"], 0], 0],
       paint: { "line-color": "#050709", "line-blur": 5, "line-width": 6, "line-opacity": 0.32 },
     }, before);
   }
   if (!map.getLayer("city-buildings-blob-shadow")) {
     map.addLayer({
       id: "city-buildings-blob-shadow", type: "fill", source: CITY_SOURCES.buildings,
+      filter: ["==", ["coalesce", ["get", "lod_tier"], 0], 0],
       paint: {
         "fill-color": "#050709",
         "fill-translate": [4, 5],
-        "fill-opacity": ["interpolate", ["linear"], ["coalesce", ["get", "height"], 9], 3, 0.14, 18, 0.28, 45, 0.38],
+        "fill-opacity": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0, 0, 3, 0.14, 18, 0.28, 45, 0.38],
       },
     }, before);
   }
@@ -105,7 +108,7 @@ export function ensureCityLayers(map: MlMap): void {
     map.addLayer({
       id: "city-buildings-3d", type: "fill-extrusion", source: CITY_SOURCES.buildings,
       paint: {
-        "fill-extrusion-height": ["get", "height"], "fill-extrusion-base": 0,
+        "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"]], "fill-extrusion-base": 0,
         "fill-extrusion-color": [
           "match",
           ["get", "facade_variant"],
@@ -131,25 +134,86 @@ export function ensureCityLayers(map: MlMap): void {
   }
 }
 
+interface MapAnimState {
+  animator: BuildingLifecycleAnimator;
+  raf: number | null;
+  lastPush: number;
+}
+
+const mapAnimStates = new WeakMap<MlMap, MapAnimState>();
+
+function getMapAnimState(map: MlMap): MapAnimState {
+  let state = mapAnimStates.get(map);
+  if (!state) {
+    state = { animator: new BuildingLifecycleAnimator(), raf: null, lastPush: 0 };
+    mapAnimStates.set(map, state);
+  }
+  return state;
+}
+
+function stopRaf(state: MapAnimState): void {
+  if (state.raf !== null) {
+    if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(state.raf);
+    state.raf = null;
+  }
+}
+
 export function removeCityLayers(map: MlMap): void {
+  const state = mapAnimStates.get(map);
+  if (state) {
+    stopRaf(state);
+    state.animator.clear();
+  }
   for (const id of CITY_LAYER_IDS) if (map.getLayer(id)) map.removeLayer(id);
   for (const id of Object.values(CITY_SOURCES)) if (map.getSource(id)) map.removeSource(id);
 }
 
-export function setCityData(map: MlMap, buildings: FeatureCollection, parks: FeatureCollection): void {
+export function setCityData(
+  map: MlMap,
+  buildings: FeatureCollection,
+  parks: FeatureCollection,
+  opts?: { center?: { lon: number; lat: number }; animate?: boolean },
+): void {
   ensureFacadeImages(map);
-  const enrichedBuildings: FeatureCollection = {
-    ...buildings,
-    features: buildings.features.map((feature) => ({
-      ...feature,
-      properties: {
-        ...(feature.properties ?? {}),
-        facade_variant: resolveFacadeVariant(feature),
-      },
-    })),
-  };
-  (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(enrichedBuildings);
+  const enrichedFeatures = buildings.features.map((feature) => ({
+    ...feature,
+    properties: {
+      ...(feature.properties ?? {}),
+      facade_variant: resolveFacadeVariant(feature),
+    },
+  }));
+  const lodFeatures = applyBuildingLod(enrichedFeatures, opts?.center);
+
+  const state = getMapAnimState(map);
+  const animate = opts?.animate ?? false;
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (!animate) stopRaf(state);
+
+  state.animator.sync(lodFeatures, now, animate);
+  (map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined)?.setData(state.animator.toFeatureCollection());
   (map.getSource(CITY_SOURCES.parks) as GeoJSONSource | undefined)?.setData(parks);
+
+  if (animate && state.animator.isActive() && typeof requestAnimationFrame === "function" && state.raf === null) {
+    state.lastPush = now;
+    const tick = (ts: number) => {
+      state.raf = null;
+      const src = map.getSource(CITY_SOURCES.buildings) as GeoJSONSource | undefined;
+      if (!src) {
+        state.animator.clear();
+        return;
+      }
+      if (ts - state.lastPush >= 36 || !state.animator.isActive()) {
+        state.lastPush = ts;
+        if (state.animator.step(ts)) {
+          src.setData(state.animator.toFeatureCollection());
+        }
+      }
+      if (state.animator.isActive()) {
+        state.raf = requestAnimationFrame(tick);
+      }
+    };
+    state.raf = requestAnimationFrame(tick);
+  }
 }
 
 export function setSpillPoints(map: MlMap, points: { lon: number; lat: number }[]): void {
