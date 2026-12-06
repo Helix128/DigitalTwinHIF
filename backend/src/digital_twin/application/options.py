@@ -37,7 +37,7 @@ from digital_twin.application.ports import (
     SignalOptimizerPort,
     TrafficSimulatorPort,
 )
-from digital_twin.application.use_cases import apply_proposal_patch, build_comparison_result
+from digital_twin.application.use_cases import apply_proposal_patch, build_comparison_result, proposal_demand
 from digital_twin.domain.criteria import Criterion, pareto_partition
 from digital_twin.domain.errors import DomainValidationError, InvariantViolationError
 from digital_twin.domain.interventions import CATALOG, Intervention, InterventionType
@@ -250,11 +250,12 @@ class EvaluateOptionsUseCase:
                 break
             try:
                 net, plans = apply_proposal_patch(case.network, case.base_plans, cand.patch)
+                stag = proposal_demand(demand, cand.patch)
                 res = self._sim.run(
                     scenario_label=f"{case.id}:{cand.id}:{demand.id}", network=net,
-                    signal_plans=plans, demand=demand, dt_s=req.dt_s, record_timeline=False)
+                    signal_plans=plans, demand=stag.demand if stag else demand, dt_s=req.dt_s, record_timeline=False)
                 res.validate_invariants()
-                comp = build_comparison_result(case.id, demand, base_res, res)
+                comp = build_comparison_result(case.id, demand, base_res, res, staggered=stag)
             except (DomainValidationError, InvariantViolationError) as exc:
                 discarded.append(DiscardedCandidate(cand.id, cand.label, str(exc)))
                 continue

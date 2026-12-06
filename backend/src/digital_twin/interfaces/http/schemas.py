@@ -26,6 +26,7 @@ class ProposalPatchDTO(BaseModel):
     signal_overrides: list[SignalPhaseOverrideDTO] = Field(default_factory=list)
     lane_overrides: list[LaneOverrideDTO] = Field(default_factory=list)
     offset_overrides: dict[str, int] = Field(default_factory=dict)
+    stagger_overrides: dict[str, float] = Field(default_factory=dict)
     assumptions: list[str] = Field(default_factory=list)
     data_gaps: list[str] = Field(default_factory=list)
     source_pages: list[str] = Field(default_factory=list)

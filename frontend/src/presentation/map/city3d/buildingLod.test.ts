@@ -71,8 +71,8 @@ describe("applyBuildingLod", () => {
     const midMed = makePolyAtOffset("mid-med", 800, 10.0, true);
     const farLow = makePolyAtOffset("far-low", 1450, 9.5);
     const farSkyline = makePolyAtOffset("far-skyline", 1450, 14.0, true);
-    const horizonLow = makePolyAtOffset("horizon-low", 2250, 17.5);
-    const horizonTower = makePolyAtOffset("horizon-tower", 2250, 18.5);
+    const horizonLow = makePolyAtOffset("horizon-low", 2900, 17.5);
+    const horizonTower = makePolyAtOffset("horizon-tower", 2900, 18.5);
     const beyond = makePolyAtOffset("beyond", LOD_HORIZON_M + 80, 60.0);
 
     const noCenter = applyBuildingLod([nearSmall, beyond]);
@@ -111,7 +111,7 @@ describe("applyBuildingLod", () => {
     expect(byId.has("beyond")).toBe(false);
   });
 
-  it("ajusta agresivamente los anillos internos por zoom manteniendo fijo el horizonte de 2300 m", () => {
+  it("ajusta los anillos internos por zoom manteniendo fijo el horizonte de 3200 m", () => {
     // zoom 14 -> zoomScale clamped a 0.30 -> near=96m, mid=204m, far=405m, horizon=2300m (ponderado por tamaño del edificio).
     const b200 = makePolyAtOffset("b200", 200, 8.0, true);
     const b450 = makePolyAtOffset("b450", 450, 12.0, true);
@@ -183,8 +183,8 @@ describe("applyBuildingLod", () => {
     const f3 = makeBox("far-across-street", 989, 4, 15, "stone-b"); // gap = (989-4) - (963+6) = 16m > 7.5m
 
     // h1 y h2 en Tier 3 contiguos (gap = 4m, banda 20..44m) -> deben unirse con altura promedio ponderada.
-    const h1 = makeBox("hor-a", 1950, 3, 22, "stone-b");
-    const h2 = makeBox("hor-b", 1963, 6, 26, "tower"); // gap = 4m
+    const h1 = makeBox("hor-a", 2600, 3, 22, "stone-b");
+    const h2 = makeBox("hor-b", 2613, 6, 26, "tower"); // gap = 4m
 
     const lod = applyBuildingLod([f1, f2, f3, h1, h2], CENTER, 16);
     const tier2 = lod.filter((f) => f.properties?.lod_tier === 2);

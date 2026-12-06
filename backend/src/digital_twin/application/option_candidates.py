@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from digital_twin.application.assumptions import SAT_FLOW_PER_LANE
+from digital_twin.application.use_cases import proposal_demand
 from digital_twin.domain.interventions import Intervention, InterventionType
 from digital_twin.domain.models import (
     CaseStudy,
@@ -19,6 +20,7 @@ from digital_twin.domain.models import (
 GREEN_SHIFT_S = 10
 MIN_GREEN_S = 10
 MAX_GREEN_S = 120
+STAGGER_STEPS_MIN = (15.0, 30.0)  # repartir las salidas del acceso en al menos 15 o 30 min
 SERVICE_STEPS = (0.2, 0.4)  # +20 % y +40 % de capacidad de servicio del acceso
 
 
@@ -36,6 +38,7 @@ def _signature(p: ProposalPatch) -> tuple:
         tuple(sorted((o.intersection_id, o.phase_id, o.green_s) for o in p.signal_overrides)),
         tuple(sorted((o.link_id, o.lanes, o.saturation_flow_vph) for o in p.lane_overrides)),
         tuple(sorted(p.offset_overrides.items())),
+        tuple(sorted(p.stagger_overrides.items())),
     )
 
 
@@ -161,13 +164,40 @@ def service_moves(case: CaseStudy) -> list[Candidate]:
     return out
 
 
+def stagger_moves(case: CaseStudy) -> list[Candidate]:
+    """Escalonar salidas de un acceso: mueve a las personas de hora, con los mismos viajes.
+
+    Solo para accesos con al menos dos salidas en la demanda del caso. Su costo es el desplazamiento (se suma a la
+    demora de la propuesta) y no tiene comparables de costo: el CAPEX sale sin valor (supuesto), nunca en cero.
+    """
+    origins = sorted({t.origin_link_id for d in case.demand_profiles for t in d.trips})
+    by_id = {l.id: l for l in case.network.links}
+    out: list[Candidate] = []
+    for oid in origins:
+        link = by_id.get(oid)
+        if link is None or not link.is_external_entry:
+            continue
+        for minutes in STAGGER_STEPS_MIN:
+            probe = ProposalPatch(id="probe", name="", summary="", stagger_overrides={oid: minutes})
+            if all(proposal_demand(d, probe) is None for d in case.demand_profiles):
+                continue  # no cambia ninguna salida (ya están más repartidas): no se ofrece un candidato vacío
+            cid = f"stagger:{oid}:{round(minutes)}"
+            desc = f"Escalonar salidas por {link.name} en {round(minutes)} min"
+            iv = Intervention(InterventionType.STAGGERED_HOURS, desc, params={"link_id": oid, "minutes": minutes})
+            out.append(Candidate(cid, desc, "catalog", (iv,), _patch(
+                cid, desc, "Mueve a las personas de hora; no es un supuesto del caso. Su desplazamiento suma a la demora.",
+                stagger_overrides={oid: minutes})))
+    return out
+
+
 def merge(a: Candidate, b: Candidate) -> Candidate | None:
     """Combina dos candidatos; None si colisionan en fase, tramo o cruce."""
     sa = {(o.intersection_id, o.phase_id) for o in a.patch.signal_overrides}
     sb = {(o.intersection_id, o.phase_id) for o in b.patch.signal_overrides}
     la = {o.link_id for o in a.patch.lane_overrides}
     lb = {o.link_id for o in b.patch.lane_overrides}
-    if sa & sb or la & lb or set(a.patch.offset_overrides) & set(b.patch.offset_overrides):
+    if sa & sb or la & lb or set(a.patch.offset_overrides) & set(b.patch.offset_overrides) \
+            or set(a.patch.stagger_overrides) & set(b.patch.stagger_overrides):
         return None
     cid = f"{a.id}+{b.id}"
     desc = f"{a.label}; {b.label}"
@@ -176,6 +206,7 @@ def merge(a: Candidate, b: Candidate) -> Candidate | None:
         signal_overrides=a.patch.signal_overrides + b.patch.signal_overrides,
         lane_overrides=a.patch.lane_overrides + b.patch.lane_overrides,
         offset_overrides={**a.patch.offset_overrides, **b.patch.offset_overrides},
+        stagger_overrides={**a.patch.stagger_overrides, **b.patch.stagger_overrides},
     )
     return Candidate(cid, desc, "catalog", a.interventions + b.interventions, patch)
 
@@ -189,12 +220,13 @@ def build_pool(
     """
     prio = priority_moves(case)
     timing, coord, lanes = timing_moves(case), coordination_moves(case), lane_moves(case)
-    service = service_moves(case)
+    service, stagger = service_moves(case), stagger_moves(case)
     pairs = [
         m for x in (*timing, *coord, *prio) for y in lanes if (m := merge(x, y)) is not None
     ]
     rest = [*timing, *coord, *lanes, *service, *pairs]
     random.Random(seed).shuffle(rest)
+    rest.extend(stagger)  # al final y sin mezclar: no altera el orden ni los candidatos que ya se probaban
     if prioritized_ids:
         rank = {cid: k for k, cid in enumerate(prioritized_ids)}
         rest.sort(key=lambda c: rank.get(c.id, len(rank)))  # estable: omitidos conservan orden

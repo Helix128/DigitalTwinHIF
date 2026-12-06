@@ -41,8 +41,12 @@ def _uniq(urls: Sequence[str]) -> tuple[str, ...]:
 
 # 1. Movilidad ---------------------------------------------------------------------------------
 def mobility_criterion(res: SimulationRunResult, comparison: ComparisonResult | None) -> Criterion:
+    # Escalonar mueve personas de hora: ese desplazamiento cuenta como demora (supuesto: 1 min movido = 1 min de demora).
+    displaced = comparison.displacement_veh_min if comparison is not None else 0.0
     detail: dict[str, Any] = {
-        "total_delay_veh_min": res.total_delay_veh_min,
+        "total_delay_veh_min": round(res.total_delay_veh_min + displaced, 2),
+        "queue_delay_veh_min": res.total_delay_veh_min,
+        "displacement_veh_min": displaced,
         "external_wait_veh_min": res.external_wait_veh_min,
         "person_delay_hours": res.total_person_delay_hours,
         "requested_trips": res.requested_trips,
@@ -64,8 +68,10 @@ def mobility_criterion(res: SimulationRunResult, comparison: ComparisonResult | 
         detail["delta_completed_trips"] = comparison.delta_completed_trips
     return Criterion(
         key="mobility", label="Movilidad (demora total, colas, viajes)",
-        value=res.total_delay_veh_min, unit="veh·min", status=EvidenceStatus.ESTIMADO,
-        method="Simulación de colas discretas con la misma demanda (supuesta) que la base.",
+        value=round(res.total_delay_veh_min + displaced, 2), unit="veh·min", status=EvidenceStatus.ESTIMADO,
+        method="Simulación de colas discretas con la misma demanda (supuesta) que la base."
+        + (" Incluye el desplazamiento de quienes cambian de hora (supuesto: 1 min movido = 1 min de demora)."
+           if displaced else ""),
         detail=detail,
     )
 

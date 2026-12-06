@@ -3,7 +3,7 @@ import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 export const LOD_NEAR_M = 320;
 export const LOD_MID_M = 680;
 export const LOD_FAR_M = 1350;
-export const LOD_HORIZON_M = 2300;
+export const LOD_HORIZON_M = 3200;
 export const ENTER_DURATION_MS = 520;
 export const EXIT_DURATION_MS = 420;
 export const LOD_TRANSITION_MS = 240;
@@ -93,8 +93,6 @@ function boundingPolygon(bounds: readonly [number, number, number, number]): Geo
 
 const CLUSTER_CELL_LON = 0.00028; // ~26 m
 const CLUSTER_CELL_LAT = 0.00023; // ~25 m
-const MAX_MERGE_GAP_M = 7.5;
-const MAX_CLUSTER_SPAN_M = 65;
 
 interface FarCandidate {
   tier: 2 | 3;
@@ -122,8 +120,7 @@ function boundsGapM(a: readonly [number, number, number, number], b: readonly [n
 }
 
 /**
- * Une edificios lejanos contiguos (hueco <= 7,5 m, misma banda de altura y envergadura <= 65 m)
- * preservando calles y calzadas abiertas, con altura promedio ponderada por área.
+ * Agrupa por nivel y banda de altura, con límites de distancia y altura ponderada por área.
  */
 function mergeNearbyFarBuildings(candidates: readonly FarCandidate[], result: Feature[]): void {
   const clusters: FarCluster[] = [];
@@ -135,6 +132,8 @@ function mergeNearbyFarBuildings(candidates: readonly FarCandidate[], result: Fe
     const cosLat = Math.cos((cLat * Math.PI) / 180);
     const cx = Math.floor(cLon / CLUSTER_CELL_LON);
     const cy = Math.floor(cLat / CLUSTER_CELL_LAT);
+    const maxGap = cand.tier === 2 ? 8.5 : 13;
+    const maxSpan = cand.tier === 2 ? 95 : 140;
 
     let targetIdx = -1;
     let bestGap = Infinity;
@@ -147,10 +146,10 @@ function mergeNearbyFarBuildings(candidates: readonly FarCandidate[], result: Fe
           const cl = clusters[idx];
           if (cl.tier !== cand.tier || cl.band !== cand.band) continue;
           const gap = boundsGapM(cl.bounds, cand.bounds, cosLat);
-          if (gap > MAX_MERGE_GAP_M || gap >= bestGap) continue;
+          if (gap > maxGap || gap >= bestGap) continue;
           const nextW = (Math.max(cl.bounds[2], cand.bounds[2]) - Math.min(cl.bounds[0], cand.bounds[0])) * 111320 * cosLat;
           const nextD = (Math.max(cl.bounds[3], cand.bounds[3]) - Math.min(cl.bounds[1], cand.bounds[1])) * 110540;
-          if (nextW > MAX_CLUSTER_SPAN_M || nextD > MAX_CLUSTER_SPAN_M) continue;
+          if (nextW > maxSpan || nextD > maxSpan) continue;
           bestGap = gap;
           targetIdx = idx;
         }
@@ -212,11 +211,11 @@ function mergeNearbyFarBuildings(candidates: readonly FarCandidate[], result: Fe
 
 /**
  * Aplica 4 niveles de LoD horizontales con ajuste agresivo por zoom en los anillos internos
- * (manteniendo fijo el horizonte de 2300 m) y agrupación espacial (~48x48 m) en Tiers 2 y 3.
+ * (manteniendo fijo el horizonte de 3200 m) y agrupación espacial en Tiers 2 y 3.
  */
 /**
  * Factor de tolerancia LoD según tamaño 3D real del edificio (huella + altura).
- * Casas chicas (~12 m) caen antes (`0.75×`); torres/malls grandes (≥72 m) retienen alto detalle hasta `4.0×` más lejos.
+ * Casas pequeñas caen antes; edificios grandes retienen detalle hasta `6.0×` más lejos.
  */
 export function buildingScreenSizeFactor(
   bounds: readonly [number, number, number, number],
@@ -227,7 +226,7 @@ export function buildingScreenSizeFactor(
   const widthM = (bounds[2] - bounds[0]) * 111320 * cosLat;
   const depthM = (bounds[3] - bounds[1]) * 110540;
   const sizeM = Math.max(height, Math.hypot(widthM, depthM));
-  return Math.min(4.0, Math.max(0.75, sizeM / 18));
+  return Math.min(6.0, Math.max(0.7, sizeM / 15));
 }
 
 export function applyBuildingLod(

@@ -22,6 +22,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from digital_twin.application.ports import CaseRepositoryPort
+from digital_twin.domain.demand_ops import stagger_trips
 from digital_twin.domain.errors import DomainValidationError
 from digital_twin.domain.models import CaseStudy, DemandSet, Link, SignalPhase, SignalPlan, Trip
 
@@ -238,23 +239,7 @@ def _rescale_trips(
     return replace(d, trips=trips)
 
 
-def _stagger_trips(d: DemandSet, origin: str, spread_min: float) -> DemandSet:
-    """Reparte las salidas de un acceso en al menos `spread_min` minutos. Mismos viajes, solo cambia `depart_s`.
-
-    Nunca comprime: si las salidas ya cubren esa ventana, no cambia nada. Primera y última salida conservan su
-    posición relativa y el resto se reparte uniformemente entre ellas.
-    """
-    sel = sorted((t for t in d.trips if t.origin_link_id == origin), key=lambda t: (t.depart_s, t.id))
-    n = len(sel)
-    spread_s = int(round(spread_min * 60.0))
-    if n < 2 or spread_s <= sel[-1].depart_s - sel[0].depart_s:
-        return d
-    t0 = sel[0].depart_s
-    moved = {
-        t.id: replace(t, depart_s=min(d.horizon_s - 1, t0 + int(round(k * spread_s / (n - 1))))) for k, t in enumerate(sel)
-    }
-    trips = tuple(sorted((moved.get(t.id, t) for t in d.trips), key=lambda t: (t.depart_s, t.id)))
-    return replace(d, trips=trips)
+_stagger_trips = stagger_trips
 
 
 def _map_plan(case: CaseStudy, plan_id: str, fn: Any) -> CaseStudy:

@@ -20,6 +20,7 @@ export interface ProposalPatch {
   id: string; name: string; summary: string;
   signal_overrides: SignalPhaseOverride[]; lane_overrides: LaneOverride[];
   offset_overrides: Record<string, number>;
+  stagger_overrides?: Record<string, number>;
   assumptions: string[]; data_gaps: string[]; source_pages: string[];
   confirmed_by_human: boolean;
 }
@@ -60,7 +61,7 @@ export interface SimulationRunResult {
 }
 export interface ComparisonResult {
   case_id: string; demand_label: string; delta_delay_veh_min: number; delta_delay_pct: number;
-  delta_completed_trips: number; delta_person_delay_hours?: number; recommendation: string; proposal_rejected_for_spillover: boolean;
+  delta_completed_trips: number; delta_person_delay_hours?: number; staggered_origins?: string[]; displacement_veh_min?: number; recommendation: string; proposal_rejected_for_spillover: boolean;
   spillover_alerts: SpilloverAlert[]; base: SimulationRunResult; proposal: SimulationRunResult;
 }
 export interface SimulateRequest {

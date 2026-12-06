@@ -113,6 +113,7 @@ def test_etiqueta_propia_por_familia() -> None:
 
 
 def test_proposable_solo_las_palancas_que_el_proposal_patch_expresa() -> None:
-    """ProposalPatch solo sabe cambiar verdes, desfases y pistas/capacidad: nada más puede marcarse proposable."""
-    assert {v.id for v in REGISTRY if v.proposable} == {"signal.green", "signal.offset", "link.lanes", "link.service_rate"}
+    """ProposalPatch solo sabe cambiar verdes, desfases, pistas/capacidad y escalonar salidas: nada más es proposable."""
+    assert {v.id for v in REGISTRY if v.proposable} == {
+        "signal.green", "signal.offset", "link.lanes", "link.service_rate", "demand.stagger"}
     assert all(v.role == "palanca" and v.level == "A" for v in REGISTRY if v.proposable)

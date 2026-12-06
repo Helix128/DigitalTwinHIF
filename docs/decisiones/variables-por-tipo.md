@@ -7,9 +7,9 @@ Estado: **en implementación** (rama `diego`).
 | 1. Persistir tipo y familia en el proyecto; «Ajustar» ordena por familia | Hecho |
 | 2. Registro (`domain/variables.py`), compuerta de admisión y de regresión | Hecho |
 | 3. Selector Inkling con heurística de respaldo (`application/variable_selection.py`, `/api/projects/{id}/variables`) | Hecho |
-| 4. Mecanismos de motor M4 a M7 | Hecho (M7 solo como supuesto de entrada) |
+| 4. Mecanismos de motor M4 a M7 | Hecho (M7 también como palanca de propuesta) |
 | 5. Ejecutor acotado con razonamiento y herramientas (`application/bounded_agent.py`) | Hecho |
-| 6. Candidatos del optimizador sin semáforo (`service_moves`) | Hecho (escalonar como palanca queda pendiente) |
+| 6. Candidatos del optimizador sin semáforo (`service_moves`) | Hecho (incluye `stagger_moves`) |
 
 ## Problema
 
@@ -170,13 +170,15 @@ Se extrae el bucle de `application/data_agent.py` (`Budget`, `MAX_STEPS`, `TIMEO
 
 Con todo en valor neutro, `tests/test_regression_gate.py` confirma que Costanera no cambia.
 
-### Escalonar como palanca de propuesta: pendiente
+### Escalonar como palanca de propuesta: hecho
 
-No se implementó como palanca. Dos razones del código: `DemandSet.fingerprint()` incluye `depart_s` y `ComparisonResult.validate_invariants()` exige huella igual entre Base y Propuesta; y la demora se mide desde `depart_s`, así que mover a las personas más tarde borraría su espera y el optimizador «ganaría» gratis. Para habilitarla hacen falta las tres cosas:
+`ProposalPatch.stagger_overrides` (`{acceso: minutos}`) reparte las salidas del acceso en la demanda de la Propuesta; Base conserva la original. Garantías:
 
-1. Un segundo invariante en `ComparisonResult`: mismos ids, orígenes, rutas, modos, ocupación y conteo; solo puede diferir `depart_s`, y solo en los orígenes que nombra la propuesta. La huella estricta sigue valiendo para toda propuesta sin escalonar.
-2. Un costo de desplazamiento informado (veh·min movidos) que cuenten los criterios de opciones.
-3. Una marca visible en el resultado de que se movieron las salidas.
+1. **Segundo invariante** (`ComparisonResult.validate_invariants`): con escalonado, `trip_set_fingerprint()` (ids, orígenes, rutas, modos, ocupación, peso; sin `depart_s`) debe coincidir entre Base y Propuesta, y `verify_only_departures_moved` exige que solo difieran las horas de los accesos nombrados. Sin escalonado rige la huella estricta de siempre.
+2. **Costo de desplazamiento**: los veh·min (y personas·hora) que se movieron se suman a la demora de la Propuesta antes de calcular `delta_delay`, el rechazo y la recomendación. Mover gente de hora no sale gratis.
+3. **Marca visible**: `staggered_origins` y `displacement_veh_min` en el resultado, y la recomendación lo declara («Mueve personas de hora… no es un supuesto del caso»).
+
+Candidatos: `stagger_moves` (15 y 30 min por acceso de entrada con demanda; se omiten los que no cambian ninguna salida). El desplazamiento cuenta en el eje de movilidad del optimizador (`mobility_criterion`) y es un supuesto: 1 min movido = 1 min de demora. El CAPEX no tiene comparables (sale sin valor, nunca en cero). En el frontend, una opción que solo escalona no se carga en «Ajustar» (cargarla como supuesto la haría gratis); se evalúa en Opciones. `demand.stagger` pasa a `palanca` y `proposable`.
 
 ### Qué puede cambiar hoy una propuesta (`proposable`)
 
@@ -209,11 +211,10 @@ Verificado en el código: `pedestrian_phase` no lo lee el motor (`signal.pedestr
 - Tipo de intervención nuevo `ACCESS_SERVICE_CAPACITY` (requiere obra). No hay licitaciones comparables de «control de acceso», así que el CAPEX sale **sin valor y como supuesto**, no en cero.
 - `_signature` ahora incluye `saturation_flow_vph`; sin eso +20 % y +40 % se habrían deduplicado como la misma propuesta.
 - La interfaz ya convertía `saturation_flow_vph` de una opción en el ajuste `links.<id>.saturation_flow_vph`, así que «Usar esta opción» funciona sin cambios.
-- Efecto en los casos actuales: solo Escenario 2 (Holanda–Hospital Metropolitano) recibe 2 opciones nuevas (pool de 16, bajo el tope de 40). Escenario 1 y El Cortijo no cambian. La simulación de Base y Propuesta de los tres casos es idéntica (huella de regresión).
+- Efecto en los casos actuales: solo Escenario 2 (Holanda–Hospital Metropolitano) recibe 2 opciones nuevas (pool de 16, bajo el tope de 40). Escenario 1 y El Cortijo no cambian. La simulación de Base y Propuesta de los tres casos es idéntica (huella de regresión). Luego se añadieron los candidatos de escalonar: solo se ofrecen los que mueven alguna salida (los de 15 min no cambian nada con las salidas ya repartidas), la ventana se mantiene dentro del horizonte, y van al final del pool sin mezclarse: Escenario 1 y El Cortijo siguen probando los mismos 40 candidatos; Escenario 2 prueba 2 más (pool de 18).
 
 ## Pendiente
 
-- Escalonar horarios como palanca de propuesta (ver arriba: invariante, costo de desplazamiento y marca).
 - Tasas de generación de viajes por tipo (`demand.trip_rate`): falta una fuente publicada con fecha y URL; no se asumen de memoria. Sigue registrada como «no simulada».
 - Fase peatonal, prioridad al bus, giros prohibidos, desvío, búsqueda de estacionamiento, cambio de modo, cartel, ruido y emisiones: el motor no las representa.
 

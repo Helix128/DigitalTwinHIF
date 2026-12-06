@@ -76,8 +76,8 @@ _SPECS: tuple[InterventionSpec, ...] = (
                      "lane_overrides (misma cantidad de pistas, mayor capacidad de servicio del acceso)",
                      "control_de_acceso", "unidad"),
     InterventionSpec(_S.STAGGERED_HOURS, "Escalonar horarios del polo atractor", "operativa",
-                     False, "", "gestion_demanda", "mes", ("gestion_demanda",),
-                     "Cambia la demanda; la comparación exige los mismos viajes."),
+                     True, "stagger_overrides (reparte las salidas de un acceso en N min; mismos viajes)",
+                     "gestion_demanda", "mes", ("gestion_demanda",), requires_works=False),
 )
 CATALOG: dict[InterventionType, InterventionSpec] = {s.type: s for s in _SPECS}
 

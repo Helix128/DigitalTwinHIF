@@ -183,6 +183,18 @@ class DemandSet:
         }
         return sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
+    def trip_set_fingerprint(self) -> str:
+        """Huella de QUIÉNES viajan (ids, orígenes, rutas, modos, ocupación, peso), sin la hora de salida."""
+        payload = {
+            "horizon_s": self.horizon_s,
+            "seed": self.seed,
+            "trips": sorted(
+                (t.id, t.origin_link_id, t.path_link_ids, t.mode, t.occupancy) + ((t.pce,) if t.pce != 1.0 else ())
+                for t in self.trips
+            ),
+        }
+        return sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
 
 @dataclass(frozen=True)
 class SignalPhaseOverride:
@@ -208,6 +220,8 @@ class ProposalPatch:
     signal_overrides: tuple[SignalPhaseOverride, ...] = ()
     lane_overrides: tuple[LaneOverride, ...] = ()
     offset_overrides: dict[str, int] = field(default_factory=dict)
+    # Escalonar salidas: {id del acceso: minutos mínimos en que se reparten}. Mueve a las personas de hora (mismos viajes).
+    stagger_overrides: dict[str, float] = field(default_factory=dict)
     assumptions: tuple[str, ...] = ()
     data_gaps: tuple[str, ...] = ()
     source_pages: tuple[str, ...] = ()
@@ -248,6 +262,12 @@ class Network:
                 raise DomainValidationError(
                     f"Propuesta inválida: pistas negativas en '{lane_ov.link_id}'"
                 )
+
+        for link_id, minutes in patch.stagger_overrides.items():
+            if link_id not in links:
+                raise DomainValidationError(f"Propuesta inválida: acceso '{link_id}' no existe en la red '{self.id}'")
+            if not 0 <= minutes <= 360:
+                raise DomainValidationError(f"Propuesta inválida: escalonar {minutes} min fuera de [0, 360]")
 
         for inter_id in patch.offset_overrides:
             if inter_id not in intersections:
@@ -350,11 +370,23 @@ class ComparisonResult:
     recommendation: str
     proposal_rejected_for_spillover: bool
     delta_person_delay_hours: float = 0.0
+    # Solo si la propuesta escalona salidas: accesos movidos, veh·min desplazados (ya sumados a la demora de la
+    # propuesta) y la huella del conjunto de viajes de cada lado, que debe coincidir.
+    staggered_origins: tuple[str, ...] = ()
+    displacement_veh_min: float = 0.0
+    base_trip_set: str = ""
+    proposal_trip_set: str = ""
 
     def validate_invariants(self) -> None:
         self.base.validate_invariants()
         self.proposal.validate_invariants()
-        if self.base.demand_fingerprint != self.proposal.demand_fingerprint:
+        if self.staggered_origins:
+            # Segundo invariante: mismos viajes; solo cambia la hora de salida de los accesos nombrados.
+            if not self.base_trip_set or self.base_trip_set != self.proposal_trip_set:
+                raise InvariantViolationError(
+                    "Comparación inválida: al escalonar salidas, Base y Propuesta deben tener exactamente los mismos viajes"
+                )
+        elif self.base.demand_fingerprint != self.proposal.demand_fingerprint:
             raise InvariantViolationError(
                 "Comparación inválida: Base y Propuesta no usaron exactamente la misma demanda"
             )

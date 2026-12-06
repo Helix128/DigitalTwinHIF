@@ -11,6 +11,12 @@ const opt = (patch: Record<string, unknown>, origin: OptionCandidate["origin"] =
   ({ id: "o", label: "O", origin, interventions: [], proposal_patch: patch, criteria: {}, axes: {}, recommendation: null });
 
 describe("adjustmentsFromOption", () => {
+  it("escalonar salidas no se carga como supuesto: mueve personas de hora", () => {
+    const r = adjustmentsFromOption(opt({ stagger_overrides: { l1: 30 } }), detail);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain("mueve personas de hora");
+  });
+
   it("convierte verdes, desfases y pistas en parámetros del catálogo", () => {
     const r = adjustmentsFromOption(opt({ signal_overrides: [{ intersection_id: "i1", phase_id: "ph1", green_s: 46 }], offset_overrides: { i1: 9 }, lane_overrides: [{ link_id: "l1", lanes: 3, saturation_flow_vph: null }] }), detail);
     expect(r.ok && r.accepted.map((a) => [a.parametro, a.valor_sugerido])).toEqual([
