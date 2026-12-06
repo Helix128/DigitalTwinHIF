@@ -339,9 +339,9 @@ text(
     s,
     M,
     0.82,
-    4.3,
+    5.55,
     0.38,
-    "CAMILA · VECINA DEL BARRIO",
+    "CAMILA · JEFA DE PROYECTO EN CONSTRUCTORA",
     size=13,
     font=MONO,
     bold=True,
@@ -356,8 +356,8 @@ text(
     radius=0.35,
     name="Badge Camila",
 )
-set_title(s, None, ["Abren un edificio nuevo.", "Cambia todo su barrio."], M, 1.4, 5.75, 2.25, size=36, anchor="t")
-text(s, M, 3.88, 5.65, 1.35, "Su paradero, el almacén, el colegio y el hospital a dos cuadras dependen de esa misma esquina.", size=19, color=BODY, line=1.25, name="Bajada")
+set_title(s, None, ["Tiene todo listo para construir.", "Lleva meses frenada en permisos."], M, 1.4, 5.75, 2.25, size=34, anchor="t")
+text(s, M, 3.88, 5.65, 1.35, "No logra demostrar cómo su obra afecta al paradero, el barrio y el hospital de al lado.", size=19, color=BODY, line=1.25, name="Bajada")
 hline(s, M, 5.45, 2.2, ACC, 2.0)
 
 gx, gy, gw, gh = 6.65, 0.7, 5.98, 5.85
@@ -369,17 +369,17 @@ callout(s, gx + 3.25, gy + 0.28, 2.45, 1.22, ACC, BG, MUTED, INK, ACC, "CALLE DE
 mx, my = anchor_xy("hook", "mid", gx, gy, gw, gh, gcrop)
 callout(s, gx + 0.25, gy + 4.35, 2.55, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SPILL, "CUADRA LLENA", "32 / 32 autos", "HORA PUNTA · ESTIMADO", (mx, my), side="r")
 footer(s, 2, "SIMULACIÓN ESTIMADA · DEMANDA SUPUESTA")
-set_notes(s, "Punteo: Presentar a Camila y su barrio como un pequeño ecosistema (paradero, almacén, colegio, hospital) que se rompe cuando abren una obra nueva. NO nombrar el producto todavía.")
+set_notes(s, "Punteo: Presentar a Camila, jefa de proyecto en una constructora. Tiene financiamiento y planos listos, pero lleva meses frenada porque no puede demostrar cómo su obra afecta al microecosistema del barrio (paradero, almacén, colegio, hospital). NO nombrar el producto todavía.")
 
-# ===== 3 · Problema conectado a barrios enteros (layout lista vertical · CERO mención a REMUS) =====
+# ===== 3 · Dolor de la constructora (layout lista vertical · CERO mención a REMUS) =====
 s = S[2]; clear(s); set_bg(s, BG)
-header(s, "02 · EL PROBLEMA · PASA EN TODO CHILE")
-set_title(s, None, "Nadie mide el microecosistema del barrio", M, 0.60, 11.9, 0.65, size=34)
+header(s, "02 · EL DOLOR DE LA CONSTRUCTORA")
+set_title(s, None, "Sin medir el microecosistema del barrio, te frenan la obra", M, 0.60, 11.9, 0.65, size=31)
 
 rows_p = [
-    (tag(SKY, "PUBLICADO"), "58.000 UF", "Golpe al barrio", "5 buses desviados junto al Hospital Metropolitano."),
-    (tag(AMBER, "EST. PUBLICADO"), "US$ 35M", "Arreglar después", "Cambiar calles con la obra ya hecha cuesta millones."),
-    (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "Permisos frenados (~85 días)", "Sin probar antes que no tapa al vecino, los trámites se traban."),
+    (tag(SKY, "PUBLICADO"), "58.000 UF", "Choque con el entorno", "5 buses desviados junto al Hospital Metropolitano."),
+    (tag(AMBER, "EST. PUBLICADO"), "US$ 35M", "Arreglar después sale carísimo", "Cambiar calles con la obra ya hecha le cuesta millones a la constructora."),
+    (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "Permisos frenados (~85 días)", "Sin probar antes que no tapa al vecino, a la constructora le traban el proyecto."),
 ]
 row_w = W - 2 * M
 for i, (pill, big, sub, desc) in enumerate(rows_p):
@@ -399,14 +399,14 @@ text(
     5.80,
     row_w - 0.64,
     0.90,
-    [[("Se aprueba mirando la avenida y promedios. ", {"bold": True, "color": INK}), ("La esquina, la micro y el hospital quedan fuera.", {"color": SPILL_INK})]],
+    [[("Las constructoras aprueban mirando la avenida. ", {"bold": True, "color": INK}), ("Si la esquina vecina se tapa, pagan el atraso.", {"color": SPILL_INK})]],
     size=18,
     line=1.18,
     anchor="m",
     name="Texto alerta problema",
 )
 footer(s, 3, "FUENTES: MTT · PROVIDENCIA · RED MOVILIDAD")
-set_notes(s, "Punteo improvisable: Nadie mide cómo la obra afecta al microecosistema del barrio. En Costanera Center desviaron 5 buses junto al hospital (58.000 UF) y arreglar después costó US$35M. Y como nadie puede demostrar antes que no va a tapar la calle vecina, las autoridades frenan los permisos: solo 49,9 % sale a tiempo (~85 días). NO nombrar el producto todavía.")
+set_notes(s, "Punteo improvisable: Este es el dolor real de la constructora. No puede demostrar cómo su obra afecta al microecosistema del barrio. En Costanera Center desviaron 5 buses junto al hospital (58.000 UF) y arreglar después costó US$35M. Y como no se prueba antes que no tapa la calle vecina, los permisos se frenan: solo 49,9 % sale a tiempo (~85 días) con capital parado. NO nombrar el producto todavía.")
 
 # ===== 4 · La solución: AQUÍ aparece REMUS por primera vez =====
 s = S[3]; clear(s); set_bg(s, BG)
@@ -436,11 +436,11 @@ round_card(s, M, 5.82, W - 2 * M, 0.92, fill=PANEL, border=BORDER, bw=1.0, radiu
 text(s, M + 0.28, 5.82, 3.6, 0.92, "US$ 37M a 102M", size=30, font=DISPLAY, bold=True, color=ACC, anchor="m", name="Valor cifra")
 text(s, M + 3.95, 5.82, 8.0, 0.92, "Lo que se pierde en atrasos si no se prueba antes (estimado)", size=17, color=BODY, anchor="m", name="Valor etiqueta")
 footer(s, 4, "RESULTADOS EN MENOS DE 1 SEGUNDO")
-set_notes(s, "AQUÍ aparece REMUS por primera vez: hicimos REMUS para que quien construye pueda ver cómo su obra afecta el microecosistema del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después. Por dentro, nuestro motor Karp combina simulación y optimización: prueba cientos de combinaciones de tiempos de semáforo en menos de un segundo, descarta las que tapan el hospital (8->24) y elige la mejor sin empeorar al vecino.")
+set_notes(s, "AQUÍ aparece REMUS por primera vez: hicimos REMUS para que una constructora pueda demostrar cómo su obra afecta el microecosistema del barrio antes de construir, sin frenar permisos ni gastar millones en arreglos después. Por dentro, nuestro motor Karp combina simulación y optimización: prueba cientos de combinaciones de tiempos de semáforo en menos de un segundo, descarta las que tapan el hospital (8->24) y elige la mejor sin empeorar al vecino.")
 
-# ===== 5 · Así cambia la esquina de Camila =====
+# ===== 5 · Lo que ve la constructora =====
 s = S[4]; clear(s); set_bg(s, BG)
-header(s, "04 · ASÍ CAMBIA LA ESQUINA DE CAMILA")
+header(s, "04 · LO QUE VE LA CONSTRUCTORA")
 set_title(s, None, f"{pct[:2]} % menos espera, sin mover el taco", M, 0.58, 11.5, 0.65, size=36)
 
 # Barra visual resumida de cómo optimiza (3 pasos en 1 fila)
@@ -480,10 +480,10 @@ text(s, rx + 0.25, ym + 0.58, pw - 0.5, 0.36, f"Calle de al lado igual: {taj_kar
 footer(s, 5, f"MISMOS {fx(req)} VIAJES · SIN MOVER EL TACO")
 set_notes(s, "DEMO EN VIVO (1:00 min): 1) 1.680 viajes antes (32/32, 288 fuera) -> 2) propuesta fija rechazada (hospital 8->24) -> 3) correr Karp <1 s (-46 %, 1.469 pasan, calle igual 20/22) -> 4) costo de atraso + reporte. Plan B si falla la app: señalar los 3 pasos arriba y estos números sin pedir perdón.")
 
-# ===== 6 · Cuántos barrios cambian al año y quién paga (ligero) =====
+# ===== 6 · Cuántos clientes hay en Chile y quién paga (ligero) =====
 s = S[5]; clear(s); set_bg(s, BG)
-header(s, "05 · CUÁNTOS BARRIOS CAMBIAN AL AÑO")
-set_title(s, None, "1.780 obras al año cambian barrios en Chile", M, 0.62, 11.9, 0.75, size=34)
+header(s, "05 · CUÁNTOS CLIENTES HAY EN CHILE")
+set_title(s, None, "1.780 proyectos al año necesitan este permiso", M, 0.62, 11.9, 0.75, size=34)
 
 picture(s, MEDIA / "image-6-1.png", M, 1.75, 3.9, 3.9, alt="Círculos de tamaño de mercado en Chile")
 text(s, M + 0.5, 1.95, 2.9, 0.6, [[("TODO CHILE", {"font": MONO, "size": 13, "color": MUTED, "bold": True, "spc": 40})], [("US$ 5,3M a 8,9M", {"font": DISPLAY, "size": 18, "bold": True, "color": INK})]], align="c", line=0.95, name="Todo Chile círculo")
@@ -503,7 +503,7 @@ for i, (lbl, big, hi) in enumerate(stats_m):
     text(s, sx + 0.18, 2.52, 2.05, 1.05, big, size=25, font=DISPLAY, bold=True, color=ACC if hi else INK, anchor="m", name=f"{lbl} cifra")
 
 for i, (ttl, desc) in enumerate([
-    ("QUIÉN PAGA", "Inmobiliarias, malls y consultoras. Piloto pagado y plan mensual."),
+    ("QUIÉN PAGA", "Constructoras, inmobiliarias y consultoras. Piloto pagado y plan mensual."),
     ("AUTORIDAD", "Cuida al barrio con datos claros y toma la decisión final."),
 ]):
     bx = rx0 + i * 3.80
@@ -511,7 +511,7 @@ for i, (ttl, desc) in enumerate([
     text(s, bx + 0.24, 4.48, 3.15, 0.32, ttl, size=13, font=MONO, bold=True, color=ACC, spc=60, name=f"{ttl} etiqueta")
     text(s, bx + 0.24, 4.92, 3.15, 1.05, desc, size=16, color=BODY, line=1.22, name=f"{ttl} detalle")
 footer(s, 6, "FUENTES: MTT 2025 · SEA CHILE 2025 · TICKETS SUPUESTOS")
-set_notes(s, "Punteo: Quién paga = inmobiliarias, malls y consultoras (piloto pagado y plan mensual). La autoridad cuida al barrio con datos claros y decide. 1.780 obras al año en Chile, 730 grandes, meta 10 a 15 pilotos Año 1.")
+set_notes(s, "Punteo: Quién paga = constructoras, inmobiliarias y consultoras (piloto pagado y plan mensual). La autoridad cuida al barrio con datos claros y decide. 1.780 proyectos al año necesitan este permiso en Chile, 730 grandes, meta 10 a 15 pilotos Año 1.")
 
 # ===== 7 · Hoy y qué sigue (escaneo en 5 s para 15 s de habla) =====
 s = S[6]; clear(s); set_bg(s, BG)
@@ -582,7 +582,7 @@ text(
     2.1,
     W - 2 * M,
     1.65,
-    "Hoy podemos ver cómo una obra cambia el barrio de Camila antes de construir.",
+    "Camila ya puede probar cómo su obra cambia el barrio antes de construir.",
     size=38,
     font=DISPLAY,
     bold=True,
