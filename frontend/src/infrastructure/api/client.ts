@@ -3,9 +3,11 @@ import type {
 } from "../../domain/types";
 
 import { NETWORK_ERROR_MESSAGE, mapHttpError } from "./errorMessages";
+import type { DecisionBrief } from "../../domain/decisionBrief";
 import type { Accepted, AppApi } from "../../application/ports";
 import type { ExtractionInfo } from "../../application/extractionInfo";
 export type { Accepted };
+export type { DecisionBrief };
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
@@ -73,6 +75,7 @@ export const api = {
   removeAssumptionOverride: (projectId: string, parametro: string) =>
     request<{ project: ProjectDetail; removed: string }>(`/api/projects/${encodeURIComponent(projectId)}/assumption-overrides/${encodeURIComponent(parametro)}`, { method: "DELETE" }),
   explain: (comparison: unknown, signal?: AbortSignal) => request<ExplainResult>("/api/ai/explain", { ...json({ comparison }), signal }),
+  decisionBrief: (options: unknown, signal?: AbortSignal) => request<DecisionBrief>("/api/ai/decision-brief", { ...json({ options }), signal }),
   coverage: () => request<CoverageCollection>("/api/coverage"),
   geocode: (q: string) => request<{ results: GeoResult[] }>(`/api/geocode?q=${encodeURIComponent(q)}`).then((r) => r.results),
   nearestBase: (lat: number, lon: number) => request<NearestBase>(`/api/projects/nearest-base?lat=${lat}&lon=${lon}`),
