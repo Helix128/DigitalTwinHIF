@@ -65,9 +65,9 @@ describe("lectura de respuesta en streaming", () => {
   });
 });
 
-import { readFileSync } from "node:fs";
+import sampleText from "./__fixtures__/overpass-osm-ch-sample.json?raw";
 describe("muestra real de Overpass (overpass.osm.ch, ODbL; salida `out tags geom` con saltos de línea)", () => {
-  const raw = new Uint8Array(readFileSync(new URL("./__fixtures__/overpass-osm-ch-sample.json", import.meta.url)));
+  const raw = new TextEncoder().encode(sampleText);
   const total = (JSON.parse(new TextDecoder().decode(raw)) as { elements: unknown[] }).elements.length;
   it("emite todos los elementos con cualquier corte de bytes", () => {
     for (let cut = 1; cut < raw.length; cut += 7) {

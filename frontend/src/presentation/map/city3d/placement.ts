@@ -164,8 +164,8 @@ export function nearestRoad(polys: readonly Poly[], e: number, n: number): { dis
 
 /** Paleta NEUTRA de carrocerías (sin colores de tráfico ni de acento: el estado de cola lo dicen la calzada y los textos). */
 export const CAR_TINTS: readonly (readonly [number, number, number])[] = [
-  [0.92, 0.92, 0.92], [0.78, 0.8, 0.83], [0.58, 0.6, 0.64], [0.38, 0.4, 0.43],
-  [0.86, 0.83, 0.77], [0.68, 0.7, 0.74], [0.3, 0.32, 0.36], [0.8, 0.76, 0.7],
+  [1, 1, 1], [0.86, 0.88, 0.9], [0.7, 0.72, 0.76], [0.52, 0.54, 0.58],
+  [0.94, 0.92, 0.86], [0.8, 0.82, 0.86], [0.4, 0.42, 0.46], [0.9, 0.86, 0.8],
 ];
 export const carTint = (seed: number) => CAR_TINTS[seed % CAR_TINTS.length];
 

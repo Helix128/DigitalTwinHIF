@@ -1,10 +1,10 @@
 /**
  * Capa custom MapLibre con three.js (carga diferida con import()). Comparte el contexto GL del mapa; un InstancedMesh
  * por modelo (un draw call por tipo), buffers preasignados y material único con vertexColors + tinte por instancia.
- * Marco de modelo: Y-arriba, +X adelante, metros. La matriz de MapLibre (mercator) se compone en doble precisión en la CPU
+ * Material sin luces con sombreado horneado. Marco de modelo: Y-arriba, +X adelante, metros. La matriz de MapLibre (mercator) se compone en doble precisión en la CPU
  * (origen + escala) y el grupo solo aplica la reflexión (x,y,z)→(x,z,y), de modo que three invierte la orientación de caras.
  */
-import { Camera, Color, DirectionalLight, DynamicDrawUsage, Group, HemisphereLight, InstancedMesh, LinearSRGBColorSpace, Matrix4, MeshLambertMaterial, Object3D, Scene, WebGLRenderer, type BufferGeometry } from "three";
+import { Camera, Color, DynamicDrawUsage, Group, InstancedMesh, LinearSRGBColorSpace, Matrix4, MeshBasicMaterial, Object3D, Scene, WebGLRenderer, type BufferGeometry } from "three";
 import type { CustomLayerInterface, Map as MlMap } from "maplibre-gl";
 import type { LonLat } from "../../../domain/osm";
 import { busGeometry, carGeometry, externalQueueGeometry, shelterGeometry, signalGeometry, treeGeometry } from "./models";
@@ -24,6 +24,22 @@ export interface CityLayerHandle {
 
 const PURPLE = new Color(0.66, 0.33, 0.97);
 
+/**
+ * Sombreado horneado en el color de vértice (luz fija desde el sur-oeste y arriba, marco de modelo E,U,S): material sin
+ * luces ⇒ sin dependencia de uniformes de iluminación del contexto compartido y un único programa de shader barato.
+ */
+function bakeShade(g: BufferGeometry): void {
+  const n = g.getAttribute("normal"), c = g.getAttribute("color");
+  if (!n || !c) return;
+  const L = [-0.35, 0.82, 0.45], len = Math.hypot(L[0], L[1], L[2]);
+  for (let i = 0; i < n.count; i++) {
+    const d = Math.max(0, (n.getX(i) * L[0] + n.getY(i) * L[1] + n.getZ(i) * L[2]) / len);
+    const k = 0.58 + 0.5 * d;
+    c.setXYZ(i, Math.min(1, c.getX(i) * k), Math.min(1, c.getY(i) * k), Math.min(1, c.getZ(i) * k));
+  }
+  c.needsUpdate = true;
+}
+
 export function createCityLayer(origin: LonLat): CityLayerHandle {
   const om = mercatorOf(origin.lon, origin.lat);
   let map: MlMap | null = null, renderer: WebGLRenderer | null = null;
@@ -32,17 +48,14 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
   group.matrixAutoUpdate = false;
   group.matrix.set(1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1); // reflexión y↔z
   scene.add(group);
-  scene.add(new HemisphereLight(0xffffff, 0x8b93a1, 1.6));
-  const sun = new DirectionalLight(0xffffff, 2.2);
-  sun.position.set(-0.5, 0.6, 1); // este, sur, arriba (marco mercator)
-  scene.add(sun);
   // Base mercator (doble precisión): T(origen) · S(1 m).
   const base = new Matrix4().makeTranslation(om.x, om.y, 0).multiply(new Matrix4().makeScale(om.meter, om.meter, om.meter));
   const mvp = new Matrix4(), main = new Matrix4();
 
-  const material = new MeshLambertMaterial({ vertexColors: true });
+  const material = new MeshBasicMaterial({ vertexColors: true });
   const geos: BufferGeometry[] = [];
   const mk = (g: BufferGeometry, max: number) => {
+    bakeShade(g);
     geos.push(g);
     const m = new InstancedMesh(g, material, max);
     m.instanceMatrix.setUsage(DynamicDrawUsage);
