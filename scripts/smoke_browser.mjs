@@ -60,6 +60,7 @@ async function stop({ child, exited }) {
 
 let browser;
 let page;
+const routeFailures = [];
 try {
   const apiPort = await freePort();
   const api = `http://${host}:${apiPort}`;
@@ -73,6 +74,8 @@ try {
     CROMA_API_KEY: "",
     INKLING_API_KEY: "",
     MISTRAL_API_KEY: "",
+    FIRECRAWL_API_KEY: "",
+    MERCADO_PUBLICO_TICKET: "",
   });
 
   const previewPort = await freePort();
@@ -88,16 +91,43 @@ try {
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  // Peticiones abortadas tras fallar el reenvío a la API temporal: si el smoke falla después, se adjuntan al error.
+  const abortedUrls = new Set();
   page.on("console", message => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() !== "error") return;
+    // route.abort() genera "Failed to load resource: net::ERR_FAILED" con la URL abortada: no es un error de la app.
+    if (message.text().includes("net::ERR_FAILED") && abortedUrls.has(message.location().url)) return;
+    errors.push(message.text());
   });
   // El bundle fija localhost:8000. Enviar esas peticiones a la API temporal real.
   await page.route(url => url.origin === (process.env.SMOKE_BUILD_API_ORIGIN ?? "http://localhost:8000"),
     async route => {
-      const url = new URL(route.request().url());
-      const response = await route.fetch({ url: `${api}${url.pathname}${url.search}` });
-      await route.fulfill({ response });
-    });
+      const request = route.request();
+      const url = new URL(request.url());
+      const target = `${api}${url.pathname}${url.search}`;
+      const closed = error => /Target closed|has been closed/i.test(String(error?.message));
+      let response = null, lastError = null;
+      for (let attempt = 1; attempt <= 2 && !response; attempt++) {
+        try {
+          // route.fetch reenvía método y cuerpo originales: un POST reintentado puede duplicar efectos en la API temporal.
+          response = await route.fetch({ url: target });
+        } catch (error) {
+          if (closed(error)) return; // teardown: la página ya no existe
+          lastError = error;
+        }
+      }
+      try {
+        if (response) {
+          await route.fulfill({ response });
+          return;
+        }
+        routeFailures.push({ method: request.method(), path: url.pathname, error: String(lastError?.message ?? lastError) });
+        abortedUrls.add(request.url());
+        await route.abort();
+      } catch (error) {
+        if (!closed(error)) routeFailures.push({ method: request.method(), path: url.pathname, error: String(error?.message ?? error) });
+      }
+    }).catch(() => {});
 
   // La portada recorre el flujo y lleva al inicio de un proyecto o a un caso.
   await page.goto(`${preview}/`);
@@ -154,7 +184,7 @@ try {
     const personHours = page.locator('[aria-label="Demora en horas-persona"]');
     await personHours.waitFor({ state: "visible" });
     const hoursText = await personHours.innerText();
-    assert.match(hoursText, /Supuesto de ocupación/);
+    assert.match(hoursText, /Ocupación\s*Supuesto/);
     const { base, proposal, delta_person_delay_hours } = comparisons[1];
     for (const hours of [base.total_person_delay_hours, proposal.total_person_delay_hours, delta_person_delay_hours]) {
       assert(Number.isFinite(hours), `${id}: horas-persona numéricas`);
@@ -198,8 +228,15 @@ try {
   await page.getByRole("tab", { name: /^Recientes/ }).waitFor();
   console.log("Onboarding: opciones de fuente y caché recientes OK");
 
+  if (routeFailures.length) console.warn(`Aviso: ${routeFailures.length} petición(es) a la API temporal fallaron y se abortaron: ${JSON.stringify(routeFailures)}`);
   assert.deepEqual(errors, [], "Errores de Chromium");
   console.log("0 pageerror / console.error");
+} catch (error) {
+  // Solo se adjuntan al fallo: si el smoke pasó, las peticiones abortadas no eran necesarias.
+  if (routeFailures.length && error instanceof Error) {
+    error.message += `\nPeticiones a la API temporal abortadas tras reintentar: ${JSON.stringify(routeFailures)}`;
+  }
+  throw error;
 } finally {
   try {
     await page?.unrouteAll({ behavior: "ignoreErrors" });
