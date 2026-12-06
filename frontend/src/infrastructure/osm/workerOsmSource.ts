@@ -94,6 +94,17 @@ export function createWorkerOsmSource(endpointsOrOpts: string[] | WorkerOsmSourc
         worker.postMessage({ type: "start", tiles, endpoints } satisfies WorkerIn);
       });
     },
+    seedFromVectorTiles(req: Omit<SupplementalGeoRequest, "signal">): SupplementalGeoResult {
+      const map = req.getVectorMap?.();
+      if (!map) return { features: [], roadsCount: 0, sources: [] };
+      const vt = extractVectorTileFallback(map, req.existingFeatures, { bbox: req.bbox });
+      const hasData = vt.buildings.length > 0 || vt.roads.length > 0;
+      return {
+        features: vt.buildings,
+        roadsCount: vt.roads.length,
+        sources: hasData ? ["vector_tiles"] : [],
+      };
+    },
     loadFallback(req: SupplementalGeoRequest): Promise<SupplementalGeoResult> {
       return runMultiSourceFallback(req, opts.chileFallback);
     },

@@ -1,12 +1,13 @@
 import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 
-export const LOD_NEAR_M = 650;
-export const LOD_MID_M = 1100;
-export const LOD_FAR_M = 1400;
+export const LOD_NEAR_M = 700;
+export const LOD_MID_M = 1250;
+export const LOD_FAR_M = 1800;
+export const LOD_HORIZON_M = 2300;
 export const ENTER_DURATION_MS = 520;
 export const EXIT_DURATION_MS = 420;
 
-export type BuildingLodTier = 0 | 1 | 2;
+export type BuildingLodTier = 0 | 1 | 2 | 3;
 
 export function easeOutExpo(t: number): number {
   if (t <= 0) return 0;
@@ -90,7 +91,7 @@ function simplifyToBoundingPolygon(geometry: Geometry, bounds: readonly [number,
 }
 
 /**
- * Aplica 3 niveles de LoD horizontales (independientes del zoom) según distancia al centro.
+ * Aplica 4 niveles de LoD horizontales (independientes del zoom) según distancia al centro.
  * Devuelve copias inmutables con `lod_tier`.
  */
 export function applyBuildingLod(features: readonly Feature[], center?: { lon: number; lat: number }): Feature[] {
@@ -112,7 +113,7 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
     const cLon = (bounds[0] + bounds[2]) * 0.5;
     const cLat = (bounds[1] + bounds[3]) * 0.5;
     const distM = horizontalDistanceM(cLon, cLat, center);
-    if (distM > LOD_FAR_M) continue;
+    if (distM > LOD_HORIZON_M) continue;
 
     const height = Number(feature.properties?.height ?? 9);
 
@@ -128,7 +129,7 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
     }
 
     if (distM <= LOD_MID_M) {
-      if (height < 4.5) continue;
+      if (height < 5) continue;
       result.push({
         ...feature,
         properties: {
@@ -139,13 +140,26 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
       continue;
     }
 
-    if (height < 12) continue;
+    if (distM <= LOD_FAR_M) {
+      if (height < 10) continue;
+      result.push({
+        ...feature,
+        geometry: simplifyToBoundingPolygon(feature.geometry, bounds),
+        properties: {
+          ...(feature.properties ?? {}),
+          lod_tier: 2 satisfies BuildingLodTier,
+        },
+      });
+      continue;
+    }
+
+    if (height < 22) continue;
     result.push({
       ...feature,
       geometry: simplifyToBoundingPolygon(feature.geometry, bounds),
       properties: {
         ...(feature.properties ?? {}),
-        lod_tier: 2 satisfies BuildingLodTier,
+        lod_tier: 3 satisfies BuildingLodTier,
       },
     });
   }

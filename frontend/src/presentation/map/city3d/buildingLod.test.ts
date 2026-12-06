@@ -5,6 +5,7 @@ import {
   ENTER_DURATION_MS,
   EXIT_DURATION_MS,
   LOD_FAR_M,
+  LOD_HORIZON_M,
   LOD_MID_M,
   LOD_NEAR_M,
   applyBuildingLod,
@@ -60,20 +61,25 @@ describe("easeOutExpo", () => {
 });
 
 describe("applyBuildingLod", () => {
-  it("etiqueta lod_tier=0 sin centro y aplica los 3 tramos de distancia sin depender del zoom", () => {
+  it("etiqueta lod_tier=0 sin centro y aplica los 4 tramos de distancia sin depender del zoom", () => {
     const nearSmall = makePolyAtOffset("near-small", 200, 3.5);
-    const midSmall = makePolyAtOffset("mid-small", (LOD_NEAR_M + LOD_MID_M) / 2, 4.0);
+    const midSmall = makePolyAtOffset("mid-small", (LOD_NEAR_M + LOD_MID_M) / 2, 4.9);
     const midMed = makePolyAtOffset("mid-med", (LOD_NEAR_M + LOD_MID_M) / 2, 10.0, true);
-    const farLow = makePolyAtOffset("far-low", (LOD_MID_M + LOD_FAR_M) / 2, 11.5);
-    const farSkyline = makePolyAtOffset("far-skyline", (LOD_MID_M + LOD_FAR_M) / 2, 24.0, true);
-    const beyond = makePolyAtOffset("beyond", LOD_FAR_M + 80, 40.0);
+    const farLow = makePolyAtOffset("far-low", (LOD_MID_M + LOD_FAR_M) / 2, 9.5);
+    const farSkyline = makePolyAtOffset("far-skyline", (LOD_MID_M + LOD_FAR_M) / 2, 14.0, true);
+    const horizonLow = makePolyAtOffset("horizon-low", (LOD_FAR_M + LOD_HORIZON_M) / 2, 21.0);
+    const horizonTower = makePolyAtOffset("horizon-tower", (LOD_FAR_M + LOD_HORIZON_M) / 2, 36.0, true);
+    const beyond = makePolyAtOffset("beyond", LOD_HORIZON_M + 80, 60.0);
 
     const noCenter = applyBuildingLod([nearSmall, beyond]);
     expect(noCenter).toHaveLength(2);
     expect(noCenter[0].properties?.lod_tier).toBe(0);
     expect(noCenter[1].properties?.lod_tier).toBe(0);
 
-    const lod = applyBuildingLod([nearSmall, midSmall, midMed, farLow, farSkyline, beyond], CENTER);
+    const lod = applyBuildingLod(
+      [nearSmall, midSmall, midMed, farLow, farSkyline, horizonLow, horizonTower, beyond],
+      CENTER,
+    );
     const byId = new Map(lod.map((f) => [String(f.id), f]));
 
     expect(byId.get("near-small")?.properties?.lod_tier).toBe(0);
@@ -82,11 +88,18 @@ describe("applyBuildingLod", () => {
     expect((byId.get("mid-med")?.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(7);
 
     expect(byId.has("far-low")).toBe(false);
-    const skyline = byId.get("far-skyline");
-    expect(skyline?.properties?.lod_tier).toBe(2);
-    const simplifiedRing = (skyline?.geometry as GeoJSON.Polygon).coordinates[0];
-    expect(simplifiedRing).toHaveLength(5);
-    expect(simplifiedRing[0]).toEqual(simplifiedRing[4]);
+    const farBld = byId.get("far-skyline");
+    expect(farBld?.properties?.lod_tier).toBe(2);
+    const simplifiedFar = (farBld?.geometry as GeoJSON.Polygon).coordinates[0];
+    expect(simplifiedFar).toHaveLength(5);
+    expect(simplifiedFar[0]).toEqual(simplifiedFar[4]);
+
+    expect(byId.has("horizon-low")).toBe(false);
+    const tower = byId.get("horizon-tower");
+    expect(tower?.properties?.lod_tier).toBe(3);
+    const simplifiedTower = (tower?.geometry as GeoJSON.Polygon).coordinates[0];
+    expect(simplifiedTower).toHaveLength(5);
+    expect(simplifiedTower[0]).toEqual(simplifiedTower[4]);
 
     expect(byId.has("beyond")).toBe(false);
   });

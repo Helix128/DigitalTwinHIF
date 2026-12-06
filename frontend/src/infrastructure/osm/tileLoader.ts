@@ -27,14 +27,14 @@ export interface TileLoaderOptions {
 }
 
 /**
- * Carga teselas en orden (espiral), concurrencia ≤ 2, caché por tesela con TTL, reintento con backoff exponencial
- * ante 429/5xx/timeouts y rotación con salud por espejo. Emite lotes agregados (≤ 1 por `batchIntervalMs`, por defecto 250 ms ⇒ ≤ 4/s).
+ * Carga teselas en orden (espiral), concurrencia ≤ 4, caché por tesela con TTL, reintento con backoff exponencial
+ * ante 429/5xx/timeouts y rotación con salud por espejo. Emite lotes agregados (≤ 1 por `batchIntervalMs`, por defecto 100 ms).
  * Resuelve con el nº de teselas fallidas; si se aborta, resuelve sin emitir más.
  */
 export async function loadTiles(opts: TileLoaderOptions, deps: TileLoaderDeps): Promise<{ failed: number; done: number }> {
   const { tiles, endpoints, signal } = opts;
-  const concurrency = Math.max(1, Math.min(2, opts.concurrency ?? 2));
-  const maxAttempts = opts.maxAttempts ?? 4, backoff = opts.backoffMs ?? 1000, interval = opts.batchIntervalMs ?? 250;
+  const concurrency = Math.max(1, Math.min(4, opts.concurrency ?? 4));
+  const maxAttempts = opts.maxAttempts ?? 4, backoff = opts.backoffMs ?? 1000, interval = opts.batchIntervalMs ?? 100;
   const baseCooldownMs = opts.mirrorCooldownMs ?? 15_000;
 
   let done = 0, failed = 0, cached = 0, next = 0;

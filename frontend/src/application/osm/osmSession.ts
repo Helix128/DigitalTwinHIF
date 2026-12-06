@@ -1,5 +1,5 @@
 import type { Network } from "../../domain/types";
-import { osmTileKey, type Bbox, type OsmTile } from "../../domain/osm";
+import { osmTileKey, type Bbox, type OsmFeature, type OsmTile } from "../../domain/osm";
 import type { GeodataSourceId, OsmBatch, OsmSource, VectorTileQueryLike } from "./ports";
 import {
   CityAccumulator,
@@ -13,9 +13,9 @@ import {
 
 export const SPARSE_BUILDING_THRESHOLD = 8;
 export const VIEWPORT_MIN_ZOOM = 13.5;
-export const BUILDING_STREAM_RADIUS_M = 1300;
-export const MAX_VIEWPORT_TILES = 64;
-export const MAX_ACTIVE_TILES = 96;
+export const BUILDING_STREAM_RADIUS_M = 2200;
+export const MAX_VIEWPORT_TILES = 96;
+export const MAX_ACTIVE_TILES = 144;
 
 export function fixedRadiusBbox(
   lon: number,
@@ -78,6 +78,45 @@ export function mergeSources(list: readonly GeodataSourceId[]): GeodataSourceId[
     }
   }
   return out;
+}
+
+function featureCentroid(f: OsmFeature): { lon: number; lat: number } | null {
+  if (f.k === "t" || f.k === "s") return { lon: f.x, lat: f.y };
+  if (f.r.length < 2) return null;
+  let sumLon = 0;
+  let sumLat = 0;
+  let count = 0;
+  for (let i = 0; i + 1 < f.r.length; i += 2) {
+    const lon = f.r[i];
+    const lat = f.r[i + 1];
+    if (Number.isFinite(lon) && Number.isFinite(lat)) {
+      sumLon += lon;
+      sumLat += lat;
+      count++;
+    }
+  }
+  return count > 0 ? { lon: sumLon / count, lat: sumLat / count } : null;
+}
+
+function tileKeyForFeature(
+  f: OsmFeature,
+  desiredTiles: readonly OsmTile[],
+  fallbackKey: string,
+): string {
+  const c = featureCentroid(f);
+  if (c) {
+    for (const t of desiredTiles) {
+      if (
+        c.lon >= t.bbox.west &&
+        c.lon <= t.bbox.east &&
+        c.lat >= t.bbox.south &&
+        c.lat <= t.bbox.north
+      ) {
+        return osmTileKey(t.bbox);
+      }
+    }
+  }
+  return fallbackKey;
 }
 
 function addBatchFeatures(
@@ -325,6 +364,45 @@ export class OsmCitySession {
       return;
     }
 
+    const vpBbox: Bbox = {
+      west: viewport.bbox[0],
+      south: viewport.bbox[1],
+      east: viewport.bbox[2],
+      north: viewport.bbox[3],
+    };
+
+    // Siembra síncrona a 0 ms desde teselas vectoriales ya cargadas en MapLibre antes de esperar a Overpass.
+    if (this.source.seedFromVectorTiles && this.getVectorMap?.()) {
+      try {
+        const seed = this.source.seedFromVectorTiles({
+          bbox: vpBbox,
+          existingFeatures: this.acc.buildingFeatures(),
+          getVectorMap: () => this.getVectorMap?.(),
+        });
+        if (seed.features.length > 0) {
+          const fallbackKey = osmTileKey(missingTiles[0].bbox);
+          const grouped = new Map<string, OsmFeature[]>();
+          for (const f of seed.features) {
+            const k = tileKeyForFeature(f, desiredTiles, fallbackKey);
+            let arr = grouped.get(k);
+            if (!arr) {
+              arr = [];
+              grouped.set(k, arr);
+            }
+            arr.push(f);
+          }
+          for (const [k, feats] of grouped) {
+            this.acc.addForTile(k, feats);
+          }
+          this.extraSources.add("vector_tiles");
+          for (const s of seed.sources) this.extraSources.add(s);
+          if (seed.roadsCount) this.vectorRoads = Math.max(this.vectorRoads, seed.roadsCount);
+        }
+      } catch {
+        /* graceful fail */
+      }
+    }
+
     const ac = new AbortController();
     const missingKeys = missingTiles.map((t) => osmTileKey(t.bbox));
     const batchEntry: InflightBatch = { ac, keys: missingKeys };
@@ -333,14 +411,8 @@ export class OsmCitySession {
 
     const desiredCount = desiredTiles.length;
     const loadedAlready = desiredCount - missingTiles.length;
-    const vpBbox: Bbox = {
-      west: viewport.bbox[0],
-      south: viewport.bbox[1],
-      east: viewport.bbox[2],
-      north: viewport.bbox[3],
-    };
 
-    // Emit immediate eviction update + loading progress.
+    // Emit immediate eviction update + instant vector-tile seed + loading progress.
     this.emit(loadedAlready, 0, desiredCount, 0, "loading", mergeSources(["overpass", ...this.extraSources]));
 
     let lastCached = 0;
