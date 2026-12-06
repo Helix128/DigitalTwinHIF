@@ -539,6 +539,7 @@
   "data_gaps": [
     "Cronograma efectivo y cierres de pista diarios durante la obra de Holanda.",
     "Registros de demora de ambulancias o bloqueo de acceso asistencial.",
-    "Mediciones de MP10/MP2.5 en fachada del hospital (SINCA mide estación exterior)."
+    "Mediciones de MP10/MP2.5 en fachada del hospital (SINCA mide estación exterior).",
+    "Longitud y almacenamiento de los tramos (`length_m`, `storage_capacity_veh`): son valores del caso, sin fuente de largo útil de fila. En 3 de 4 tramos `length_m` difiere más de 20 % de la longitud del trazado dibujado, y `lk_ab_holanda_out` no ancla en su intersección. Se tratan como supuesto hasta contrastarlos con OSM o cartografía."
   ]
 }

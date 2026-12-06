@@ -830,6 +830,8 @@
   "data_gaps": [
     "Aforos vehiculares y peatonales por giro en hora punta (solicitud formal pendiente ante UOCT/Seremitt).",
     "Programación semafórica vigente exacta (fases, ciclos y desfases) de ambos cruces.",
-    "Ocupación observada por bus en los recorridos Red Movilidad del tramo."
+    "Ocupación observada por bus en los recorridos Red Movilidad del tramo.",
+    "Flujo de buses de Andrés Bello: los 120 veh/h de `bus_red` son supuesto. La caché de Croma (vigencia 2026-11-16) da frecuencias solo para 5 de 16 recorridos y suma unos 40,6 veh/h en 16:30–18:30 como piso, no como flujo observado; falta el sentido y la franja real del horizonte, y los recorridos no se asocian de forma unívoca al tramo.",
+    "Longitud y almacenamiento de los tramos (`length_m`, `storage_capacity_veh`): son valores del caso, sin fuente de largo útil de fila. En 5 de 6 tramos `length_m` difiere más de 20 % de la longitud del trazado dibujado, y el almacenamiento no sigue la fórmula de `osm_network_builder.py`. Se tratan como supuesto hasta contrastarlos con OSM o cartografía."
   ]
 }
