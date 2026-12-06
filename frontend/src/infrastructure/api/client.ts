@@ -4,6 +4,7 @@ import type {
 
 import { NETWORK_ERROR_MESSAGE, mapHttpError } from "./errorMessages";
 import type { Accepted, AppApi } from "../../application/ports";
+import type { ExtractionInfo } from "../../application/extractionInfo";
 export type { Accepted };
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
@@ -93,8 +94,8 @@ export const api = {
     return request<{ document: SourceDocument }>("/api/documents/upload", { method: "POST", body: fd }).then((r) => r.document);
   },
   recentDocuments: () => request<{ documents: SourceDocument[] }>("/api/documents/recent").then((r) => r.documents),
-  projectDraft: (documentIds: string[], instrucciones: string) =>
-    request<{ draft: ProjectDraft; documents: SourceDocument[]; pipeline: DraftPipeline }>("/api/ai/project-draft", json({ document_ids: documentIds, instrucciones })),
+  projectDraft: (documentIds: string[], tipo = "") =>
+    request<{ draft: ProjectDraft; documents: SourceDocument[]; pipeline: DraftPipeline; extraction?: ExtractionInfo }>("/api/ai/project-draft", json({ document_ids: documentIds, tipo })),
   refineProposal: (caseId: string, proposal: ProposalPatch, instruccion: string) =>
     request<{ draft: ProposalPatch; pipeline?: DraftPipeline | null }>("/api/ai/refine-proposal", json({ case_id: caseId, proposal, instruccion })),
   health: () => request<{ status: string }>("/health"),

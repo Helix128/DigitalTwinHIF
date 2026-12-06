@@ -105,7 +105,8 @@ class PublicPreviewRequest(BaseModel):
 
 class ProjectDraftRequest(BaseModel):
     document_ids: list[str] = Field(default_factory=list, max_length=25)
-    instrucciones: str = Field(default="", max_length=2000)
+    instrucciones: str = Field(default="", max_length=2000)  # compatibilidad: nota opcional; las reglas las arma el sistema
+    tipo: str = Field(default="", max_length=80)  # tipo ya elegido (id de catálogo o etiqueta libre)
 
 
 class RefineRequest(BaseModel):
@@ -210,7 +211,7 @@ async def project_draft(req: ProjectDraftRequest) -> dict:
             default_library().get("project_draft"),
             tool_model=get_draft_tool_model(),
         )
-        draft, docs = await uc.execute(req.document_ids, req.instrucciones)
+        draft, docs, plan = await uc.execute_detailed(req.document_ids, req.instrucciones, req.tipo)
     except _ERRORS as exc:
         raise _http(exc) from exc
     return {
@@ -221,6 +222,15 @@ async def project_draft(req: ProjectDraftRequest) -> dict:
         },
         "documents": [asdict(d) for d in docs],
         "pipeline": _pipeline(ocr, text),
+        "extraction": {
+            "tipo_detectado": plan.tipo_label,
+            "perfil_id": plan.profile.id,
+            "perfil": plan.profile.label,
+            "base_tipo": plan.profile.base_tipo,
+            "origen": plan.origen,
+            "reglas": list(plan.reglas),
+            "estado": "supuesto",
+        },
     }
 
 

@@ -54,6 +54,9 @@ CATALOG: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("centro_distribucion", "Centro de distribución", "acceso", ("distribucion", "cd ", "logistico")),
     ("parque", "Parque", "barrio", ("parque", "plaza")),
     ("recinto_deportivo", "Recinto deportivo", "acceso", ("gimnasio", "deportivo", "cancha")),
+    ("aeropuerto", "Aeropuerto", "barrio", ("aeropuerto", "aerodromo", "terminal aereo", "vuelos")),
+    ("puerto", "Puerto o terminal de carga", "acceso", ("puerto", "portuario", "muelle", "contenedores")),
+    ("autopista", "Autopista o concesión vial", "corredor", ("autopista", "concesion", "peaje", "ruta")),
 )
 _BY_ID = {c[0]: c for c in CATALOG}
 

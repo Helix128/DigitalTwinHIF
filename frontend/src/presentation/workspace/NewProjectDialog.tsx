@@ -7,7 +7,8 @@ import { LocationPicker } from "../map/LocationPicker";
 import { IconClose } from "../ui/icons";
 import { LoadingBanner, LoadingBar, SkeletonLines, Spinner } from "../ui/Loading";
 import { TypePicker, fromType, type Chosen } from "./TypePicker";
-import { GROUPS, PROJECT_TYPES, norm, typeById } from "../../application/projectTypes";
+import { PROJECT_TYPES, norm } from "../../application/projectTypes";
+import { choiceFromExtraction, originLabel, type ExtractionInfo } from "../../application/extractionInfo";
 import { AreaPanel, useAreaZone, type AreaTipo } from "./AreaPanel";
 import { PANEL } from "./Surface";
 import { TabList } from "./Tabs";
@@ -318,7 +319,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [recentError, setRecentError] = useState(false);
   const [url, setUrl] = useState("");
-  const [instr, setInstr] = useState("");
+  const [extraction, setExtraction] = useState<ExtractionInfo | null>(null);
   const [loadingDoc, setLoadingDoc] = useState<string | null>(null);
   const [addingMany, setAddingMany] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number; ok: number } | null>(null);
@@ -494,7 +495,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     const selectedTitle = previewStack[0]?.hit.title ?? "";
     setWorking(true); setErr(null); setPreviewStack([]);
     try {
-      const r = await api.projectDraft(docs.map((d) => d.id), instr);
+      const r = await api.projectDraft(docs.map((d) => d.id), chosen?.label ?? "");
       const e: Edit = {};
       for (const [k] of EDIT_GROUPS) e[k] = asList(r.draft[k]);
       e.nombre = asList(r.draft.nombre); e.ubicacion = asList(r.draft.ubicacion);
@@ -505,7 +506,10 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       setComuna((c) => c || r.draft.location?.comuna?.value || "");
       setRangoHorario(e.rango_horario[0]?.value ?? "");
       setHorizonte(e.horizonte[0]?.value ?? "");
-      setChosen(detectType([e.nombre[0]?.value, e.ubicacion[0]?.value, ...(e.accesos ?? []).map((c) => c.value)].filter(Boolean).join(" "), e.nombre[0]?.value ?? ""));
+      setExtraction(r.extraction ?? null);
+      const byText = detectType([e.nombre[0]?.value, e.ubicacion[0]?.value, ...(e.accesos ?? []).map((c) => c.value)].filter(Boolean).join(" "), e.nombre[0]?.value ?? "");
+      const byAi = r.extraction ? detectType(r.extraction.tipo_detectado, r.extraction.tipo_detectado) : null;
+      setChosen(choiceFromExtraction(r.extraction, byAi?.catalogId ? byAi : null) ?? byText);
       const where = (r.draft.location?.address?.value || e.ubicacion[0]?.value || "").trim();
       const district = (r.draft.location?.comuna?.value || "").trim();
       const projectName = (selectedTitle || e.nombre[0]?.value || "").replace(/^(?:primera|segunda|tercera|cuarta|quinta)\s+concesi[oó]n\s+/i, "").trim();
@@ -805,9 +809,10 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                       <span className="min-w-0 flex-1 truncate" title={d.title}>{d.title}</span><StatusBadge status={d.status} />
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDocs((x) => x.filter((y) => y.id !== d.id))} aria-label={`Quitar ${d.title}`}>Quitar</button>
                     </li>))}</ul>
-                  <Field id="np-instr" label="Indicaciones de extracción (opcional)">
-                    <textarea id="np-instr" value={instr} onChange={(e) => setInstr(e.target.value)} rows={2} className="field w-full p-2 text-body" placeholder="p. ej.: extrae rango horario, horizonte, supuestos de ocupación y mitigaciones en Holanda" />
-                  </Field>
+                  <details className="mt-2 text-body">
+                    <summary className="cursor-pointer text-ink-muted">Qué buscará la IA</summary>
+                    <p className="mt-1 text-ink-muted">Primero identifica el tipo de proyecto y luego busca, con cita por página, la punta horaria propia de ese tipo, horizonte, demanda, accesos, mitigaciones y supuestos.</p>
+                  </details>
                 </div>
               )}
               {working && <LoadingBanner compact className="mt-2" title={`Analizando ${docs.length} documento(s)…`} detail="Extrayendo ubicación, rango horario, horizonte y supuestos con citas por página." />}
@@ -855,11 +860,14 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               </div>}
               {mode === "existente" && (
                 <div className="mt-2">
-                  <label htmlFor="np-tipo-sel" className="label block text-body font-semibold">Tipo de lugar</label>
-                  <select id="np-tipo-sel" className="field mt-1 w-full px-2 py-1.5" value={chosen?.catalogId ?? ""} onChange={(e) => { const t = typeById(e.target.value); if (t) setChosen(fromType(t)); }}>
-                    {!chosen?.catalogId && <option value="">{chosen?.label ?? "Elige un tipo"}</option>}
-                    {GROUPS.map((g) => <optgroup key={g} label={g}>{PROJECT_TYPES.filter((p) => p.group === g).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>)}
-                  </select>
+                  <TypePicker compact value={chosen} onChange={setChosen} />
+                  {extraction && (
+                    <details className="mt-1 text-body">
+                      <summary className="cursor-pointer text-ink-muted">Tipo detectado: {extraction.tipo_detectado} · reglas aplicadas</summary>
+                      <ul className="mt-1 list-disc pl-5 text-ink-muted">{extraction.reglas.map((r) => <li key={r}>{r}</li>)}</ul>
+                      <p className="mt-1 text-meta text-ink-subtle">Tipo {originLabel(extraction.origen)}. Todo lo extraído queda como supuesto hasta verificarlo.</p>
+                    </details>
+                  )}
                 </div>
               )}
               <AreaPanel z={z} pt={pt} address={address} onAddress={setAddress} addressRequired addressDescribedBy={blockedReason && !address.trim() ? "np-next-reason" : undefined} />

@@ -7,7 +7,7 @@ import type { BaseTipo } from "../domain/types";
 export type { BaseTipo };
 export interface ProjectType { id: string; group: string; label: string; line: string; base: BaseTipo; words: string[]; featured?: boolean }
 
-export const GROUPS = ["Comercio", "Salud", "Educación", "Vivienda", "Oficinas", "Transporte público", "Vialidad", "Eventos", "Industria y logística", "Equipamiento"] as const;
+export const GROUPS = ["Comercio", "Salud", "Educación", "Vivienda", "Oficinas", "Transporte público", "Vialidad", "Eventos", "Industria y logística", "Equipamiento", "Infraestructura mayor"] as const;
 
 const t = (id: string, group: (typeof GROUPS)[number], label: string, base: BaseTipo, line: string, words: string[], featured = false): ProjectType => ({ id, group, label, base, line, words, featured });
 
@@ -43,6 +43,9 @@ export const PROJECT_TYPES: ProjectType[] = [
   t("centro_distribucion", "Industria y logística", "Centro de distribución", "acceso", "Flujo grande de camiones y personal.", ["logistico", "distribucion", "despacho", "cd"]),
   t("parque", "Equipamiento", "Parque", "barrio", "Visitas en fines de semana.", ["plaza", "areas verdes", "paseo"]),
   t("recinto_deportivo", "Equipamiento", "Recinto deportivo", "acceso", "Gimnasio o cancha con estacionamiento.", ["gimnasio", "cancha", "deportivo", "piscina"]),
+  t("aeropuerto", "Infraestructura mayor", "Aeropuerto", "barrio", "Terminal de pasajeros con accesos y estacionamientos.", ["aerodromo", "terminal aereo", "vuelos", "aeroportuario"]),
+  t("puerto", "Infraestructura mayor", "Puerto o terminal de carga", "acceso", "Ingreso y salida de camiones de un recinto portuario.", ["portuario", "muelle", "contenedores", "naves"]),
+  t("autopista", "Infraestructura mayor", "Autopista o concesión vial", "corredor", "Enlaces y tramos de una vía concesionada.", ["concesion", "peaje", "ruta", "enlace", "mop"]),
 ];
 
 export const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();

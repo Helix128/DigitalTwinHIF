@@ -11,6 +11,17 @@ from datetime import datetime, timezone
 from typing import Any, Protocol
 from urllib.parse import urlparse
 
+from digital_twin.application.extraction_profiles import (
+    CLASSIFY_SYSTEM,
+    ORIGEN_HEURISTICA,
+    ORIGEN_IA,
+    ORIGEN_USUARIO,
+    ExtractionPlan,
+    build_instructions,
+    classify_heuristic,
+    clean_ai_classification,
+    profile_from_type,
+)
 from digital_twin.application.organismos import OrganismRegistryPort, allowed_domains, find_by_host, host_matches
 from digital_twin.application.use_cases import DraftProposalUseCase
 from digital_twin.domain.documents import (
@@ -532,9 +543,47 @@ class DraftProjectFromDocumentsUseCase:
         except Exception:
             return None
 
+    async def _classify(
+        self,
+        docs: dict[str, SourceDocument],
+        extracts: dict[str, DocumentExtract],
+        tipo: str,
+    ) -> ExtractionPlan:
+        """Tipo elegido por el usuario > IA (validada) > heurística por palabras clave."""
+        titles = " ".join(d.title for d in docs.values())
+        sample = "\n".join(
+            f"[{d_id} p{i}] {t[:1200]}"
+            for d_id, e in extracts.items()
+            for i, t in enumerate(e.pages[:3], start=1)
+        )[:9000]
+        chosen = profile_from_type(tipo)
+        ai: tuple[Any, str, tuple[str, ...]] | None = None
+        try:
+            ai = clean_ai_classification(
+                await self._text_model.complete_json(
+                    CLASSIFY_SYSTEM,
+                    f"Tipo elegido por el usuario: {tipo or '(ninguno)'}\nTítulos: {titles}\n\n{sample}",
+                )
+            )
+        except Exception:
+            ai = None
+        if chosen is not None:
+            focos = ai[2] if ai else ()
+            return ExtractionPlan(chosen, tipo.strip()[:80], ORIGEN_USUARIO, focos)
+        if ai is not None:
+            return ExtractionPlan(ai[0], ai[1], ORIGEN_IA, ai[2])
+        prof = classify_heuristic(f"{titles}\n{sample}", title=titles)
+        return ExtractionPlan(prof, prof.label, ORIGEN_HEURISTICA)
+
     async def execute(
-        self, document_ids: list[str], instrucciones: str = ""
+        self, document_ids: list[str], instrucciones: str = "", tipo: str = ""
     ) -> tuple[ProjectDraft, list[SourceDocument]]:
+        draft, docs, _ = await self.execute_detailed(document_ids, instrucciones, tipo)
+        return draft, docs
+
+    async def execute_detailed(
+        self, document_ids: list[str], instrucciones: str = "", tipo: str = ""
+    ) -> tuple[ProjectDraft, list[SourceDocument], ExtractionPlan]:
         if not document_ids:
             raise DomainValidationError("Indica al menos un documento (document_ids).")
         docs: dict[str, SourceDocument] = {}
@@ -543,6 +592,8 @@ class DraftProjectFromDocumentsUseCase:
             doc, extract = await self._reader.execute(doc_id)
             docs[doc.id] = doc
             extracts[doc.id] = extract
+        plan = await self._classify(docs, extracts, tipo)
+        instrucciones = build_instructions(plan, instrucciones)
         raw = await self._extract_with_tools(docs, extracts, instrucciones)
         if raw is None:
             per_doc_limit = min(MAX_CHARS_PER_DOC, max(4000, MAX_TOTAL_CORPUS_CHARS // max(1, len(extracts))))
@@ -569,7 +620,7 @@ class DraftProjectFromDocumentsUseCase:
                 for f in _LIST_FIELDS
             },
         )
-        return draft, list(docs.values())
+        return draft, list(docs.values()), plan
 
 
 class RefineProposalUseCase:

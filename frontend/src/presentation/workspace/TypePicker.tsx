@@ -13,7 +13,7 @@ const aiMark = (s: IntentResult["source"]) => (s === "inkling" || s === "mistral
 export const fromType = (p: ProjectType): Chosen => ({ key: p.id, label: p.label, descripcion: p.line, base: p.base, catalogId: p.id });
 
 /** Elegir qué estudiar: filtro local instantáneo; la IA solo sugiere si el texto es largo y el catálogo no alcanza. */
-export function TypePicker({ value, onChange }: { value: Chosen | null; onChange: (c: Chosen) => void }) {
+export function TypePicker({ value, onChange, compact = false }: { value: Chosen | null; onChange: (c: Chosen) => void; compact?: boolean }) {
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
   const [ai, setAi] = useState<{ status: "idle" | "loading" | "done" | "error"; res?: IntentResult; msg?: string; forText?: string }>({ status: "idle" });
@@ -74,10 +74,14 @@ export function TypePicker({ value, onChange }: { value: Chosen | null; onChange
 
   return (
     <div>
-      <p className="label font-semibold text-ink">¿Qué quieres estudiar?</p>
-      <p className="mt-0.5 text-body text-ink-muted">Describe tu proyecto o elige un tipo. Con esto armamos la zona del mapa.</p>
+      {compact ? (
+        <p className="label text-body font-semibold text-ink">Tipo de lugar{value && <> · <span className="font-normal text-ink-muted" data-testid="tp-current">{value.label}</span></>}</p>
+      ) : (<>
+        <p className="label font-semibold text-ink">¿Qué quieres estudiar?</p>
+        <p className="mt-0.5 text-body text-ink-muted">Describe tu proyecto o elige un tipo. Con esto armamos la zona del mapa.</p>
+      </>)}
       <label htmlFor="tp-q" className="sr-only">Describe tu proyecto o busca un tipo</label>
-      <input id="tp-q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void ask(true); } }} autoComplete="off" placeholder="Describe tu proyecto o busca un tipo (colegio, rotonda, mall…)" className="field mt-2 w-full px-3 py-2.5 text-body" />
+      <input id="tp-q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void ask(true); } }} autoComplete="off" placeholder="Describe tu proyecto o busca un tipo (colegio, rotonda, mall…)" className={`field w-full text-body ${compact ? "mt-1 px-2 py-1.5" : "mt-2 px-3 py-2.5"}`} />
 
       {(ai.status !== "idle" || eligible) && ai.forText !== undefined || ai.status === "error" ? (
         <div className="mt-2" aria-live="polite" aria-busy={ai.status === "loading"}>
@@ -114,7 +118,7 @@ export function TypePicker({ value, onChange }: { value: Chosen | null; onChange
           matches.length ? (<><p className="label text-body font-semibold text-ink-muted">Tipos que coinciden ({matches.length})</p>{grid(matches)}</>) : <p className="text-body text-ink-muted">Ningún tipo del catálogo coincide{eligible ? "; espera la sugerencia o usa tu descripción." : ". Sigue escribiendo o usa tu descripción."}</p>
         ) : all ? (
           GROUPS.map((g) => <section key={g} className="mb-3"><h3 className="label text-body font-semibold text-ink-muted">{g}</h3>{grid(PROJECT_TYPES.filter((p) => p.group === g))}</section>)
-        ) : (
+        ) : compact ? null : (
           <><p className="label text-body font-semibold text-ink-muted">Más comunes</p>{grid(featured)}</>
         )}
         {!searching && <button type="button" className="btn btn-ghost btn-sm mt-1" aria-expanded={all} onClick={() => setAll((x) => !x)}>{all ? "Ver menos" : `Ver todos los tipos (${PROJECT_TYPES.length})`}</button>}
