@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canPersist, createOperationGuard, dispatchGuarded, type OpTarget } from "./operationGuard";
+import { canPersist, createKeyTracker, createOperationGuard, dispatchGuarded, shouldPersistComparisons, type OpTarget } from "./operationGuard";
+import type { ComparisonResult, SimulationRunResult } from "../domain/types";
 
 const tgt = (projectId: string | null, epoch: number, caseId = "caso1"): OpTarget => ({ caseId, projectId, epoch });
 const proj = (id: string) => ({ id, editable: true, base_case_id: "caso1" });
@@ -61,5 +62,44 @@ describe("canPersist", () => {
     expect(canPersist(token, tgt("pA", 1), guard, proj("pB"))).toBe(false);
     expect(canPersist(token, tgt("pA", 1), guard, { ...proj("pA"), editable: false })).toBe(false);
     expect(canPersist(token, tgt("pA", 1), guard, null)).toBe(false);
+  });
+});
+
+describe("createKeyTracker (busy/err por clave)", () => {
+  it("busy baja solo al terminar la última operación en vuelo", () => {
+    const t = createKeyTracker();
+    const a = t.begin("simulate"), b = t.begin("simulate");
+    expect(t.end(a)).toEqual({ idle: false, latest: false });
+    expect(t.end(b)).toEqual({ idle: true, latest: true });
+  });
+  it("un error de una operación reemplazada no se publica", () => {
+    const t = createKeyTracker();
+    const a = t.begin("simulate"), b = t.begin("simulate");
+    expect(t.end(b).latest).toBe(true);
+    expect(t.end(a).latest).toBe(false);
+  });
+  it("las claves son independientes", () => {
+    const t = createKeyTracker();
+    const a = t.begin("simulate"), o = t.begin("optimize");
+    expect(t.end(a)).toEqual({ idle: true, latest: true });
+    expect(t.end(o)).toEqual({ idle: true, latest: true });
+  });
+});
+
+const run = (over: Partial<SimulationRunResult> = {}): SimulationRunResult => ({
+  scenario_label: "x", demand_fingerprint: "fp", horizon_s: 100, dt_s: 5, requested_trips: 10, completed_trips: 6, pending_in_network: 3, pending_external: 1,
+  total_delay_veh_min: 5, external_wait_veh_min: 0, avg_delay_per_trip_min: 0.5, link_metrics: [], timeline: [], ...over,
+});
+const cmp = (proposal: Partial<SimulationRunResult> = {}): ComparisonResult => ({
+  case_id: "caso1", demand_label: "media", delta_delay_pct: 0, delta_delay_veh_min: 0, delta_completed_trips: 0, recommendation: "", proposal_rejected_for_spillover: false,
+  spillover_alerts: [], base: run(), proposal: run(proposal),
+} as unknown as ComparisonResult);
+
+describe("shouldPersistComparisons", () => {
+  it("guarda una comparación íntegra", () => expect(shouldPersistComparisons([cmp()])).toBe(true));
+  it("no guarda si el balance no cuadra, la demanda difiere o no hay comparaciones", () => {
+    expect(shouldPersistComparisons([cmp({ completed_trips: 5 })])).toBe(false);
+    expect(shouldPersistComparisons([cmp({ demand_fingerprint: "otra" })])).toBe(false);
+    expect(shouldPersistComparisons([])).toBe(false);
   });
 });

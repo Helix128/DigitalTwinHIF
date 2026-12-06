@@ -3,7 +3,7 @@ import { assessAll, type ComparisonIntegrity } from "../domain/comparisonIntegri
 import { shortLoad } from "./labels";
 import { useApi } from "./ApiContext";
 import type { Accepted } from "./ports";
-import { createOperationGuard, canPersist, dispatchGuarded, type OpTarget, type OpToken } from "./operationGuard";
+import { createOperationGuard, createKeyTracker, canPersist, dispatchGuarded, shouldPersistComparisons, type OpTarget, type OpToken } from "./operationGuard";
 import { resolveEntry } from "./entry";
 import { replaceEntryParam } from "./router";
 import { allLayers, buildRedCoverageLayer, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayerKey, type ContextLayers } from "./contextLayers";
@@ -85,6 +85,14 @@ export function useAppState(initialEntry: string | null = null) {
     const t = targetRef.current;
     return t && id && t.caseId === id ? { ...t } : null;
   };
+  /** Destino reservado de forma síncrona al elegir caso/proyecto: el efecto de carga lo reutiliza (misma época), así una operación lanzada antes del render no se pierde. */
+  const retargetRef = useRef<string | null>(null);
+  const retarget = (cid: string | null, pid: string | null) => {
+    const t = targetRef.current;
+    if (!cid || (t && t.caseId === cid && t.projectId === pid)) return;
+    targetRef.current = { caseId: cid, projectId: pid, epoch: ++epochRef.current };
+    retargetRef.current = `${cid}|${pid ?? ""}`;
+  };
   const stillCurrentTarget = (t: OpTarget) => { const c = targetRef.current; return !!c && c.caseId === t.caseId && c.projectId === t.projectId && c.epoch === t.epoch; };
   const stillCurrent = (token: OpToken) => guardRef.current.isCurrent(token, targetRef.current);
   /** Ejecuta `fn` con guardia de destino; `stale` indica que la respuesta se descartó. */
@@ -139,11 +147,17 @@ export function useAppState(initialEntry: string | null = null) {
     });
   };
 
+  const keysRef = useRef(createKeyTracker());
+  /** busy baja solo al terminar la última operación en vuelo de la clave; un error solo se publica si nadie la reemplazó. */
   const run = useCallback(async <T,>(key: string, fn: () => Promise<T>): Promise<T | undefined> => {
+    const op = keysRef.current.begin(key);
     setBusy((b) => ({ ...b, [key]: true })); setErr((x) => (x?.key === key ? null : x));
-    try { return await fn(); }
-    catch (e) { setErr({ key, message: msg(e) }); return undefined; }
-    finally { setBusy((b) => ({ ...b, [key]: false })); }
+    let value: T | undefined, failed: string | null = null;
+    try { value = await fn(); } catch (e) { failed = msg(e); }
+    const { idle, latest } = keysRef.current.end(op);
+    if (failed !== null && latest) setErr({ key, message: failed });
+    if (idle) setBusy((b) => ({ ...b, [key]: false }));
+    return value;
   }, []);
 
   useEffect(() => {
@@ -162,7 +176,8 @@ export function useAppState(initialEntry: string | null = null) {
     if (!caseId) return;
     const my = ++seq.current;
     caseRef.current = caseId;
-    targetRef.current = { caseId, projectId, epoch: ++epochRef.current };
+    if (retargetRef.current === `${caseId}|${projectId ?? ""}` && targetRef.current?.caseId === caseId && targetRef.current.projectId === projectId) retargetRef.current = null;
+    else targetRef.current = { caseId, projectId, epoch: ++epochRef.current };
     setDetail(null);
     setLayers(allLayers("loading"));
     loadLayers(caseId);
@@ -189,22 +204,29 @@ export function useAppState(initialEntry: string | null = null) {
   }, [caseId, projectId, run]);
 
   /** En un proyecto propio: guarda la propuesta probada y la corrida en el proyecto CAPTURADO al despachar (no relee el activo).
-   *  Fallos silenciosos: no bloquean la simulación. Si el destino cambió, no persiste. */
-  const persist = async (token: OpToken, proj: ProjectDetail | null, defaultPatch: Promise<CaseDetail> | undefined, r: ComparisonResult[], proposal: ProposalPatch | null, meta: SimMeta) => {
-    const ok = () => canPersist(token, targetRef.current, guardRef.current, proj);
-    if (!proj || !ok()) return;
+   *  Nunca guarda comparaciones inválidas. Si el proyecto aún no cargó, lo pide; si no se puede guardar, avisa en pantalla. */
+  const persist = async (token: OpToken, target: OpTarget, defaultPatch: Promise<CaseDetail> | undefined, r: ComparisonResult[], proposal: ProposalPatch | null, meta: SimMeta) => {
+    if (!shouldPersistComparisons(r)) return;
+    const ok = (p: ProjectDetail | null) => canPersist(token, targetRef.current, guardRef.current, p);
     try {
+      let proj = capturedProject(target);
+      if (!proj && target.projectId) {
+        const fetched = await api.getProject(target.projectId).catch(() => null);
+        proj = fetched && fetched.id === target.projectId ? fetched : null;
+        if (!proj) { if (stillCurrentTarget(target)) setNotice("No se guardó en el historial: el proyecto aún estaba cargando. Vuelve a simular para guardarlo."); return; }
+      }
+      if (!proj || !ok(proj)) return;
       const patch = proposal ?? (await defaultPatch)?.default_proposal;
-      if (!patch || !ok()) return;
+      if (!patch || !ok(proj)) return;
       let latest: ProjectDetail | null = null;
       if (!meta.fromHistory) latest = await api.saveProposal(proj.id, patch.name, meta.origin ?? (proposal ? "manual" : "caso"), patch);
-      if (!ok()) return;
+      if (!ok(proj)) return;
       const c = r[r.length > 1 ? 1 : 0];
       latest = await api.saveRun(proj.id, patch.id, {
         delta_delay_pct: c.delta_delay_pct, delta_delay_veh_min: c.delta_delay_veh_min, delta_completed_trips: c.delta_completed_trips,
         base_delay_veh_min: c.base.total_delay_veh_min, proposal_delay_veh_min: c.proposal.total_delay_veh_min,
       }, shortLoad(c.demand_label));
-      if (ok()) { setProjectDetail(latest); refreshProjects(); }
+      if (ok(proj)) { setProjectDetail(latest); refreshProjects(); }
     } catch { /* el historial es accesorio */ }
   };
   /** Proyecto editable ya cargado para el destino capturado (null si aún no cargó o es otro). */
@@ -221,26 +243,28 @@ export function useAppState(initialEntry: string | null = null) {
 
   const simulate = useCallback(async (proposal: ProposalPatch | null = null, id = caseId, meta: SimMeta = {}) => {
     const target = dispatchTarget(id);
-    if (!id || !target) return;
-    const proj = capturedProject(target), dp = detailRef.current?.id === id ? detailRef.current.p : undefined;
+    if (!id) return;
+    if (!target) { setErr({ key: "simulate", message: "Espera a que cargue el caso y vuelve a intentarlo." }); return; }
+    const dp = detailRef.current?.id === id ? detailRef.current.p : undefined;
     const token = guardRef.current.begin("comparison", target);
     const r = await run("simulate", () =>
       api.compare({ case_id: id, ...userProject(target), demand_id: null, dt_s: 5, record_timeline: true, proposal }));
     if (!r || !stillCurrent(token)) return undefined;
     setOptResult(null);
     setComparisons(r); setSelected(r.length > 1 ? 1 : 0); setUsedPatch(proposal); setUsedProposal(proposal ? `${proposal.name} (confirmada por humano)` : "default_proposal");
-    void persist(token, proj, dp, r, proposal, meta);
+    void persist(token, target, dp, r, proposal, meta);
     return r;
   }, [caseId, run]);
 
   /** Optimizador semafórico: carga la comparación del plan encontrado como cualquier simulación (estado + mapas). */
   const optimize = useCallback(async (opts: OptimizeOptions) => {
     const target = dispatchTarget(caseRef.current);
-    if (!target || !target.caseId) return;
+    if (!target || !target.caseId) { if (caseRef.current) setErr({ key: "optimize", message: "Espera a que cargue el caso y vuelve a intentarlo." }); return; }
     const id = target.caseId;
-    const proj = capturedProject(target), dp = detailRef.current?.id === id ? detailRef.current.p : undefined;
+    const dp = detailRef.current?.id === id ? detailRef.current.p : undefined;
     const token = guardRef.current.begin("comparison", target);
     const profiles = dp ? (await dp.catch(() => null))?.demand_profiles ?? [] : [];
+    if (!stillCurrent(token)) return;
     // Misma carga que se está mirando (el orden de comparaciones sigue al de perfiles); si no, la carga media.
     const demand = profiles.length ? profiles[profiles.length === comparisonsLen.current ? Math.min(selectedRef.current, profiles.length - 1) : Math.floor(profiles.length / 2)].id : null;
     setOptResult(null);
@@ -249,7 +273,7 @@ export function useAppState(initialEntry: string | null = null) {
     setOptResult(r);
     setComparisons([r.comparison]); setSelected(0); setUsedPatch(r.best_proposal);
     setUsedProposal(`${r.best_proposal.name} (${r.feasible ? "plan del optimizador" : "mejor compromiso del optimizador"}, no aprobado)`);
-    if (r.feasible) void persist(token, proj, dp, [r.comparison], r.best_proposal, { origin: "optimizador" });
+    if (r.feasible) void persist(token, target, dp, [r.comparison], r.best_proposal, { origin: "optimizador" });
   }, [run]);
 
   /** Agente de datos (Inkling + Croma): arma un paquete de evidencia pública con trazabilidad. */
@@ -268,10 +292,11 @@ export function useAppState(initialEntry: string | null = null) {
     const id = target.caseId, pid = target.projectId;
     const o = await guarded("calib", target, () => run("calib", () => api.applyCalibration({ ...(pid ? { project_id: pid } : { case_id: id }), aceptadas, confirmed_by_human: true })));
     const r = o.value;
-    if (!r) { if (o.stale) refreshProjects(); return false; }
+    const wasStale = () => setNotice("La calibración se aplicó al proyecto anterior (ya cambiaste de proyecto); el proyecto actual no se modificó.");
+    if (!r) { if (o.stale) { refreshProjects(); wasStale(); } return false; }
     const list = await api.listProjects().catch(() => null);
     if (list) { setProjects(list); projectsRef.current = list; }
-    if (o.stale || !stillCurrentTarget(target)) return false; // la persona cambió de proyecto: no se pisa el estado del actual
+    if (o.stale || !stillCurrentTarget(target)) { wasStale(); return false; } // la persona cambió de proyecto: no se pisa el estado del actual
     setProjectDetail(r.project);
     if (r.created) {
       setNotice(`Creé el proyecto «${r.project.name}» con tus supuestos ajustados y cambié a él. Tu caso original no se modificó.`);
@@ -326,6 +351,7 @@ export function useAppState(initialEntry: string | null = null) {
     const p = projects?.find((x) => x.id === value) ?? projects?.find((x) => x.kind === "demo" && x.base_case_id === value);
     setEntryNotFound(null);
     replaceEntryParam(value); // la URL deja de conservar un id inválido
+    retarget(p?.base_case_id ?? value, p?.id ?? null);
     setProjectId(p?.id ?? null);
     setCaseId(p?.base_case_id ?? value);
   }, [projects]);

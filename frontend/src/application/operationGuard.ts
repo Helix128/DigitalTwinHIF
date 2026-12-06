@@ -4,6 +4,9 @@
  * Una respuesta solo se aplica o persiste si el destino vigente sigue siendo el capturado y ninguna
  * operación posterior del mismo grupo la reemplazó. Evita mezclar proyectos aislados del mismo caso.
  */
+import { assessAll } from "../domain/comparisonIntegrity";
+import type { ComparisonResult } from "../domain/types";
+
 export interface OpTarget {
   caseId: string | null;
   projectId: string | null;
@@ -55,4 +58,36 @@ export interface PersistableProject { id: string; editable: boolean; base_case_i
 export function canPersist(token: OpToken, current: OpTarget | null, guard: OperationGuard, project: PersistableProject | null): boolean {
   return !!project && project.editable && project.base_case_id === token.target.caseId
     && project.id === token.target.projectId && guard.isCurrent(token, current);
+}
+
+/** Historial: una comparación inválida (sin misma demanda o con balance roto) nunca se guarda, para que no muestre Δ engañosos. */
+export const shouldPersistComparisons = (cs: ComparisonResult[]): boolean => assessAll(cs).valid;
+
+/**
+ * Operaciones concurrentes por clave (`busy`/`err`): `busy` baja solo cuando no queda ninguna en vuelo
+ * y un error solo se publica si la operación sigue siendo la última de su clave.
+ */
+export interface KeyOp { key: string; n: number }
+export interface KeyTracker {
+  begin(key: string): KeyOp;
+  /** Cierra la operación: `idle` = ya no hay otra en vuelo de esa clave; `latest` = nadie la reemplazó. */
+  end(op: KeyOp): { idle: boolean; latest: boolean };
+}
+export function createKeyTracker(): KeyTracker {
+  const inflight = new Map<string, number>();
+  const latest = new Map<string, number>();
+  let counter = 0;
+  return {
+    begin(key) {
+      const n = ++counter;
+      inflight.set(key, (inflight.get(key) ?? 0) + 1);
+      latest.set(key, n);
+      return { key, n };
+    },
+    end(op) {
+      const left = (inflight.get(op.key) ?? 1) - 1;
+      inflight.set(op.key, left);
+      return { idle: left <= 0, latest: latest.get(op.key) === op.n };
+    },
+  };
 }
