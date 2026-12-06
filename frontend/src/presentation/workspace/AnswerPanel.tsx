@@ -25,12 +25,11 @@ function verdict(c: ComparisonResult): { text: string; good: boolean } {
   const pct = fmt(Math.abs(c.delta_delay_pct));
   const perTrip = c.proposal.avg_delay_per_trip_min - c.base.avg_delay_per_trip_min;
   const min = fmt(Math.abs(perTrip), 2);
-  const n = c.spillover_alerts.length;
-  const calles = `${n} calle${n === 1 ? "" : "s"}`;
-  if (c.proposal_rejected_for_spillover) return { text: `Baja la demora ${pct} %, pero la fila se devuelve en ${calles}: queda en revisión.`, good: false };
   if (c.delta_delay_veh_min > 0) return { text: `Empeora: cada viaje pierde ${min} min más (+${pct} %).`, good: false };
-  if (n > 0) return { text: `Mejora ${pct} %, pero la fila se devuelve en ${calles}.`, good: false };
-  return { text: `Mejora: cada viaje pierde ${min} min menos (−${pct} %) y ninguna fila se devuelve.`, good: true };
+  const delay = c.delta_delay_veh_min < 0 ? `La demora total baja ${pct} %` : "La demora total se mantiene";
+  if (c.proposal_rejected_for_spillover) return { text: `${delay}, pero hay traslado de cola o más derrame. Revisa los tramos señalados.`, good: false };
+  if (c.spillover_alerts.length > 0) return { text: `${delay}, con aumentos de cola en algunos tramos.`, good: false };
+  return { text: `${delay}. Sin alertas nuevas de cola con esta carga.`, good: true };
 }
 
 const sumPending = (r: SimulationRunResult) => r.pending_in_network + r.pending_external;
@@ -89,7 +88,6 @@ export function AnswerPanel(p: Props) {
   const c = p.comparisons[Math.min(p.selected, p.comparisons.length - 1)];
   const v = verdict(c);
   const sameDemand = p.comparisons.every((x) => x.base.demand_fingerprint === x.proposal.demand_fingerprint && x.base.requested_trips === x.proposal.requested_trips);
-  const alerted = c.proposal_rejected_for_spillover || c.spillover_alerts.length > 0;
   const phBase = c.base.total_person_delay_hours, phProp = c.proposal.total_person_delay_hours;
   const phDelta = phBase != null && phProp != null ? (c.delta_person_delay_hours ?? phProp - phBase) : null;
   const notes = [...new Set([c.base.occupancy_assumption_note, c.proposal.occupancy_assumption_note].filter(Boolean))];
@@ -126,7 +124,7 @@ export function AnswerPanel(p: Props) {
                 </tr>
                 <tr>
                   <td colSpan={4} className="!pl-0 !pt-0 text-[0.8125rem] text-ink-muted">
-                    <b className="font-semibold text-ink">Supuesto de ocupación:</b> {notes.length ? notes.join(" · ") : "no informado por la API"}. No es un conteo observado de pasajeros.
+                    <b className="font-semibold text-ink">Supuesto de ocupación</b> <HelpTip label="ocupación" text={GLOSSARY.occupancy} /> {notes.length ? notes.join(" · ") : "sin dato disponible"}.
                   </td>
                 </tr>
               </tbody>
@@ -134,20 +132,20 @@ export function AnswerPanel(p: Props) {
           </Section>
         ) : <Section label="Demora en personas"><p className="text-[0.8125rem] text-ink-subtle">Horas-persona: esta versión de la API no las informa.</p></Section>}
 
-        <Section label={<span className="inline-flex items-center gap-0.5">Mismos viajes en ambos <HelpTip label="balance de viajes" text={GLOSSARY.balance} /></span>}>
+        <Section label={<span className="inline-flex items-center gap-0.5">Mismos viajes en ambos <HelpTip label="balance de viajes y pendientes" text={GLOSSARY.pending} /></span>}>
           <div className="grid gap-px overflow-hidden border border-line bg-line">
             <Balance title="Sin cambio (Base)" r={c.base} />
             <Balance title="Con cambio (Propuesta)" r={c.proposal} />
           </div>
         </Section>
 
-        {alerted && (
-          <Section label="Dónde se forma la fila">
+        {c.spillover_alerts.length > 0 && (
+          <Section label={<span className="inline-flex items-center gap-0.5">Dónde se forma la fila <HelpTip label="derrame de cola" text={GLOSSARY.spillback} /></span>}>
             <div role="alert" className="border-l-2 border-negative bg-negative-soft px-3 py-2 text-[0.8125rem]">
-              <p className="font-semibold text-negative">{c.proposal_rejected_for_spillover ? "Propuesta rechazada: " : ""}la fila se devuelve y bloquea el cruce anterior. No está aprobada.</p>
+              <p className="font-semibold text-negative">El modelo detecta aumentos de cola o más derrame en estos tramos.</p>
               <ul className="mt-1 space-y-0.5 text-ink-muted">
                 {c.spillover_alerts.map((a) => (
-                  <li key={a.link_id}><span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {a.link_name}: cola máx {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", calle transversal" : ""}.</li>
+                  <li key={a.link_id}><span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {a.link_name}: cola máx {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", calle transversal" : ""}{a.spillback_worsened ? ", más derrame" : ""}.</li>
                 ))}
               </ul>
               <details className="mt-2 text-ink-muted">
@@ -174,8 +172,8 @@ export function AnswerPanel(p: Props) {
           <table className="data-table">
             <thead><tr><th scope="col" className="!pl-0">Medida</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="num !pr-0">Dif.</th></tr></thead>
             <tbody>
-              <tr><th scope="row" className="!pl-0 font-normal">Minutos perdidos por viaje</th><td className="num">{fmt(c.base.avg_delay_per_trip_min, 2)}</td><td className="num">{fmt(c.proposal.avg_delay_per_trip_min, 2)}</td><Delta n={perTripD} d={2} /></tr>
-              <tr><th scope="row" className="!pl-0 font-normal">Minutos extra en total</th><td className="num">{fmt(c.base.total_delay_veh_min, 0)}</td><td className="num">{fmt(c.proposal.total_delay_veh_min, 0)}</td><Delta n={c.delta_delay_veh_min} d={0} /></tr>
+              <tr><th scope="row" className="!pl-0 font-normal">Demora media por viaje (min) <HelpTip label="demora media por viaje" text={GLOSSARY.avgDelay} /></th><td className="num">{fmt(c.base.avg_delay_per_trip_min, 2)}</td><td className="num">{fmt(c.proposal.avg_delay_per_trip_min, 2)}</td><Delta n={perTripD} d={2} /></tr>
+              <tr><th scope="row" className="!pl-0 font-normal">Demora total (veh·min) <HelpTip label="vehículo-minuto" text={GLOSSARY.vehicleMinutes} /></th><td className="num">{fmt(c.base.total_delay_veh_min, 0)}</td><td className="num">{fmt(c.proposal.total_delay_veh_min, 0)}</td><Delta n={c.delta_delay_veh_min} d={0} /></tr>
               <tr><th scope="row" className="!pl-0 font-normal">Viajes completados</th><td className="num">{fmt(c.base.completed_trips, 0)}</td><td className="num">{fmt(c.proposal.completed_trips, 0)}</td><Delta n={c.delta_completed_trips} d={0} lowerIsBetter={false} /></tr>
               <tr><th scope="row" className="!pl-0 font-normal">Viajes pendientes</th><td className="num">{fmt(sumPending(c.base), 0)}</td><td className="num">{fmt(sumPending(c.proposal), 0)}</td><Delta n={sumPending(c.proposal) - sumPending(c.base)} d={0} /></tr>
             </tbody>

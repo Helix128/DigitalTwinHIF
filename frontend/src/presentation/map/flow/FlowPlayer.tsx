@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { GLOSSARY } from "../../../application/glossary";
+import { HelpTip } from "../../ui/HelpTip";
 import type { ComparisonResult, Network } from "../../../domain/types";
 import { pointAt, queueTotal, timelineEvents } from "./timelineEvents";
 import { fmt } from "../../../application/labels";
@@ -33,10 +35,11 @@ export function FlowPlayer({ playback: p, status, comparison, network }: { playb
           <button key={s} type="button" aria-pressed={p.speed === s} onClick={() => p.setSpeed(s)}>{s}×</button>
         ))}
       </div>
-      <span className="label w-40 shrink-0 text-ink">t = {fmt(p.t, 0)} s <span className="text-ink-subtle">· supuesto</span></span>
+      <span className="label w-40 shrink-0 text-ink">Tiempo: {fmt(p.t, 0)} s <span className="text-ink-subtle">· supuesto</span></span>
       <input type="range" min={0} max={p.duration} step={step} value={p.t} onChange={(e) => p.seek(Number(e.target.value))}
         className="min-w-40 flex-1" aria-label="Instante de la simulación" aria-valuetext={`${fmt(p.t, 0)} segundos`} />
       <div className="w-full space-y-1.5 border-t border-line pt-2" aria-label="Hitos de la simulación">
+        <p>Hitos y colas <HelpTip label="derrame o spillback" text={GLOSSARY.spillback} /></p>
         <div className="flex flex-wrap gap-1">
           {events.map(event => (
             <button key={event.id} type="button" className={`btn btn-sm ${event.t === activeTime ? "btn-primary" : "btn-secondary"}`}
@@ -48,7 +51,7 @@ export function FlowPlayer({ playback: p, status, comparison, network }: { playb
         <p className="text-ink">
           {frames?.map(([label, run]) => {
             const point = pointAt(run.timeline, p.t);
-            return <span key={label} className="mr-3 inline-block">{label} · {point ? `${queueTotal(point)} veh en cola en red, ${point.completed_so_far} completados` : "sin muestra aún"}</span>;
+            return <span key={label} className="mr-3 inline-block">{label} · {point ? `${queueTotal(point)} vehículos en cola en la red, ${point.completed_so_far} completados` : "sin muestra aún"}</span>;
           })}
         </p>
         {events.filter(event => event.t === activeTime).map(event => (

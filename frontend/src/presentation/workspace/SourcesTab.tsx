@@ -1,3 +1,5 @@
+import { GLOSSARY } from "../../application/glossary";
+import { HelpTip } from "../ui/HelpTip";
 import { useEffect, useState } from "react";
 import type { EvidencePack, EvidenceRecord, PackTrace } from "../../domain/types";
 import { StatusBadge } from "../dashboard/StatusBadge";
@@ -84,7 +86,7 @@ function PackView({ pack }: { pack: EvidencePack }) {
 export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onLoad: () => void; pack: EvidencePack | null; gathering: boolean; onGather: () => void }) {
   return (
     <div>
-      <p className="text-[0.8125rem] text-ink-muted">Recorridos, paraderos y normativa publicados por fuentes oficiales chilenas, con fecha y enlace. No incluye aforos ni pérdidas contables.</p>
+      <p className="text-[0.8125rem] text-ink-muted">Recorridos, paraderos y normativa publicados por fuentes oficiales chilenas, con fecha y enlace. No incluye aforos ni pérdidas contables. <HelpTip label="evidencia pública" text={GLOSSARY.evidence} /></p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={p.onGather} disabled={p.gathering} aria-busy={p.gathering} className="btn btn-primary btn-sm">
           {p.gathering ? "Buscando…" : "Buscar evidencia con Inkling"}
@@ -100,7 +102,7 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
           {p.records.map((r) => (
             <li key={r.id} className="border-b border-line py-2.5 text-[0.8125rem]">
               <p className="flex flex-wrap items-center gap-2"><span className="font-semibold text-ink">{r.metric}</span><StatusBadge status={r.status} />
-                {r.cached && <span className="label rounded-full border border-line-strong px-1.5 text-2xs text-ink-muted">en caché</span>}</p>
+                {r.cached && <span className="label rounded-full border border-line-strong px-1.5 text-2xs text-ink-muted">guardado en caché</span>}</p>
               <p className="mt-0.5 text-ink">{r.value} <span className="text-ink-subtle">{r.unit} · {r.period} · {r.geography}</span></p>
               <p className="mt-0.5 text-ink-muted" title={r.source_name}>{cleanSource(r.source_name)} · <a href={r.source_url} target="_blank" rel="noreferrer" title={r.source_url}>{host(r.source_url)}</a></p>
               <p className="mt-0.5 text-ink-subtle">Obtenido {r.fetched_at} vía {r.via}</p>
@@ -108,7 +110,7 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
             </li>
           ))}
         </ul>
-      ) : <p className="mt-3 text-[0.8125rem] text-ink-subtle">Aún sin registros. El Executive Brief cita los que consultes.</p>}
+      ) : <p className="mt-3 text-[0.8125rem] text-ink-subtle">Aún no hay registros. El informe ejecutivo cita los que consultes.</p>}
     </div>
   );
 }

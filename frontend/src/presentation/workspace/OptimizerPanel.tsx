@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { GLOSSARY } from "../../application/glossary";
+import { HelpTip } from "../ui/HelpTip";
 import type { CaseDetail, OptimizeOptions, OptimizeResult } from "../../domain/types";
 
 const OBJ: { v: OptimizeOptions["objective"]; label: string }[] = [{ v: "veh_delay", label: "Priorizar autos" }, { v: "person_delay", label: "Priorizar personas" }];
-const SAT: { v: number; label: string }[] = [{ v: 0.7, label: "Poca" }, { v: 0.85, label: "Normal" }, { v: 0.95, label: "Bastante" }];
+const SAT: { v: number; label: string }[] = [{ v: 0.7, label: "70 %" }, { v: 0.85, label: "85 %" }, { v: 0.95, label: "95 %" }];
 
 interface PlanPhase { id: string; name: string; green_s: number }
 interface BasePlan { intersection_id: string; offset_s: number; phases: PlanPhase[] }
@@ -52,10 +54,12 @@ export function OptimizerPanel(p: Props) {
           <div className="seg mt-1">{OBJ.map((o) => <button key={o.v} type="button" aria-pressed={objective === o.v} className={objective === o.v ? "is-active" : ""} onClick={() => setObjective(o.v)}>{o.label}</button>)}</div>
         </fieldset>
         <fieldset className="mt-2">
-          <legend className="label text-[0.8125rem] font-semibold text-ink">Cuánta fila aceptar en calles laterales</legend>
+          <legend className="label text-[0.8125rem] font-semibold text-ink">Saturación transversal <HelpTip label="saturación transversal" text={GLOSSARY.saturation} /></legend>
+          <p className="mt-1 text-ink-muted">Límite de ocupación: porcentaje de la capacidad de almacenamiento del tramo que ocupa la cola máxima.</p>
           <div className="seg mt-1">{SAT.map((o) => <button key={o.v} type="button" aria-pressed={sat === o.v} className={sat === o.v ? "is-active" : ""} onClick={() => setSat(o.v)}>{o.label}</button>)}</div>
         </fieldset>
       </details>
+      <p className="mt-2 text-[0.8125rem] text-ink-muted">Términos del plan: verde efectivo <HelpTip label="verde efectivo" text={GLOSSARY.effectiveGreen} /> · desfase (offset) <HelpTip label="desfase" text={GLOSSARY.offset} /> · flujo de saturación <HelpTip label="flujo de saturación" text={GLOSSARY.saturationFlow} /></p>
       {r && p.detail && (
         <div className="mt-3 space-y-2 border-l-2 border-accent bg-surface-sunken px-3 py-2.5 text-[0.8125rem]">
           <p className="label inline-block rounded-[3px] bg-warning-soft px-1.5 text-[0.75rem] font-semibold text-warning">Propuesta del optimizador, no aprobada</p>

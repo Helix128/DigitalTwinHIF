@@ -15,6 +15,40 @@ function useFloating(side: Side) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pinned = useRef(false);
+  const cancelHide = () => {
+    if (closeTimer.current !== null) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  };
+  const show = () => {
+    cancelHide();
+    setOpen(true);
+  };
+  const hide = () => {
+    cancelHide();
+    closeTimer.current = setTimeout(() => {
+      if (!pinned.current && !anchor.current?.matches(":focus-visible")) setOpen(false);
+    }, 150);
+  };
+  const dismiss = () => {
+    cancelHide();
+    pinned.current = false;
+    setOpen(false);
+  };
+  const toggle = () => {
+    cancelHide();
+    pinned.current = false;
+    setOpen((value) => !value);
+  };
+  const click = () => {
+    cancelHide();
+    pinned.current = !pinned.current;
+    setOpen(pinned.current);
+  };
+  useLayoutEffect(() => () => {
+    if (closeTimer.current !== null) clearTimeout(closeTimer.current);
+  }, []);
   const [tick, setTick] = useState(0);
   useLayoutEffect(() => {
     if (!open || !anchor.current || !bubble.current) { setPos(null); return; }
@@ -30,7 +64,7 @@ function useFloating(side: Side) {
 
   useLayoutEffect(() => {
     if (!open) return;
-    const close = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") dismiss(); };
     // Reposiciona (no cierra) al hacer scroll: enfocar con Tab desplaza la página y no debe esconder la ayuda.
     const follow = () => setTick((t) => t + 1);
     window.addEventListener("keydown", close);
@@ -43,15 +77,15 @@ function useFloating(side: Side) {
     };
   }, [open]);
 
-  return { anchor, bubble, open, setOpen, pos };
+  return { anchor, bubble, open, pos, show, hide, dismiss, toggle, click };
 }
 
 function Bubble({ id, text, f }: { id: string; text: ReactNode; f: ReturnType<typeof useFloating> }) {
   if (!f.open) return null;
   return createPortal(
-    <div ref={f.bubble} id={id} role="tooltip"
-      style={{ position: "fixed", left: f.pos?.left ?? -9999, top: f.pos?.top ?? -9999, maxWidth: MAX_W, zIndex: 60 }}
-      className="pointer-events-none rounded-control border border-line-strong bg-surface-elevated px-3 py-2 text-[0.8125rem] leading-relaxed text-ink shadow-[0_6px_18px_oklch(0.25_0.03_258/0.18)]">
+    <div ref={f.bubble} id={id} role="tooltip" onMouseEnter={f.show} onMouseLeave={f.hide}
+      style={{ position: "fixed", left: f.pos?.left ?? -9999, top: f.pos?.top ?? -9999, width: "max-content", maxWidth: `min(${MAX_W}px, calc(100vw - ${MARGIN * 2}px))`, maxHeight: `calc(100vh - ${MARGIN * 2}px)`, overflowY: "auto", zIndex: 60 }}
+      className="rounded-control border border-line-strong bg-surface-elevated px-3 py-2 text-[0.8125rem] leading-relaxed text-ink shadow-[0_6px_18px_oklch(0.25_0.03_258/0.18)]">
       {text}
     </div>,
     document.body,
@@ -66,9 +100,9 @@ export function HelpTip({ text, label, side = "top" }: { text: ReactNode; label:
     <>
       <button type="button" ref={(el) => { f.anchor.current = el; }} aria-label={`Qué significa: ${label}`}
         aria-describedby={f.open ? id : undefined}
-        onMouseEnter={() => f.setOpen(true)} onMouseLeave={() => f.setOpen(false)}
-        onFocus={() => f.setOpen(true)} onBlur={() => f.setOpen(false)}
-        onClick={() => f.setOpen(true)}
+        onMouseEnter={f.show} onMouseLeave={f.hide}
+        onFocus={f.show} onBlur={f.dismiss}
+        onClick={(event) => { if (event.detail) f.click(); else f.toggle(); }}
         className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full align-middle text-ink-subtle transition-colors hover:text-accent focus-visible:text-accent">
         <IconHelp width={15} height={15} />
       </button>
@@ -89,8 +123,11 @@ export function TipWrap({ text, children, focusable = false, side = "top", srLab
   return (
     <span ref={(el) => { f.anchor.current = el; }} tabIndex={focusable ? 0 : undefined}
       aria-label={srLabel ? `${srLabel}. ${text}` : undefined} aria-describedby={focusable && f.open ? id : undefined}
-      onMouseEnter={() => f.setOpen(true)} onMouseLeave={() => f.setOpen(false)}
-      onFocus={() => f.setOpen(true)} onBlur={() => f.setOpen(false)}
+      role={focusable ? "button" : undefined}
+      onMouseEnter={f.show} onMouseLeave={f.hide}
+      onFocus={f.show} onBlur={f.dismiss}
+      onClick={f.click}
+      onKeyDown={(event) => { if (focusable && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); f.toggle(); } }}
       className="inline-flex cursor-help rounded-full">
       {children}
       <Bubble id={id} text={text} f={f} />
