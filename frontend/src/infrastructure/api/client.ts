@@ -2,24 +2,31 @@ import type {
   AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, PublicDocumentPreview, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
 } from "../../domain/types";
 
+import { NETWORK_ERROR_MESSAGE, mapHttpError } from "./errorMessages";
 import type { Accepted, AppApi } from "../../application/ports";
 export type { Accepted };
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public retryAfter?: number) { super(message); }
+  /** `friendly`: el mensaje ya está redactado para personas; `technical`: detalle del servidor (solo consola). */
+  constructor(public status: number, message: string, public retryAfter?: number, public friendly = false, public technical?: string) { super(message); }
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try { res = await fetch(`${API_BASE}${path}`, init); }
-  catch { throw new ApiError(0, `No hay conexión con la API en ${API_BASE}. ¿Está corriendo el backend?`); }
+  catch (e) {
+    console.warn(`[api] sin conexión con ${API_BASE}${path}`, e);
+    throw new ApiError(0, NETWORK_ERROR_MESSAGE, undefined, true, `sin conexión con ${API_BASE}${path}`);
+  }
   if (!res.ok) {
     let detail = res.statusText;
     try { const b = await res.json(); detail = typeof b.detail === "string" ? b.detail : JSON.stringify(b.detail ?? b); } catch { /* cuerpo no JSON */ }
     const ra = Number(res.headers.get("retry-after"));
-    throw new ApiError(res.status, `HTTP ${res.status}: ${detail}`, Number.isFinite(ra) && ra > 0 ? ra : undefined);
+    const m = mapHttpError(path, res.status, detail);
+    if (res.status >= 500 || res.status === 429) console.warn(`[api] ${m.technical}`);
+    throw new ApiError(res.status, m.message, Number.isFinite(ra) && ra > 0 ? ra : undefined, m.friendly, m.technical);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

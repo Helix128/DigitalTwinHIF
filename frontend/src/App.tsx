@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { classifyProjectLoadError, PROJECT_LOAD_COPY, type ProjectLoadFailure } from "./application/projectLoad";
 import { Link, navigate, useRoute } from "./application/router";
 import { api } from "./infrastructure/api/client";
 import { LandingPage } from "./presentation/landing/LandingPage";
@@ -10,30 +11,53 @@ const Workspace = lazy(() => import("./presentation/workspace/Workspace").then((
 const AdminPage = lazy(() => import("./presentation/admin/AdminPage").then((m) => ({ default: m.AdminPage })));
 
 function RouteLoading({ label }: { label: string }) {
-  return <main role="status" className="p-6 text-sm text-ink-muted">{label}</main>;
+  return <main role="status" className="p-6 text-body text-ink-muted">{label}</main>;
+}
+
+function ProjectLoadProblem({ failure, onRetry }: { failure: ProjectLoadFailure; onRetry: () => void }) {
+  const copy = PROJECT_LOAD_COPY[failure];
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { title.current?.focus(); }, [failure]);
+  return (
+    <AppShell>
+      <main id="contenido" role="alert" className="mx-auto max-w-xl px-4 py-16">
+        <h1 ref={title} tabIndex={-1} className="text-title text-ink outline-none">{copy.title}</h1>
+        <p className="mt-2 text-body text-ink-muted">{copy.body}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {failure === "connection"
+            ? <><button type="button" className="btn btn-primary" onClick={onRetry}>{copy.primary}</button><Link to="/proyectos" className="btn btn-secondary">Ir a mis proyectos</Link></>
+            : <Link to="/proyectos" className="btn btn-primary">{copy.primary}</Link>}
+        </div>
+      </main>
+    </AppShell>
+  );
 }
 
 function SelectedWorkspace() {
   const { query } = useRoute();
   const id = query.get("p");
   const [validatedId, setValidatedId] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ProjectLoadFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     setValidatedId(null);
+    setFailure(null);
     if (!id) {
-      navigate("/proyectos", { replace: true });
+      navigate("/proyectos", { replace: true }); // sin id no hay error: se elige uno
       return () => { active = false; };
     }
     api.getProject(id).then(() => {
       if (active) setValidatedId(id);
-    }).catch(() => {
-      if (active) navigate("/proyectos", { replace: true });
+    }).catch((e) => {
+      if (active) setFailure(classifyProjectLoadError(e));
     });
     return () => { active = false; };
-  }, [id]);
+  }, [id, attempt]);
 
-  if (validatedId !== id) return <p role="status" className="p-6 text-sm text-ink-muted">Verificando proyecto…</p>;
+  if (failure) return <ProjectLoadProblem failure={failure} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (validatedId !== id) return <p role="status" className="p-6 text-body text-ink-muted">Verificando proyecto…</p>;
   return <Workspace />;
 }
 
