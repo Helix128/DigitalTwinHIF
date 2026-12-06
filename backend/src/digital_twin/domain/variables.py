@@ -100,6 +100,9 @@ REGISTRY: tuple[VariableSpec, ...] = (
            ("barrio", "Capacidad de cada acceso del sector"),
        ),
        note="Es el cuello de botella de un acceso sin semáforo: cuántos vehículos por hora se atienden."),
+    _a("curb.window_capacity_loss", "Pérdida de capacidad en una ventana horaria (carga y descarga, buses, faena)", "M5",
+       "palanca", "%", r"links\.[^.]+\.window_(?:loss_pct|start_s|end_s)",
+       note="La capacidad del tramo baja ese porcentaje entre el inicio y el fin de la ventana."),
     _a("link.free_speed", "Velocidad libre del tramo", "M1", "palanca", "km/h", r"links\.[^.]+\.free_flow_speed_kmh"),
     _a("demand.flow", "Flujo que entra por el acceso", "M8", "calibracion", "veh/h",
        r"demand\.[^.\[\]]+\.flows\[.+\]",
@@ -111,8 +114,6 @@ REGISTRY: tuple[VariableSpec, ...] = (
     # --- Nivel B: registradas, aún sin mecanismo en el motor ------------------------------------
     _b("fleet.heavy_share", "Proporción de camiones o buses en la demanda", "M4", "calibracion",
        "%", "El motor ya pesa cada vehículo (`fleet.pce`), pero la demanda aún no trae un modo de carga o bus separado."),
-    _b("curb.window_capacity_loss", "Pérdida de capacidad por ventana horaria (carga, detención de buses, faena)", "M5",
-       "palanca", "%", "Requiere capacidad variable en el tiempo."),
     _b("signal.cycle", "Largo de ciclo", "M6", "palanca", "s", "El ciclo es la suma de las fases: se cambia con sus verdes.",
        families=("cruce", "corredor")),
     _b("demand.stagger", "Escalonar la hora de entrada o salida", "M7", "palanca", "min",

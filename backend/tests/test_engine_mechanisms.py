@@ -119,3 +119,39 @@ def test_si_el_verde_no_supera_el_tiempo_perdido_no_sale_nadie() -> None:
     """Físicamente correcto: un verde de 5 s con 6 s perdidos se gasta entero en arrancar."""
     net = _net(_link("l1", sat=1800, storage=200, entry=True))
     assert _run(net, _demand(100, horizon=300), (_plan(6, green=5),)).completed_trips == 0
+
+
+# --- M5: pérdida de capacidad por ventana ----------------------------------------------------------
+
+def _loss(pct: float, start: int = 0, end: int = 0) -> Network:
+    return _net(_link("l1", sat=1800, storage=80, entry=True, window_loss_pct=pct, window_start_s=start, window_end_s=end))
+
+
+def test_ventana_sin_perdida_es_identica_y_devuelve_la_capacidad_exacta() -> None:
+    d = _demand(200, horizon=300)
+    assert _run(_loss(0.0), d) == _run(_net(_link("l1", sat=1800, storage=80, entry=True)), d)
+    lk = _loss(0.0).links[0]
+    assert lk.effective_saturation_flow(10) == lk.saturation_flow_vph
+
+
+def test_perdida_en_ventana_reduce_viajes_y_aumenta_demora() -> None:
+    d = _demand(200, horizon=300)
+    sin, con = _run(_loss(0.0), d), _run(_loss(60.0), d)
+    assert con.completed_trips < sin.completed_trips and con.total_delay_veh_min > sin.total_delay_veh_min
+
+
+def test_la_perdida_solo_rige_dentro_de_la_ventana() -> None:
+    lk = _loss(50.0, 100, 200).links[0]
+    assert lk.effective_saturation_flow(50) == 1800 and lk.effective_saturation_flow(150) == 900
+    assert lk.effective_saturation_flow(200) == 1800
+    assert _loss(50.0).links[0].effective_saturation_flow(0) == 900  # fin <= inicio: todo el horizonte
+    d = _demand(200, horizon=300)
+    fuera = _run(_loss(80.0, 250, 300), d)
+    todo = _run(_loss(80.0), d)
+    assert todo.completed_trips <= fuera.completed_trips <= _run(_loss(0.0), d).completed_trips
+
+
+@pytest.mark.parametrize("pct", [-1.0, 100.0])
+def test_perdida_fuera_de_rango_se_rechaza(pct: float) -> None:
+    with pytest.raises(Exception):  # noqa: B017,PT011
+        _loss(pct)

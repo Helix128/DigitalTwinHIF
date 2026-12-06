@@ -27,6 +27,8 @@ export function describeParam(parametro: string, d: CaseDetail | null): string {
   if (m) return `Peso de un ${m[1] === "auto" ? "auto" : m[1].startsWith("bus") ? "bus" : m[1]} en cola y descarga (1 = un auto)`;
   m = /^links\.([^.]+)\.saturation_flow_vph$/.exec(parametro);
   if (m) return `Autos por hora que pasan con verde en ${linkName(m[1])}`;
+  m = /^links\.([^.]+)\.window_(loss_pct|start_s|end_s)$/.exec(parametro);
+  if (m) return `${{ loss_pct: "Pérdida de capacidad", start_s: "Inicio de la ventana de pérdida", end_s: "Fin de la ventana de pérdida" }[m[2] as "loss_pct"]} en ${linkName(m[1])}`;
   m = /^links\.([^.]+)\.free_flow_speed_kmh$/.exec(parametro);
   if (m) return `Velocidad libre en ${linkName(m[1])}`;
   return parametro;

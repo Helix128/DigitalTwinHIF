@@ -132,9 +132,10 @@ class DiscreteQueueTrafficSimulator:
                     continue
 
                 # Flujo de saturación en vehículos por paso step_duration_s
-                discharge_budget[lid] += (link.saturation_flow_vph / 3600.0) * step_duration_s
+                sat_now = link.effective_saturation_flow(t)
+                discharge_budget[lid] += (sat_now / 3600.0) * step_duration_s
                 if lost_s > 0:  # primer paso del verde: la cola parte con retraso
-                    owed = lost_s * link.saturation_flow_vph / 3600.0
+                    owed = lost_s * sat_now / 3600.0
                     discharge_budget[lid] -= owed
                     lost_debt[lid] += owed
                 if discharge_budget[lid] < 1.0:
