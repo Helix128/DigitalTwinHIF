@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { CitedValue, DraftPipeline, NearestBase, PlanDraft, ProjectDraft, ProjectSummary, PublicProjectHit, SourceDocument, Tipo } from "../../domain/types";
-import { api } from "../../infrastructure/api/client";
+import type { CitedValue, DraftPipeline, NearestBase, PlanDraft, ProjectDraft, ProjectSummary, PublicDocumentPreview, PublicProjectHit, SourceDocument, Tipo } from "../../domain/types";
+import { api, ApiError } from "../../infrastructure/api/client";
 import { SUGGESTED_SOURCES } from "../../application/suggestedSources";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { LocationPicker } from "../map/LocationPicker";
@@ -90,15 +90,38 @@ function matchesDocumentFilter(hit: DocumentResult, filter: DocumentFilter) {
     && hit.simulability !== "solo_referencia" && hit.is_specific_work !== false;
 }
 
-function DocumentResults({ hits, docs, loadingDoc, onAdd }: {
+function DocumentResults({ hits, docs, loadingDoc, onAdd, previews = false }: {
   hits: DocumentResult[];
   docs: SourceDocument[];
   loadingDoc: string | null;
   onAdd: (url: string) => void;
+  previews?: boolean;
 }) {
   const [filter, setFilter] = useState<DocumentFilter>("obras");
   const allFilter = useRef<HTMLButtonElement>(null);
+  const previewRequest = useRef(0);
+  const previewPanel = useRef<HTMLElement>(null);
+  const previewTrigger = useRef<HTMLButtonElement | null>(null);
+  const [shown, setShown] = useState(8);
+  const [preview, setPreview] = useState<{ hit: DocumentResult; data?: PublicDocumentPreview; loading?: boolean; error?: string } | null>(null);
+  useEffect(() => { setShown(8); previewRequest.current += 1; setPreview(null); }, [hits, filter]);
+  useEffect(() => { if (preview) previewPanel.current?.focus(); }, [preview?.hit]);
   const visible = hits.filter((hit) => matchesDocumentFilter(hit, filter));
+  const openPreview = async (hit: DocumentResult) => {
+    const requestId = ++previewRequest.current;
+    setPreview({ hit, loading: true });
+    try {
+      const data = await api.previewPublicDocument(hit.url);
+      if (requestId === previewRequest.current) setPreview({ hit, data });
+    } catch (error) {
+      if (requestId !== previewRequest.current) return;
+      if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
+        setPreview({ hit });
+      } else {
+        setPreview({ hit, error: `No se pudo cargar la vista previa: ${msg(error)}` });
+      }
+    }
+  };
   return (
     <div className="space-y-2">
       <div role="group" aria-label="Filtrar documentos" className="flex flex-wrap gap-1.5">
@@ -111,7 +134,7 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd }: {
         ))}
       </div>
       <p aria-live="polite" className="text-[0.75rem] text-ink-muted">
-        Visibles: {visible.length} · Ocultos por el filtro: {hits.length - visible.length}
+        Visibles: {Math.min(shown, visible.length)} de {visible.length} · Ocultos por el filtro: {hits.length - visible.length}
       </p>
       {visible.length === 0 && hits.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -124,14 +147,14 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd }: {
       )}
       {visible.length > 0 && (
         <ul className="border-t border-line">
-          {visible.map((hit) => {
+          {visible.slice(0, shown).map((hit) => {
             const added = docs.some((doc) => doc.url === hit.url);
             const level = hit.simulability && SIMULABILITY_LABELS[hit.simulability];
             return (
               <li key={hit.url} className="flex flex-wrap items-start gap-2 border-b border-line py-2">
                 <div className="min-w-0 flex-1 basis-44">
                   <p className="text-[0.8125rem] font-medium text-ink">{hit.title}</p>
-                  <p className="text-[0.6875rem] text-ink-subtle">{hit.organismo} · {hit.is_pdf ? "PDF oficial" : "Página oficial"}</p>
+                  <p className="mt-1 text-[0.6875rem] text-ink-subtle"><span className="rounded-full border border-line-strong bg-surface-elevated px-2 py-0.5 font-semibold text-ink">{hit.organismo}</span> · {hit.is_pdf ? "PDF oficial" : "Página oficial"}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5 text-[0.6875rem]">
                     <span className="rounded-full border border-line px-2 py-0.5">
                       {hit.doc_category ? CATEGORY_LABELS[hit.doc_category] : "Sin categoría confirmada"}
@@ -148,6 +171,7 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd }: {
                     </p>
                   )}
                 </div>
+                {previews && <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={(event) => { previewTrigger.current = event.currentTarget; void openPreview(hit); }}>Vista previa<span className="sr-only"> de {hit.title}</span></button>}
                 {hit.simulability === "solo_referencia" ? (
                   <a className="btn btn-secondary btn-sm shrink-0" href={hit.url} target="_blank" rel="noopener noreferrer">
                     Abrir fuente<span className="sr-only"> (nueva pestaña)</span>
@@ -164,6 +188,39 @@ function DocumentResults({ hits, docs, loadingDoc, onAdd }: {
           })}
         </ul>
       )}
+      {shown < visible.length && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShown((count) => count + 8)}>Ver más resultados</button>}
+      {preview && (
+        <section ref={previewPanel} tabIndex={-1} aria-label="Vista previa del documento" className="space-y-2 rounded-[6px] border border-line-strong bg-surface-elevated p-3">
+          <div className="flex items-start gap-2">
+            <h3 className="min-w-0 flex-1 font-semibold text-ink">{preview.data?.title || preview.hit.title}</h3>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { previewRequest.current += 1; setPreview(null); previewTrigger.current?.focus(); }}>Cerrar vista previa</button>
+          </div>
+          <p className="text-[0.75rem] font-semibold text-ink">{preview.data?.organismo || preview.hit.organismo}</p>
+          <p className="text-[0.75rem] text-ink-muted">{preview.hit.doc_category ? CATEGORY_LABELS[preview.hit.doc_category] : "Sin categoría confirmada"} · {preview.hit.simulability ? SIMULABILITY_LABELS[preview.hit.simulability].label : "Por verificar"}</p>
+          <div aria-live="polite" className="text-[0.8125rem] text-ink-muted">
+            {preview.loading ? "Cargando vista previa…" : <>
+              {preview.error && <p role="alert">{preview.error}</p>}
+              <p className="whitespace-pre-line">{preview.data?.summary || preview.hit.snippet || "No hay resumen disponible."}</p>
+              {preview.data?.note && <p className="mt-1">{preview.data.note}</p>}
+            </>}
+          </div>
+          <a className="btn btn-secondary btn-sm" href={preview.hit.url} target="_blank" rel="noopener noreferrer">Abrir fuente<span className="sr-only"> (nueva pestaña)</span></a>
+          {preview.hit.is_pdf && preview.hit.simulability !== "solo_referencia" && (
+            <button type="button" className="btn btn-secondary btn-sm ml-2" disabled={loadingDoc !== null || docs.some((doc) => doc.url === preview.hit.url)} onClick={() => onAdd(preview.hit.url)}>
+              {docs.some((doc) => doc.url === preview.hit.url) ? "Agregado" : loadingDoc === preview.hit.url ? "Trayendo…" : "Confirmar y agregar PDF"}
+            </button>
+          )}
+          {!!preview.data?.linked_pdfs?.length && <div>
+            <p className="font-semibold text-ink">PDFs oficiales encontrados</p>
+            <ul>{preview.data.linked_pdfs.map((pdf) => <li key={pdf.url} className="flex flex-wrap items-center gap-2 border-t border-line py-2">
+              <span className="min-w-0 flex-1 text-[0.8125rem]">{pdf.title}</span>
+              <button type="button" className="btn btn-secondary btn-sm" disabled={loadingDoc !== null || docs.some((doc) => doc.url === pdf.url)} onClick={() => onAdd(pdf.url)}>
+                {docs.some((doc) => doc.url === pdf.url) ? "Agregado" : loadingDoc === pdf.url ? "Trayendo…" : "Agregar PDF"}<span className="sr-only"> {pdf.title}</span>
+              </button>
+            </li>)}</ul>
+          </div>}
+        </section>
+      )}
     </div>
   );
 }
@@ -176,7 +233,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [err, setErr] = useState<string | null>(null);
   // búsqueda pública Croma / MOP
   const [searchQ, setSearchQ] = useState("Decreto 318 Costanera Tajamar");
-  const [searchOrg, setSearchOrg] = useState("mop");
+  const [searchOrg, setSearchOrg] = useState("todos");
   const [searching, setSearching] = useState(false);
   const [searchRes, setSearchRes] = useState<{ mode: string; note: string; hits: PublicProjectHit[] } | null>(null);
   // documentos + borrador (existente)
@@ -247,7 +304,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     if (searchQ.trim().length < 2) return;
     setSearching(true); setErr(null);
     try {
-      const r = await api.searchPublicProjects(searchQ.trim(), searchOrg, 8);
+      const r = await api.searchPublicProjects(searchQ.trim(), searchOrg, 20);
       setSearchRes({ mode: r.mode, note: r.note, hits: r.hits });
     } catch (e) {
       setErr(is404(e) ? "La búsqueda pública no está disponible en el servidor." : `No se pudo buscar: ${msg(e)}`);
@@ -451,7 +508,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                     <select value={searchOrg} onChange={(e) => setSearchOrg(e.target.value)} aria-label="Organismo" className="field px-2 py-1.5 text-[0.8125rem]">
                       <option value="mop">MOP</option>
                       <option value="sea">SEA</option>
-                      <option value="todos">Todos verificados</option>
+                      <option value="todos">Todos los organismos</option>
                     </select>
                     <button type="button" className="btn btn-secondary btn-sm" disabled={searching || searchQ.trim().length < 2} aria-busy={searching} onClick={() => void runSearch()}>
                       {searching ? "Buscando…" : "Buscar"}
@@ -459,11 +516,11 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                   </div>
                   {searchRes && (
                     <div className="space-y-2">
-                      <p className="text-[0.75rem] text-ink-subtle">Modo: {searchRes.mode === "croma" ? "Croma en vivo" : "Catálogo oficial verificado"} · {searchRes.note}</p>
+                      <p className="text-[0.75rem] text-ink-subtle">Modo: {searchRes.mode === "firecrawl" ? "Firecrawl" : searchRes.mode === "croma" ? "Croma en vivo" : "Catálogo oficial verificado"} · {searchRes.note}</p>
                       {searchRes.hits.length === 0 && (
-                        <p className="text-[0.8125rem] text-ink-muted">Sin coincidencias en dominios verificados. Prueba otro término o cambia a «Todos verificados».</p>
+                        <p className="text-[0.8125rem] text-ink-muted">Sin coincidencias en dominios verificados. Prueba otro término o cambia el organismo.</p>
                       )}
-                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc}
+                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} previews
                         onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))} />
                     </div>
                   )}
