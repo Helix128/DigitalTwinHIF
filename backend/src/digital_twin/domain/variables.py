@@ -1,0 +1,150 @@
+"""Registro de variables del modelo vial por familia de proyecto.
+
+Fuente única de qué variables existen, para qué familias aplican, qué mecanismo del motor las lee y si
+son calibración (cambian cómo es la demanda, igual en base y propuesta) o palanca (cambian cómo se
+atiende la misma demanda, entran al optimizador).
+
+Reglas de admisión (se verifican en tests/test_variable_registry.py):
+- Nivel A («simulada»): el motor la lee, hay un `param_pattern` que casa con parámetros reales de
+  `application.assumptions.catalog()` y un test de sensibilidad muestra que mover el valor cambia el resultado.
+- Nivel B («registrada sin modelo»): se muestra como «no simulado» y nunca se puede activar.
+- Todo parámetro de `catalog()` debe casar con exactamente una entrada de nivel A: nada llega al panel sin registrar.
+
+La IA solo elige ids de este registro; nunca define variables nuevas. Puro: sin I/O.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+VariableRole = Literal["palanca", "calibracion"]
+VariableLevel = Literal["A", "B"]
+
+FAMILIES = ("cruce", "acceso", "corredor", "barrio")
+_ALL = FAMILIES
+
+
+@dataclass(frozen=True)
+class VariableSpec:
+    id: str
+    label: str
+    mechanism: str  # M1..M9 de docs/decisiones/variables-por-tipo.md
+    role: VariableRole
+    families: tuple[str, ...]
+    unit: str
+    level: VariableLevel
+    # Estatus de evidencia del rango/valor por defecto del modelo (el valor del caso lleva el suyo).
+    status: str = "supuesto"
+    param_pattern: str | None = None  # regex sobre `parametro` del catálogo (solo nivel A)
+    # Si no está vacío, aplica solo a estos ids de catálogo de la familia (p. ej. «hospital»).
+    tipos: tuple[str, ...] = ()
+    # Etiqueta propia por familia: lo que el usuario entiende en su tipo de proyecto.
+    family_labels: tuple[tuple[str, str], ...] = ()
+    # Solo tiene sentido si el caso tiene planes de semáforo.
+    needs_signals: bool = False
+    note: str = ""
+
+    def __post_init__(self) -> None:
+        if self.level == "A" and not self.param_pattern:
+            raise ValueError(f"{self.id}: una variable simulada necesita param_pattern")
+        if self.level == "B" and self.param_pattern:
+            raise ValueError(f"{self.id}: una variable sin modelo no puede enlazar parámetros")
+        if not set(self.families) <= set(FAMILIES):
+            raise ValueError(f"{self.id}: familia inválida")
+
+    @property
+    def activable(self) -> bool:
+        return self.level == "A"
+
+    def label_for(self, family: str) -> str:
+        return dict(self.family_labels).get(family, self.label)
+
+    def matches(self, parametro: str) -> bool:
+        return self.param_pattern is not None and re.fullmatch(self.param_pattern, parametro) is not None
+
+
+def _a(id: str, label: str, mech: str, role: VariableRole, unit: str, pattern: str, *,
+       families: tuple[str, ...] = _ALL, **kw: object) -> VariableSpec:
+    return VariableSpec(id=id, label=label, mechanism=mech, role=role, families=families, unit=unit,
+                        level="A", param_pattern=pattern, **kw)  # type: ignore[arg-type]
+
+
+def _b(id: str, label: str, mech: str, role: VariableRole, unit: str, note: str, *,
+       families: tuple[str, ...] = _ALL) -> VariableSpec:
+    return VariableSpec(id=id, label=label, mechanism=mech, role=role, families=families, unit=unit,
+                        level="B", note=note)
+
+
+REGISTRY: tuple[VariableSpec, ...] = (
+    # --- Nivel A: lo que el motor lee hoy -------------------------------------------------------
+    _a("signal.green", "Verde de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.green_s",
+       needs_signals=True),
+    _a("signal.yellow", "Amarillo de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.yellow_s",
+       needs_signals=True),
+    _a("signal.all_red", "Todo rojo de la fase", "M3", "palanca", "s", r"signal_plans\.[^.]+\.phases\.[^.]+\.all_red_s",
+       needs_signals=True),
+    _a("signal.offset", "Desfase del plan", "M3", "palanca", "s", r"signal_plans\.[^.]+\.offset_s", needs_signals=True),
+    _a("link.lanes", "Pistas del tramo", "M1", "palanca", "pistas", r"links\.[^.]+\.lanes",
+       family_labels=(("acceso", "Pistas de ingreso o salida"), ("corredor", "Pistas del tramo"))),
+    _a("link.service_rate", "Capacidad de servicio del tramo", "M1", "palanca", "veh/h",
+       r"links\.[^.]+\.saturation_flow_vph",
+       family_labels=(
+           ("acceso", "Capacidad de servicio del acceso (barrera, portería o rampa)"),
+           ("cruce", "Flujo de saturación de la aproximación"),
+           ("corredor", "Capacidad del tramo"),
+           ("barrio", "Capacidad de cada acceso del sector"),
+       ),
+       note="Es el cuello de botella de un acceso sin semáforo: cuántos vehículos por hora se atienden."),
+    _a("link.free_speed", "Velocidad libre del tramo", "M1", "palanca", "km/h", r"links\.[^.]+\.free_flow_speed_kmh"),
+    _a("demand.flow", "Flujo que entra por el acceso", "M8", "calibracion", "veh/h",
+       r"demand\.[^.\[\]]+\.flows\[.+\]",
+       note="Cambia cuántos viajes hay: se aplica igual a base y propuesta."),
+    _a("demand.occupancy", "Personas por vehículo", "M9", "calibracion", "personas/veh", r"occupancy\.[^.]+"),
+    # --- Nivel B: registradas, aún sin mecanismo en el motor ------------------------------------
+    _b("fleet.heavy_share", "Proporción de camiones o buses (peso en cola y descarga)", "M4", "calibracion",
+       "%", "Requiere peso por tipo de vehículo (PCE) en el motor."),
+    _b("curb.window_capacity_loss", "Pérdida de capacidad por ventana horaria (carga, detención de buses, faena)", "M5",
+       "palanca", "%", "Requiere capacidad variable en el tiempo."),
+    _b("signal.lost_time", "Tiempo perdido por fase", "M6", "palanca", "s", "Requiere tiempo perdido en la descarga.",
+       families=("cruce", "corredor")),
+    _b("signal.cycle", "Largo de ciclo", "M6", "palanca", "s", "Hoy el ciclo sale de la suma de fases.",
+       families=("cruce", "corredor")),
+    _b("demand.stagger", "Escalonar la hora de entrada o salida", "M7", "palanca", "min",
+       "Requiere desplazar `depart_s` conservando el número de viajes."),
+    _b("demand.trip_rate", "Viajes generados por unidad del proyecto (m², camas, matrícula, departamentos)", "M8",
+       "calibracion", "viajes/unidad", "Falta fuente publicada por tipo; no se asume de memoria.",
+       families=("acceso", "barrio")),
+    # --- Nivel B: ideas que el motor no representa ---------------------------------------------
+    _b("signal.pedestrian", "Fase peatonal", "M3", "palanca", "s", "El campo existe pero el motor no lo usa aún.",
+       families=("cruce", "corredor")),
+    _b("transit.priority", "Prioridad al bus", "M3+M5", "palanca", "s", "Sin modelo de carril o fase de bus."),
+    _b("turn.ban", "Giros prohibidos", "M1", "palanca", "—", "Cambia rutas; el motor no re-rutea."),
+    _b("route.detour", "Desvío por cierre", "M1", "palanca", "—", "El motor no re-rutea."),
+    _b("parking.search", "Búsqueda de estacionamiento y rotación", "—", "calibracion", "—",
+       "Sin modelo de búsqueda de plaza.", families=("acceso", "barrio")),
+    _b("mode.shift", "Cambio de modo de viaje", "M9", "calibracion", "%", "Cambia el número de vehículos; no hay modelo de elección.",
+       families=("acceso", "barrio")),
+    _b("env.signage", "Cartel o señalética", "—", "palanca", "—", "El motor no la representa."),
+    _b("env.noise", "Ruido", "—", "calibracion", "dB", "El motor no la calcula."),
+    _b("env.emissions", "Emisiones", "—", "calibracion", "g", "El motor no la calcula."),
+)
+
+_BY_ID = {v.id: v for v in REGISTRY}
+if len(_BY_ID) != len(REGISTRY):  # pragma: no cover - guardia de importación
+    raise ValueError("ids duplicados en el registro de variables")
+
+
+def variable(var_id: str) -> VariableSpec | None:
+    return _BY_ID.get(var_id)
+
+
+def for_family(family: str, tipo: str = "") -> tuple[VariableSpec, ...]:
+    """Variables aplicables a una familia (y tipo de catálogo), activables o no."""
+    return tuple(v for v in REGISTRY if family in v.families and (not v.tipos or tipo in v.tipos))
+
+
+def spec_for_param(parametro: str) -> VariableSpec | None:
+    """Entrada de nivel A que cubre un parámetro del catálogo, o None si no está registrado."""
+    return next((v for v in REGISTRY if v.matches(parametro)), None)
