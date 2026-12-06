@@ -174,7 +174,7 @@ describe("extrusion: sombras de edificios, fachadas y limpieza", () => {
 
     // No re-registra si ya existen.
     ensureCityLayers(m.map);
-    expect(m.map.addImage).toHaveBeenCalledTimes(2);
+    expect(m.map.addImage).toHaveBeenCalledTimes(Object.keys(FACADE_IMAGE_IDS).length);
 
     // Si desaparecen tras recarga de estilo, setCityData re-registra limpiamente.
     m.images.clear();
