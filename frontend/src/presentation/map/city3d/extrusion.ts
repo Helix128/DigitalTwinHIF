@@ -89,18 +89,27 @@ export function ensureCityLayers(map: MlMap): void {
   if (!map.getLayer("city-buildings-ao-halo")) {
     map.addLayer({
       id: "city-buildings-ao-halo", type: "line", source: CITY_SOURCES.buildings,
-      filter: ["==", ["coalesce", ["get", "lod_tier"], 0], 0],
-      paint: { "line-color": "#050709", "line-blur": 9, "line-width": 11, "line-opacity": 0.34 },
+      filter: ["<", ["coalesce", ["get", "lod_tier"], 0], 3],
+      paint: {
+        "line-color": "#050709",
+        "line-blur": 9,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 3, 15, 6, 17, 10],
+        "line-opacity": ["match", ["coalesce", ["get", "lod_tier"], 0], 0, 0.28, 1, 0.15, 2, 0.07, 0],
+      },
     }, before);
   }
   if (!map.getLayer("city-buildings-blob-shadow")) {
     map.addLayer({
       id: "city-buildings-blob-shadow", type: "fill", source: CITY_SOURCES.buildings,
-      filter: ["==", ["coalesce", ["get", "lod_tier"], 0], 0],
+      filter: ["<", ["coalesce", ["get", "lod_tier"], 0], 3],
       paint: {
         "fill-color": "#050709",
         "fill-translate": [0, 0],
-        "fill-opacity": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0, 0, 3, 0.14, 18, 0.28, 45, 0.38],
+        "fill-opacity": [
+          "*",
+          ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0, 0, 3, 0.14, 18, 0.28, 45, 0.38],
+          ["match", ["coalesce", ["get", "lod_tier"], 0], 0, 1, 1, 0.55, 2, 0.25, 0],
+        ],
       },
     }, before);
   }
@@ -150,8 +159,9 @@ function getMapAnimator(map: MlMap): BuildingLifecycleAnimator {
   return animator;
 }
 
-function prepareBuildings(buildings: FeatureCollection, center?: { lon: number; lat: number }): Feature[] {
-  const centerKey = center ? `${center.lon.toFixed(4)},${center.lat.toFixed(4)}` : "none";
+function prepareBuildings(buildings: FeatureCollection, center?: { lon: number; lat: number }, zoom?: number): Feature[] {
+  const zoomBucket = Math.round((zoom ?? 16) * 2) / 2;
+  const centerKey = `${center ? `${center.lon.toFixed(4)},${center.lat.toFixed(4)}` : "none"}:z${zoomBucket}`;
   const cached = preparedBuildingsCache.get(buildings);
   if (cached && cached.centerKey === centerKey) return cached.features;
 
@@ -162,7 +172,7 @@ function prepareBuildings(buildings: FeatureCollection, center?: { lon: number; 
       facade_variant: resolveFacadeVariant(feature),
     },
   }));
-  const features = applyBuildingLod(enrichedFeatures, center);
+  const features = applyBuildingLod(enrichedFeatures, center, zoom);
   preparedBuildingsCache.set(buildings, { centerKey, features });
   return features;
 }
@@ -222,10 +232,10 @@ export function setCityData(
   map: MlMap,
   buildings: FeatureCollection,
   parks: FeatureCollection,
-  opts?: { center?: { lon: number; lat: number }; animate?: boolean },
+  opts?: { center?: { lon: number; lat: number }; zoom?: number; animate?: boolean },
 ): void {
   ensureFacadeImages(map);
-  const lodFeatures = prepareBuildings(buildings, opts?.center);
+  const lodFeatures = prepareBuildings(buildings, opts?.center, opts?.zoom);
 
   const animator = getMapAnimator(map);
   const animate = opts?.animate ?? false;

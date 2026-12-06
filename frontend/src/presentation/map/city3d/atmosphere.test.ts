@@ -127,21 +127,17 @@ describe("extrusion: sin minzoom 13.5 y variantes deterministas Astra", () => {
 
     const aoPaint = m.layers.get("city-buildings-ao-halo")?.paint as Record<string, unknown>;
     expect(aoPaint["line-blur"]).toBe(9);
-    expect(aoPaint["line-width"]).toBe(11);
-    expect(aoPaint["line-opacity"]).toBe(0.34);
+    expect(aoPaint["line-width"]).toEqual(["interpolate", ["linear"], ["zoom"], 13, 3, 15, 6, 17, 10]);
+    expect(aoPaint["line-opacity"]).toEqual(["match", ["coalesce", ["get", "lod_tier"], 0], 0, 0.28, 1, 0.15, 2, 0.07, 0]);
 
-    expect(m.layers.get("city-buildings-ao-halo")?.filter).toEqual(["==", ["coalesce", ["get", "lod_tier"], 0], 0]);
-    expect(m.layers.get("city-buildings-blob-shadow")?.filter).toEqual(["==", ["coalesce", ["get", "lod_tier"], 0], 0]);
+    expect(m.layers.get("city-buildings-ao-halo")?.filter).toEqual(["<", ["coalesce", ["get", "lod_tier"], 0], 3]);
+    expect(m.layers.get("city-buildings-blob-shadow")?.filter).toEqual(["<", ["coalesce", ["get", "lod_tier"], 0], 3]);
     const blobPaint = m.layers.get("city-buildings-blob-shadow")?.paint as Record<string, unknown>;
     expect(blobPaint["fill-translate"]).toEqual([0, 0]);
     expect(blobPaint["fill-opacity"]).toEqual([
-      "interpolate",
-      ["linear"],
-      ["coalesce", ["get", "render_height"], ["get", "height"], 0],
-      0, 0,
-      3, 0.14,
-      18, 0.28,
-      45, 0.38,
+      "*",
+      ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], ["get", "height"], 0], 0, 0, 3, 0.14, 18, 0.28, 45, 0.38],
+      ["match", ["coalesce", ["get", "lod_tier"], 0], 0, 1, 1, 0.55, 2, 0.25, 0],
     ]);
   });
 

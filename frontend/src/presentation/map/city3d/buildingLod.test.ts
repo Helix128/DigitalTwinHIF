@@ -9,6 +9,7 @@ import {
   LOD_HORIZON_M,
   LOD_MID_M,
   LOD_NEAR_M,
+  LOD_TRANSITION_MS,
   applyBuildingLod,
   easeOutExpo,
 } from "./buildingLod";
@@ -63,14 +64,14 @@ describe("easeOutExpo", () => {
 });
 
 describe("applyBuildingLod", () => {
-  it("etiqueta lod_tier=0 sin centro y aplica los 4 tramos de distancia sin depender del zoom", () => {
+  it("etiqueta lod_tier=0 sin centro y aplica los 4 tramos de distancia en zoom 16", () => {
     const nearSmall = makePolyAtOffset("near-small", 200, 3.5);
     const midSmall = makePolyAtOffset("mid-small", (LOD_NEAR_M + LOD_MID_M) / 2, 4.9);
     const midMed = makePolyAtOffset("mid-med", (LOD_NEAR_M + LOD_MID_M) / 2, 10.0, true);
     const farLow = makePolyAtOffset("far-low", (LOD_MID_M + LOD_FAR_M) / 2, 9.5);
     const farSkyline = makePolyAtOffset("far-skyline", (LOD_MID_M + LOD_FAR_M) / 2, 14.0, true);
-    const horizonLow = makePolyAtOffset("horizon-low", (LOD_FAR_M + LOD_HORIZON_M) / 2, 21.0);
-    const horizonTower = makePolyAtOffset("horizon-tower", (LOD_FAR_M + LOD_HORIZON_M) / 2, 36.0, true);
+    const horizonLow = makePolyAtOffset("horizon-low", (LOD_FAR_M + LOD_HORIZON_M) / 2, 17.5);
+    const horizonTower = makePolyAtOffset("horizon-tower", (LOD_FAR_M + LOD_HORIZON_M) / 2, 24.0, true);
     const beyond = makePolyAtOffset("beyond", LOD_HORIZON_M + 80, 60.0);
 
     const noCenter = applyBuildingLod([nearSmall, beyond]);
@@ -81,6 +82,7 @@ describe("applyBuildingLod", () => {
     const lod = applyBuildingLod(
       [nearSmall, midSmall, midMed, farLow, farSkyline, horizonLow, horizonTower, beyond],
       CENTER,
+      16,
     );
     const byId = new Map(lod.map((f) => [String(f.id), f]));
 
@@ -90,20 +92,79 @@ describe("applyBuildingLod", () => {
     expect((byId.get("mid-med")?.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(7);
 
     expect(byId.has("far-low")).toBe(false);
-    const farBld = byId.get("far-skyline");
-    expect(farBld?.properties?.lod_tier).toBe(2);
+    const farBld = lod.find((f) => f.properties?.lod_tier === 2);
+    expect(farBld).toBeDefined();
+    expect(String(farBld?.id)).toMatch(/^cluster:2:-?\d+:-?\d+$/);
     const simplifiedFar = (farBld?.geometry as GeoJSON.Polygon).coordinates[0];
     expect(simplifiedFar).toHaveLength(5);
     expect(simplifiedFar[0]).toEqual(simplifiedFar[4]);
 
     expect(byId.has("horizon-low")).toBe(false);
-    const tower = byId.get("horizon-tower");
-    expect(tower?.properties?.lod_tier).toBe(3);
+    const tower = lod.find((f) => f.properties?.lod_tier === 3);
+    expect(tower).toBeDefined();
+    expect(String(tower?.id)).toMatch(/^cluster:3:-?\d+:-?\d+$/);
     const simplifiedTower = (tower?.geometry as GeoJSON.Polygon).coordinates[0];
     expect(simplifiedTower).toHaveLength(5);
     expect(simplifiedTower[0]).toEqual(simplifiedTower[4]);
 
     expect(byId.has("beyond")).toBe(false);
+  });
+
+  it("ajusta agresivamente los anillos internos por zoom manteniendo fijo el horizonte de 2300 m", () => {
+    // zoom 14 -> zoomScale clamped a 0.30 -> near=96m, mid=204m, far=405m, horizon=2300m.
+    const b150 = makePolyAtOffset("b150", 150, 8.0, true);
+    const b300 = makePolyAtOffset("b300", 300, 12.0, true);
+    const b500 = makePolyAtOffset("b500", 500, 20.0, true);
+    const b2100 = makePolyAtOffset("b2100", 2100, 20.0, true);
+
+    const lod14 = applyBuildingLod([b150, b300, b500, b2100], CENTER, 14);
+    const byId = new Map(lod14.map((f) => [String(f.id), f]));
+
+    expect(byId.get("b150")?.properties?.lod_tier).toBe(1);
+    const tier2 = lod14.filter((f) => f.properties?.lod_tier === 2);
+    const tier3 = lod14.filter((f) => f.properties?.lod_tier === 3);
+    expect(tier2).toHaveLength(1);
+    expect(tier3).toHaveLength(2);
+  });
+
+  it("agrupa edificios cercanos en Tiers 2 y 3 en celdas ~48m conservando altura máxima y fachada del más alto", () => {
+    const cosLat = Math.cos((CENTER.lat * Math.PI) / 180);
+    const cellLonFor = (eastM: number) => Math.floor((CENTER.lon + eastM / (111320 * cosLat)) / 0.00052);
+    const lonFromCell = (cellLon: number, frac: number) => (cellLon + frac) * 0.00052;
+    const makeInCell = (id: string, eastM: number, frac: number, height: number, facade_variant: string): Feature => {
+      const lon = lonFromCell(cellLonFor(eastM), frac);
+      const lat = CENTER.lat;
+      const d = 0.00004;
+      return {
+        type: "Feature",
+        id,
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]],
+        },
+        properties: { height, facade_variant },
+      };
+    };
+
+    const f1 = makeInCell("far-a", 1000, 0.25, 14, "stone-a");
+    const f2 = makeInCell("far-b", 1000, 0.75, 28, "stone-c");
+    const h1 = makeInCell("hor-a", 1800, 0.25, 22, "stone-b");
+    const h2 = makeInCell("hor-b", 1800, 0.75, 42, "tower");
+
+    const lod = applyBuildingLod([f1, f2, h1, h2], CENTER, 16);
+    expect(lod).toHaveLength(2);
+
+    const c2 = lod.find((f) => f.properties?.lod_tier === 2)!;
+    const c3 = lod.find((f) => f.properties?.lod_tier === 3)!;
+    expect(String(c2.id)).toMatch(/^cluster:2:-?\d+:-?\d+$/);
+    expect(c2.properties?.height).toBe(28);
+    expect(c2.properties?.facade_variant).toBe("stone-c");
+    expect((c2.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(5);
+
+    expect(String(c3.id)).toMatch(/^cluster:3:-?\d+:-?\d+$/);
+    expect(c3.properties?.height).toBe(42);
+    expect(c3.properties?.facade_variant).toBe("tower");
+    expect((c3.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(5);
   });
 });
 
@@ -200,6 +261,29 @@ describe("BuildingLifecycleAnimator", () => {
     const settledFc1 = animator.toFeatureCollection();
     const settledFc2 = animator.toFeatureCollection();
     expect(settledFc1.features[0]).toBe(settledFc2.features[0]);
+  });
+
+  it("ejecuta micro-morph easeOutExpo 0.92 -> 1.0 en 240ms cuando cambia lod_tier", () => {
+    const animator = new BuildingLifecycleAnimator();
+    const base = makePolyAtOffset("b-lod", 150, 20);
+    const tier0 = { ...base, properties: { ...(base.properties ?? {}), lod_tier: 0 } };
+    const tier1 = { ...base, properties: { ...(base.properties ?? {}), lod_tier: 1 } };
+
+    animator.sync([tier0], 0, false);
+    expect(animator.isActive()).toBe(false);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
+
+    expect(animator.sync([tier1], 1000, true)).toBe(true);
+    expect(animator.isActive()).toBe(true);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBeCloseTo(20 * 0.92, 5);
+
+    animator.step(1000 + LOD_TRANSITION_MS * 0.5);
+    const midExpected = 0.92 + (1 - 0.92) * easeOutExpo(0.5);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBeCloseTo(20 * midExpected, 5);
+
+    animator.step(1000 + LOD_TRANSITION_MS);
+    expect(animator.isActive()).toBe(false);
+    expect(animator.toFeatureCollection().features[0].properties?.render_height).toBe(20);
   });
 });
 

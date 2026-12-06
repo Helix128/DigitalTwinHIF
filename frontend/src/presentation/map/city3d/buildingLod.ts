@@ -1,11 +1,12 @@
 import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 
-export const LOD_NEAR_M = 700;
-export const LOD_MID_M = 1250;
-export const LOD_FAR_M = 1800;
+export const LOD_NEAR_M = 320;
+export const LOD_MID_M = 680;
+export const LOD_FAR_M = 1350;
 export const LOD_HORIZON_M = 2300;
 export const ENTER_DURATION_MS = 520;
 export const EXIT_DURATION_MS = 420;
+export const LOD_TRANSITION_MS = 240;
 
 export type BuildingLodTier = 0 | 1 | 2 | 3;
 
@@ -73,8 +74,7 @@ function horizontalDistanceM(lon: number, lat: number, center: { lon: number; la
   return Math.hypot(dx, dy);
 }
 
-function simplifyToBoundingPolygon(geometry: Geometry, bounds: readonly [number, number, number, number]): Geometry {
-  if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") return geometry;
+function boundingPolygon(bounds: readonly [number, number, number, number]): Geometry {
   const [minLon, minLat, maxLon, maxLat] = bounds;
   return {
     type: "Polygon",
@@ -90,11 +90,26 @@ function simplifyToBoundingPolygon(geometry: Geometry, bounds: readonly [number,
   };
 }
 
+const CLUSTER_CELL_LON = 0.00052;
+const CLUSTER_CELL_LAT = 0.00044;
+
+interface FarCluster {
+  tier: 2 | 3;
+  clusterId: string;
+  bounds: [number, number, number, number];
+  maxHeight: number;
+  tallestFeature: Feature;
+}
+
 /**
- * Aplica 4 niveles de LoD horizontales (independientes del zoom) según distancia al centro.
- * Devuelve copias inmutables con `lod_tier`.
+ * Aplica 4 niveles de LoD horizontales con ajuste agresivo por zoom en los anillos internos
+ * (manteniendo fijo el horizonte de 2300 m) y agrupación espacial (~48x48 m) en Tiers 2 y 3.
  */
-export function applyBuildingLod(features: readonly Feature[], center?: { lon: number; lat: number }): Feature[] {
+export function applyBuildingLod(
+  features: readonly Feature[],
+  center?: { lon: number; lat: number },
+  zoom?: number,
+): Feature[] {
   if (!center) {
     return features.map((feature) => ({
       ...feature,
@@ -105,7 +120,14 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
     }));
   }
 
+  const zoomScale = Math.min(1.35, Math.max(0.3, Math.pow(2, (zoom ?? 16) - 16)));
+  const nearM = LOD_NEAR_M * zoomScale;
+  const midM = LOD_MID_M * zoomScale;
+  const farM = LOD_FAR_M * zoomScale;
+
   const result: Feature[] = [];
+  const clusters = new Map<string, FarCluster>();
+
   for (const feature of features) {
     const bounds = collectBounds(feature.geometry);
     if (!bounds) continue;
@@ -117,7 +139,7 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
 
     const height = Number(feature.properties?.height ?? 9);
 
-    if (distM <= LOD_NEAR_M) {
+    if (distM <= nearM) {
       result.push({
         ...feature,
         properties: {
@@ -128,7 +150,7 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
       continue;
     }
 
-    if (distM <= LOD_MID_M) {
+    if (distM <= midM) {
       if (height < 5) continue;
       result.push({
         ...feature,
@@ -140,26 +162,45 @@ export function applyBuildingLod(features: readonly Feature[], center?: { lon: n
       continue;
     }
 
-    if (distM <= LOD_FAR_M) {
-      if (height < 10) continue;
-      result.push({
-        ...feature,
-        geometry: simplifyToBoundingPolygon(feature.geometry, bounds),
-        properties: {
-          ...(feature.properties ?? {}),
-          lod_tier: 2 satisfies BuildingLodTier,
-        },
-      });
-      continue;
-    }
+    const tier: 2 | 3 = distM <= farM ? 2 : 3;
+    if (tier === 2 && height < 10) continue;
+    if (tier === 3 && height < 18) continue;
 
-    if (height < 22) continue;
+    const cellLon = Math.floor(cLon / CLUSTER_CELL_LON);
+    const cellLat = Math.floor(cLat / CLUSTER_CELL_LAT);
+    const clusterId = `cluster:${tier}:${cellLon}:${cellLat}`;
+    const existing = clusters.get(clusterId);
+
+    if (!existing) {
+      clusters.set(clusterId, {
+        tier,
+        clusterId,
+        bounds: [bounds[0], bounds[1], bounds[2], bounds[3]],
+        maxHeight: height,
+        tallestFeature: feature,
+      });
+    } else {
+      if (bounds[0] < existing.bounds[0]) existing.bounds[0] = bounds[0];
+      if (bounds[1] < existing.bounds[1]) existing.bounds[1] = bounds[1];
+      if (bounds[2] > existing.bounds[2]) existing.bounds[2] = bounds[2];
+      if (bounds[3] > existing.bounds[3]) existing.bounds[3] = bounds[3];
+      if (height > existing.maxHeight) {
+        existing.maxHeight = height;
+        existing.tallestFeature = feature;
+      }
+    }
+  }
+
+  for (const cluster of clusters.values()) {
+    const baseProps = cluster.tallestFeature.properties ?? {};
     result.push({
-      ...feature,
-      geometry: simplifyToBoundingPolygon(feature.geometry, bounds),
+      type: "Feature",
+      id: cluster.clusterId,
+      geometry: boundingPolygon(cluster.bounds),
       properties: {
-        ...(feature.properties ?? {}),
-        lod_tier: 3 satisfies BuildingLodTier,
+        ...baseProps,
+        height: cluster.maxHeight,
+        lod_tier: cluster.tier,
       },
     });
   }
@@ -174,11 +215,12 @@ interface BuildingTrack {
   fromScale: number;
   phase: "entering" | "settled" | "exiting";
   startMs: number;
+  durationMs: number;
   settledFeature?: Feature;
 }
 
 /**
- * Anima aparición (crecimiento Ease-Out Expo) y desaparición (encogimiento y borrado) por edificio.
+ * Anima aparición (crecimiento Ease-Out Expo), transición sutil de LoD y desaparición (encogimiento y borrado) por edificio.
  */
 export class BuildingLifecycleAnimator {
   private tracks = new Map<string, BuildingTrack>();
@@ -206,6 +248,8 @@ export class BuildingLifecycleAnimator {
       const targetHeight = Math.max(0, Number(feature.properties?.height ?? 0));
       const existing = this.tracks.get(key);
       if (existing) {
+        const prevTier = existing.feature.properties?.lod_tier;
+        const nextTier = feature.properties?.lod_tier;
         if (existing.feature !== feature || existing.targetHeight !== targetHeight) {
           existing.feature = feature;
           existing.targetHeight = targetHeight;
@@ -216,11 +260,26 @@ export class BuildingLifecycleAnimator {
             existing.phase = "entering";
             existing.fromScale = existing.currentScale;
             existing.startMs = nowMs;
+            existing.durationMs = ENTER_DURATION_MS;
           } else {
             existing.phase = "settled";
             existing.fromScale = 1;
             existing.currentScale = 1;
           }
+          existing.settledFeature = undefined;
+          changed = true;
+        } else if (
+          existing.phase === "settled" &&
+          animate &&
+          prevTier !== undefined &&
+          nextTier !== undefined &&
+          prevTier !== nextTier
+        ) {
+          existing.phase = "entering";
+          existing.fromScale = 0.92;
+          existing.currentScale = 0.92;
+          existing.startMs = nowMs;
+          existing.durationMs = LOD_TRANSITION_MS;
           existing.settledFeature = undefined;
           changed = true;
         } else if (!animate && existing.phase !== "settled") {
@@ -238,6 +297,7 @@ export class BuildingLifecycleAnimator {
           fromScale: animate ? 0 : 1,
           phase: animate ? "entering" : "settled",
           startMs: nowMs,
+          durationMs: ENTER_DURATION_MS,
         });
         changed = true;
       }
@@ -250,6 +310,7 @@ export class BuildingLifecycleAnimator {
           track.phase = "exiting";
           track.fromScale = track.currentScale;
           track.startMs = nowMs;
+          track.durationMs = EXIT_DURATION_MS;
           track.settledFeature = undefined;
           changed = true;
         }
@@ -270,7 +331,7 @@ export class BuildingLifecycleAnimator {
       advanced = true;
 
       if (track.phase === "entering") {
-        const t = (nowMs - track.startMs) / ENTER_DURATION_MS;
+        const t = (nowMs - track.startMs) / track.durationMs;
         if (t >= 1) {
           track.currentScale = 1;
           track.fromScale = 1;
