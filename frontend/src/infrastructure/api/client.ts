@@ -1,11 +1,9 @@
 import type {
-  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibSuggestion, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, PublicDocumentPreview, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
+  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, PublicDocumentPreview, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
 } from "../../domain/types";
 
-export type Accepted = Pick<CalibSuggestion, "parametro" | "razonamiento" | "citas" | "confianza"> & {
-  valor_sugerido: number;
-  source?: "ia" | "manual";
-};
+import type { Accepted, AppApi } from "../../application/ports";
+export type { Accepted };
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
@@ -122,3 +120,5 @@ export const api = {
     }
   },
 };
+/** Verificación de tipos: la implementación cumple el puerto que consume application/. */
+export const appApi: AppApi = api;
