@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AreaMeta } from "../../domain/types";
 import { ApiError, api } from "../../infrastructure/api/client";
+import { AREA_STEPS, areaWaitText } from "../../application/areaProgress";
 import { LoadingBar, Spinner } from "../ui/Loading";
 
 type Pt = { lat: number; lon: number };
@@ -8,8 +9,6 @@ export type AreaTipo = import("../../application/projectTypes").BaseTipo;
 export type Tamano = "inmediato" | "recomendado" | "amplio";
 const PREVIEW_R = 600; // solo marca el punto mientras el sistema decide el tamaño real
 export const TAMANOS: { v: Tamano; label: string }[] = [{ v: "inmediato", label: "Solo el entorno inmediato" }, { v: "recomendado", label: "Entorno recomendado" }, { v: "amplio", label: "Sector amplio" }];
-const STAGES = ["Descargando calles, semáforos y paraderos de OpenStreetMap…", "Armando la red simulable y capas del mapa…"];
-const STAGE_MS = 7000;
 const DEBOUNCE_MS = 700;
 
 const metersBetween = (a: Pt, lon: number, lat: number) => {
@@ -23,7 +22,7 @@ const fmtDate = (iso: string) => {
 const n = (v: number) => v.toLocaleString("es-CL");
 export const statsText = (a: AreaMeta) => `Incluye ${n(a.stats.intersections)} cruces y ${n(a.stats.signals)} semáforos alrededor`;
 
-type Build = { phase: "idle" | "building" | "error"; stage: number; msg: string; kind?: "cancel" | "unavailable" | "error" };
+type Build = { phase: "idle" | "building" | "error"; elapsed: number; msg: string; kind?: "cancel" | "unavailable" | "error" };
 type Done = { area: AreaMeta; cacheHit: boolean } | null;
 
 const explain = (e: unknown): { msg: string; unavailable?: boolean } => {
@@ -46,7 +45,7 @@ export function useAreaZone(pt: Pt | null, tipo: AreaTipo, address: string, desc
   const [areas, setAreas] = useState<AreaMeta[]>([]);
   const [unavailable, setUnavailable] = useState(false);
   const [tamano, setTamanoState] = useState<Tamano>("recomendado");
-  const [build, setBuild] = useState<Build>({ phase: "idle", stage: 0, msg: "" });
+  const [build, setBuild] = useState<Build>({ phase: "idle", elapsed: 0, msg: "" });
   const [done, setDone] = useState<Done>(null);
   const [skip, setSkip] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -73,26 +72,26 @@ export function useAreaZone(pt: Pt | null, tipo: AreaTipo, address: string, desc
     if (!pt) return;
     ctl.current?.abort();
     const c = new AbortController(); ctl.current = c;
-    setDone(null); setSkip(false); setBuild({ phase: "building", stage: 0, msg: "" });
+    setDone(null); setSkip(false); setBuild({ phase: "building", elapsed: 0, msg: "" });
     stop(); const t0 = Date.now();
-    timer.current = window.setInterval(() => setBuild((b) => (b.phase === "building" ? { ...b, stage: Math.min(STAGES.length - 1, Math.floor((Date.now() - t0) / STAGE_MS)) } : b)), 1000);
+    timer.current = window.setInterval(() => setBuild((b) => (b.phase === "building" ? { ...b, elapsed: Math.floor((Date.now() - t0) / 1000) } : b)), 1000);
     const name = addr.current.trim();
     try {
       const r = await api.buildArea({ lat: pt.lat, lon: pt.lon, tipo, tamano, ...(desc.current ? { descripcion_proyecto: desc.current } : {}), ...(name ? { name } : {}) }, c.signal);
-      stop(); force.current = false; upsert(r.area); setDone({ area: r.area, cacheHit: !!r.cache_hit }); setBuild({ phase: "idle", stage: 0, msg: "" });
+      stop(); force.current = false; upsert(r.area); setDone({ area: r.area, cacheHit: !!r.cache_hit }); setBuild({ phase: "idle", elapsed: 0, msg: "" });
     } catch (e) {
       if (c.signal.aborted) return; // el intervalo ya pertenece al build nuevo
       stop();
       const x = explain(e);
       if (x.unavailable) setUnavailable(true);
-      setBuild({ phase: "error", stage: 0, kind: x.unavailable ? "unavailable" : "error", msg: x.msg });
+      setBuild({ phase: "error", elapsed: 0, kind: x.unavailable ? "unavailable" : "error", msg: x.msg });
     }
   }, [pt, tipo, tamano]);
 
   // al mover el punto o cambiar tipo/tamaño: se descarta lo anterior y se prepara sola (con pausa para no saturar)
   useEffect(() => {
     ctl.current?.abort(); stop(); window.clearTimeout(debounce.current);
-    setBuild({ phase: "idle", stage: 0, msg: "" }); setSkip(false);
+    setBuild({ phase: "idle", elapsed: 0, msg: "" }); setSkip(false);
     if (!pt || unavailable) return;
     if (matchRef.current && !force.current) return;
     debounce.current = window.setTimeout(() => void prepare(), DEBOUNCE_MS);
@@ -102,13 +101,13 @@ export function useAreaZone(pt: Pt | null, tipo: AreaTipo, address: string, desc
   useEffect(() => { if (!pt) setDone(null); }, [pt]);
 
   const setTamano = (t: Tamano) => { if (t !== tamano) { force.current = true; setTamanoState(t); } };
-  const cancel = () => { ctl.current?.abort(); stop(); force.current = false; setBuild({ phase: "error", stage: 0, kind: "cancel", msg: "Dejaste de esperar. El servidor puede terminar la zona igual: búscala de nuevo en un momento." }); };
+  const cancel = () => { ctl.current?.abort(); stop(); force.current = false; setBuild({ phase: "error", elapsed: 0, kind: "cancel", msg: "Dejaste de esperar. El servidor puede terminar la zona igual: búscala de nuevo en un momento." }); };
 
   const refresh = async (a: AreaMeta) => {
     const c = new AbortController(); ctl.current = c;
     setRefreshing(true);
-    try { upsert(await api.refreshArea(a.id, c.signal)); setBuild({ phase: "idle", stage: 0, msg: "" }); }
-    catch (e) { if (!c.signal.aborted) setBuild({ phase: "error", stage: 0, kind: "error", msg: explain(e).msg.replace("Preparar zonas", "Actualizar zonas") }); }
+    try { upsert(await api.refreshArea(a.id, c.signal)); setBuild({ phase: "idle", elapsed: 0, msg: "" }); }
+    catch (e) { if (!c.signal.aborted) setBuild({ phase: "error", elapsed: 0, kind: "error", msg: explain(e).msg.replace("Preparar zonas", "Actualizar zonas") }); }
     finally { setRefreshing(false); }
   };
 
@@ -118,30 +117,28 @@ export function useAreaZone(pt: Pt | null, tipo: AreaTipo, address: string, desc
 export type AreaZone = ReturnType<typeof useAreaZone>;
 
 /** Panel de zona del paso de ubicación: estado automático, tamaño opcional y avisos. */
-export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt | null; address: string; onAddress: (v: string) => void }) {
+export function AreaPanel({ z, pt, address, onAddress, addressRequired = false, addressDescribedBy }: { z: AreaZone; pt: Pt | null; address: string; onAddress: (v: string) => void; addressRequired?: boolean; addressDescribedBy?: string }) {
   const { match, build, done } = z;
   const hint = "La red de una zona nueva se arma automáticamente desde OpenStreetMap: capacidades y demanda son supuestos que puedes revisar.";
   return (
     <div>
       {!pt ? (
-        <p className="mt-3 border-l-2 border-line-strong px-2 py-1.5 text-body text-ink-muted">Aún no eliges un punto. Busca arriba en el mapa o haz clic en cualquier lugar de Chile.</p>
+        <p className="mt-3 border border-line bg-surface-sunken px-2 py-1.5 text-body text-ink-muted">Aún no eliges un punto. Busca arriba en el mapa o haz clic en cualquier lugar de Chile.</p>
       ) : (
         <>
           <div className="mt-3">
-            <label htmlFor="np-addr" className="label block text-body font-semibold">Dirección o nombre del lugar</label>
-            <input id="np-addr" value={address} onChange={(e) => onAddress(e.target.value)} placeholder="p. ej.: Av. Andrés Bello 2425, Providencia" className="field mt-1 w-full px-2 py-1.5" />
+            <label htmlFor="np-addr" className="label block text-body font-semibold">Dirección o nombre del lugar{addressRequired && <span className="font-normal text-ink-muted"> (obligatoria)</span>}</label>
+            <input id="np-addr" required={addressRequired} aria-required={addressRequired || undefined} aria-describedby={addressDescribedBy} value={address} onChange={(e) => onAddress(e.target.value)} placeholder="p. ej.: Av. Andrés Bello 2425, Providencia" className="field mt-1 w-full px-2 py-1.5" />
             <p className="mt-0.5 text-meta text-ink-subtle">Punto: {pt.lat.toFixed(5)}, {pt.lon.toFixed(5)}. Puedes arrastrar el marcador.</p>
           </div>
 
           {build.phase === "building" && (
-            <div role="status" aria-live="polite" className="loading-rail mt-3 border-l-2 border-l-accent px-3 py-2.5 text-body">
-              <div className="flex items-center justify-between gap-2">
-                <p className="flex items-center gap-2 font-semibold text-ink"><Spinner className="text-accent" />Preparando la zona… {STAGES[build.stage]}</p>
-                <span className="num shrink-0 text-meta font-semibold text-accent">{build.stage + 1}/{STAGES.length} · {build.stage === 0 ? "45" : "85"} %</span>
-              </div>
-              <LoadingBar value={build.stage === 0 ? 45 : 85} label="Preparando zona OSM" className="my-2" />
-              <ol className="mt-1 text-ink-subtle">{STAGES.map((s, i) => <li key={s} className={i <= build.stage ? "text-ink-muted" : ""}>{i < build.stage ? "✓" : i === build.stage ? "…" : "·"} {s.replace("…", "")}</li>)}</ol>
-              <p className="mt-1 text-ink-subtle">Puede tardar entre 5 y 30 segundos.</p>
+            <div className="loading-rail mt-3 border border-line px-3 py-2.5 text-body">
+              <p role="status" className="flex items-center gap-2 font-semibold text-ink"><Spinner className="text-accent" />Preparando la zona…</p>
+              <LoadingBar label="Preparando zona OSM" className="my-2" />
+              <p className="num text-ink-muted">{areaWaitText(build.elapsed)}</p>
+              <p className="mt-2 text-meta text-ink-subtle">Esto es lo que se hará:</p>
+              <ul className="mt-0.5 list-disc pl-4 text-ink-muted">{AREA_STEPS.map((s) => <li key={s}>{s}</li>)}</ul>
               <button type="button" className="btn btn-ghost btn-sm mt-1" onClick={z.cancel}>Cancelar espera</button>
             </div>
           )}
@@ -149,14 +146,14 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
           {build.phase === "idle" && !match && !z.unavailable && <p role="status" className="mt-3 text-body text-ink-muted">La zona se prepara sola cuando dejas de mover el punto.</p>}
 
           {match && build.phase !== "building" && (
-            <div className="mt-3 border-l-2 border-positive bg-positive-soft px-2.5 py-2 text-body text-ink">
+            <div className="mt-3 border border-positive bg-positive-soft px-2.5 py-2 text-body text-ink">
               <p className="font-semibold">Zona lista · preparada el {fmtDate(match.fetched_at)}</p>
               <p className="mt-0.5 text-ink-muted">{match.name}. {statsText(match)}; {n(match.stats.links)} calles y {n(match.stats.stops)} paraderos.</p>
               {match.advice?.rationale && <p className="mt-1 text-ink-muted">{match.advice.rationale}</p>}
               {match.adapted_reason && <p className="mt-1 text-ink-muted">{match.adapted_reason}.</p>}
               <p className="mt-0.5 text-meta text-ink-subtle">Radio de la zona: ~{n(match.radius_m)} m.</p>
               {done && <p className="mt-1">{done.cacheHit ? "Ya estaba preparada por otra persona: se reutiliza." : "Zona nueva preparada ahora y guardada para todos."}</p>}
-              {match.stale && <p className="mt-1 border-l-2 border-warning bg-warning-soft px-2 py-1">Datos de hace más de 30 días. Conviene actualizar la zona.</p>}
+              {match.stale && <p className="mt-1 border border-warning bg-warning-soft px-2 py-1">Datos de hace más de 30 días. Conviene actualizar la zona.</p>}
               <p className="mt-1 text-meta text-ink-muted">Al crear el proyecto podrás ver las capas OSM/paraderos en el mapa y ajustar pistas, semáforos o demanda manualmente.</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {z.chosen && <span className="inline-flex items-center border border-positive px-2 py-1 font-semibold">Se usará esta zona ✓</span>}
@@ -166,7 +163,7 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
           )}
 
           {build.phase === "error" && (
-            <div role="alert" className="mt-3 border-l-2 border-negative bg-negative-soft px-2.5 py-2 text-body text-ink">
+            <div role="alert" className="mt-3 border border-negative bg-negative-soft px-2.5 py-2 text-body text-ink">
               <p>{build.msg}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {build.kind !== "unavailable" && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void z.prepare()}>Reintentar</button>}
