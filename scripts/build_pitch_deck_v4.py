@@ -377,9 +377,9 @@ header(s, "02 · EL PROBLEMA · PASA EN TODO CHILE")
 set_title(s, None, "Nadie mide el microecosistema del barrio", M, 0.60, 11.9, 0.65, size=34)
 
 rows_p = [
-    (tag(SKY, "PUBLICADO"), "58.000 UF", "Golpe directo al barrio", "En Costanera Center hubo que desviar 5 líneas de buses y rehacer la salida frente al Hospital Metropolitano."),
-    (tag(AMBER, "EST. PUBLICADO"), "US$ 35M", "Arreglar después sale carísimo", "Cambiar calles y semáforos cuando el edificio ya está construido termina costando decenas de millones."),
-    (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "La mitad de los permisos se atrasa (~85 días promedio)", "Como nadie puede demostrar antes que la obra no va a tapar la calle vecina, las autoridades frenan los trámites por meses."),
+    (tag(SKY, "PUBLICADO"), "58.000 UF", "Golpe al barrio", "5 buses desviados junto al Hospital Metropolitano."),
+    (tag(AMBER, "EST. PUBLICADO"), "US$ 35M", "Arreglar después", "Cambiar calles con la obra ya hecha cuesta millones."),
+    (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "Permisos frenados (~85 días)", "Sin probar antes que no tapa al vecino, los trámites se traban."),
 ]
 row_w = W - 2 * M
 for i, (pill, big, sub, desc) in enumerate(rows_p):
@@ -389,8 +389,8 @@ for i, (pill, big, sub, desc) in enumerate(rows_p):
     text(s, M + 0.25, ry + 0.16, 2.45, 0.30, pill, size=12, fill=BG, border=BORDER, bw=0.75, pad=(0.12, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.35, name=f"Pill {i + 1}")
     text(s, M + 0.25, ry + 0.54, 2.50, 0.62, big, size=34, font=DISPLAY, bold=True, color=INK, anchor="m", name=f"Cifra {i + 1}")
     seg(s, M + 2.92, ry + 0.20, M + 2.92, ry + rh - 0.20, BORDER, 1.0)
-    text(s, M + 3.15, ry + 0.16, row_w - 3.40, 0.36, sub, size=18, font=DISPLAY, bold=True, color=INK, name=f"Subtítulo {i + 1}")
-    text(s, M + 3.15, ry + 0.54, row_w - 3.40, 0.66, desc, size=15, color=BODY, line=1.16, name=f"Detalle {i + 1}")
+    text(s, M + 3.15, ry + 0.18, row_w - 3.40, 0.38, sub, size=19, font=DISPLAY, bold=True, color=INK, name=f"Subtítulo {i + 1}")
+    text(s, M + 3.15, ry + 0.62, row_w - 3.40, 0.50, desc, size=16, color=BODY, line=1.15, name=f"Detalle {i + 1}")
 
 round_card(s, M, 5.80, row_w, 0.90, fill=SPILL_BG, border=SPILL, bw=1.25, radius=0.06, name="Alerta problema")
 text(
@@ -399,7 +399,7 @@ text(
     5.80,
     row_w - 0.64,
     0.90,
-    [[("Hoy las obras se aprueban mirando la avenida y los promedios. ", {"bold": True, "color": INK}), ("La esquina, la micro y el hospital quedan fuera.", {"color": SPILL_INK})]],
+    [[("Se aprueba mirando la avenida y promedios. ", {"bold": True, "color": INK}), ("La esquina, la micro y el hospital quedan fuera.", {"color": SPILL_INK})]],
     size=18,
     line=1.18,
     anchor="m",
@@ -480,7 +480,7 @@ text(s, rx + 0.25, ym + 0.58, pw - 0.5, 0.36, f"Calle de al lado igual: {taj_kar
 footer(s, 5, f"MISMOS {fx(req)} VIAJES · SIN MOVER EL TACO")
 set_notes(s, "DEMO EN VIVO (1:00 min): 1) 1.680 viajes antes (32/32, 288 fuera) -> 2) propuesta fija rechazada (hospital 8->24) -> 3) correr Karp <1 s (-46 %, 1.469 pasan, calle igual 20/22) -> 4) costo de atraso + reporte. Plan B si falla la app: señalar los 3 pasos arriba y estos números sin pedir perdón.")
 
-# ===== 6 · Cuántos barrios cambian al año y quién paga =====
+# ===== 6 · Cuántos barrios cambian al año y quién paga (ligero) =====
 s = S[5]; clear(s); set_bg(s, BG)
 header(s, "05 · CUÁNTOS BARRIOS CAMBIAN AL AÑO")
 set_title(s, None, "1.780 obras al año cambian barrios en Chile", M, 0.62, 11.9, 0.75, size=34)
@@ -490,50 +490,46 @@ text(s, M + 0.5, 1.95, 2.9, 0.6, [[("TODO CHILE", {"font": MONO, "size": 13, "co
 text(s, M + 0.5, 3.15, 2.9, 0.58, [[("OBRAS GRANDES", {"font": MONO, "size": 12, "color": MUTED, "bold": True, "spc": 30})], [("US$ 3,2M a 5,2M", {"font": DISPLAY, "size": 16, "bold": True, "color": INK})]], align="c", line=0.95, name="Grandes círculo")
 text(s, M + 0.5, 4.42, 2.9, 0.58, [[("PRIMER AÑO", {"font": MONO, "size": 13, "color": ACC, "bold": True, "spc": 40})], [("US$ 40K a 90K", {"font": DISPLAY, "size": 17, "bold": True, "color": INK})]], align="c", line=0.95, name="Año 1 círculo")
 
-rows = [
-    ("CHILE", "1.780 / año", "Proyectos que piden permiso de tránsito"),
-    ("GRANDES", "730 / año", "Obras con mayor impacto en el barrio"),
-    ("AÑO 1", "10 a 15 pilotos", "Santiago y Concepción"),
+rx0 = 5.20
+stats_m = [
+    ("CHILE", "1.780 / año", False),
+    ("GRANDES", "730 / año", False),
+    ("PILOTOS AÑO 1", "10 a 15", True),
 ]
-rx0 = 5.2
-for i, (k, big, desc) in enumerate(rows):
-    y = 1.72 + i * 1.04
-    text(s, rx0, y + 0.12, 1.15, 0.4, k, size=14, font=MONO, bold=True, color=ACC if k == "AÑO 1" else MUTED, spc=40, name=f"{k} etiqueta")
-    text(s, rx0 + 1.2, y, 2.75, 0.6, big, size=28, font=DISPLAY, bold=True, color=ACC if k == "AÑO 1" else INK, anchor="m", name=f"{k} cifra")
-    text(s, rx0 + 4.05, y + 0.12, 3.38, 0.65, desc, size=15, color=BODY, line=1.15, name=f"{k} detalle")
-    hline(s, rx0, y + 0.92, W - M - rx0)
+for i, (lbl, big, hi) in enumerate(stats_m):
+    sx = rx0 + i * 2.53
+    round_card(s, sx, 1.80, 2.35, 2.05, fill=PANEL, border=ACC if hi else BORDER, bw=1.25 if hi else 1.0, radius=0.06, name=f"Métrica {lbl}")
+    text(s, sx + 0.18, 2.02, 2.0, 0.32, lbl, size=12, font=MONO, bold=True, color=ACC if hi else MUTED, spc=40, name=f"{lbl} etiqueta")
+    text(s, sx + 0.18, 2.52, 2.05, 1.05, big, size=25, font=DISPLAY, bold=True, color=ACC if hi else INK, anchor="m", name=f"{lbl} cifra")
 
 for i, (ttl, desc) in enumerate([
-    ("QUIÉN PAGA", "Inmobiliarias y consultoras. Piloto pagado y luego plan mensual."),
+    ("QUIÉN PAGA", "Inmobiliarias, malls y consultoras. Piloto pagado y plan mensual."),
     ("AUTORIDAD", "Cuida al barrio con datos claros y toma la decisión final."),
 ]):
-    bx = rx0 + i * 3.85
-    round_card(s, bx, 5.05, 3.6, 1.55, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name=f"Tarjeta {ttl}")
-    text(s, bx + 0.24, 5.25, 3.12, 0.3, ttl, size=13, font=MONO, bold=True, color=ACC, spc=60, name=f"{ttl} etiqueta")
-    text(s, bx + 0.24, 5.65, 3.12, 0.8, desc, size=15, color=BODY, line=1.2, name=f"{ttl} detalle")
+    bx = rx0 + i * 3.80
+    round_card(s, bx, 4.25, 3.63, 1.95, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name=f"Tarjeta {ttl}")
+    text(s, bx + 0.24, 4.48, 3.15, 0.32, ttl, size=13, font=MONO, bold=True, color=ACC, spc=60, name=f"{ttl} etiqueta")
+    text(s, bx + 0.24, 4.92, 3.15, 1.05, desc, size=16, color=BODY, line=1.22, name=f"{ttl} detalle")
 footer(s, 6, "FUENTES: MTT 2025 · SEA CHILE 2025 · TICKETS SUPUESTOS")
-set_notes(s, "Punteo: Quién paga = inmobiliarias, malls y consultoras (piloto pagado y luego plan mensual). La autoridad cuida al barrio con datos claros y decide. 1.780 obras al año en Chile, 730 grandes, meta 10 a 15 pilotos Año 1.")
+set_notes(s, "Punteo: Quién paga = inmobiliarias, malls y consultoras (piloto pagado y plan mensual). La autoridad cuida al barrio con datos claros y decide. 1.780 obras al año en Chile, 730 grandes, meta 10 a 15 pilotos Año 1.")
 
-# ===== 7 · Hoy y qué sigue =====
+# ===== 7 · Hoy y qué sigue (escaneo en 5 s para 15 s de habla) =====
 s = S[6]; clear(s); set_bg(s, BG)
 header(s, "06 · HOY Y QUÉ SIGUE")
-set_title(s, None, "Ya corre en 3 cruces reales. Ahora vamos a la calle.", M, 0.62, 11.9, 0.8, size=36)
+set_title(s, None, "Listo en <20 horas. Ahora vamos a terreno.", M, 0.62, 11.9, 0.8, size=36)
 
+cards_7 = [
+    (M, "HOY FUNCIONA", "3 cruces reales", "Optimiza en <1 s y entrega reporte listo.", True),
+    (6.81, "QUÉ SIGUE", "El Cortijo y Ñuñoa", "Pilotos pagados en terreno hacia plan mensual.", False),
+]
+for cx, head, big, desc, hi in cards_7:
+    round_card(s, cx, 1.65, 5.82, 2.30, fill=PANEL, border=ACC if hi else BORDER, bw=1.25 if hi else 1.0, radius=0.05, name=f"Tarjeta {head}")
+    text(s, cx + 0.30, 1.90, 5.20, 0.32, head, size=13, font=MONO, bold=True, color=ACC if hi else MUTED, spc=60, name=f"{head} etiqueta")
+    text(s, cx + 0.30, 2.35, 5.20, 0.65, big, size=34, font=DISPLAY, bold=True, color=ACC if hi else INK, name=f"{head} cifra")
+    text(s, cx + 0.30, 3.12, 5.20, 0.60, desc, size=17, color=BODY, line=1.18, name=f"{head} detalle")
 
-def card_bullets(x, y, w, h, head, items, border_col, name):
-    round_card(s, x, y, w, h, fill=PANEL, border=border_col, bw=1.25 if border_col == ACC else 1.0, radius=0.05, name=f"Tarjeta {name}")
-    text(s, x + 0.28, y + 0.22, w - 0.56, 0.3, head, size=13, font=MONO, bold=True, color=ACC if border_col == ACC else MUTED, spc=60, name=f"{name} etiqueta")
-    for i, it in enumerate(items):
-        yy = y + 0.72 + i * 0.58
-        rect(s, x + 0.28, yy + 0.14, 0.1, 0.1, fill=ACC, shape=MSO_SHAPE.OVAL, name=f"{name} viñeta")
-        text(s, x + 0.52, yy, w - 0.76, 0.45, it, size=18, color=INK, name=f"{name} ítem {i + 1}")
-
-
-card_bullets(M, 1.65, 5.82, 2.55, "HOY FUNCIONA", ["3 cruces reales", "Respuesta en <1 s", "Reporte listo para entregar"], ACC, "Hoy")
-card_bullets(6.81, 1.65, 5.82, 2.55, "QUÉ SIGUE", ["Pilotos en El Cortijo y Ñuñoa", "Funciona en cualquier esquina", "Pasar a plan mensual"], BORDER, "Siguiente")
-
-round_card(s, M, 4.45, W - 2 * M, 2.25, fill=PANEL, border=BORDER, bw=1.0, radius=0.05, name="Tarjeta premio")
-text(s, M + 0.28, 4.65, 8.0, 0.3, "PREMIO US$ 12.000 EN 6 MESES", size=13, font=MONO, bold=True, color=ACC, spc=60, name="Premio etiqueta")
+round_card(s, M, 4.30, W - 2 * M, 2.25, fill=PANEL, border=BORDER, bw=1.0, radius=0.05, name="Tarjeta premio")
+text(s, M + 0.28, 4.50, 8.0, 0.3, "PREMIO US$ 12.000 EN 6 MESES", size=13, font=MONO, bold=True, color=ACC, spc=60, name="Premio etiqueta")
 parts = [
     (37.5, "US$ 4.500", "Terreno y pilotos", ACC),
     (33.3, "US$ 4.000", "Varias cuadras", "1FA899"),
@@ -544,18 +540,18 @@ tw = W - 2 * M - 0.56 - 0.09 * 3
 x = M + 0.28
 for pc, a, b, col in parts:
     wseg = tw * pc / 100
-    sh = rect(s, x, 5.08, wseg, 0.2, fill=col, shape=MSO_SHAPE.ROUNDED_RECTANGLE, name=f"Tramo {a}")
+    sh = rect(s, x, 4.93, wseg, 0.2, fill=col, shape=MSO_SHAPE.ROUNDED_RECTANGLE, name=f"Tramo {a}")
     sh.adjustments[0] = 0.5
     x += wseg + 0.09
 col_widths = [3.55, 3.25, 2.35, 2.22]
 x = M + 0.28
 for (pc, a, b, col), bw_col in zip(parts, col_widths):
-    rect(s, x, 5.55, 0.12, 0.12, fill=col, shape=MSO_SHAPE.OVAL, name=f"Dot {a}")
-    text(s, x + 0.2, 5.45, bw_col - 0.25, 0.36, a, size=18, font=DISPLAY, bold=True, color=INK, name=f"{a} cifra")
-    text(s, x + 0.2, 5.84, bw_col - 0.25, 0.5, b, size=15, color=BODY, line=1.1, name=f"{a} detalle")
+    rect(s, x, 5.40, 0.12, 0.12, fill=col, shape=MSO_SHAPE.OVAL, name=f"Dot {a}")
+    text(s, x + 0.2, 5.30, bw_col - 0.25, 0.36, a, size=18, font=DISPLAY, bold=True, color=INK, name=f"{a} cifra")
+    text(s, x + 0.2, 5.69, bw_col - 0.25, 0.5, b, size=15, color=BODY, line=1.1, name=f"{a} detalle")
     x += bw_col
 footer(s, 7, "PILOTOS EN TERRENO · EL CORTIJO · ÑUÑOA")
-set_notes(s, "Punteo: Ya corre en 3 cruces reales, responde en <1 s y entrega reporte listo. Sigue: El Cortijo y Ñuñoa. Con US$12.000 pagamos mediciones en la calle para cerrar 2 a 3 pilotos.")
+set_notes(s, "Punteo: En <20 h ya corre en 3 cruces reales. Sigue: El Cortijo y Ñuñoa. Con US$12.000 pagamos mediciones en terreno para los primeros 2 a 3 pilotos.")
 
 # ===== 8 · Equipo (al final, roles simples) =====
 s = S[7]; clear(s); set_bg(s, BG)
