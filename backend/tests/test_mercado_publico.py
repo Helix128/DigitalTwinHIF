@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 from datetime import date
@@ -99,3 +100,55 @@ def test_load_seeds_tolerates_missing_file(tmp_path: Path) -> None:
     p = tmp_path / "s.json"
     p.write_text(json.dumps({"records": [{"code": "X-1", "typology": "t", "unit": "u", "quantity": 2}]}))
     assert load_seeds(p)[0].quantity == 2.0
+
+
+def _fetch_with(payload: dict):  # type: ignore[no-untyped-def]
+    def fetch(url, params, timeout):  # type: ignore[no-untyped-def]
+        return copy.deepcopy(payload)
+    return fetch
+
+
+def _listing(**overrides):  # type: ignore[no-untyped-def]
+    t = copy.deepcopy(PAYLOAD["Listado"][0])
+    t.update(overrides)
+    return {"Cantidad": 1, "Listado": [t]}
+
+
+def test_estimado_presente_no_cambia(tmp_path: Path) -> None:
+    src, _ = make(tmp_path, _fetch_with(PAYLOAD))
+    r = src.list_comparables()[0]
+    assert (r.amount, r.amount_kind, r.amount_date) == (1200.0, "estimado", "2025-04-02")
+    assert "adjudicado" not in r.notes.lower()
+
+
+def test_estimado_nulo_usa_monto_adjudicado(tmp_path: Path) -> None:
+    payload = _listing(MontoEstimado=None, Fechas={"FechaPublicacion": "2025-04-02T10:00:00",
+                                                  "FechaAdjudicacion": "2025-06-20T12:00:00"},
+                       Items={"Listado": [
+                           {"Adjudicacion": {"Cantidad": 2, "MontoUnitario": 150.0}},
+                           {"Adjudicacion": {"Cantidad": 1, "MontoUnitario": 50.5}},
+                           {"Adjudicacion": None},
+                           {"Descripcion": "sin adjudicar"}]})
+    src, _ = make(tmp_path, _fetch_with(payload))
+    recs = src.list_comparables()
+    assert [r.id for r in recs] == ["mp-FICT-1-L1", "mp-FICT-2-L1"]
+    r = recs[0]
+    assert r.amount == 350.5
+    assert r.amount_kind == "adjudicado"
+    assert r.amount_date == "2025-06-20"  # fecha de adjudicación
+    assert r.source_date == "2025-04-02"  # publicación
+    assert "monto estimado no informado" in r.notes.lower()
+
+
+def test_estimado_cero_sin_fecha_adjudicacion_usa_publicacion(tmp_path: Path) -> None:
+    payload = _listing(MontoEstimado=0, Items={"Listado": [
+        {"Adjudicacion": {"Cantidad": 1, "MontoUnitario": 900.0}}]})
+    src, _ = make(tmp_path, _fetch_with(payload))
+    r = src.list_comparables()[0]
+    assert (r.amount, r.amount_kind, r.amount_date) == (900.0, "adjudicado", "2025-04-02")
+
+
+def test_sin_estimado_ni_adjudicado_se_descarta(tmp_path: Path) -> None:
+    payload = _listing(MontoEstimado=None, Items={"Listado": [{"Adjudicacion": None}]})
+    src, _ = make(tmp_path, _fetch_with(payload))
+    assert src.list_comparables() == ()

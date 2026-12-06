@@ -147,26 +147,53 @@ class MercadoPublicoTenderSource:
         return tuple(out)
 
     @staticmethod
+    def _awarded_total(t: dict[str, Any]) -> float | None:
+        """Suma Cantidad*MontoUnitario de los ítems con `Adjudicacion`; None si no hay ninguno."""
+        total = 0.0
+        for item in (t.get("Items") or {}).get("Listado") or []:
+            adj = item.get("Adjudicacion") if isinstance(item, dict) else None
+            if not isinstance(adj, dict):
+                continue
+            try:
+                total += float(adj["Cantidad"]) * float(adj["MontoUnitario"])
+            except (KeyError, TypeError, ValueError):
+                continue
+        return total if total > 0 else None
+
+    @staticmethod
     def _to_comparable(seed: MercadoPublicoSeed, data: dict[str, Any]) -> TenderComparable | None:
         listing = data.get("Listado") or []
         if not listing:
             return None
         t = listing[0]
-        amount = t.get("MontoEstimado")
         fechas = t.get("Fechas") or {}
-        d = str(fechas.get("FechaPublicacion") or fechas.get("FechaCreacion") or "")[:10]
-        if not amount or not d:
-            return None
+        pub = str(fechas.get("FechaPublicacion") or fechas.get("FechaCreacion") or "")[:10]
+        award = str(fechas.get("FechaAdjudicacion") or (t.get("Adjudicacion") or {}).get("Fecha") or "")[:10]
+        estimado = t.get("MontoEstimado")
+        notes = seed.notes + " Cantidad y unidad provienen de la curaduría, no de la API."
+        if estimado not in (None, "", 0) and float(estimado) > 0:
+            if not pub:
+                return None
+            amount, kind, amount_date = float(estimado), "estimado", pub
+        else:
+            # Respaldo: monto adjudicado por ítems. Se marca como tal; no es el monto estimado.
+            awarded = MercadoPublicoTenderSource._awarded_total(t)
+            if awarded is None or not (award or pub):
+                return None
+            amount, kind, amount_date = awarded, "adjudicado", award or pub
+            notes += (" Monto estimado no informado en la API: se usa el monto adjudicado"
+                      " (suma Cantidad x MontoUnitario de ítems adjudicados), no el estimado.")
+        d = pub or award
         comprador = t.get("Comprador") or {}
         return TenderComparable(
             id=f"mp-{seed.code}", typology=seed.typology, title=str(t.get("Nombre", "")),
             buyer=str(comprador.get("NombreOrganismo", "")),
-            comuna=str(comprador.get("ComunaUnidad", "")), amount=float(amount),
+            comuna=str(comprador.get("ComunaUnidad", "")), amount=amount,
             currency=_CURRENCY.get(str(t.get("Moneda", "CLP")).upper(), str(t.get("Moneda", ""))),
-            amount_kind="monto_estimado", amount_date=d, quantity=seed.quantity, unit=seed.unit,
+            amount_kind=kind, amount_date=amount_date, quantity=seed.quantity, unit=seed.unit,
             url=_DETAIL_URL.format(code=seed.code), quote="", source_date=d,
             accessed=date.today().isoformat(), status=EvidenceStatus.PUBLICADO,
-            notes=(seed.notes + " Cantidad y unidad provienen de la curaduría, no de la API.").strip(),
+            notes=notes.strip(),
         )
 
 

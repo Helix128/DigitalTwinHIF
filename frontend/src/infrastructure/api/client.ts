@@ -66,6 +66,8 @@ export const api = {
     request<CalibResult>("/api/ai/calibrate", { ...json({ ...ref, contexto: { hora } }), signal }),
   applyCalibration: (body: { case_id?: string; project_id?: string; aceptadas: Accepted[]; confirmed_by_human: true }) =>
     request<ApplyResult>("/api/ai/calibrate/apply", json(body)),
+  removeAssumptionOverride: (projectId: string, parametro: string) =>
+    request<{ project: ProjectDetail; removed: string }>(`/api/projects/${encodeURIComponent(projectId)}/assumption-overrides/${encodeURIComponent(parametro)}`, { method: "DELETE" }),
   explain: (comparison: unknown, signal?: AbortSignal) => request<ExplainResult>("/api/ai/explain", { ...json({ comparison }), signal }),
   coverage: () => request<CoverageCollection>("/api/coverage"),
   geocode: (q: string) => request<{ results: GeoResult[] }>(`/api/geocode?q=${encodeURIComponent(q)}`).then((r) => r.results),
