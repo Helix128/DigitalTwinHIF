@@ -19,6 +19,7 @@ const provenance = (p?: DraftPipeline | null) => {
 };
 const asList = (v: unknown): CitedValue[] => (Array.isArray(v) ? (v as CitedValue[]) : v ? [v as CitedValue] : []);
 const EDIT_GROUPS: [keyof ProjectDraft, string][] = [
+  ["costos", "Costos e inversión"],
   ["supuestos_clave", "Supuestos clave"],
   ["accesos", "Accesos"],
   ["pistas", "Pistas"],
@@ -36,8 +37,8 @@ const detectType = (txt: string, fallbackLabel: string): Chosen => {
 };
 const NEAR_LIMIT_M = 1500;
 const ONBOARDING_STEPS = [
-  ["1. Buscar o subir", "Consulta proyectos MOP / Croma o sube tus PDFs."],
-  ["2. Extraer datos", "Mistral + Inkling leen rango, ubicación y supuestos con citas."],
+  ["1. Buscar o subir", "Busca obras y proyectos publicados en Chile o sube tus PDFs."],
+  ["2. Extraer datos", "Leemos ubicación, rango horario, horizonte y supuestos con citas."],
   ["3. Confirmar red", "Ubica el punto y arma la red real desde OpenStreetMap."],
   ["4. Simular", "Compara Base vs Propuesta con los mismos viajes."],
 ] as const;
@@ -186,12 +187,13 @@ function DocumentResults({ hits, docs, loadingDoc, addingMany = false, onAdd, on
   );
 }
 
-function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany, onBack, onAdd, onAddMany, onPreviewPdf }: {
+function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany, batchProgress, onBack, onAdd, onAddMany, onPreviewPdf }: {
   preview: PreviewState;
   hasParent: boolean;
   docs: SourceDocument[];
   loadingDoc: string | null;
   addingMany: boolean;
+  batchProgress: { done: number; total: number; ok: number } | null;
   onBack: () => void;
   onAdd: (url: string) => void;
   onAddMany: (urls: string[]) => void;
@@ -264,9 +266,15 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
                 {addingMany ? "Agregando todos…" : `Agregar todos los PDFs (${pendingUrls.length})`}
               </button>
             ) : (
-              <span className="text-[0.75rem] font-semibold text-positive">Todos agregados ✓</span>
+              <span className="text-[0.75rem] font-semibold text-positive">Todos agregados ✓ · Pulsa Continuar abajo</span>
             )}
           </div>
+          {addingMany && batchProgress && (
+            <LoadingBanner compact title="Descargando documentos de la concesión…"
+              detail={`${batchProgress.ok} agregados correctamente`}
+              stepLabel={`${batchProgress.done}/${batchProgress.total}`}
+              progress={(batchProgress.done / Math.max(1, batchProgress.total)) * 100} />
+          )}
           <ul className="divide-y divide-line border-t border-line">
             {linked.map((pdf) => {
               const addedPdf = docs.some((d) => d.url === pdf.url);
@@ -305,10 +313,12 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [instr, setInstr] = useState("");
   const [loadingDoc, setLoadingDoc] = useState<string | null>(null);
   const [addingMany, setAddingMany] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number; ok: number } | null>(null);
   const [previewStack, setPreviewStack] = useState<PreviewState[]>([]);
   const previewSeq = useRef(0);
   const previewTrigger = useRef<HTMLButtonElement | null>(null);
   const [working, setWorking] = useState(false);
+  const [extractSec, setExtractSec] = useState(0);
   const [pipeline, setPipeline] = useState<DraftPipeline | null>(null);
   const [draftDocs, setDraftDocs] = useState<SourceDocument[]>([]);
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -347,6 +357,16 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     else if (!e.shiftKey && (cur === last || !box.current.contains(cur))) { e.preventDefault(); first.focus(); }
   };
   useEffect(() => { box.current?.querySelector<HTMLElement>("main input:not([type=file]),main button:not([disabled]),main textarea")?.focus(); }, [step]);
+
+  useEffect(() => {
+    if (!working || step !== "docs") {
+      setExtractSec(0);
+      return;
+    }
+    const started = Date.now();
+    const id = window.setInterval(() => setExtractSec(Math.floor((Date.now() - started) / 1000)), 400);
+    return () => window.clearInterval(id);
+  }, [working, step]);
 
   useEffect(() => {
     if (!pt) { setNear(null); return; }
@@ -408,7 +428,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
   const addDoc = async (key: string, fn: () => Promise<SourceDocument>) => {
     setLoadingDoc(key); setErr(null);
-    try { const d = await fn(); setDocs((x) => (x.some((y) => y.id === d.id) ? x : [...x, d])); }
+    try { const d = await fn(); setDocs((x) => (x.some((y) => y.url === d.url || y.id === d.id) ? x : [...x, d])); }
     catch (e) {
       const m = msg(e);
       if (is404(e)) setErr("Esta función aún no está disponible en el servidor. Puedes seguir sin documentos.");
@@ -425,12 +445,26 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       return;
     }
     setAddingMany(true); setErr(null);
-    const settled = await Promise.allSettled(targets.map((u) => api.fetchDocument(u)));
+    setBatchProgress({ done: 0, total: targets.length, ok: 0 });
+    let done = 0;
+    let okCount = 0;
+    const settled = await Promise.allSettled(
+      targets.map(async (u) => {
+        try {
+          const doc = await api.fetchDocument(u);
+          okCount += 1;
+          return doc;
+        } finally {
+          done += 1;
+          setBatchProgress({ done, total: targets.length, ok: okCount });
+        }
+      }),
+    );
     const okDocs = settled.filter((r): r is PromiseFulfilledResult<SourceDocument> => r.status === "fulfilled").map((r) => r.value);
     if (okDocs.length) {
       setDocs((prev) => {
         const next = [...prev];
-        for (const d of okDocs) if (!next.some((x) => x.id === d.id) && next.length < 25) next.push(d);
+        for (const d of okDocs) if (!next.some((x) => x.url === d.url || x.id === d.id) && next.length < 25) next.push(d);
         return next;
       });
     }
@@ -438,9 +472,10 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     if (failed > 0) setErr(`Agregué ${okDocs.length} PDF(s); ${failed} no pudieron descargarse desde la fuente oficial.`);
     else if (urls.length > targets.length) setErr(`Agregué ${okDocs.length} PDF(s) (tope de 25 documentos por proyecto).`);
     setAddingMany(false);
+    setBatchProgress(null);
   };
   const readDocs = async () => {
-    setWorking(true); setErr(null);
+    setWorking(true); setErr(null); setPreviewStack([]);
     try {
       const r = await api.projectDraft(docs.map((d) => d.id), instr);
       const e: Edit = {};
@@ -539,15 +574,24 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   );
 
   const activePreview = step === "docs" && previewStack.length > 0 ? previewStack[previewStack.length - 1] : null;
+  const extractingDocs = step === "docs" && working;
+  const extractPhase =
+    extractSec < 4
+      ? { pct: 20, step: "1/4", detail: "Leyendo texto y páginas de los documentos…" }
+      : extractSec < 9
+        ? { pct: 48, step: "2/4", detail: "Buscando ubicación, comuna y costos…" }
+        : extractSec < 15
+          ? { pct: 74, step: "3/4", detail: "Extrayendo accesos, pistas, semáforos y mitigaciones…" }
+          : { pct: 90, step: "4/4", detail: "Verificando citas por página y formateando borrador…" };
   const isMap = step === "ubicacion";
   const footer = (
     <div className="sticky bottom-0 z-10 flex shrink-0 items-center gap-2 border-t border-line bg-surface-elevated px-4 py-2.5">
-      <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); if (activePreview) closePreviewStep(); else if (!mode) onClose(); else if (i === 0) setMode(null); else setI(i - 1); }}>{activePreview ? (previewStack.length > 1 ? "Volver a concesión" : "Volver a resultados") : !mode ? "Cancelar" : i === 0 ? "Cambiar camino" : "Atrás"}</button>
+      <button type="button" className="btn btn-ghost" disabled={extractingDocs} onClick={() => { setErr(null); if (activePreview) closePreviewStep(); else if (!mode) onClose(); else if (i === 0) setMode(null); else setI(i - 1); }}>{activePreview && !extractingDocs ? (previewStack.length > 1 ? "Volver a concesión" : "Volver a resultados") : !mode ? "Cancelar" : i === 0 ? "Cambiar camino" : "Atrás"}</button>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-        {step === "docs" && !activePreview && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(1); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
+        {step === "docs" && !activePreview && !extractingDocs && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(1); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
         {step === "plan" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(3); }}>Escribir mi plan</button>}
         {mode && step !== "crear" && step !== "docs" && step !== "plan" && <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} disabled={nextDisabled}>Siguiente</button>}
-        {step === "docs" && !activePreview && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working && <Spinner />}{working ? "Extrayendo…" : "Leer y extraer con Mistral + Inkling"}</button>}
+        {step === "docs" && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || addingMany || nextDisabled} aria-busy={working}>{working && <Spinner />}{working ? "Analizando…" : docs.length > 0 ? `Continuar (${docs.length})` : "Continuar"}</button>}
         {step === "plan" && <button type="button" className="btn btn-primary" onClick={draftPlan} disabled={working || nextDisabled} aria-busy={working}>{working && <Spinner />}{working ? "Redactando…" : "Proponer plan con IA"}</button>}
         {step === "crear" && <button type="button" className="btn btn-primary" onClick={create} disabled={busy || !name.trim() || !locOk || (hasAi && !reviewed)} aria-busy={busy}>{busy && <Spinner />}{busy ? "Creando…" : "Crear proyecto"}</button>}
       </div>
@@ -606,13 +650,43 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
           {step === "tipo" && <TypePicker value={chosen} onChange={setChosen} />}
 
-          {step === "docs" && activePreview && (
+          {step === "docs" && extractingDocs && (
+            <section aria-label="Extracción de documentos" className="space-y-4">
+              <header className="space-y-1 border-b border-line pb-3">
+                <p className="label text-[0.75rem] font-semibold uppercase tracking-wide text-ink-muted">Procesando proyecto</p>
+                <h3 className="text-[1.125rem] font-semibold text-ink">Preparando borrador del proyecto</h3>
+                <p className="text-[0.8125rem] text-ink-muted">
+                  Extrayendo ubicación, costos y parámetros desde {docs.length} documento(s).
+                </p>
+              </header>
+              <LoadingBanner
+                title={`Analizando ${docs.length} documento(s)…`}
+                detail={extractPhase.detail}
+                stepLabel={extractPhase.step}
+                progress={extractPhase.pct}
+              />
+              <div className="rounded-[6px] border border-line bg-surface p-3.5">
+                <p className="label text-[0.8125rem] font-semibold text-ink">Documentos incluidos ({docs.length})</p>
+                <ul className="mt-2 divide-y divide-line border-t border-line">
+                  {docs.map((d) => (
+                    <li key={d.id} className="flex items-center gap-2 py-2 text-[0.8125rem]">
+                      <span className="min-w-0 flex-1 truncate text-ink" title={d.title}>{d.title}</span>
+                      <StatusBadge status={d.status} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
+
+          {step === "docs" && !extractingDocs && activePreview && (
             <DocumentPreviewPage
               preview={activePreview}
               hasParent={previewStack.length > 1}
               docs={docs}
               loadingDoc={loadingDoc}
               addingMany={addingMany}
+              batchProgress={batchProgress}
               onBack={closePreviewStep}
               onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))}
               onAddMany={(urls) => void addManyDocs(urls)}
@@ -620,7 +694,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             />
           )}
 
-          {step === "docs" && !activePreview && (
+          {step === "docs" && !extractingDocs && !activePreview && (
             <div className="space-y-3">
               <div>
                 <p className="label font-semibold text-ink">Antecedentes del proyecto</p>
@@ -648,7 +722,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                     </button>
                   </div>
                   {searching && <LoadingBanner compact title="Buscando obras y proyectos oficiales…" detail="Consultando MOP, SEA / SEIA y verificando enlaces PDF activos." />}
-                  {addingMany && <LoadingBanner compact title="Descargando PDFs de la concesión…" detail="Guardando los archivos oficiales en el proyecto." />}
+                  {addingMany && batchProgress && <LoadingBanner compact title="Descargando PDFs de la concesión…" detail={`${batchProgress.ok} agregados correctamente`} stepLabel={`${batchProgress.done}/${batchProgress.total}`} progress={(batchProgress.done / Math.max(1, batchProgress.total)) * 100} />}
                   {searchRes && (
                     <div className="space-y-2">
                       {searchRes.hits.length === 0 && (
@@ -695,7 +769,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                   </Field>
                 </div>
               )}
-              {working && <LoadingBanner compact className="mt-2" title="Leyendo páginas con Mistral OCR…" detail="Inkling 2 Mini está extrayendo ubicación, rango, horizonte y supuestos con citas." />}
+              {working && <LoadingBanner compact className="mt-2" title={`Analizando ${docs.length} documento(s)…`} detail="Extrayendo ubicación, rango horario, horizonte y supuestos con citas por página." />}
             </div>
           )}
 
@@ -757,7 +831,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             <div>
               <p className="label font-semibold text-ink">¿Qué quieres lograr?</p>
               <Field id="np-obj" label="Objetivo"><textarea id="np-obj" rows={3} value={objetivo} onChange={(e) => setObjetivo(e.target.value)} className="field w-full p-2 text-[0.8125rem]" placeholder="p. ej.: que la fila de entrada al estacionamiento no bloquee la calle en hora punta" /></Field>
-              {working && <LoadingBanner compact className="mt-2" title="Redactando plan inicial con Inkling 2 Mini…" />}
+              {working && <LoadingBanner compact className="mt-2" title="Redactando plan inicial…" />}
             </div>
           )}
 

@@ -90,7 +90,7 @@ export function Workspace() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface">
-      <header className="z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface-elevated px-3 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0 sm:px-4">
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface-elevated px-3 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0 sm:px-4">
         <Link to="/" className="flex items-center gap-2 text-ink" aria-label="Remus, ir al inicio">
           <Mark />
           <h1 className="label hidden items-baseline gap-1.5 sm:flex"><span className="text-[1rem] font-semibold">Remus</span><span className="hidden text-2xs font-medium text-ink-subtle lg:inline">impulsado por Karp</span></h1>
@@ -115,9 +115,9 @@ export function Workspace() {
           <Link to="/admin" className="btn btn-ghost btn-sm">Administración</Link>
         </nav>
         <div className="w-full sm:w-auto"><ExecutiveBriefButton s={s} /></div>
+        {Object.values(s.busy).some(Boolean) && <LoadingBar label="Actividad del modelo" className="pointer-events-none absolute inset-x-0 bottom-0" />}
       </header>
 
-      {Object.values(s.busy).some(Boolean) && <LoadingBar label="Actividad del modelo" className="shrink-0 rounded-none" />}
       {s.notice && (
         <div role="status" className="flex shrink-0 items-start gap-2 border-b border-positive/40 bg-positive-soft px-4 py-2 text-sm text-ink">
           <IconCheck className="mt-0.5 shrink-0 text-positive" /> <span className="min-w-0 flex-1">{s.notice}</span>

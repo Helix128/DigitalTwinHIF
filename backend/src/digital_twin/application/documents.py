@@ -96,6 +96,12 @@ class TextModelPort(Protocol):
     async def complete_json(self, system: str, user: str) -> dict[str, Any]: ...
 
 
+class DraftToolModelPort(Protocol):
+    model_name: str
+
+    async def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> Any: ...
+
+
 def validate_document_url(url: str) -> str:
     """https obligatorio y dominio en lista blanca (exacto o subdominio). Devuelve el host."""
     parsed = urlparse(url.strip())
@@ -282,24 +288,237 @@ def _verify_cited(
     return CitedValue(value=value, citation=citation, status=status)
 
 
-_LIST_FIELDS = ("accesos", "pistas", "fases_semaforo", "demanda", "mitigaciones", "supuestos_clave")
+_LIST_FIELDS = ("costos", "accesos", "pistas", "fases_semaforo", "demanda", "mitigaciones", "supuestos_clave")
 
 _DRAFT_SYSTEM = (
     "Eres un asistente de ingeniería de tránsito. Extrae SOLO información presente en los documentos "
     "(texto OCR por página). No inventes ni calcules métricas. Responde SOLO JSON con claves: "
     "nombre, ubicacion (dirección), comuna, rango_horario, horizonte (objetos {valor, doc_id, page}); "
-    "accesos, pistas, fases_semaforo, demanda, mitigaciones, supuestos_clave (listas de {valor, doc_id, page}). "
+    "costos, accesos, pistas, fases_semaforo, demanda, mitigaciones, supuestos_clave (listas de {valor, doc_id, page}). "
     "'page' es el número de página (desde 1) donde aparece el dato literalmente. Omite lo que no esté en los documentos."
 )
+
+_MAX_DRAFT_TOOL_TURNS = 7
+_MAX_DRAFT_CALLS_PER_TURN = 6
+_MAX_GREP_MATCHES = 20
+_MAX_PAGE_READ_SPAN = 3
+
+_DRAFT_TOOLS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "list_documents",
+            "description": "Lista los documentos disponibles con su doc_id, título, organismo, total de páginas y un extracto de la página 1.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "grep_documents",
+            "description": (
+                "Busca una expresión regular o palabra clave (insensible a mayúsculas) en TODAS las páginas "
+                "de los documentos. Devuelve doc_id, page (1-based) y el fragmento de contexto."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pattern": {"type": "string", "description": "Patrón regex o palabra clave (ej. 'inversi|UF|MUSD', 'comuna|ubicaci', 'punta|horario')."},
+                    "doc_id": {"type": "string", "description": "Opcional: limitar búsqueda a un doc_id específico."},
+                    "max_matches": {"type": "integer", "description": "Máximo de coincidencias a devolver (1 a 20, por defecto 12)."},
+                },
+                "required": ["pattern"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_pages",
+            "description": "Lee el texto completo de 1 a 3 páginas consecutivas de un documento.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "doc_id": {"type": "string", "description": "ID del documento."},
+                    "start_page": {"type": "integer", "description": "Página inicial (1-based)."},
+                    "end_page": {"type": "integer", "description": "Página final inclusiva (máximo start_page + 2)."},
+                },
+                "required": ["doc_id", "start_page"],
+            },
+        },
+    },
+]
+
+
+def _parse_json_object(text: str) -> dict[str, Any] | None:
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw, flags=re.S | re.I)
+    if fenced:
+        raw = fenced.group(1).strip()
+    elif not raw.startswith("{"):
+        start, end = raw.find("{"), raw.rfind("}")
+        if start != -1 and end > start:
+            raw = raw[start : end + 1]
+    try:
+        parsed = json.loads(raw)
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _run_draft_tool(
+    name: str, args: dict[str, Any], docs: dict[str, SourceDocument], extracts: dict[str, DocumentExtract]
+) -> dict[str, Any]:
+    if name == "list_documents":
+        return {
+            "documents": [
+                {
+                    "doc_id": d_id,
+                    "title": docs[d_id].title,
+                    "organismo": docs[d_id].organismo,
+                    "pages": len(ext.pages),
+                    "preview_p1": (ext.pages[0][:400] if ext.pages else ""),
+                }
+                for d_id, ext in extracts.items()
+            ]
+        }
+    if name == "grep_documents":
+        pattern = str(args.get("pattern") or "").strip()
+        if not pattern:
+            return {"error": "pattern requerido", "matches": []}
+        target_doc = args.get("doc_id")
+        try:
+            limit = max(1, min(_MAX_GREP_MATCHES, int(args.get("max_matches") or 12)))
+        except (TypeError, ValueError):
+            limit = 12
+        try:
+            rx = re.compile(pattern, re.IGNORECASE)
+        except re.error:
+            rx = re.compile(re.escape(pattern), re.IGNORECASE)
+        matches: list[dict[str, Any]] = []
+        for d_id, ext in extracts.items():
+            if isinstance(target_doc, str) and target_doc and d_id != target_doc:
+                continue
+            for page_idx, text in enumerate(ext.pages, start=1):
+                for m in rx.finditer(text):
+                    s = max(0, m.start() - 220)
+                    e = min(len(text), m.end() + 220)
+                    matches.append({
+                        "doc_id": d_id,
+                        "page": page_idx,
+                        "match": m.group(0),
+                        "snippet": " ".join(text[s:e].split()),
+                    })
+                    if len(matches) >= limit:
+                        return {"pattern": pattern, "truncated": True, "matches": matches}
+        return {"pattern": pattern, "truncated": False, "matches": matches}
+    if name == "read_pages":
+        d_id = str(args.get("doc_id") or "")
+        ext = extracts.get(d_id)
+        if ext is None:
+            return {"error": f"doc_id '{d_id}' no existe"}
+        total = len(ext.pages)
+        if total == 0:
+            return {"doc_id": d_id, "pages": []}
+        try:
+            start = max(1, min(total, int(args.get("start_page") or 1)))
+        except (TypeError, ValueError):
+            start = 1
+        try:
+            end_req = int(args.get("end_page") or start)
+        except (TypeError, ValueError):
+            end_req = start
+        end = max(start, min(total, start + _MAX_PAGE_READ_SPAN - 1, end_req))
+        return {
+            "doc_id": d_id,
+            "total_pages": total,
+            "pages": [{"page": p, "text": ext.pages[p - 1][:6000]} for p in range(start, end + 1)],
+        }
+    return {"error": f"Herramienta desconocida: {name}"}
 
 
 class DraftProjectFromDocumentsUseCase:
     def __init__(
-        self, reader: ReadDocumentUseCase, text_model: TextModelPort, system_prompt: str | None = None
+        self,
+        reader: ReadDocumentUseCase,
+        text_model: TextModelPort,
+        system_prompt: str | None = None,
+        tool_model: DraftToolModelPort | None = None,
     ) -> None:
         self._system = system_prompt or _DRAFT_SYSTEM
         self._reader = reader
         self._text_model = text_model
+        self._tool_model = tool_model
+
+    async def _extract_with_tools(
+        self,
+        docs: dict[str, SourceDocument],
+        extracts: dict[str, DocumentExtract],
+        instrucciones: str,
+    ) -> dict[str, Any] | None:
+        if self._tool_model is None:
+            return None
+        inventory = "\n".join(
+            f"- doc_id={d_id} | titulo={docs[d_id].title} | organismo={docs[d_id].organismo} | paginas={len(ext.pages)}\n"
+            f"  extracto_p1: {(ext.pages[0][:350] if ext.pages else '').replace(chr(10), ' ')}"
+            for d_id, ext in extracts.items()
+        )
+        messages: list[dict[str, Any]] = [
+            {
+                "role": "system",
+                "content": (
+                    f"{self._system}\n\n"
+                    "Tienes herramientas locales para inspeccionar TODAS las páginas (`list_documents`, `grep_documents`, `read_pages`). "
+                    "Úsalas iterativamente para ubicar dirección/comuna, costos/inversión (UF/MUSD/presupuesto), rango horario, "
+                    "horizonte/plazo, accesos, pistas, semáforos, demanda, mitigaciones y supuestos clave. "
+                    "Cuando termines, responde ÚNICAMENTE el objeto JSON final sin markdown."
+                ),
+            },
+            {
+                "role": "user",
+                "content": f"Instrucciones: {instrucciones or '(ninguna)'}\n\nDocumentos disponibles:\n{inventory}",
+            },
+        ]
+        try:
+            for _ in range(_MAX_DRAFT_TOOL_TURNS):
+                turn = await self._tool_model.chat(messages, _DRAFT_TOOLS)
+                tool_calls = getattr(turn, "tool_calls", ()) or ()
+                content = str(getattr(turn, "content", "") or "")
+                if not tool_calls:
+                    return _parse_json_object(content)
+                calls = list(tool_calls)[:_MAX_DRAFT_CALLS_PER_TURN]
+                messages.append({
+                    "role": "assistant",
+                    "content": content or "",
+                    "tool_calls": [
+                        {
+                            "id": tc.id,
+                            "type": "function",
+                            "function": {
+                                "name": tc.name,
+                                "arguments": json.dumps(tc.arguments, ensure_ascii=False),
+                            },
+                        }
+                        for tc in calls
+                    ],
+                })
+                for tc in calls:
+                    res = _run_draft_tool(tc.name, tc.arguments, docs, extracts)
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": json.dumps(res, ensure_ascii=False),
+                    })
+            messages.append({
+                "role": "user",
+                "content": "Emite ahora ÚNICAMENTE el objeto JSON consolidado con los datos encontrados y sus citas {valor, doc_id, page}.",
+            })
+            final_turn = await self._tool_model.chat(messages, None)
+            return _parse_json_object(str(getattr(final_turn, "content", "") or ""))
+        except Exception:
+            return None
 
     async def execute(
         self, document_ids: list[str], instrucciones: str = ""
@@ -312,14 +531,16 @@ class DraftProjectFromDocumentsUseCase:
             doc, extract = await self._reader.execute(doc_id)
             docs[doc.id] = doc
             extracts[doc.id] = extract
-        per_doc_limit = min(MAX_CHARS_PER_DOC, max(4000, MAX_TOTAL_CORPUS_CHARS // max(1, len(extracts))))
-        corpus = "\n\n".join(
-            f"=== DOCUMENTO {d} ({docs[d].title}) ===\n"
-            + "\n".join(f"[Página {i}]\n{t}" for i, t in enumerate(e.pages, start=1))[:per_doc_limit]
-            for d, e in extracts.items()
-        )
-        user = f"Instrucciones: {instrucciones or '(ninguna)'}\n\n{corpus}"
-        raw = await self._text_model.complete_json(self._system, user)
+        raw = await self._extract_with_tools(docs, extracts, instrucciones)
+        if raw is None:
+            per_doc_limit = min(MAX_CHARS_PER_DOC, max(4000, MAX_TOTAL_CORPUS_CHARS // max(1, len(extracts))))
+            corpus = "\n\n".join(
+                f"=== DOCUMENTO {d} ({docs[d].title}) ===\n"
+                + "\n".join(f"[Página {i}]\n{t}" for i, t in enumerate(e.pages, start=1))[:per_doc_limit]
+                for d, e in extracts.items()
+            )
+            user = f"Instrucciones: {instrucciones or '(ninguna)'}\n\n{corpus}"
+            raw = await self._text_model.complete_json(self._system, user)
         draft = ProjectDraft(
             nombre=_verify_cited(raw.get("nombre"), extracts, docs),
             ubicacion=_verify_cited(raw.get("ubicacion"), extracts, docs),

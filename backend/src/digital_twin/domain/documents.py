@@ -58,4 +58,5 @@ class ProjectDraft:
     demanda: tuple[CitedValue, ...] = ()
     mitigaciones: tuple[CitedValue, ...] = ()
     supuestos_clave: tuple[CitedValue, ...] = ()
+    costos: tuple[CitedValue, ...] = ()
     confirmed_by_human: bool = False

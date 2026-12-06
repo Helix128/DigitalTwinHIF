@@ -33,6 +33,7 @@ from digital_twin.domain.errors import (
 from digital_twin.domain.models import LaneOverride, ProposalPatch, SignalPhaseOverride
 from digital_twin.infrastructure.ai.tools.croma_cache import FileCromaCache
 from digital_twin.infrastructure.ai.tools.croma_transport import HttpCromaTransport
+from digital_twin.infrastructure.ai.tools.inkling_tool_model import InklingToolModel
 from digital_twin.infrastructure.documents.firecrawl_client import FirecrawlAdapter
 from digital_twin.infrastructure.documents.file_store import FileDocumentStore
 from digital_twin.infrastructure.documents.http_fetcher import (
@@ -70,6 +71,13 @@ def get_text_model() -> TextModelPort:
     if s.inkling_api_key:
         return InklingTextModel(api_key=s.inkling_api_key, base_url=s.inkling_base_url, model=s.inkling_model)
     return MistralTextModel(api_key=s.mistral_api_key, model=s.mistral_model)
+
+
+def get_draft_tool_model() -> InklingToolModel | None:
+    s = dependencies.get_settings()
+    if not s.inkling_api_key:
+        return None
+    return InklingToolModel(api_key=s.inkling_api_key, base_url=s.inkling_base_url, model=s.inkling_model)
 
 
 def _pipeline(ocr: OcrPort | None, text: TextModelPort | None) -> dict[str, str | None]:
@@ -190,7 +198,10 @@ async def project_draft(req: ProjectDraftRequest) -> dict:
     ocr, text = get_ocr(), get_text_model()
     try:
         uc = DraftProjectFromDocumentsUseCase(
-            ReadDocumentUseCase(get_store(), ocr), text, default_library().get("project_draft")
+            ReadDocumentUseCase(get_store(), ocr),
+            text,
+            default_library().get("project_draft"),
+            tool_model=get_draft_tool_model(),
         )
         draft, docs = await uc.execute(req.document_ids, req.instrucciones)
     except _ERRORS as exc:

@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-/** Anillo fino de carga en tono Verdigris / currentColor. */
+/** Anillo técnico fino en tono Verdigris / currentColor. */
 export function Spinner({ size = 14, className = "" }: { size?: number; className?: string }) {
   return (
     <svg
@@ -11,49 +11,93 @@ export function Spinner({ size = 14, className = "" }: { size?: number; classNam
       aria-hidden
       className={`shrink-0 animate-spin ${className}`}
     >
-      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" />
-      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.75" />
+      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   );
 }
 
-/** Barra de progreso indeterminada con acento Verdigris (#2DD4BF). */
-export function LoadingBar({ label = "Procesando", className = "" }: { label?: string; className?: string }) {
+/** Barra de progreso integrada (determinada con % o indeterminada estilo línea de plóter Verdigris). */
+export function LoadingBar({
+  value,
+  label = "Procesando",
+  className = "",
+}: {
+  value?: number;
+  label?: string;
+  className?: string;
+}) {
+  const determinate = typeof value === "number" && Number.isFinite(value);
+  const pct = determinate ? Math.min(100, Math.max(0, Math.round(value))) : undefined;
   return (
-    <div role="progressbar" aria-label={label} className={`loading-bar ${className}`}>
-      <div className="loading-bar-fill" />
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={determinate ? 0 : undefined}
+      aria-valuemax={determinate ? 100 : undefined}
+      aria-valuenow={pct}
+      className={`loading-bar ${className}`}
+    >
+      {determinate ? (
+        <div className="loading-bar-determinate" style={{ width: `${pct}%` }} />
+      ) : (
+        <div className="loading-bar-fill" />
+      )}
     </div>
   );
 }
 
-/** Tarjeta de estado de carga D5: Basalto/Grafito + borde lateral Verdigris + Spinner + barra. */
+/** Riel de estado integrado a la lámina D5 (sin flotar) con % real o cronómetro discreto. */
 export function LoadingBanner({
   title,
   detail,
+  progress,
+  stepLabel,
+  showElapsed = true,
   compact = false,
   className = "",
   children,
 }: {
   title: string;
   detail?: string;
+  progress?: number;
+  stepLabel?: string;
+  showElapsed?: boolean;
   compact?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
+  const [elapsed, setElapsed] = useState(0);
+  const hasPct = typeof progress === "number" && Number.isFinite(progress);
+
+  useEffect(() => {
+    setElapsed(0);
+    if (hasPct || !showElapsed) return;
+    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [hasPct, showElapsed, title]);
+
+  const metric = hasPct
+    ? `${stepLabel ? `${stepLabel} · ` : ""}${Math.min(100, Math.max(0, Math.round(progress)))} %`
+    : stepLabel || (showElapsed && elapsed > 0 ? `${elapsed} s` : "");
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`overflow-hidden rounded-[6px] border border-line border-l-2 border-l-accent bg-surface ${compact ? "px-2.5 py-2" : "p-3"} ${className}`}
+      className={`loading-rail overflow-hidden border-l-2 border-l-accent ${compact ? "px-3 py-2" : "px-3.5 py-2.5"} ${className}`}
     >
       <div className="flex items-start gap-2.5">
-        <Spinner size={compact ? 14 : 16} className="mt-0.5 text-accent" />
+        <Spinner size={compact ? 13 : 15} className="mt-0.5 text-accent" />
         <div className="min-w-0 flex-1">
-          <p className={`label font-semibold text-ink ${compact ? "text-[0.8125rem]" : "text-[0.875rem]"}`}>{title}</p>
+          <div className="flex items-baseline justify-between gap-2">
+            <p className={`label font-semibold text-ink ${compact ? "text-[0.8125rem]" : "text-[0.875rem]"}`}>{title}</p>
+            {metric && <span className="num shrink-0 text-[0.75rem] font-semibold text-accent">{metric}</span>}
+          </div>
           {detail && <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-muted">{detail}</p>}
         </div>
       </div>
-      <LoadingBar label={title} className="mt-2" />
+      <LoadingBar value={progress} label={title} className="mt-2" />
       {children}
     </div>
   );
@@ -65,7 +109,7 @@ export function SkeletonLines({ lines = 3, className = "" }: { lines?: number; c
   return (
     <div aria-hidden className={`space-y-2 ${className}`}>
       {Array.from({ length: lines }, (_, idx) => (
-        <div key={idx} className={`skeleton-shimmer h-3.5 rounded ${widths[idx % widths.length]}`} />
+        <div key={idx} className={`skeleton-shimmer h-3.5 rounded-[3px] ${widths[idx % widths.length]}`} />
       ))}
     </div>
   );

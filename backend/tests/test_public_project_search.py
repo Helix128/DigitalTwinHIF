@@ -517,3 +517,121 @@ def test_hybrid_ocr_skips_mistral_on_digital_pdf_and_calls_on_images_or_scans(mo
     assert pages_scan == ["Texto OCR Mistral"]
     assert pages_img == ["Texto OCR Mistral"]
     assert spy.calls == [("application/pdf", "scan.pdf"), ("image/png", "plano.png")]
+
+
+class _FakeToolCall:
+    def __init__(self, cid: str, name: str, arguments: dict) -> None:
+        self.id = cid
+        self.name = name
+        self.arguments = arguments
+
+
+class _FakeAssistantTurn:
+    def __init__(self, content: str = "", tool_calls: tuple = ()) -> None:
+        self.content = content
+        self.tool_calls = tool_calls
+
+
+class _StubToolModel:
+    model_name = "inkling-2-mini"
+
+    def __init__(self, turns: list[_FakeAssistantTurn], fail: bool = False) -> None:
+        self._turns = list(turns)
+        self._fail = fail
+        self.calls = 0
+
+    async def chat(self, messages: list[dict], tools: list[dict] | None) -> _FakeAssistantTurn:
+        self.calls += 1
+        if self._fail:
+            raise ExternalIntegrationError("Inkling timeout")
+        return self._turns.pop(0)
+
+
+def test_project_draft_iterative_grep_extracts_deep_pages_and_costos() -> None:
+    import json
+
+    doc = SourceDocument(
+        id="doc60",
+        title="Bases Concesión Iquique.pdf",
+        url="https://concesiones.mop.gob.cl/uploads/iquique.pdf",
+        organismo="MOP",
+        source="mop",
+        fetched_at="2026-12-06T00:00:00Z",
+        status="publicado",
+        sha256="xyz",
+    )
+    pages = [f"Página de relleno número {i}." for i in range(1, 61)]
+    pages[17] = "Ubicación: Ruta 16 Acceso Sur Km 12,5 en la comuna de Alto Hospicio."
+    pages[41] = "El presupuesto oficial de inversión estimado asciende a UF 3.500.000."
+    pages[54] = (
+        "Horizonte de concesión 35 años, rango horario punta mañana 07:30-09:30, "
+        "tasa de ocupación 1,45 pax/veh."
+    )
+
+    tool_turns = [
+        _FakeAssistantTurn(
+            tool_calls=(
+                _FakeToolCall("c1", "grep_documents", {"pattern": r"ubicaci|comuna"}),
+                _FakeToolCall("c2", "grep_documents", {"pattern": r"presupuesto|UF|inversi"}),
+            )
+        ),
+        _FakeAssistantTurn(
+            tool_calls=(
+                _FakeToolCall("c3", "read_pages", {"doc_id": "doc60", "start_page": 55, "end_page": 55}),
+            )
+        ),
+        _FakeAssistantTurn(
+            content=json.dumps(
+                {
+                    "nombre": {"valor": "Bases Concesión Iquique", "doc_id": "doc60", "page": 1},
+                    "ubicacion": {"valor": "Ruta 16 Acceso Sur Km 12,5", "doc_id": "doc60", "page": 18},
+                    "comuna": {"valor": "Alto Hospicio", "doc_id": "doc60", "page": 18},
+                    "rango_horario": {"valor": "punta mañana 07:30-09:30", "doc_id": "doc60", "page": 55},
+                    "horizonte": {"valor": "35 años", "doc_id": "doc60", "page": 55},
+                    "costos": [{"valor": "UF 3.500.000", "doc_id": "doc60", "page": 42}],
+                    "supuestos_clave": [{"valor": "tasa de ocupación 1,45 pax/veh", "doc_id": "doc60", "page": 55}],
+                }
+            )
+        ),
+    ]
+    tool_model = _StubToolModel(tool_turns)
+    uc = DraftProjectFromDocumentsUseCase(
+        ReadDocumentUseCase(_MemoryDocStore(doc, pages), _StubOcr()),
+        _StubTextModel({}),
+        tool_model=tool_model,
+    )
+    draft, _ = asyncio.run(uc.execute(["doc60"]))
+    assert tool_model.calls == 3
+    assert draft.ubicacion is not None and draft.ubicacion.status == "publicado"
+    assert draft.ubicacion.citation is not None and draft.ubicacion.citation.page == 18
+    assert draft.comuna is not None and draft.comuna.value == "Alto Hospicio"
+    assert len(draft.costos) == 1 and draft.costos[0].value == "UF 3.500.000"
+    assert draft.costos[0].status == "publicado" and draft.costos[0].citation.page == 42
+    assert draft.horizonte is not None and draft.horizonte.status == "publicado"
+    assert draft.supuestos_clave[0].status == "publicado"
+
+
+def test_project_draft_tool_model_failure_falls_back_to_complete_json() -> None:
+    doc = SourceDocument(
+        id="doc1",
+        title="Fallback.pdf",
+        url="https://concesiones.mop.gob.cl/uploads/fallback.pdf",
+        organismo="MOP",
+        source="mop",
+        fetched_at="2026-12-06T00:00:00Z",
+        status="publicado",
+        sha256="fb",
+    )
+    pages = ["Proyecto Enlace Tajamar en Providencia con inversión UF 120.000."]
+    fallback_payload = {
+        "nombre": {"valor": "Enlace Tajamar", "doc_id": "doc1", "page": 1},
+        "costos": [{"valor": "UF 120.000", "doc_id": "doc1", "page": 1}],
+    }
+    uc = DraftProjectFromDocumentsUseCase(
+        ReadDocumentUseCase(_MemoryDocStore(doc, pages), _StubOcr()),
+        _StubTextModel(fallback_payload),
+        tool_model=_StubToolModel([], fail=True),
+    )
+    draft, _ = asyncio.run(uc.execute(["doc1"]))
+    assert draft.nombre is not None and draft.nombre.value == "Enlace Tajamar"
+    assert len(draft.costos) == 1 and draft.costos[0].status == "publicado"

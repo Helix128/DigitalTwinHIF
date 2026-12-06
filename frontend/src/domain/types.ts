@@ -110,6 +110,7 @@ export interface ProjectDraft {
   rango_horario?: CitedValue | null; horizonte?: CitedValue | null;
   accesos: CitedValue[]; pistas: CitedValue[]; fases_semaforo: CitedValue[]; demanda: CitedValue[]; mitigaciones: CitedValue[];
   supuestos_clave?: CitedValue[];
+  costos?: CitedValue[];
   confirmed_by_human: boolean;
   location?: { address: CitedValue | null; comuna: CitedValue | null } | null;
 }

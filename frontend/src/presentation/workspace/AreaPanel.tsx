@@ -134,9 +134,12 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
           </div>
 
           {build.phase === "building" && (
-            <div role="status" aria-live="polite" className="mt-3 rounded-[6px] border border-line border-l-2 border-l-accent bg-surface px-3 py-2.5 text-[0.8125rem]">
-              <p className="flex items-center gap-2 font-semibold text-ink"><Spinner className="text-accent" />Preparando la zona… {STAGES[build.stage]}</p>
-              <LoadingBar label="Preparando zona OSM" className="my-2" />
+            <div role="status" aria-live="polite" className="loading-rail mt-3 border-l-2 border-l-accent px-3 py-2.5 text-[0.8125rem]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-2 font-semibold text-ink"><Spinner className="text-accent" />Preparando la zona… {STAGES[build.stage]}</p>
+                <span className="num shrink-0 text-[0.75rem] font-semibold text-accent">{build.stage + 1}/{STAGES.length} · {build.stage === 0 ? "45" : "85"} %</span>
+              </div>
+              <LoadingBar value={build.stage === 0 ? 45 : 85} label="Preparando zona OSM" className="my-2" />
               <ol className="mt-1 text-ink-subtle">{STAGES.map((s, i) => <li key={s} className={i <= build.stage ? "text-ink-muted" : ""}>{i < build.stage ? "✓" : i === build.stage ? "…" : "·"} {s.replace("…", "")}</li>)}</ol>
               <p className="mt-1 text-ink-subtle">Puede tardar entre 5 y 30 segundos.</p>
               <button type="button" className="btn btn-ghost btn-sm mt-1" onClick={z.cancel}>Cancelar espera</button>
