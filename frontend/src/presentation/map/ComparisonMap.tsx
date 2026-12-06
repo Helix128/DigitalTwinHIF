@@ -5,7 +5,7 @@ import { spilloverLinkIds } from "./mapData";
 import { FlowModel } from "./flow/model";
 import { useFlowPlayback } from "./flow/useFlowPlayback";
 import { FlowPlayer } from "./flow/FlowPlayer";
-import type { ContextLayers, ContextLayerState, StopCard } from "../../application/contextLayers";
+import { buildRedCoverageGeoJson, readyLayer, RED_COVERAGE_RADIUS_M, type ContextLayers, type ContextLayerState, type StopCard } from "../../application/contextLayers";
 import type { LayerMetadata } from "../../domain/types";
 import { cleanSource, host } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
@@ -17,7 +17,7 @@ interface Props {
   network: Network; comparison: ComparisonResult | null; simulating?: boolean;
   /** Capas Pass 1: null/undefined ⇒ toggle deshabilitado (motivo según `layerStatus`). */
   buildingsGeoJson?: ContextGeoJson; censoGeoJson?: ContextGeoJson; busRoutesGeoJson?: ContextGeoJson; waysGeoJson?: ContextGeoJson;
-  stopsGeoJson?: ContextGeoJson;
+  stopsGeoJson?: ContextGeoJson; redCoverageGeoJson?: ContextGeoJson;
   /** Visibilidad controlada desde el estado de la app («Preparar demo completa» enciende capas). */
   contextVisible: ContextVisibility; onContextVisibleChange: Dispatch<SetStateAction<ContextVisibility>>;
   /** Estado de carga y procedencia por capa (etiqueta del toggle y lista de fuentes). */
@@ -30,11 +30,19 @@ interface Props {
 }
 
 export function ComparisonMap(props: Props) {
-  const { network, comparison, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, layerStatus, highlightId, onHoverLink } = props;
+  const { network, comparison, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson, layerStatus, highlightId, onHoverLink } = props;
   const [mode, setMode] = useState<Mode>(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "toggle" : "side"));
   const { contextVisible: ctxVisible, onContextVisibleChange: setCtxVisible } = props;
+  const effectiveRedCoverageGeoJson = useMemo<ContextGeoJson>(() => {
+    if (redCoverageGeoJson !== undefined) return redCoverageGeoJson;
+    const fromState = readyLayer(layerStatus?.redCoverage)?.fc;
+    if (fromState) return fromState;
+    if (!stopsGeoJson) return null;
+    const derived = buildRedCoverageGeoJson(stopsGeoJson);
+    return derived.features.length > 0 ? derived : null;
+  }, [redCoverageGeoJson, layerStatus?.redCoverage, stopsGeoJson]);
   const ctxData: Record<ContextLayerKey, ContextGeoJson> = {
-    buildings: buildingsGeoJson, censo: censoGeoJson, bus: busRoutesGeoJson, ways: waysGeoJson, stops: stopsGeoJson,
+    buildings: buildingsGeoJson, censo: censoGeoJson, bus: busRoutesGeoJson, ways: waysGeoJson, stops: stopsGeoJson, redCoverage: effectiveRedCoverageGeoJson,
   };
   const stopsSt = layerStatus?.stops;
   const stop = stopsSt?.status === "ready" && ctxVisible.stops ? { card: stopsSt.layer.stop ?? null, meta: stopsSt.layer.meta } : null;
@@ -78,7 +86,7 @@ export function ComparisonMap(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [mode, show]);
 
-  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, contextVisible: ctxVisible, highlightId, onHoverLink };
+  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson: effectiveRedCoverageGeoJson, contextVisible: ctxVisible, highlightId, onHoverLink };
   const visibleSources = CONTEXT_LAYERS.filter(({ key }) => ctxData[key] && ctxVisible[key])
     .map(({ key, label }) => ({ key, label, st: layerStatus?.[key] }));
   const hideBase = mode === "toggle" && show !== "base";
@@ -140,7 +148,8 @@ export function ComparisonMap(props: Props) {
                 const m = st?.status === "ready" ? st.layer.meta : null;
                 return (
                   <li key={key}>
-                    <b className="font-medium text-ink-muted">{label}</b>: <span title={m?.source_name}>{m?.source_name ? cleanSource(m.source_name) : "fuente no informada"}</span> · <em>{m?.status ?? "estado no informado"}</em>
+                    <b className="font-medium text-ink-muted">{label}</b>: <span title={m?.notes ?? m?.source_name}>{m?.source_name ? cleanSource(m.source_name) : "fuente no informada"}</span> · <em>{m?.status ?? "estado no informado"}</em>
+                    {key === "redCoverage" && <> · radio en línea recta (~5 min a pie), no es aforo</>}
                     {m?.fetched_at && <> · obtenido {m.fetched_at.slice(0, 10)}</>}
                     {m?.source_url && <> · <a href={m.source_url} target="_blank" rel="noreferrer" title={m.source_url}>{host(m.source_url)}</a></>}
                   </li>
@@ -317,6 +326,10 @@ function MapLegend() {
           <div className="flex items-center gap-2">
             <Swatch className="w-7 border-t-2 border-dashed border-current" />
             <span>Recorrido Red (no indica congestión)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="h-3.5 w-3.5 rounded-full border border-dashed border-[#0d9488] bg-[#0d9488]/20" />
+            <span>Cobertura Red ({RED_COVERAGE_RADIUS_M} m, estimado)</span>
           </div>
         </div>
       </div>

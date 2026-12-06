@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { shortLoad } from "./labels";
 import { api, type Accepted } from "../infrastructure/api/client";
-import { allLayers, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayerKey, type ContextLayers } from "./contextLayers";
+import { allLayers, buildRedCoverageLayer, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayerKey, type ContextLayers } from "./contextLayers";
 import type {
   CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidencePack, EvidenceRecord, OptimizeOptions, OptimizeResult, ProjectDetail, ProjectSummary, ProposalPatch, SavedProposal,
 } from "../domain/types";
@@ -75,11 +75,40 @@ export function useAppState(initialEntry: string | null = null) {
     api.listLayers(id).then((info) => {
       if (!isCurrent(id)) return;
       for (const key of CONTEXT_LAYER_KEYS) {
+        if (key === "redCoverage") continue; // derivada de `stops`
         const name = pickLayerName(key, info);
-        if (!name) { setLayers((l) => ({ ...l, [key]: { status: "unavailable" } })); continue; }
+        if (!name) {
+          setLayers((l) => ({
+            ...l,
+            [key]: { status: "unavailable" },
+            ...(key === "stops" ? { redCoverage: { status: "unavailable" } } : {}),
+          }));
+          continue;
+        }
         api.getLayer(id, name).then(
-          (raw) => { if (isCurrent(id)) setLayers((l) => ({ ...l, [key]: { status: "ready", layer: normalizeLayer(name, raw) } })); },
-        ).catch((e: unknown) => { if (isCurrent(id)) setLayers((l) => ({ ...l, [key]: { status: "error", message: msg(e) } })); });
+          (raw) => {
+            if (!isCurrent(id)) return;
+            const layer = normalizeLayer(name, raw);
+            if (key === "stops") {
+              const cov = buildRedCoverageLayer(layer);
+              setLayers((l) => ({
+                ...l,
+                stops: { status: "ready", layer },
+                redCoverage: cov ? { status: "ready", layer: cov } : { status: "unavailable" },
+              }));
+            } else {
+              setLayers((l) => ({ ...l, [key]: { status: "ready", layer } }));
+            }
+          },
+        ).catch((e: unknown) => {
+          if (!isCurrent(id)) return;
+          const m = msg(e);
+          setLayers((l) => ({
+            ...l,
+            [key]: { status: "error", message: m },
+            ...(key === "stops" ? { redCoverage: { status: "error", message: m } } : {}),
+          }));
+        });
       }
     }).catch((e: unknown) => {
       if (!isCurrent(id)) return;

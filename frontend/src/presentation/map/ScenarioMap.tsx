@@ -30,17 +30,19 @@ interface Props {
   onHoverLink?: (id: string | null) => void;
   onReady?: (m: MlMap) => void; onUserMove?: (m: MlMap) => void;
   buildingsGeoJson?: ContextGeoJson; censoGeoJson?: ContextGeoJson; busRoutesGeoJson?: ContextGeoJson; waysGeoJson?: ContextGeoJson;
-  stopsGeoJson?: ContextGeoJson;
+  stopsGeoJson?: ContextGeoJson; redCoverageGeoJson?: ContextGeoJson;
   contextVisible?: ContextVisibility;
 }
 
 const SRC = ["links", "queues", "nodes", "ext", "particles"] as const;
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
-const CTX_SRC: Record<ContextLayerKey, string> = { buildings: "ctx-buildings", censo: "ctx-censo", bus: "ctx-bus", ways: "ctx-ways", stops: "ctx-stops" };
+const CTX_SRC: Record<ContextLayerKey, string> = {
+  buildings: "ctx-buildings", censo: "ctx-censo", bus: "ctx-bus", ways: "ctx-ways", stops: "ctx-stops", redCoverage: "ctx-red-coverage",
+};
 /** Capas MapLibre por clave contextual (para alternar visibilidad). */
 const CTX_LAYERS: Record<ContextLayerKey, string[]> = {
   buildings: ["ctx-buildings-fill"], censo: ["ctx-censo-fill", "ctx-censo-line"], bus: ["ctx-bus-casing", "ctx-bus-line"], ways: ["ctx-ways-line"],
-  stops: ["ctx-stops-circle"],
+  stops: ["ctx-stops-circle"], redCoverage: ["ctx-red-coverage-fill", "ctx-red-coverage-line"],
 };
 
 /**
@@ -48,8 +50,8 @@ const CTX_LAYERS: Record<ContextLayerKey, string[]> = {
  * `positron`: fondo con calles OSM; `paper`: fallback offline en papel liso.
  */
 const THEME = {
-  positron: { censo: "#0369a1", censoFill: 0.1, ways: "#334155", bld: "#64748b", bldOutline: "#334155", bldFill: 0.28, casing: "#ffffff" },
-  paper: { censo: "#0369a1", censoFill: 0.1, ways: "#475569", bld: "#94a3b8", bldOutline: "#475569", bldFill: 0.35, casing: "#ffffff" },
+  positron: { censo: "#0369a1", censoFill: 0.1, redCov: "#0d9488", redCovPc207: "#0f766e", redCovFill: 0.08, ways: "#334155", bld: "#64748b", bldOutline: "#334155", bldFill: 0.28, casing: "#ffffff" },
+  paper: { censo: "#0369a1", censoFill: 0.1, redCov: "#0d9488", redCovPc207: "#0f766e", redCovFill: 0.1, ways: "#475569", bld: "#94a3b8", bldOutline: "#475569", bldFill: 0.35, casing: "#ffffff" },
 };
 const INK = "#1f2937";
 /** Última referencia empujada por fuente: omite setData idéntico (p. ej. cruces, que no cambian entre cuadros). */
@@ -170,6 +172,16 @@ function ensureLayers(map: MlMap, offline: boolean) {
   for (const s of Object.values(CTX_SRC)) if (!map.getSource(s)) map.addSource(s, { type: "geojson", data: EMPTY });
   if (map.getLayer("links")) return;
   // Contexto primero: queda debajo de colas y alertas.
+  // Cobertura peatonal estimada (400 m) alrededor de paraderos Red Movilidad publicados.
+  map.addLayer({ id: "ctx-red-coverage-fill", type: "fill", source: CTX_SRC.redCoverage, layout: { visibility: "none" },
+    paint: { "fill-color": t.redCov, "fill-opacity": t.redCovFill } });
+  map.addLayer({ id: "ctx-red-coverage-line", type: "line", source: CTX_SRC.redCoverage, layout: { visibility: "none" },
+    paint: {
+      "line-color": ["case", ["==", ["get", "is_pc207"], true], t.redCovPc207, t.redCov],
+      "line-width": ["case", ["==", ["get", "is_pc207"], true], 1.75, 1.15],
+      "line-dasharray": [3, 2],
+      "line-opacity": 0.68,
+    } });
   map.addLayer({ id: "ctx-censo-fill", type: "fill", source: CTX_SRC.censo, layout: { visibility: "none" },
     paint: { "fill-color": t.censo, "fill-opacity": t.censoFill } });
   map.addLayer({ id: "ctx-censo-line", type: "line", source: CTX_SRC.censo, layout: { visibility: "none" },
@@ -295,7 +307,7 @@ function drawTicks(map: MlMap, top: HTMLElement | null, edge: HTMLElement | null
 }
 
 export function ScenarioMap(props: Props) {
-  const { network, frame, title, side, highlightId, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, contextVisible } = props;
+  const { network, frame, title, side, highlightId, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson, contextVisible } = props;
   const box = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const edgeRef = useRef<HTMLDivElement>(null);
@@ -305,7 +317,7 @@ export function ScenarioMap(props: Props) {
   const hiRef = useRef(highlightId);
   hiRef.current = highlightId;
   const ctx: Record<ContextLayerKey, ContextGeoJson> = {
-    buildings: buildingsGeoJson, censo: censoGeoJson, bus: busRoutesGeoJson, ways: waysGeoJson, stops: stopsGeoJson,
+    buildings: buildingsGeoJson, censo: censoGeoJson, bus: busRoutesGeoJson, ways: waysGeoJson, stops: stopsGeoJson, redCoverage: redCoverageGeoJson,
   };
   const ctxRef = useRef({ data: ctx, visible: contextVisible ?? {} });
   ctxRef.current = { data: ctx, visible: contextVisible ?? {} };
@@ -418,8 +430,8 @@ export function ScenarioMap(props: Props) {
   useEffect(() => { if (mapRef.current) applyHighlight(mapRef.current, highlightId); }, [highlightId]);
   useEffect(() => { if (mapRef.current) pushContext(mapRef.current); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson,
-      contextVisible?.buildings, contextVisible?.censo, contextVisible?.bus, contextVisible?.ways, contextVisible?.stops]);
+    [buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson,
+      contextVisible?.buildings, contextVisible?.censo, contextVisible?.bus, contextVisible?.ways, contextVisible?.stops, contextVisible?.redCoverage]);
 
   return (
     <figure className="flex h-full min-w-0 flex-col" aria-label={`Mapa ${title}`}>
