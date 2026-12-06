@@ -50,13 +50,14 @@ export function countFrameCars(frame: MapFrame): number {
   return Math.min(3000, queued + frame.particles.features.length);
 }
 
-export function osmSourceSummary(p: OsmProgress): string {
+export function osmSourceSummary(p: OsmProgress & { sources?: readonly string[] }): string {
+  const srcList = Array.isArray(p.sources) && p.sources.length > 0 ? p.sources.join("+") : null;
   if (p.phase === "idle") return "OSM en espera";
-  if (p.phase === "loading") return `OSM ${p.done}/${p.total}`;
-  if (p.phase === "done") return `OSM ${p.done}/${p.total}`;
-  if (p.phase === "partial") return `OSM ${p.done}/${p.total} parcial`;
-  if (p.phase === "fallback") return "Capa del caso";
-  return "Sin OSM";
+  if (p.phase === "loading") return `${srcList ?? "OSM"} ${p.done}/${p.total}`;
+  if (p.phase === "done") return srcList ?? `OSM ${p.done}/${p.total}`;
+  if (p.phase === "partial") return `${srcList ?? "OSM"} ${p.done}/${p.total} parcial`;
+  if (p.phase === "fallback") return srcList ?? "Capa del caso";
+  return srcList ?? "Sin OSM";
 }
 const LS_VIEW = "remus.map.view", LS_LAYOUT = "remus.map.layout";
 function stored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
@@ -100,15 +101,17 @@ export function ComparisonMap(props: Props) {
   const setMode = (m: Mode) => withViewTransition(() => { setModeState(m); persist(LS_LAYOUT, m); }, flushSync, "map");
   const [view, setViewState] = useState<View>(() => stored<View>(LS_VIEW, ["flat", "city"], "flat"));
   const setView = (v: View) => withViewTransition(() => { setViewState(v); persist(LS_VIEW, v); }, flushSync, "map");
+  const maps = useRef<{ base?: MlMap; proposal?: MlMap }>({});
   const [viewport, setViewport] = useState<MapViewport | null>(null);
   const vpTimer = useRef<number | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
-  // Prop `viewport` para streaming dinámico por encuadre en `useOsmCity` (se reconcilia al integrar).
+  // Props `viewport` y `getVectorMap` para streaming dinámico y fallback de teselas vectoriales en `useOsmCity`.
   const osm = useOsmCity({
     network,
     enabled: view === "city",
     viewport,
+    getVectorMap: () => maps.current.base ?? maps.current.proposal ?? null,
     fallbackBuildings: buildingsGeoJson,
   } as Parameters<typeof useOsmCity>[0]);
   const { contextVisible: ctxVisible, onContextVisibleChange: setCtxVisible } = props;
@@ -129,7 +132,6 @@ export function ComparisonMap(props: Props) {
   const [cameraPreset, setCameraPreset] = useState<CameraPresetKey | null>(null);
   const cameraPresetRef = useRef(cameraPreset);
   cameraPresetRef.current = cameraPreset;
-  const maps = useRef<{ base?: MlMap; proposal?: MlMap }>({});
   const syncing = useRef(false);
 
   const baseModel = useMemo(() => new FlowModel(network, comparison?.base ?? null), [network, comparison]);
