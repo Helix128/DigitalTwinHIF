@@ -446,6 +446,17 @@ class VpnRangeComparison:
 
 
 @dataclass(frozen=True)
+class SensitiveSite:
+    """Sitio sensible (p. ej. hospital) cuyo acceso se protege; `link_ids` son los tramos de acceso."""
+
+    id: str
+    name: str
+    kind: str  # hospital | clinica | otro
+    link_ids: tuple[str, ...]
+    context: tuple[dict[str, str], ...] = ()  # contexto observado (p. ej. REM-20), nunca efecto causal
+
+
+@dataclass(frozen=True)
 class CaseStudy:
     id: str
     name: str
@@ -460,3 +471,4 @@ class CaseStudy:
     evidence: tuple[EvidenceRecord, ...]
     data_gaps: tuple[str, ...]
     croma_routes: tuple[str, ...] = ()
+    sensitive_sites: tuple[SensitiveSite, ...] = ()

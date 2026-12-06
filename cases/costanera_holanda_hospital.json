@@ -504,6 +504,22 @@
     "data_status": "supuesto",
     "notes": "Escenario ilustrativo editable para atraso o reprogramación de obra de mitigación habilitante."
   },
+  "sensitive_sites": [
+    {
+      "id": "hosp_metropolitano",
+      "name": "Hospital Metropolitano (Ex Militar)",
+      "kind": "hospital",
+      "link_ids": ["lk_holanda_south_in", "lk_holanda_workzone"],
+      "context": [
+        {
+          "label": "REM-20 DEIS MINSAL: camas UCI adultos disponibles, jul-oct 2021 (contexto, NO efecto de la obra)",
+          "status": "observado",
+          "period": "2021-07 a 2021-10",
+          "url": "https://datos.gob.cl/dataset/indicadores-hospitalarios-rem20/resource/657cc933-eac8-4bfc-b004-c4d6dcd988a8"
+        }
+      ]
+    }
+  ],
   "evidence": [
     {
       "id": "ev_rem20_uci_2021",

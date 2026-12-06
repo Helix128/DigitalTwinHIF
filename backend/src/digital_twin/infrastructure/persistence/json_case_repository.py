@@ -24,6 +24,7 @@ from digital_twin.domain.models import (
     RegulatoryMilestone,
     SignalPhase,
     SignalPhaseOverride,
+    SensitiveSite,
     SignalPlan,
     Trip,
 )
@@ -216,6 +217,16 @@ def parse_case(raw: dict[str, Any]) -> CaseStudy:
         evidence=evidence,
         data_gaps=tuple(raw.get("data_gaps", ())),
         croma_routes=tuple(raw.get("croma_routes", ())),
+        sensitive_sites=tuple(
+            SensitiveSite(
+                id=ss["id"],
+                name=ss["name"],
+                kind=ss.get("kind", "otro"),
+                link_ids=tuple(ss["link_ids"]),
+                context=tuple(dict(c) for c in ss.get("context", ())),
+            )
+            for ss in raw.get("sensitive_sites", ())
+        ),
     )
 
 

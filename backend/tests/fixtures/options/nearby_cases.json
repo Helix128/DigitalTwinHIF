@@ -1,0 +1,9 @@
+{"_aviso": "DATOS FICTICIOS para pruebas.", "records": [
+ {"id": "fict-lejos", "name": "Caso ficticio lejano", "lat": -33.40, "lon": -70.50, "comuna": "Lo Barnechea", "typology": "semaforizacion", "events": [
+   {"date": "2024-05-01", "kind": "reclamacion", "description": "ficticio", "count": 3, "url": "https://example.test/e1", "quote": "q", "status": "publicado"}], "reported_effects": []},
+ {"id": "fict-cerca", "name": "Caso ficticio cercano", "lat": -33.419, "lon": -70.604, "comuna": "Providencia", "typology": "otra_tipologia", "events": [
+   {"date": "2023-01-01", "kind": "participacion_ciudadana", "description": "ficticio", "count": null, "url": "https://example.test/e2", "quote": "q", "status": "publicado"},
+   {"date": "2023-06-01", "kind": "reclamacion", "description": "ficticio", "count": 1, "url": "https://example.test/e3", "quote": "q", "status": "publicado"}],
+  "reported_effects": [{"description": "ficticio", "url": "https://example.test/r1", "quote": "q", "status": "publicado"}]},
+ {"id": "fict-sin-coord", "name": "Caso ficticio sin coordenadas", "lat": null, "lon": null, "comuna": "X", "typology": "semaforizacion", "events": [], "reported_effects": []}
+]}

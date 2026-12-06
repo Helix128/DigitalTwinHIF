@@ -1,0 +1,4 @@
+{"_aviso": "DATOS FICTICIOS para pruebas.", "records": [
+ {"id": "fict-vst", "name": "Valor social del tiempo urbano ficticio", "value": 3000, "unit": "CLP/h-pasajero", "vigencia": "2026", "url": "https://example.test/vst", "quote": "q", "status": "publicado", "section": "extra"},
+ {"id": "fict-tsd", "name": "Tasa social de descuento ficticia", "value": 0.055, "unit": "fraccion anual", "vigencia": "2026", "url": "https://example.test/tsd", "quote": "q", "status": "publicado"}
+]}
