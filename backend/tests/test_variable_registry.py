@@ -110,3 +110,9 @@ def test_etiqueta_propia_por_familia() -> None:
     v = variable("link.service_rate")
     assert v is not None
     assert "barrera" in v.label_for("acceso") and v.label_for("cruce") != v.label_for("acceso")
+
+
+def test_proposable_solo_las_palancas_que_el_proposal_patch_expresa() -> None:
+    """ProposalPatch solo sabe cambiar verdes, desfases y pistas/capacidad: nada más puede marcarse proposable."""
+    assert {v.id for v in REGISTRY if v.proposable} == {"signal.green", "signal.offset", "link.lanes", "link.service_rate"}
+    assert all(v.role == "palanca" and v.level == "A" for v in REGISTRY if v.proposable)

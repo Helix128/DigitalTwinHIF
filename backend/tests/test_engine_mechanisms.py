@@ -155,3 +155,57 @@ def test_la_perdida_solo_rige_dentro_de_la_ventana() -> None:
 def test_perdida_fuera_de_rango_se_rechaza(pct: float) -> None:
     with pytest.raises(Exception):  # noqa: B017,PT011
         _loss(pct)
+
+
+# --- M7: escalonar salidas (supuesto de entrada) ----------------------------------------------------
+
+def test_escalonar_conserva_viajes_y_solo_cambia_la_hora() -> None:
+    from digital_twin.application.assumptions import _stagger_trips
+
+    d = _demand(50, horizon=600, step=1)  # 50 salidas en 49 s
+    out = _stagger_trips(d, "l1", 5.0)
+    assert len(out.trips) == 50 and {t.id for t in out.trips} == {t.id for t in d.trips}
+    assert all(a.origin_link_id == b.origin_link_id and a.path_link_ids == b.path_link_ids and a.mode == b.mode
+               for a, b in zip(sorted(out.trips, key=lambda t: t.id), sorted(d.trips, key=lambda t: t.id)))
+    assert max(t.depart_s for t in out.trips) - min(t.depart_s for t in out.trips) == 300
+    assert out.horizon_s == d.horizon_s
+
+
+def test_escalonar_nunca_comprime_ni_cambia_con_cero() -> None:
+    from digital_twin.application.assumptions import _stagger_trips
+
+    d = _demand(50, horizon=600, step=10)  # ya abarca 490 s
+    assert _stagger_trips(d, "l1", 0.0) is d
+    assert _stagger_trips(d, "l1", 2.0) is d  # 120 s < 490 s: no comprime
+    assert _stagger_trips(_demand(1), "l1", 5.0).trips == _demand(1).trips
+
+
+def test_escalonar_aplana_la_punta_y_baja_la_demora() -> None:
+    net = _net(_link("l1", sat=600, storage=300, entry=True))
+    punta = _demand(150, horizon=900, step=0)  # todos a la vez
+    from digital_twin.application.assumptions import _stagger_trips
+
+    flat = _stagger_trips(punta, "l1", 12.0)
+    a, b = _run(net, punta), _run(net, flat)
+    assert b.total_delay_veh_min < a.total_delay_veh_min and b.requested_trips == a.requested_trips
+
+
+def test_comparacion_con_supuestos_nuevos_conserva_la_misma_demanda() -> None:
+    """Los supuestos de entrada nuevos pasan por OverriddenCaseRepository: base y propuesta usan la misma demanda."""
+    from pathlib import Path
+
+    from digital_twin.application.assumptions import OverriddenCaseRepository, catalog
+    from digital_twin.application.use_cases import CompareScenariosUseCase
+    from digital_twin.infrastructure.persistence.json_case_repository import JsonCaseRepository
+
+    cases = JsonCaseRepository(Path(__file__).resolve().parents[2] / "cases")
+    case = cases.get_case("costanera_nueva_tajamar")
+    specs = catalog(case)
+    overrides = [
+        (next(s.parametro for s in specs if s.parametro.startswith("pce.")), 2.0),
+        (next(s.parametro for s in specs if ".stagger_min[" in s.parametro), 20.0),
+    ]
+    repo = OverriddenCaseRepository(cases, overrides)
+    for comp in CompareScenariosUseCase(case_repo=repo, simulator=DiscreteQueueTrafficSimulator()).execute(case_id=case.id):
+        comp.validate_invariants()
+        assert comp.base.requested_trips == comp.proposal.requested_trips

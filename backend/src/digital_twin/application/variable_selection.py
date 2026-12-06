@@ -179,7 +179,7 @@ def panel_items(project: Project, case: CaseStudy) -> list[dict[str, Any]]:
         applicable = v.id in cands
         out.append({
             "id": v.id, "label": v.label_for(family), "role": v.role, "mechanism": v.mechanism, "unit": v.unit,
-            "level": v.level, "note": v.note, "applicable": applicable,
+            "level": v.level, "note": v.note, "proposable": v.proposable, "applicable": applicable,
             "active": applicable and (sel is None or v.id in sel.ids),
             "reason": reasons.get(v.id, ""),
         })

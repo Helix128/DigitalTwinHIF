@@ -7,7 +7,7 @@ Estado: **en implementación** (rama `diego`).
 | 1. Persistir tipo y familia en el proyecto; «Ajustar» ordena por familia | Hecho |
 | 2. Registro (`domain/variables.py`), compuerta de admisión y de regresión | Hecho |
 | 3. Selector Inkling con heurística de respaldo (`application/variable_selection.py`, `/api/projects/{id}/variables`) | Hecho |
-| 4. Mecanismos de motor: M4 peso, M6 tiempo perdido y M5 ventana (hechos), M7 escalonar (pendiente) | En curso |
+| 4. Mecanismos de motor M4 a M7 | Hecho (M7 solo como supuesto de entrada) |
 | 5. Ejecutor acotado con razonamiento y herramientas | Pendiente |
 | 6. Candidatos del optimizador sin semáforo | Pendiente |
 
@@ -158,3 +158,26 @@ Se extrae el bucle de `application/data_agent.py` (`Budget`, `MAX_STEPS`, `TIMEO
 - Si el motor usa `pedestrian_phase` hoy.
 - Qué devuelve `build_pool` cuando no hay semáforos.
 - Fuente y fecha de cada tasa de generación de viajes antes de ponerla como `publicado`.
+
+## Estado de los mecanismos (paso 4)
+
+| Mecanismo | Variable | Cómo entra | Nota |
+|---|---|---|---|
+| M4 peso por vehículo | `pce.<modo>` (`fleet.pce`) | Supuesto de entrada | Cola y descarga en equivalentes de auto, con deuda para que un vehículo pesado no bloquee. |
+| M6 tiempo perdido | `...phases.<fase>.lost_time_s` (`signal.lost_time`) | Supuesto de entrada | Descuenta presupuesto en el primer paso del verde y se perdona al cerrar; no suma al ciclo. |
+| M5 pérdida por ventana | `links.<id>.window_*` (`curb.window_capacity_loss`) | Supuesto de entrada | Con 0 % devuelve la capacidad exacta. |
+| M7 escalonar | `demand.<id>.stagger_min[<acceso>]` (`demand.stagger`) | Supuesto de entrada | Nunca comprime; mismos viajes, solo cambia `depart_s`. |
+
+Con todo en valor neutro, `tests/test_regression_gate.py` confirma que Costanera no cambia.
+
+### Escalonar como palanca de propuesta: pendiente
+
+No se implementó como palanca. Dos razones del código: `DemandSet.fingerprint()` incluye `depart_s` y `ComparisonResult.validate_invariants()` exige huella igual entre Base y Propuesta; y la demora se mide desde `depart_s`, así que mover a las personas más tarde borraría su espera y el optimizador «ganaría» gratis. Para habilitarla hacen falta las tres cosas:
+
+1. Un segundo invariante en `ComparisonResult`: mismos ids, orígenes, rutas, modos, ocupación y conteo; solo puede diferir `depart_s`, y solo en los orígenes que nombra la propuesta. La huella estricta sigue valiendo para toda propuesta sin escalonar.
+2. Un costo de desplazamiento informado (veh·min movidos) que cuenten los criterios de opciones.
+3. Una marca visible en el resultado de que se movieron las salidas.
+
+### Qué puede cambiar hoy una propuesta (`proposable`)
+
+Verdes, desfases, pistas y capacidad de servicio del tramo (vía `LaneOverride` con la misma cantidad de pistas). El resto de las variables simuladas se ajusta como supuesto del caso y afecta por igual a Base y Propuesta.

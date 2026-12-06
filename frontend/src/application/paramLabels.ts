@@ -21,6 +21,8 @@ export function describeParam(parametro: string, d: CaseDetail | null): string {
   }
   m = /^demand\.[^.]+\.flows\[(.+)\]$/.exec(parametro);
   if (m) { const [origin, mode] = m[1].split(":"); return `${mode ? `${modeWord(mode)[0].toUpperCase()}${modeWord(mode).slice(1)}` : "Autos"} por hora que entran por ${linkName(origin)}`; }
+  m = /^demand\.[^.]+\.stagger_min\[(.+)\]$/.exec(parametro);
+  if (m) return `Minutos en que se reparten las salidas por ${linkName(m[1])} (0 = sin cambio)`;
   m = /^occupancy\.(.+)$/.exec(parametro);
   if (m) return `Personas por ${m[1] === "auto" ? "auto" : m[1].startsWith("bus") ? "bus" : m[1]}`;
   m = /^pce\.(.+)$/.exec(parametro);

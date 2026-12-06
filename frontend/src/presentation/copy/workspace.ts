@@ -70,8 +70,10 @@ export const copy = {
     vars: {
       summary: (n: number, total: number) => (n === total ? `Variables de este proyecto (${n})` : `Variables de este proyecto (${n} de ${total} activas)`),
       help: "Elige qué variables ves y ajustas. Apagar una solo la oculta; no cambia el modelo. Lo que ajustas aquí cambia el punto de partida de Base y de Propuesta por igual.",
-      lever: "Una propuesta o el optimizador también pueden cambiarlas",
-      calib: "Describen la demanda: ninguna propuesta las cambia",
+      lever: "Operación y red",
+      proposable: "Una propuesta o el optimizador pueden cambiarla",
+      assumptionOnly: "Por ahora solo se ajusta como supuesto del caso",
+      calib: "Demanda y vehículos: ninguna propuesta los cambia",
       notSimulated: "No simuladas todavía",
       notSimulatedHelp: "El modelo aún no las representa, por eso no se pueden activar.",
       askAi: "Elegir con IA",
