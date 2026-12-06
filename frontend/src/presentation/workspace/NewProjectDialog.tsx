@@ -277,7 +277,12 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const addDoc = async (key: string, fn: () => Promise<SourceDocument>) => {
     setLoadingDoc(key); setErr(null);
     try { const d = await fn(); setDocs((x) => (x.some((y) => y.id === d.id) ? x : [...x, d])); }
-    catch (e) { setErr(is404(e) ? "Esta función aún no está disponible en el servidor. Puedes seguir sin documentos." : `No se pudo traer el documento: ${msg(e)}`); }
+    catch (e) {
+      const m = msg(e);
+      if (is404(e)) setErr("Esta función aún no está disponible en el servidor. Puedes seguir sin documentos.");
+      else if (/La fuente respondió HTTP (5\d\d|404)/.test(m)) setErr("El portal oficial respondió con error para ese archivo (suele pasar en algunos PDFs antiguos del SEIA). Prueba otro resultado o abre «Vista previa» en una ficha de proyecto.");
+      else setErr(`No se pudo traer el documento: ${m}`);
+    }
     finally { setLoadingDoc(null); }
   };
   const readDocs = async () => {

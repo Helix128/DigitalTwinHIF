@@ -389,3 +389,37 @@ def test_search_excludes_reference_manuals_when_works_exist() -> None:
     res = asyncio.run(SearchPublicProjectsUseCase(croma=None, web_search=ws).execute("Iquique", limit=10))
     assert all(h.simulability != "solo_referencia" for h in res.hits)
     assert any("Acceso a Iquique" in h.title for h in res.hits)
+
+
+def test_search_filters_letterheads_and_preserves_mop_seia_interleave() -> None:
+    ws = _StubWebSearch(
+        [
+            {
+                "title": "Ilustre Municipalidad de Iquique",
+                "url": "https://seia.sea.gob.cl/archivos/97_IMI.pdf",
+                "description": "Oficina de Partes. Edificio Ex Aduana Teléfono (56-57) 514505 Fax: (56-57) 514583.",
+            },
+            {
+                "title": "ANEXO 2-2 CARACTERIZACIÓN DE CALIDAD DEL AIRE",
+                "url": "https://seia.sea.gob.cl/archivos/anexo_aire.pdf",
+                "description": "Estaciones de monitoreo.",
+            },
+            {
+                "title": "Concesión Alternativas de Acceso a Iquique",
+                "url": "https://concesiones.mop.gob.cl/project/acceso-iquique/",
+                "description": "Mejoramiento a doble calzada de acceso a Iquique.",
+            },
+            {
+                "title": "Construcción de edificio Maestranza",
+                "url": "https://seia.sea.gob.cl/archivos/ORD_25_186.pdf",
+                "description": 'DIA del proyecto "Construcción de edificio Maestranza".',
+            },
+        ]
+    )
+    res = asyncio.run(SearchPublicProjectsUseCase(croma=None, web_search=ws).execute("Iquique", limit=10))
+    urls = [h.url for h in res.hits]
+    assert "https://seia.sea.gob.cl/archivos/97_IMI.pdf" not in urls
+    assert "https://seia.sea.gob.cl/archivos/anexo_aire.pdf" not in urls
+    assert urls.index("https://concesiones.mop.gob.cl/project/acceso-iquique/") < urls.index(
+        "https://seia.sea.gob.cl/archivos/ORD_25_186.pdf"
+    )

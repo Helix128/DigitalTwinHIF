@@ -105,6 +105,17 @@ _NOISE_PATTERNS = (
     "subsecretario de obras",
     "diptico_",
     "alcantarillado aguas",
+    "edificio ex aduana",
+    "edificio intendencia",
+    "edificio esmeralda",
+    "oficina de partes",
+    "calidad del aire",
+    "seremi de energia",
+    "estaciones de monitoreo",
+    "energia neta cero",
+    "fono:",
+    "fonos:",
+    "fax:",
 )
 
 _BOILERPLATE_SUFFIX_RE = re.compile(
@@ -120,6 +131,7 @@ _WORK_PHRASE_RE = re.compile(
 )
 _BAD_TITLE_RE = re.compile(
     r"(?:\bUTC\b|Razón:\s*Firma|^\d{2}-\d{2}-\d{4}|^EIA_\d+|^ORD_N_|^RE_\d+|^Diptico_|^FIG\d+_|"
+    r"Tel[eé]fono|Fonos?|Fax\b|^Of\.\s*\d+|^CAP[ÍI]TULO\s+\d+|^ANEXO\s+\d|"
     r"Servicio de Evaluación Ambiental|Ilustre Municipalidad|Alcald[ií]a|Gobierno Regional|"
     r"^Región de\b|DE:\s*SR\.|Solicitud de Revisión|Informe consolidado|Expediente del Proyecto|"
     r"^Documento\s*-)",
@@ -525,9 +537,8 @@ def _interleave(a: list[PublicProjectHit], b: list[PublicProjectHit]) -> list[Pu
     return out
 
 
-def _rank_key(h: PublicProjectHit) -> tuple[int, int]:
-    sim_rank = 0 if h.simulability == "parcial" else (1 if h.simulability is None else 2)
-    return (sim_rank, 0 if h.is_pdf else 1)
+def _rank_key(h: PublicProjectHit) -> int:
+    return 0 if h.simulability == "parcial" else (1 if h.simulability is None else 2)
 
 
 class SearchPublicProjectsUseCase:
