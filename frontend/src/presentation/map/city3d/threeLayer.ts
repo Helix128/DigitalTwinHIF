@@ -16,8 +16,10 @@ import {
   MeshBasicMaterial,
   Object3D,
   Scene,
+  StaticDrawUsage,
   WebGLRenderer,
   type BufferGeometry,
+  type Usage,
 } from "three";
 import type { CustomLayerInterface, Map as MlMap } from "maplibre-gl";
 import type { LonLat } from "../../../domain/osm";
@@ -58,7 +60,9 @@ import { createBlobShadowTexture, createCarAtlasTexture } from "./textures";
 
 export const CITY_LAYER_ID = "city-3d";
 const MAX_EXT = 64;
-const MAX_ALL_SHADOWS = MAX_CARS + MAX_BUSES + MAX_TREES + MAX_SIGNALS + MAX_EXT + 1;
+const MAX_ACTIVE_TREES = 1200;
+const MAX_STATIC_SHADOWS = MAX_ACTIVE_TREES + MAX_SIGNALS + 1;
+const MAX_DYNAMIC_SHADOWS = MAX_CARS + MAX_BUSES + MAX_EXT;
 const CAR_LOD_ZOOM = 15.8;
 const TREE_LOD_ZOOM = 15.5;
 const SHADOW_CUTOFF_ZOOM = 13.5;
@@ -253,25 +257,27 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
   });
   const signalLampMaterial = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
   const geos: BufferGeometry[] = [];
-  const mk = (g: BufferGeometry, max: number, mat: MeshBasicMaterial = material, shade = true) => {
+  const mk = (g: BufferGeometry, max: number, mat: MeshBasicMaterial = material, shade = true, usage: Usage = DynamicDrawUsage) => {
     if (shade) bakeShade(g);
     geos.push(g);
     const m = new InstancedMesh(g, mat, max);
-    m.instanceMatrix.setUsage(DynamicDrawUsage);
+    m.instanceMatrix.setUsage(usage);
     m.frustumCulled = false; m.count = 0;
     m.setColorAt(0, new Color(1, 1, 1));
-    m.instanceColor!.setUsage(DynamicDrawUsage);
+    m.instanceColor!.setUsage(usage);
     group.add(m);
     return m;
   };
-  const allShadows = mk(blobShadowGeometry(), MAX_ALL_SHADOWS, shadowMaterial, false);
+  const staticShadows = mk(blobShadowGeometry(), MAX_STATIC_SHADOWS, shadowMaterial, false, StaticDrawUsage);
+  const dynamicShadows = mk(blobShadowGeometry(), MAX_DYNAMIC_SHADOWS, shadowMaterial, false, DynamicDrawUsage);
   const car = mk(carGeometry(), MAX_CARS, carMaterial, true);
   const carLod = mk(carLodGeometry(), MAX_CARS, material, true);
   const bus = mk(busGeometry(), MAX_BUSES, material, true);
   const busLod = mk(busLodGeometry(), MAX_BUSES, material, true);
   const brakeGlow = mk(brakeGlowGeometry(), MAX_CARS, brakeGlowMaterial, false);
-  const tree0 = mk(treeGeometry(0), MAX_TREES), tree1 = mk(treeGeometry(1), MAX_TREES);
-  const treeLod = mk(treeLodGeometry(), MAX_TREES, material, true);
+  const treeCap = Math.min(MAX_TREES, MAX_ACTIVE_TREES);
+  const tree0 = mk(treeGeometry(0), treeCap), tree1 = mk(treeGeometry(1), treeCap);
+  const treeLod = mk(treeLodGeometry(), treeCap, material, true);
   const signal = mk(signalGeometry(), MAX_SIGNALS);
   const signalLod = mk(signalLodGeometry(), MAX_SIGNALS, material, true);
   const signalLamp = mk(signalLampGeometry(), MAX_SIGNALS, signalLampMaterial, false);
@@ -293,7 +299,7 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
   let currentZoom = 16, useCarLod = false, useTreeLod = false;
   let carMorphStart = -Infinity, treeMorphStart = -Infinity, carMorphScale = 1, treeMorphScale = 1;
   let prevMoving: Placed[] = [], prevBuses: Placed[] = [], t0 = 0, dur = 33, lastSet = 0, animating = false;
-  let dirtyCars = true, staticShadowsDirty = true, queueShadowsDirty = true;
+  let dirtyCars = true;
   const interpPool: Placed[] = [], interpBuf: Placed[] = [];
   const interpBusPool: Placed[] = [], interpBusBuf: Placed[] = [];
   let treesList: Placed[] = [], signalsList: Placed[] = [], shelterItem: Placed | null = null;
@@ -377,42 +383,38 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
     touch(activeExt);
   };
 
-  const writeShadows = (mv: readonly Placed[], mb: readonly Placed[]) => {
+  const writeStaticShadows = () => {
+    const n = Math.min(staticShadowEntries.length, MAX_STATIC_SHADOWS);
+    for (let i = 0; i < n; i++) {
+      const s = staticShadowEntries[i];
+      put(staticShadows, i, s, white, s.sx, 1, s.sz);
+    }
+    staticShadows.count = currentZoom < SHADOW_CUTOFF_ZOOM ? 0 : n;
+    touch(staticShadows);
+  };
+
+  const writeDynamicShadows = (mv: readonly Placed[], mb: readonly Placed[]) => {
     if (currentZoom < SHADOW_CUTOFF_ZOOM) {
-      allShadows.count = 0;
+      dynamicShadows.count = 0;
       return;
     }
     let idx = 0;
-    const writeStatic = staticShadowsDirty;
-    for (let i = 0; i < staticShadowEntries.length; i++) {
-      if (writeStatic) {
-        const s = staticShadowEntries[i];
-        put(allShadows, idx, s, white, s.sx, 1, s.sz);
-      }
-      idx++;
-    }
-    const writeQueue = staticShadowsDirty || queueShadowsDirty;
-    for (let i = 0; i < queueShadowStrips.length; i++) {
-      if (writeQueue) {
-        const s = queueShadowStrips[i];
-        put(allShadows, idx, s, white, s.sx, 1, s.sz);
-      }
-      idx++;
+    for (let i = 0; i < queueShadowStrips.length && idx < MAX_DYNAMIC_SHADOWS; i++) {
+      const s = queueShadowStrips[i];
+      put(dynamicShadows, idx++, s, white, s.sx, 1, s.sz);
     }
     const nq = Math.min(queue.length, MAX_CARS);
     const nm = movingVisible ? Math.min(mv.length, MAX_CARS - nq) : 0;
-    for (let i = 0; i < nm; i++) put(allShadows, idx++, mv[i], white);
+    for (let i = 0; i < nm && idx < MAX_DYNAMIC_SHADOWS; i++) put(dynamicShadows, idx++, mv[i], white);
     const nb = movingVisible ? Math.min(mb.length, MAX_BUSES) : 0;
-    for (let i = 0; i < nb; i++) put(allShadows, idx++, mb[i], white, 2.64, 1, 1.36);
+    for (let i = 0; i < nb && idx < MAX_DYNAMIC_SHADOWS; i++) put(dynamicShadows, idx++, mb[i], white, 2.64, 1, 1.36);
     const ne = Math.min(extList.length, MAX_EXT);
-    for (let i = 0; i < ne; i++) {
+    for (let i = 0; i < ne && idx < MAX_DYNAMIC_SHADOWS; i++) {
       const x = extList[i];
-      put(allShadows, idx++, { e: x.e, n: x.n, heading: 0 }, white, 3.25 / 5.0, 1, 3.25 / 2.35);
+      put(dynamicShadows, idx++, { e: x.e, n: x.n, heading: 0 }, white, 3.25 / 5.0, 1, 3.25 / 2.35);
     }
-    allShadows.count = idx;
-    touch(allShadows);
-    staticShadowsDirty = false;
-    queueShadowsDirty = false;
+    dynamicShadows.count = idx;
+    touch(dynamicShadows);
   };
 
   const writeCars = (mv: readonly Placed[], mb: readonly Placed[], scale = carMorphScale) => {
@@ -448,7 +450,7 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
     activeBus.count = nb;
     touch(activeCar);
     touch(activeBus);
-    writeShadows(mv, mb);
+    writeDynamicShadows(mv, mb);
     dirtyCars = false;
   };
 
@@ -517,24 +519,21 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
         for (const mat of [material, carMaterial, shadowMaterial, brakeGlowMaterial, signalLampMaterial]) mat.dispose();
         for (const tex of [carAtlas, blobShadowTex]) tex.dispose();
         for (const m of [
-          allShadows, car, carLod, bus, busLod, brakeGlow,
+          staticShadows, dynamicShadows, car, carLod, bus, busLod, brakeGlow,
           tree0, tree1, treeLod, signal, signalLod, signalLamp, shelter, shelterLod, ext, extLod,
         ]) m.dispose();
         renderer?.dispose(); renderer = null; map = null;
       },
     },
     setStatic(s) {
-      treesList = s.trees.slice(0, MAX_TREES);
+      treesList = s.trees.slice(0, MAX_ACTIVE_TREES);
       signalsList = s.signals.slice(0, MAX_SIGNALS);
       shelterItem = s.shelter;
       lastSignalMs = performance.now();
       writeStaticProps(treeMorphScale);
 
       staticShadowEntries = buildStaticShadowEntries(treesList, signalsList, shelterItem);
-      staticShadowsDirty = true;
-      queueShadowsDirty = true;
-      const { curCars, curBuses } = currentInterp(performance.now());
-      writeShadows(curCars, curBuses);
+      writeStaticShadows();
       map?.triggerRepaint();
     },
     setDynamic(d, interpolate) {
@@ -542,7 +541,6 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
       const busesIn = d.buses ?? [];
       queue = d.queue; extList = d.ext; dirtyCars = true;
       queueShadowStrips = buildQueueShadowStrips(queue);
-      queueShadowsDirty = true;
       const f = Math.min(1, (nowMs - t0) / dur);
       prevMoving = interpolate && lastSet ? lerpPlaced(prevMoving, moving, f) : d.moving;
       prevBuses = interpolate && lastSet ? lerpPlaced(prevBuses, movingBuses, f) : busesIn;
@@ -583,6 +581,10 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
       let changed = prevCutoff !== nextCutoff || prevShadowOp !== shadowMaterial.opacity || prevBrakeOp !== brakeGlowMaterial.opacity;
       const { curCars, curBuses } = currentInterp(performance.now());
 
+      if (prevCutoff !== nextCutoff) {
+        staticShadows.count = nextCutoff ? 0 : Math.min(staticShadowEntries.length, MAX_STATIC_SHADOWS);
+      }
+
       if (nextCarLod !== useCarLod) {
         useCarLod = nextCarLod;
         changed = true;
@@ -597,8 +599,7 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
         writeCars(curCars, curBuses, carMorphScale);
         writeExt(carMorphScale);
       } else if (prevCutoff !== nextCutoff) {
-        if (!nextCutoff) { staticShadowsDirty = true; queueShadowsDirty = true; }
-        writeShadows(curCars, curBuses);
+        writeDynamicShadows(curCars, curBuses);
       }
 
       if (nextTreeLod !== useTreeLod) {
@@ -626,13 +627,13 @@ export function createCityLayer(origin: LonLat): CityLayerHandle {
       } else if (signal.count > 0) map?.triggerRepaint();
     },
     stats() {
-      const meshes = [allShadows, car, carLod, bus, busLod, tree0, tree1, treeLod, signal, signalLod, signalLamp, shelter, shelterLod, ext, extLod];
+      const meshes = [staticShadows, dynamicShadows, car, carLod, bus, busLod, tree0, tree1, treeLod, signal, signalLod, signalLamp, shelter, shelterLod, ext, extLod];
       const calls = meshes.filter((m) => m.count > 0).length;
       const tri = meshes.reduce((a, m) => a + m.count * ((m.geometry.getAttribute("position").count) / 3), 0);
       return {
         cars: car.count + carLod.count,
         buses: bus.count + busLod.count,
-        shadows: allShadows.count,
+        shadows: staticShadows.count + dynamicShadows.count,
         shadowOpacity: shadowMaterial.opacity,
         brakeGlow: brakeGlow.count,
         trees: tree0.count + tree1.count + treeLod.count,
