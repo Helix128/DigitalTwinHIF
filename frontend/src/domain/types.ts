@@ -116,6 +116,10 @@ export interface ProjectDraft {
 
 export interface PublicProjectHit {
   title: string; url: string; organismo: string; snippet: string; is_pdf: boolean; source: string; status: string;
+  doc_category?: "obra_proyecto" | "estudio_impacto" | "bases_licitacion" | "normativa_manual" | "administrativo_otro" | null;
+  is_specific_work?: boolean | null;
+  simulability?: "alta" | "parcial" | "solo_referencia" | null;
+  why_category?: string;
 }
 export interface PublicProjectSearchResult {
   query: string; organismo: string; mode: string; hits: PublicProjectHit[]; note: string;

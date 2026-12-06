@@ -54,6 +54,120 @@ const Field = ({ id, label, children }: { id: string; label: string; children: R
   <div className="mt-3"><label htmlFor={id} className="label block text-[0.8125rem] font-semibold text-ink">{label}</label><div className="mt-1">{children}</div></div>
 );
 
+const DOCUMENT_FILTERS = {
+  obras: "Obras y estudios",
+  normativa: "Normativa y manuales",
+  todos: "Todos",
+} as const;
+type DocumentFilter = keyof typeof DOCUMENT_FILTERS;
+type DocumentResult = Pick<PublicProjectHit,
+  "title" | "url" | "organismo" | "snippet" | "is_pdf" |
+  "doc_category" | "is_specific_work" | "simulability" | "why_category"
+>;
+
+const CATEGORY_LABELS = {
+  obra_proyecto: "Obra o proyecto",
+  estudio_impacto: "Impacto y mitigaciones",
+  bases_licitacion: "Bases de licitación",
+  normativa_manual: "Normativa o manual",
+  administrativo_otro: "Administrativo u otro",
+} satisfies Record<NonNullable<PublicProjectHit["doc_category"]>, string>;
+
+const SIMULABILITY_LABELS = {
+  alta: { label: "Base para configurar simulación", color: "bg-emerald-100 text-emerald-900" },
+  parcial: { label: "Faltan datos para simular", color: "bg-amber-100 text-amber-900" },
+  solo_referencia: { label: "Solo referencia", color: "bg-slate-100 text-slate-800" },
+} satisfies Record<NonNullable<PublicProjectHit["simulability"]>, { label: string; color: string }>;
+
+const CATALOG_RESULTS: DocumentResult[] = SUGGESTED_SOURCES.map((source) => ({
+  ...source, is_pdf: true, snippet: "",
+}));
+
+function matchesDocumentFilter(hit: DocumentResult, filter: DocumentFilter) {
+  if (filter === "todos") return true;
+  if (filter === "normativa") return hit.doc_category === "normativa_manual";
+  return hit.doc_category !== "normativa_manual" && hit.doc_category !== "administrativo_otro"
+    && hit.simulability !== "solo_referencia" && hit.is_specific_work !== false;
+}
+
+function DocumentResults({ hits, docs, loadingDoc, onAdd }: {
+  hits: DocumentResult[];
+  docs: SourceDocument[];
+  loadingDoc: string | null;
+  onAdd: (url: string) => void;
+}) {
+  const [filter, setFilter] = useState<DocumentFilter>("obras");
+  const allFilter = useRef<HTMLButtonElement>(null);
+  const visible = hits.filter((hit) => matchesDocumentFilter(hit, filter));
+  return (
+    <div className="space-y-2">
+      <div role="group" aria-label="Filtrar documentos" className="flex flex-wrap gap-1.5">
+        {(Object.keys(DOCUMENT_FILTERS) as DocumentFilter[]).map((key) => (
+          <button key={key} ref={key === "todos" ? allFilter : undefined} type="button"
+            aria-pressed={filter === key} onClick={() => setFilter(key)}
+            className={`btn btn-sm rounded-full ${filter === key ? "btn-primary" : "btn-secondary"}`}>
+            {DOCUMENT_FILTERS[key]}
+          </button>
+        ))}
+      </div>
+      <p aria-live="polite" className="text-[0.75rem] text-ink-muted">
+        Visibles: {visible.length} · Ocultos por el filtro: {hits.length - visible.length}
+      </p>
+      {visible.length === 0 && hits.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-[0.8125rem] text-ink-muted">Sin documentos para este filtro.</p>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => {
+            setFilter("todos");
+            allFilter.current?.focus();
+          }}>Ver todos</button>
+        </div>
+      )}
+      {visible.length > 0 && (
+        <ul className="border-t border-line">
+          {visible.map((hit) => {
+            const added = docs.some((doc) => doc.url === hit.url);
+            const level = hit.simulability && SIMULABILITY_LABELS[hit.simulability];
+            return (
+              <li key={hit.url} className="flex flex-wrap items-start gap-2 border-b border-line py-2">
+                <div className="min-w-0 flex-1 basis-44">
+                  <p className="text-[0.8125rem] font-medium text-ink">{hit.title}</p>
+                  <p className="text-[0.6875rem] text-ink-subtle">{hit.organismo} · {hit.is_pdf ? "PDF oficial" : "Página oficial"}</p>
+                  <div className="mt-1 flex flex-wrap gap-1.5 text-[0.6875rem]">
+                    <span className="rounded-full border border-line px-2 py-0.5">
+                      {hit.doc_category ? CATEGORY_LABELS[hit.doc_category] : "Sin categoría confirmada"}
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 ${level ? level.color : "border border-line text-ink-muted"}`}>
+                      {level ? level.label : "Por verificar"}
+                    </span>
+                  </div>
+                  {hit.snippet && <p className="mt-1 text-[0.75rem] text-ink-muted">{hit.snippet}</p>}
+                  {hit.why_category && <p className="mt-1 text-[0.75rem] text-ink-muted">{hit.why_category}</p>}
+                  {hit.simulability === "solo_referencia" && (
+                    <p className="mt-1 text-[0.75rem] text-ink-muted">
+                      Úsalo como referencia técnica. Para modelar una intervención, busca el documento de la obra o define el tramo en el mapa.
+                    </p>
+                  )}
+                </div>
+                {hit.simulability === "solo_referencia" ? (
+                  <a className="btn btn-secondary btn-sm shrink-0" href={hit.url} target="_blank" rel="noopener noreferrer">
+                    Abrir fuente<span className="sr-only"> (nueva pestaña)</span>
+                  </a>
+                ) : (
+                  <button type="button" className="btn btn-secondary btn-sm shrink-0"
+                    disabled={added || loadingDoc !== null || !hit.is_pdf} aria-busy={loadingDoc === hit.url}
+                    onClick={() => onAdd(hit.url)}>
+                    {added ? "Agregado" : loadingDoc === hit.url ? "Trayendo…" : hit.is_pdf ? "Agregar PDF" : "Solo web"}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** Onboarding de "Nuevo proyecto": búsqueda pública (MOP/Croma), subida de PDFs con extracción Mistral+Inkling o planificación desde cero. */
 export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [mode, setMode] = useState<Mode | null>(null);
@@ -346,30 +460,11 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                   {searchRes && (
                     <div className="space-y-2">
                       <p className="text-[0.75rem] text-ink-subtle">Modo: {searchRes.mode === "croma" ? "Croma en vivo" : "Catálogo oficial verificado"} · {searchRes.note}</p>
-                      {searchRes.hits.length === 0 ? (
+                      {searchRes.hits.length === 0 && (
                         <p className="text-[0.8125rem] text-ink-muted">Sin coincidencias en dominios verificados. Prueba otro término o cambia a «Todos verificados».</p>
-                      ) : (
-                        <ul className="border-t border-line">
-                          {searchRes.hits.map((h) => {
-                            const added = docs.some((d) => d.url === h.url);
-                            return (
-                              <li key={h.url} className="flex items-start gap-2 border-b border-line py-2">
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-[0.8125rem] font-medium text-ink">{h.title}</p>
-                                  {h.snippet && <p className="mt-0.5 text-[0.75rem] text-ink-muted">{h.snippet}</p>}
-                                  <p className="mt-0.5 text-[0.6875rem] text-ink-subtle">{h.organismo} · {h.is_pdf ? "PDF oficial" : "Página oficial"}</p>
-                                </div>
-                                <button type="button" className="btn btn-secondary btn-sm shrink-0" disabled={added || loadingDoc !== null || !h.is_pdf}
-                                  aria-busy={loadingDoc === h.url}
-                                  title={h.is_pdf ? "Descargar PDF oficial al proyecto" : "Solo se extraen PDFs verificados"}
-                                  onClick={() => addDoc(h.url, () => api.fetchDocument(h.url))}>
-                                  {added ? "Agregado" : loadingDoc === h.url ? "Trayendo…" : h.is_pdf ? "Agregar PDF" : "Solo web"}
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
                       )}
+                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc}
+                        onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))} />
                     </div>
                   )}
                 </div>
@@ -390,18 +485,8 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
               {docTab === "catalogo" && (
                 <div className="rounded-[6px] border border-line bg-surface p-3">
-                  <ul className="border-t border-line">
-                    {SUGGESTED_SOURCES.map((s) => {
-                      const added = docs.some((d) => d.url === s.url);
-                      return (
-                        <li key={s.url} className="flex items-center gap-2 border-b border-line py-1.5">
-                          <span className="min-w-0 flex-1 text-[0.8125rem]"><span className="text-ink">{s.title}</span> <span className="text-ink-subtle">· {s.organismo} · {s.note}</span></span>
-                          <button type="button" className="btn btn-secondary btn-sm" disabled={added || loadingDoc !== null} aria-busy={loadingDoc === s.url} onClick={() => addDoc(s.url, () => api.fetchDocument(s.url))}>{added ? "Agregado" : loadingDoc === s.url ? "Trayendo…" : "Traer"}</button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <p className="mt-1.5 text-[0.75rem] text-ink-subtle">URLs verificadas (PDF oficial).</p>
+                  <DocumentResults hits={CATALOG_RESULTS} docs={docs} loadingDoc={loadingDoc}
+                    onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))} />
                 </div>
               )}
 
