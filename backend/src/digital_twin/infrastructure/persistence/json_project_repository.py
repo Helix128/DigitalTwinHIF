@@ -16,7 +16,9 @@ from datetime import datetime, timezone
 from digital_twin.domain.errors import AreaNotFoundError, DomainValidationError
 from digital_twin.domain.models import LaneOverride, ProposalPatch, SignalPhaseOverride
 from digital_twin.infrastructure.persistence.json_area_store import JsonAreaStore
-from digital_twin.domain.project import AssumptionOverride, DocumentRef, Location, Project, RunSummary, SavedProposal
+from digital_twin.domain.project import (
+    ActiveVariable, AssumptionOverride, DocumentRef, Location, Project, RunSummary, SavedProposal, VariableSelection,
+)
 
 _USER_ID = re.compile(r"^p-[0-9a-f]{12}\Z")
 _EPOCH = "2026-01-01T00:00:00+00:00"
@@ -40,6 +42,18 @@ def _patch_from_dict(d: dict[str, Any]) -> ProposalPatch:
 
 def project_to_dict(p: Project) -> dict[str, Any]:
     return asdict(p)
+
+
+def _selection_from_dict(d: dict[str, Any] | None) -> VariableSelection | None:
+    if not d:
+        return None
+    return VariableSelection(
+        active=tuple(
+            ActiveVariable(id=a["id"], reason=a.get("reason", ""), citas=tuple(a.get("citas", ())))
+            for a in d.get("active", [])
+        ),
+        source=d.get("source", "heuristica"), model=d.get("model", ""), selected_at=d.get("selected_at", ""),
+    )
 
 
 def project_from_dict(d: dict[str, Any]) -> Project:
@@ -67,6 +81,7 @@ def project_from_dict(d: dict[str, Any]) -> Project:
         mode=d.get("mode", "existente"),
         tipo=d.get("tipo", ""),
         base_tipo=d.get("base_tipo", ""),
+        variable_selection=_selection_from_dict(d.get("variable_selection")),
         assumption_overrides=tuple(
             AssumptionOverride(**{**o, "citas": tuple(o.get("citas", ()))})
             for o in d.get("assumption_overrides", [])
