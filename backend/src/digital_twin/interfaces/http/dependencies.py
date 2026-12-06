@@ -197,3 +197,64 @@ def get_evidence_pack_store():  # type: ignore[no-untyped-def]
     from digital_twin.infrastructure.persistence.json_evidence_pack_store import JsonEvidencePackStore
 
     return JsonEvidencePackStore(Path(get_settings().evidence_packs_dir))
+
+
+# --- Evaluación multicriterio (aditivo) -----------------------------------------------------
+def _refs_dir() -> Path:
+    return get_settings().resolved_references_dir()
+
+
+def get_tender_source():  # type: ignore[no-untyped-def]
+    from digital_twin.infrastructure.integrations.mercado_publico_adapter import (
+        FallbackTenderSource,
+        MercadoPublicoTenderSource,
+        load_seeds,
+    )
+    from digital_twin.infrastructure.references.json_references import JsonTenderComparables
+
+    s = get_settings()
+    file_src = JsonTenderComparables(_refs_dir() / "tender_comparables.json")
+    if not s.mercado_publico_ticket:
+        return file_src
+    api = MercadoPublicoTenderSource(
+        ticket=s.mercado_publico_ticket,
+        seeds=load_seeds(_refs_dir() / "mercado_publico_codes.json"),
+        cache_dir=Path(s.mercado_publico_cache_dir),
+        base_url=s.mercado_publico_base_url,
+        daily_limit=s.mercado_publico_daily_limit,
+    )
+    return FallbackTenderSource(api, file_src)
+
+
+def get_nearby_source():  # type: ignore[no-untyped-def]
+    from digital_twin.infrastructure.references.json_references import JsonNearbyCases
+
+    return JsonNearbyCases(_refs_dir() / "nearby_cases.json")
+
+
+def get_prices_source():  # type: ignore[no-untyped-def]
+    from digital_twin.infrastructure.references.json_references import JsonSocialPrices
+
+    return JsonSocialPrices(_refs_dir() / "social_prices.json")
+
+
+def get_evaluate_options_use_case():  # type: ignore[no-untyped-def]
+    from digital_twin.application.options import EvaluateOptionsUseCase
+    from digital_twin.infrastructure.references.json_references import (
+        GeojsonCensus,
+        JsonUfSeries,
+    )
+
+    s = get_settings()
+    sim = DiscreteQueueTrafficSimulator()
+    census_path = s.resolved_cases_dir() / "layers" / "censo_2024_costanera.geojson"
+    return EvaluateOptionsUseCase(
+        case_repo=get_case_repository(),
+        simulator=sim,
+        optimizer=ConstrainedSignalOptimizer(simulator=sim),
+        comparables=get_tender_source(),
+        nearby=get_nearby_source(),
+        prices=get_prices_source(),
+        uf=JsonUfSeries(_refs_dir() / "uf_series.json"),
+        census=GeojsonCensus(census_path),
+    )

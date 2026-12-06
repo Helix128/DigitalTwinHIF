@@ -71,3 +71,89 @@ class DelayVpnRequestDTO(BaseModel):
 class CromaEnrichRequestDTO(BaseModel):
     case_id: str
     normative_query: str | None = None
+
+
+# --- Evaluación multicriterio (aditivo) -----------------------------------------------------
+class OptionsEvaluateRequestDTO(BaseModel):
+    case_id: str
+    demand_profile: str | None = None  # id del DemandSet; por defecto el central
+    weights: dict[str, float] | None = None  # supuesto del usuario; solo reordena
+    buffer_m: float = Field(default=100.0, ge=0, le=1000)
+    queue_share: float = Field(default=0.25, gt=0, le=1)
+    max_candidates: int = Field(default=12, ge=1, le=40)
+    timeout_s: float = Field(default=20.0, gt=0, le=60)
+    seed: int = 0
+    reference_date: str | None = None  # ISO; fecha de normalización UF
+    use_optimizer: bool = True
+
+
+class RangeDTO(BaseModel):
+    low: float
+    mid: float
+    high: float
+
+
+class CriterionDTO(BaseModel):
+    key: str
+    label: str
+    value: float | None
+    unit: str
+    status: Literal["observado", "publicado", "estimado", "supuesto"]
+    method: str
+    range: RangeDTO | None = None
+    sources: list[str] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+    detail: dict = Field(default_factory=dict)
+
+
+class CandidateDTO(BaseModel):
+    id: str
+    label: str
+    origin: Literal["baseline", "optimizer", "catalog"]
+    interventions: list[dict]
+    proposal_patch: ProposalPatchDTO
+    criteria: dict[str, CriterionDTO]
+    axes: dict[str, float | None]
+    recommendation: str | None = None
+
+
+class DiscardedDTO(BaseModel):
+    id: str
+    label: str
+    reason: str
+
+
+class ComplementDTO(BaseModel):
+    type: str
+    label: str
+    kind: str
+    reason: str
+    capex_per_unit: CriterionDTO
+    social_regulatory_risk: CriterionDTO
+    road_metrics: None = None
+
+
+class OptionsEvaluateResponseDTO(BaseModel):
+    case_id: str
+    demand_id: str
+    demand_fingerprint: str
+    reference_date: str
+    seed: int
+    buffer_m: float
+    buffer_status: Literal["supuesto"] = "supuesto"
+    queue_share: float
+    baseline: CandidateDTO
+    candidates: list[CandidateDTO]
+    front: list[str]
+    dominated: dict[str, list[str]]
+    axes_used: list[str]
+    axes_dropped: dict[str, str]
+    discarded: list[DiscardedDTO]
+    complements: list[ComplementDTO]
+    ranking: list[str] | None
+    weights: dict[str, float] | None
+    weights_status: str
+    truncated: bool
+    sources: list[str]
+    notes: list[str]
+    prioritizer_used: bool
