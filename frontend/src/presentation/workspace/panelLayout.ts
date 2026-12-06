@@ -36,8 +36,19 @@ export function limits(side: Side, l: PanelLayout, viewport: number): Range {
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-/** Anchos efectivos para el ancho de ventana actual (no muta lo guardado). */
-export function effectiveLayout(l: PanelLayout, viewport: number): PanelLayout {
+/** Ancho que queda para el mapa con los paneles abiertos a su mínimo (los cerrados ocupan el riel). */
+const mapAtMin = (l: Pick<PanelLayout, "left" | "right">, viewport: number) =>
+  viewport - (l.left ? PANEL_MIN : RAIL) - (l.right ? PANEL_MIN : RAIL);
+
+/**
+ * Anchos efectivos para el ancho de ventana actual (no muta lo guardado).
+ * Garantiza mapa >= MAP_MIN: si no caben ambos paneles a PANEL_MIN, se pliega el derecho y, si aún no cabe, el izquierdo.
+ */
+export function effectiveLayout(stored: PanelLayout, viewport: number): PanelLayout {
+  const l = { ...stored };
+  if (l.left && l.right && mapAtMin(l, viewport) < MAP_MIN) l.right = false;
+  if (l.left && mapAtMin(l, viewport) < MAP_MIN) l.left = false;
+  if (l.right && mapAtMin(l, viewport) < MAP_MIN) l.right = false;
   const left = { ...l, leftW: clamp(l.leftW, PANEL_MIN, PANEL_MAX) };
   const lr = limits("left", { ...left, rightW: clamp(l.rightW, PANEL_MIN, PANEL_MAX) }, viewport);
   const leftW = clamp(left.leftW, lr.min, lr.max);

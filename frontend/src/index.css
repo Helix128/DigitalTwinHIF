@@ -130,7 +130,7 @@
   --positive-soft: rgba(16, 185, 129, 0.12);
   --negative: #B91C1C;
   --negative-soft: rgba(239, 68, 68, 0.12);
-  --warning: #B45309;
+  --warning: #9A4407;                          /* contraste: 6,55 sobre surface, 5,97 elevated, 5,27 hover (≥4,5:1) */
   --warning-soft: rgba(245, 158, 11, 0.14);
   --contour: #94A3B8;
   --status-observado: #047857;
@@ -258,7 +258,8 @@
     min-height: 2.25rem; border-radius: var(--radius-sm); padding: 0.4rem 0.85rem;
     font-family: var(--font-label); font-size: 0.9375rem; font-weight: 600; line-height: 1.2;
     border: 1px solid transparent; white-space: nowrap;
-    transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+    /* Solo transform/opacity animan; el color cambia al instante. */
+    transition: transform var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
   }
   .btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
   .btn:not(:disabled):not([aria-disabled="true"]):active { transform: translateY(1px); }
@@ -279,7 +280,6 @@
   .field {
     background: var(--surface-elevated); color: var(--ink);
     border: 1px solid var(--control-track); border-radius: var(--radius-sm);
-    transition: border-color var(--motion-fast) var(--ease-standard);
   }
   .field:hover { border-color: var(--ink-subtle); }
 
@@ -291,7 +291,6 @@
   .seg > button {
     min-height: 1.75rem; padding: 0.15rem 0.7rem; border-radius: calc(var(--radius-sm) - 2px);
     font-family: var(--font-label); font-size: 0.875rem; font-weight: 500; color: var(--ink-muted);
-    transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
   }
   .seg > button:hover { color: var(--ink); background: var(--surface-hover); }
   .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] {

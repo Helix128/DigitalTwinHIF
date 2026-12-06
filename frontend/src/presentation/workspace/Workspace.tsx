@@ -44,13 +44,20 @@ export function Workspace() {
   const mine = (s.projects ?? []).filter((p) => p.kind === "user");
   const curProj = s.projects?.find((p) => p.id === s.projectId) ?? null;
   const selectValue = s.entryNotFound ? "" : !s.projects ? s.caseId ?? "" : curProj?.kind === "user" ? curProj.id : s.caseId ?? "";
-  const suggestions = useSuggestions(s.detail, s.projectId, curProj?.kind === "user", s.comparisons[s.comparisons.length > 1 ? 1 : 0] ?? null);
+  // Con integridad inválida no se envían deltas ni alertas al backend/IA.
+  const suggestions = useSuggestions(s.detail, s.projectId, curProj?.kind === "user", s.integrity.valid ? s.comparisons[s.comparisons.length > 1 ? 1 : 0] ?? null : null);
   const busySim = !!s.busy.simulate;
   const hasResult = s.comparisons.length > 0;
   // En pantallas angostas, al llegar la respuesta se muestra sola.
   useEffect(() => { if (hasResult) setSheet("resultado"); }, [hasResult]);
   useEffect(() => { setSheet("probar"); setSelectedLink(null); setClockS(null); }, [s.caseId]);
+  // El reloj pertenece a la timeline vigente: al cambiar las comparaciones (o si no hay timeline) se reinicia.
+  const hasTimeline = (current?.base.timeline.length ?? 0) > 0;
+  useEffect(() => { setClockS(null); }, [s.comparisons, hasTimeline]);
 
+  /** En pantallas angostas las dos hojas son paneles de pestañas (aria-controls de la hoja apunta a un role=tabpanel); en escritorio siguen siendo regiones. */
+  const narrow = viewport < 1024;
+  const sheetPanel = (k: "probar" | "resultado") => (narrow ? { role: "tabpanel" as const, "aria-labelledby": `sheet-tab-${k}` } : {});
   const mapOnly = isMapOnly(layout);
   const { left: leftOpen, right: rightOpen } = layout;
 
@@ -151,7 +158,7 @@ export function Workspace() {
         <nav aria-label="Principal" className="flex items-center gap-1 sm:ml-auto">
           <Link to="/proyectos" className="btn btn-ghost btn-sm">Proyectos</Link>
         </nav>
-        <div className="w-full sm:w-auto [&>div]:flex [&>div]:items-center [&>div]:gap-2 [&_[role=note]]:mt-0 [&_[role=note]]:max-w-[15rem] [&_[role=note]]:leading-tight"><ExecutiveBriefButton s={s} /></div>
+        <ExecutiveBriefButton s={s} />
         <Link to="/admin" className="text-[0.75rem] text-ink-subtle underline-offset-2 hover:text-ink hover:underline" title="Zona del operador del sistema">Administración</Link>
         {Object.values(s.busy).some(Boolean) && <LoadingBar label="Actividad del modelo" className="pointer-events-none absolute inset-x-0 bottom-0" />}
       </header>
@@ -215,7 +222,7 @@ export function Workspace() {
         </main>
 
         <TabList id="sheet" label="Hoja de trabajo" tabs={[{ key: "probar", label: "Probar" }, { key: "resultado", label: "Resultado" }] as { key: "probar" | "resultado"; label: string }[]}
-          value={sheet} onChange={setSheet} controls={{ probar: "panel-intervencion", resultado: "panel-resultados" }}
+          value={sheet} onChange={setSheet} controls={{ probar: "sheet-panel-probar", resultado: "sheet-panel-resultado" }}
           className="order-2 flex border-y border-line bg-surface-elevated lg:hidden"
           tabClass={(sel) => `label min-h-11 flex-1 border-b-2 text-[0.9375rem] ${sel ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted"}`} />
 
@@ -225,7 +232,7 @@ export function Workspace() {
               <span className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl] rotate-180">INTERVENCIÓN</span>
             </div>
           )}
-          <div className={leftOpen ? "" : "lg:hidden"}>
+          <div id="sheet-panel-probar" {...sheetPanel("probar")} className={leftOpen ? "" : "lg:hidden"}>
             <TaskPanel caseReady={!!s.detail} caseSummary={s.detail?.summary ?? null} suggestions={suggestions} defaultProposal={s.detail?.default_proposal ?? null} usedProposal={s.usedProposal} hasResult={hasResult}
               draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
               activeTab={taskTab} onTabChange={setTaskTab}
@@ -241,7 +248,7 @@ export function Workspace() {
               <span className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl]">RESULTADOS</span>
             </div>
           )}
-          <div className={rightOpen ? "" : "lg:hidden"}>
+          <div id="sheet-panel-resultado" {...sheetPanel("resultado")} className={rightOpen ? "" : "lg:hidden"}>
             <AnswerPanel comparisons={s.comparisons} selected={s.selected} onSelect={s.setSelected} simulating={busySim}
               integrity={s.integrity} onResimulate={() => void s.simulate(null)}
               codes={codes} highlightId={selectedLink ?? hoverLink} onHoverLink={setHoverLink} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} clockS={clockS} onGoTo={goTo}

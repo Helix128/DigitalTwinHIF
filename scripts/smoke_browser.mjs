@@ -127,7 +127,7 @@ try {
       assert(hoursText.includes(hours.toLocaleString("es-CL", { maximumFractionDigits: 1 })),
         `${id}: falta el valor ${hours} en el KPI`);
     }
-    const balances = page.getByRole("status").filter({ hasText: "solicitados" });
+    const balances = page.getByRole("group", { name: /^Balance / }).filter({ hasText: "solicitados" });
     await balances.nth(1).waitFor({ state: "visible" });
     assert.equal(await balances.count(), 2);
     for (const balance of await balances.all()) assert.match(await balance.innerText(), /✓ cuadra/);
@@ -136,7 +136,7 @@ try {
       await page.getByRole("button", { name: "Exportar informe" }).click();
       const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.getByRole("menuitem", { name: item }).click(),
+        page.getByRole("button", { name: item }).click(),
       ]);
       const filename = download.suggestedFilename();
       assert(filename.startsWith(`informe_${id}_`) && filename.endsWith(`.${format}`), filename);

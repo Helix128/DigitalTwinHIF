@@ -1,3 +1,4 @@
+import { SIMULATION_STATUS } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
 import { useRef, useState, type ReactNode } from "react";
@@ -235,7 +236,7 @@ export function TaskPanel(p: Props) {
                   {[...p.project.runs].reverse().map((run) => (
                     <li key={run.id} className="border-t border-line pt-1.5 first:border-t-0 first:pt-0 text-ink-muted">
                       <span className="text-ink">{run.created_at.slice(0, 10)} · {run.label}</span> · {run.proposal_ref}
-                      {run.metrics.delta_delay_veh_min != null && <> · Δ {run.metrics.delta_delay_veh_min.toLocaleString("es-CL", { maximumFractionDigits: 1 })} veh·min (supuesto) <HelpTip label="vehículo-minuto" text={GLOSSARY.vehicleMinutes} /></>}
+                      {run.metrics.delta_delay_veh_min != null && <> · Δ {run.metrics.delta_delay_veh_min.toLocaleString("es-CL", { maximumFractionDigits: 1 })} veh·min ({SIMULATION_STATUS}, salida del modelo) <HelpTip label="vehículo-minuto" text={GLOSSARY.vehicleMinutes} /></>}
                     </li>
                   ))}
                 </ul>

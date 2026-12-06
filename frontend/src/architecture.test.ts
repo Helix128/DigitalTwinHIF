@@ -14,6 +14,13 @@ describe("arquitectura frontend (Regla de Dependencia)", () => {
       importsOf(src).filter((i) => /(^|\/)(infrastructure|presentation)(\/|$)/.test(i)).map((i) => `${p} -> ${i}`));
     expect(bad).toEqual([]);
   });
+  it("domain no importa application", () => {
+    const bad = inLayer("domain").flatMap(([p, src]) =>
+      importsOf(src).filter((i) => /(^|\/)application(\/|$)/.test(i)).map((i) => `${p} -> ${i}`));
+    expect(bad).toEqual([]);
+  });
+  // Decisión: application SÍ puede importar react (hooks de estado como useAppState/useSuggestions y ApiContext);
+  // la lógica con reglas de negocio vive en funciones puras testeables y los hooks solo las orquestan.
   it("domain no importa react", () => {
     const bad = inLayer("domain").flatMap(([p, src]) => importsOf(src).filter((i) => /^react(-dom)?(\/|$)/.test(i)).map((i) => `${p} -> ${i}`));
     expect(bad).toEqual([]);

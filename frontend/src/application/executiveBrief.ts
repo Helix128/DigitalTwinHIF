@@ -7,6 +7,7 @@ import type {
 } from "../domain/types";
 import { assessAll, type IntegrityIssue } from "../domain/comparisonIntegrity";
 import { fmt } from "./labels";
+import { spillLine } from "./spillSummary";
 import { CONTEXT_LAYER_KEYS, CONTEXT_LAYER_LABEL, type ContextLayers } from "./contextLayers";
 
 export interface BriefInput {
@@ -146,8 +147,10 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
       b.push({ k: "list", items: c.spillover_alerts.map((a) =>
         `${a.link_name}${a.is_transversal ? " (transversal)" : ""}: cola máx ${fmt(a.base_max_queue, 0)} → ${fmt(a.proposal_max_queue, 0)} veh (${sign(a.delta_queue, 0)})${a.spillback_worsened ? " · derrame empeora" : ""} — ${a.reason}`) });
     } else {
-      b.push({ k: "p", tone: "ok", text: "Sin alertas de traslado ni derrame en la carga mostrada." });
+      b.push({ k: "p", tone: "ok", text: "Sin alertas de traslado de cola en los máximos del horizonte (carga mostrada)." });
     }
+    const nameOf = (id: string) => d.network.links.find((l) => l.id === id)?.name ?? id;
+    b.push({ k: "list", items: [spillLine("Base", c.base, nameOf), spillLine("Propuesta", c.proposal, nameOf)] });
     const otherAlerts = comparisons.filter((x) => x !== c && alerted(x));
     if (otherAlerts.length) b.push({ k: "p", tone: "alert", text: `Otras cargas con alertas: ${otherAlerts.map((x) => `${x.demand_label} (${stateLabel(x)})`).join("; ")}.` });
     b.push({ k: "p", text: `Recomendación del modelo: ${c.recommendation}` });
