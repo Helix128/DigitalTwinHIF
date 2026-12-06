@@ -26,6 +26,21 @@ describe("deriveEvents", () => {
   it("ordenado por tiempo", () => { expect(ev.map((e) => e.t)).toEqual([...ev.map((e) => e.t)].sort((a, b) => a - b)); });
 });
 
+describe("deriveEvents con comparación no válida", () => {
+  const ev = deriveEvents(mkComparison(base, prop, [alertT]), network, false);
+  it("omite traslado y brecha; conserva hitos por corrida y cierre", () => {
+    expect(ev.some((e) => e.kind === "traslado" || e.kind === "brecha")).toBe(false);
+    expect(ev.some((e) => e.id === "primera-cola-Base")).toBe(true);
+    expect(ev.some((e) => e.id === "derrame-Propuesta")).toBe(true);
+    expect(ev.some((e) => e.kind === "cierre")).toBe(true);
+  });
+  it("con comparación válida (por defecto) sí los emite", () => {
+    const ok = deriveEvents(mkComparison(base, prop, [alertT]), network);
+    expect(ok.some((e) => e.kind === "traslado")).toBe(true);
+    expect(ok.some((e) => e.kind === "brecha")).toBe(true);
+  });
+});
+
 describe("shiftDating", () => {
   it("no fechable si hay alerta de traslado pero ninguna muestra con derrame", () => {
     const c = mkComparison(base, prop.map((p) => ({ ...p, spillback_links: [] })), [alertT]);

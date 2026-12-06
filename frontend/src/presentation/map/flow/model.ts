@@ -201,7 +201,7 @@ export class FlowModel {
    */
   frame(t: number, alerts: HorizonAlerts, withParticles: boolean): MapFrame {
     const { k, f } = this.locate(t);
-    const k2 = Math.min(k + 1, this.times.length - 1);
+    const k2 = Math.max(0, Math.min(k + 1, this.times.length - 1));
     const links: Feature<LineString>[] = [], queues: Feature<LineString>[] = [], ext: Feature<Point>[] = [], parts: Feature<Point>[] = [];
     const sigL: string[] = [], sigQ: string[] = [], sigE: string[] = [];
     const sample = this.hasTimeline ? this.tl[k] : undefined;
@@ -221,8 +221,8 @@ export class FlowModel {
           horizon: !!a, horizonText: a ? horizonAlertText(a) : "", horizonReason: a?.reason ?? "",
           bidirectional: s.bidirectional, lanes: s.lanes, dirLabel: s.dirLabel } });
       if (ratio >= 0.02 && s.geo.len > 0) {
-        sigQ.push(`${i}:${rq}`);
-        queues.push({ type: "Feature", geometry: { type: "LineString", coordinates: sliceFrom(s.geo, s.geo.len * (1 - ratio)) }, properties: { id: s.id, ratio, bidirectional: s.bidirectional } });
+        sigQ.push(`${i}:${rq}:${level}`);
+        queues.push({ type: "Feature", geometry: { type: "LineString", coordinates: sliceFrom(s.geo, s.geo.len * (1 - ratio)) }, properties: { id: s.id, ratio, level, bidirectional: s.bidirectional } });
       }
       if (e > 0 && s.geo.coords.length) {
         sigE.push(`${i}:${Math.round(e)}`);

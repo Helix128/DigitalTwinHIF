@@ -3,7 +3,7 @@ import { GLOSSARY } from "../../../application/glossary";
 import { HelpTip } from "../../ui/HelpTip";
 import { IconAlert, IconArrowDown, IconCheck, IconCorredor } from "../../ui/icons";
 import type { ComparisonResult, Link, Network } from "../../../domain/types";
-import { assignLanes, deriveEvents, shiftDating, type TimelineEvent } from "../../../application/timeline/events";
+import { assignLanes, deriveEvents, pointAt, shiftDating, type TimelineEvent } from "../../../application/timeline/events";
 import { instantSummary, LEVEL_LABEL, linkSheet, horizonAlertText } from "../../../application/timeline/instant";
 import { jumpToEvent, PAGE_STEP_S, sampleStep, sliderKeyTarget } from "../../../application/timeline/keyboard";
 import { fmt } from "../../../application/labels";
@@ -19,14 +19,16 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * Con el foco en el reproductor: K (o Espacio sobre el deslizador) = ▶/⏸; [ y ] = hito anterior/siguiente.
  * El resumen es del instante del reloj; tablas y veredicto de la página son del horizonte completo.
  */
-export function FlowPlayer({ playback: p, status, comparison, network, selectedEventId, onSelectEvent }: {
+export function FlowPlayer({ playback: p, status, comparison, network, selectedEventId, onSelectEvent, comparisonValid = true }: {
   playback: FlowPlayback; status: "idle" | "static" | "ready"; comparison: ComparisonResult | null; network: Network;
   /** Hito seleccionado (estado preparado para resaltado coordinado). */
   selectedEventId?: string | null; onSelectEvent?: (id: string | null) => void;
+  /** Integridad de la comparación: con false no hay hitos comparativos (traslado, brecha). */
+  comparisonValid?: boolean;
 }) {
-  const events = useMemo(() => comparison ? deriveEvents(comparison, network) : [], [comparison, network]);
+  const events = useMemo(() => comparison ? deriveEvents(comparison, network, comparisonValid) : [], [comparison, network, comparisonValid]);
   const lanes = useMemo(() => assignLanes(events, p.duration, 0.18), [events, p.duration]);
-  const shift = useMemo(() => comparison ? shiftDating(comparison) : null, [comparison]);
+  const shift = useMemo(() => comparison && comparisonValid ? shiftDating(comparison) : null, [comparison, comparisonValid]);
   const [hover, setHover] = useState<number | null>(null);
   const sliderRef = useRef<HTMLInputElement>(null);
   if (status === "idle") {
@@ -64,7 +66,9 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
     const r = e.currentTarget.getBoundingClientRect();
     if (r.width > 0) setHover(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * p.duration);
   };
-  const valueText = `t=${fmt(p.t, 0)} s de ${fmt(p.duration, 0)} s${active.length ? ` · ${active[0].title}` : ""}`;
+  // Texto asistivo derivado de la muestra vigente (no del reloj continuo) y fijo mientras reproduce: un cambio por cuadro saturaría al lector de pantalla.
+  const sampleT = comparison ? pointAt(comparison.base.timeline, p.t)?.time_s ?? 0 : p.t;
+  const valueText = p.playing ? "Reproduciendo" : `muestra t=${fmt(sampleT, 0)} s de ${fmt(p.duration, 0)} s${active.length ? ` · ${active[0].title}` : ""}`;
   const btn = `flex min-h-8 items-center justify-center rounded-control border border-line-strong bg-surface-elevated px-2 text-ink hover:bg-surface-hover disabled:opacity-50 ${FOCUS}`;
 
   return (
@@ -126,6 +130,7 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
         </p>
         <div className="min-h-[5.5rem] space-y-1">
           {active.map((event) => <p key={event.id}><strong>{event.title}</strong> · {event.detail}</p>)}
+          {!comparisonValid && <p className="text-warning">Comparación no válida: sin hitos comparativos (traslado y brecha). Se muestran solo hitos de cada corrida.</p>}
           {shift?.kind === "no-fechable" && <p className="text-warning">{shift.note}</p>}
         </div>
         <p className="text-2xs text-ink-subtle">Tablas, deltas y veredicto de esta página son del horizonte completo ({fmt(horizonS, 0)} s) y no cambian con el reloj.</p>

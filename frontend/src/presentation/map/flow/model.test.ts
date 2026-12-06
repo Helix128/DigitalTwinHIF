@@ -37,3 +37,21 @@ describe("FlowModel.frame (P0 #1)", () => {
     expect(m.frame(2.5, alerts, false).links).not.toBe(a.links);
   });
 });
+
+describe("FlowModel.frame: nivel en filas (I1, color por estado, no por ratio)", () => {
+  const queueLevels = (m: FlowModel, t: number) =>
+    Object.fromEntries(m.frame(t, NO_ALERTS, false).queues.features.map((x) => [x.properties!.id, x.properties!.level]));
+  it("cola llena SIN spillback_links ⇒ 'medio', nunca 'derrame'", () => {
+    const m = new FlowModel(network, mkRun([pt(0, { A: 0, T: 39 }, []), pt(5, { A: 0, T: 39 }, [])]));
+    expect(queueLevels(m, 0).T).toBe("medio");
+    expect(m.frame(0, NO_ALERTS, false).links.features.find((f) => f.properties!.id === "T")!.properties!.level).toBe("medio");
+  });
+  it("con spillback_links en la muestra ⇒ 'derrame'", () => {
+    const m = new FlowModel(network, mkRun([pt(0, { T: 39 }, ["T"])]));
+    expect(queueLevels(m, 0).T).toBe("derrame");
+  });
+  it("sin timeline el nivel es 'n/d' (la capa pinta neutro)", () => {
+    const m = new FlowModel(network, mkRun([]));
+    expect(queueLevels(m, 0).T).toBe("n/d");
+  });
+});

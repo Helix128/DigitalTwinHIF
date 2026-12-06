@@ -57,7 +57,11 @@ export function shiftDating(comparison: ComparisonResult): ShiftDating {
   return claimed ? { kind: "no-fechable", note: NOT_DATED_NOTE } : { kind: "sin-traslado" };
 }
 
-export function deriveEvents(comparison: ComparisonResult, network: Network): TimelineEvent[] {
+/**
+ * `comparisonValid=false` (integridad: mismos viajes no verificados): solo hitos POR CORRIDA (primera cola, cola ≥50 %, derrame, cierre);
+ * se omiten traslado y brecha porque comparan Base contra Propuesta.
+ */
+export function deriveEvents(comparison: ComparisonResult, network: Network, comparisonValid = true): TimelineEvent[] {
   const events: TimelineEvent[] = [];
   const nameOf = names(network);
   const runs = [[comparison.base, "Base"], [comparison.proposal, "Propuesta"]] as const;
@@ -92,7 +96,7 @@ export function deriveEvents(comparison: ComparisonResult, network: Network): Ti
     });
   }
 
-  const shift = shiftDating(comparison);
+  const shift = comparisonValid ? shiftDating(comparison) : ({ kind: "sin-traslado" } as ShiftDating);
   if (shift.kind === "fechado") events.push({
     id: "traslado", kind: "traslado", t: shift.t, label: "Traslado de fila",
     title: "Traslado de fila hacia otro tramo",
@@ -100,7 +104,7 @@ export function deriveEvents(comparison: ComparisonResult, network: Network): Ti
   });
 
   let peak: { t: number; base: number; proposal: number } | undefined;
-  for (const point of comparison.base.timeline) {
+  for (const point of comparisonValid ? comparison.base.timeline : []) {
     const proposed = pointAt(comparison.proposal.timeline, point.time_s);
     if (proposed?.time_s !== point.time_s) continue;
     const base = queueTotal(point), proposal = queueTotal(proposed);
