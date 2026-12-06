@@ -223,6 +223,11 @@ export function busGeometry(): BufferGeometry {
   ], "bus");
 }
 
+/** Proxy LoD de bus (12 tris, tintable, suelo en y=0). */
+export function busLodGeometry(): BufferGeometry {
+  return merge([box(12.0, 2.6, 2.55, 0, 1.3, 0, MODEL_PALETTE.tint)], "bus-lod");
+}
+
 /**
  * Semáforo vehicular de báculo: poste 4,8 m + brazo hacia la calzada (+Z) y cabeza de 3 lentes NEUTRAS.
  * Instanciar con rotación para que el brazo apunte a la vía. Sin color de fase (no modelada).
@@ -235,6 +240,11 @@ export function signalGeometry(): BufferGeometry {
   const lenses = [0.3, 0, -0.3].map((dy) => box(0.03, 0.2, 0.2, 0.175, 4.0 + dy, 3.0, P.lensOff));
   const base = box(0.4, 0.12, 0.4, 0, 0.06, 0, P.metal);
   return merge([pole, arm, head, ...lenses, base], "signal");
+}
+
+/** Proxy LoD de semáforo (12 tris, poste esbelto oscuro, suelo en y=0). */
+export function signalLodGeometry(): BufferGeometry {
+  return merge([box(0.22, 4.8, 0.22, 0, 2.4, 0, MODEL_PALETTE.darkMetal)], "signal-lod");
 }
 
 /** Árbol de alineación: tronco + copa icosaédrica facetada. Copa tintable vía color de hoja ya aplicado. */
@@ -267,6 +277,11 @@ export function shelterGeometry(): BufferGeometry {
   ], "shelter");
 }
 
+/** Proxy LoD de paradero (12 tris, bloque de techo, suelo en y=0). */
+export function shelterLodGeometry(): BufferGeometry {
+  return merge([box(3.6, 2.5, 1.6, 0, 1.25, 0, MODEL_PALETTE.roof)], "shelter-lod");
+}
+
 /**
  * Marcador de cola exterior (vehículos esperando fuera de la red modelada): pilar con chevrones,
  * altura proporcional fijada por la capa vía escala Y. Tintable.
@@ -277,6 +292,11 @@ export function externalQueueGeometry(): BufferGeometry {
     box(1.2, 1, 1.2, 0, 0.5, 0, P.tint),
     box(1.3, 0.08, 1.3, 0, 1.0, 0, P.darkMetal),
   ], "external-queue");
+}
+
+/** Proxy LoD de cola exterior (12 tris, pilar tintable, suelo en y=0). */
+export function externalQueueLodGeometry(): BufferGeometry {
+  return merge([box(1.2, 1.0, 1.2, 0, 0.5, 0, MODEL_PALETTE.tint)], "external-queue-lod");
 }
 
 // Dimensiones en un módulo sin three: la colocación pura (y el bundle inicial) no deben arrastrar la librería 3D.

@@ -3,14 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   brakeGlowGeometry,
   busGeometry,
+  busLodGeometry,
   carGeometry,
   carLodGeometry,
+  externalQueueLodGeometry,
+  shelterLodGeometry,
   signalGeometry,
   signalLampGeometry,
+  signalLodGeometry,
   treeLodGeometry,
   triangleCount,
 } from "./models";
-import { MAX_BUSES, signalPhase, splitMovingVehicles, type Placed } from "./placement";
+import { CAR_PITCH_M, MAX_BUSES, signalPhase, splitMovingVehicles, type Placed } from "./placement";
 import { createCityLayer } from "./threeLayer";
 
 describe("liveTraffic: geometrías de luces de freno y semáforo", () => {
@@ -47,6 +51,7 @@ describe("liveTraffic: geometrías de luces de freno y semáforo", () => {
       expect(c.getZ(i)).toBe(1);
     }
   });
+
   it("carLodGeometry: ≤36 tris, no indexada, color por vértice y min.y ≥ 0", () => {
     const g = carLodGeometry();
     expect(g.index).toBeNull();
@@ -64,6 +69,18 @@ describe("liveTraffic: geometrías de luces de freno y semáforo", () => {
     expect(g.boundingBox!.min.y).toBeGreaterThanOrEqual(-1e-6);
     expect(g.getAttribute("color").count).toBe(g.getAttribute("position").count);
   });
+
+  it.each([
+    ["busLod", busLodGeometry()],
+    ["signalLod", signalLodGeometry()],
+    ["shelterLod", shelterLodGeometry()],
+    ["externalQueueLod", externalQueueLodGeometry()],
+  ])("%s: ≤16 tris, no indexada, color por vértice y min.y ≥ 0", (_name, g) => {
+    expect(g.index).toBeNull();
+    expect(triangleCount(g)).toBeLessThanOrEqual(16);
+    expect(g.boundingBox!.min.y).toBeGreaterThanOrEqual(-1e-6);
+    expect(g.getAttribute("color").count).toBe(g.getAttribute("position").count);
+  });
 });
 
 describe("liveTraffic: buses Red Movilidad y fases de semáforo", () => {
@@ -72,7 +89,7 @@ describe("liveTraffic: buses Red Movilidad y fases de semáforo", () => {
       e: i,
       n: i * 0.5,
       heading: 0.2,
-      seed: i * 11, // todos múltiplos de 11
+      seed: i * 11,
     }));
     const r1 = splitMovingVehicles(fleet);
     const r2 = splitMovingVehicles(fleet);
@@ -84,7 +101,7 @@ describe("liveTraffic: buses Red Movilidad y fases de semáforo", () => {
 
     const mixed: Placed[] = Array.from({ length: 110 }, (_, i) => ({ e: i, n: 0, heading: 0, seed: i }));
     const mSplit = splitMovingVehicles(mixed);
-    expect(mSplit.buses).toHaveLength(10); // seeds 0, 11, 22, ..., 99
+    expect(mSplit.buses).toHaveLength(10);
     expect(mSplit.cars).toHaveLength(100);
     expect(mSplit.buses.every((b) => b.seed % 11 === 0)).toBe(true);
     expect(mSplit.cars.every((c) => c.seed % 11 !== 0)).toBe(true);
@@ -101,8 +118,8 @@ describe("liveTraffic: buses Red Movilidad y fases de semáforo", () => {
   });
 });
 
-describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () => {
-  it("contabiliza buses, semáforos y limpia recursos en onRemove", () => {
+describe("liveTraffic: createCityLayer LoDs, allShadows unificada y limpieza", () => {
+  it("contabiliza buses, semáforos, sombras unificadas y limpia recursos en onRemove", () => {
     const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
     const carTris = triangleCount(carGeometry());
     const busTris = triangleCount(busGeometry());
@@ -131,8 +148,9 @@ describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () 
     expect(s1.cars).toBe(2);
     expect(s1.buses).toBe(1);
     expect(s1.signals).toBe(2);
-    expect(s1.drawCalls).toBe(5); // carShadow + car + bus + signal + signalLamp
-    expect(s1.triangles).toBe(2 * carTris + busTris + 3 * 2 + 2 * (sigTris + lampTris));
+    expect(s1.shadows).toBe(5); // 1 cola + 1 auto + 1 bus + 2 semáforos en 1 draw call
+    expect(s1.drawCalls).toBe(5); // allShadows + car + bus + signal + signalLamp
+    expect(s1.triangles).toBe(2 * carTris + busTris + 5 * 2 + 2 * (sigTris + lampTris));
 
     handle.setMotion?.(false);
     handle.setMovingVisible(false);
@@ -144,7 +162,7 @@ describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () 
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
 
-  it("setDetailVisible(false) oculta brakeGlow manteniendo sombras activas y setDetailVisible(true) restaura", () => {
+  it("setDetailVisible(false) oculta brakeGlow manteniendo allShadows activas y setDetailVisible(true) restaura", () => {
     const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
     handle.setDynamic(
       {
@@ -159,11 +177,11 @@ describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () 
     const before = handle.stats();
     expect(before.shadows).toBe(3);
     expect(before.brakeGlow).toBe(1);
-    expect(before.drawCalls).toBe(3); // carShadow + car + bus
+    expect(before.drawCalls).toBe(3); // allShadows + car + bus
 
     handle.setDetailVisible?.(false);
     const hidden = handle.stats();
-    expect(hidden.shadows).toBe(3); // sombras visibles en todos los LoD
+    expect(hidden.shadows).toBe(3);
     expect(hidden.brakeGlow).toBe(0);
     expect(hidden.drawCalls).toBe(3);
 
@@ -177,45 +195,67 @@ describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () 
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
 
-  it("setZoom(14.5) cambia a proxies carLod/treeLod manteniendo carShadow y staticShadow activos", () => {
+  it("fusiona colas contiguas y racimos de árboles en allShadows, atenúa opacidad por zoom y corta bajo 13.5", () => {
     const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
-    const fullCarTris = triangleCount(carGeometry());
-    const lodCarTris = triangleCount(carLodGeometry());
-    const lodTreeTris = triangleCount(treeLodGeometry());
-
     handle.setMotion?.(false);
+
+    // 4 árboles dentro de una celda 12m x 12m -> 1 sombra de racimo
+    // 2 semáforos + 1 paradero -> 3 sombras adicionales = 4 sombras estáticas en total
     handle.setStatic({
       trees: [
         { e: 2, n: 2, heading: 0, seed: 0 },
-        { e: 6, n: 2, heading: 1, seed: 1 },
+        { e: 5, n: 3, heading: 1, seed: 1 },
+        { e: 8, n: 4, heading: 2, seed: 2 },
+        { e: 9, n: 9, heading: 3, seed: 3 },
       ],
-      signals: [],
-      shelter: { e: 12, n: 4, heading: 0, seed: 3 },
+      signals: [
+        { e: 20, n: 5, heading: 0, seed: 10 },
+        { e: 40, n: 5, heading: 0, seed: 11 },
+      ],
+      shelter: { e: 30, n: 4, heading: 0, seed: 3 },
     });
+
+    // 5 autos contiguos en cola sobre la misma pista -> 1 tira de sombra
+    const queue = Array.from({ length: 5 }, (_, i) => ({
+      e: 100 - i * CAR_PITCH_M,
+      n: 0,
+      heading: 0,
+      seed: i + 1,
+    }));
     handle.setDynamic(
       {
-        queue: [{ e: 0, n: 0, heading: 0, seed: 1 }],
-        moving: [{ e: 10, n: 5, heading: 0.5, seed: 2 }],
-        buses: [],
-        ext: [],
+        queue,
+        moving: [{ e: 10, n: 20, heading: 0, seed: 4 }],
+        buses: [{ e: 25, n: 20, heading: 0, seed: 11 }],
+        ext: [{ e: -10, n: -10, count: 8 }],
       },
       false,
     );
 
-    handle.setZoom?.(16.0);
+    handle.setZoom?.(16.5);
     const hi = handle.stats();
-    expect(hi.cars).toBe(2);
-    expect(hi.trees).toBe(2);
-    expect(hi.shadows).toBe(5); // 2 carShadow + 3 staticShadow (2 trees + 1 shelter)
+    // 15 modelos totales (4 árb + 2 sem + 1 paradero + 5 cola + 1 mov + 1 bus + 1 ext) -> 8 instancias de sombra
+    expect(hi.shadows).toBe(8);
+    expect(hi.shadowOpacity).toBeCloseTo(0.56, 3);
 
     handle.setZoom?.(14.5);
-    const lo = handle.stats();
-    expect(lo.cars).toBe(2);
-    expect(lo.trees).toBe(2);
-    expect(lo.shadows).toBe(5); // sombras siguen activas en LoD bajo
-    expect(lo.triangles).toBeLessThan(hi.triangles);
-    expect(lo.triangles).toBeGreaterThanOrEqual(2 * lodCarTris + 2 * lodTreeTris + 5 * 2);
-    expect(fullCarTris).toBeGreaterThan(lodCarTris);
+    const mid = handle.stats();
+    expect(mid.cars).toBe(6);
+    expect(mid.buses).toBe(1);
+    expect(mid.trees).toBe(4);
+    expect(mid.signals).toBe(2);
+    expect(mid.shadows).toBe(8); // sombras activas con proxies LoD
+    expect(mid.shadowOpacity).toBeLessThan(hi.shadowOpacity);
+    expect(mid.triangles).toBeLessThan(hi.triangles);
+
+    handle.setZoom?.(13.0);
+    const far = handle.stats();
+    expect(far.shadows).toBe(0);
+    expect(far.shadowOpacity).toBe(0);
+
+    // Al volver sobre 13.5 restaura las 8 sombras
+    handle.setZoom?.(15.0);
+    expect(handle.stats().shadows).toBe(8);
 
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
