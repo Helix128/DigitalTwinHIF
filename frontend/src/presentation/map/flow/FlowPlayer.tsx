@@ -59,7 +59,10 @@ export function FlowPlayer({ playback: p, status, comparison, network }: { playb
               <div key={event.id} className="absolute z-10 -translate-x-1/2"
                 style={{ left: `${fraction * 100}%`, bottom: 4 + lane * 28 }}>
                 <HelpTip label={label} text={<><strong>{label}</strong><br />{event.detail}</>}
-                  onActivate={() => p.seek(event.t)} pressed={active}
+                  onActivate={() => {
+                    if (p.playing) p.toggle();
+                    p.seek(event.t);
+                  }} pressed={active}
                   className={`flex size-6 items-center justify-center rounded-full border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active ? "border-accent bg-accent text-white" : "border-line-strong bg-surface-elevated text-ink hover:border-accent hover:text-accent"}`}>
                   <Icon width={15} height={15} />
                 </HelpTip>
