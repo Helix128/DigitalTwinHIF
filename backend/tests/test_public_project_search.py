@@ -312,3 +312,32 @@ def test_preview_public_document_without_adapter_returns_metadata_mode() -> None
     assert preview.mode == "metadata"
     assert preview.is_pdf is True
     assert preview.organismo == "MOP Concesiones"
+
+
+def test_search_filters_noise_and_classifies_urban_inmobiliario() -> None:
+    ws = _StubWebSearch(
+        [
+            {
+                "title": "1ª Comisaría de Iquique",
+                "url": "https://repositoriodirplan.mop.gob.cl/biblioteca/items/123",
+                "description": "Fotografía histórica.",
+            },
+            {
+                "title": "Cambio de representante legal",
+                "url": "https://seia.sea.gob.cl/archivos/RE_15_1.PDF",
+                "description": "Representante legal en Iquique.",
+            },
+            {
+                "title": "Expediente Condominio Torres de Huayquique II",
+                "url": "https://seia.sea.gob.cl/archivos/ORD_N_151_Torres_206.pdf",
+                "description": "Proyecto inmobiliario en Iquique.",
+            },
+        ]
+    )
+    res = asyncio.run(SearchPublicProjectsUseCase(croma=None, web_search=ws).execute("Iquique", limit=10))
+    urls = [h.url for h in res.hits]
+    assert "https://repositoriodirplan.mop.gob.cl/biblioteca/items/123" not in urls
+    assert "https://seia.sea.gob.cl/archivos/RE_15_1.PDF" not in urls
+    hit = next(h for h in res.hits if "ORD_N_151_Torres" in h.url)
+    assert hit.doc_category == "obra_proyecto"
+    assert hit.simulability == "parcial"

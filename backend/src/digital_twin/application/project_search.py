@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -82,6 +83,28 @@ def _norm(text: str) -> str:
     return "".join(
         ch for ch in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(ch)
     )
+
+
+_NOISE_PATTERNS = (
+    "repositoriodirplan.mop.gob.cl",
+    "cambio de representante legal",
+    "antecedentes legales",
+    "comision receptora",
+    "gobierno inaugura",
+    "core aprueba",
+    "abre ofertas economicas",
+    "informe de estado mensual",
+    "inspeccion submarina",
+    "poza de abrigo",
+    "isotopic",
+    "programa penitenciario",
+    "comisaria",
+)
+
+
+def _is_noise_hit(title: str, snippet: str, url: str) -> bool:
+    text = _norm(f"{title} {snippet} {url}")
+    return any(p in text for p in _NOISE_PATTERNS)
 
 
 def _organismo_label(url: str, fallback: str = "") -> str:
@@ -206,13 +229,22 @@ def classify_public_hit(
             "costanera",
             "tajamar",
             "circunvalacion",
+            "condominio",
+            "proyecto inmobiliario",
+            "edificio",
+            "centro comercial",
+            "mall",
+            "hospital",
+            "teleferico",
+            "terminal",
+            "estacionamiento",
         )
     ):
         return (
             "obra_proyecto",
             True,
             "parcial",
-            "Intervención o concesión vial identificable en metadatos.",
+            "Proyecto urbano o de infraestructura identificable en metadatos.",
         )
 
     return (None, None, None, "Metadatos insuficientes para preclasificar; revisar documento.")
@@ -395,6 +427,8 @@ def _extract_web_hits(items: list[dict[str, Any]], organismo_label: str) -> list
         snippet = str(
             item.get("snippet") or item.get("description") or item.get("summary") or ""
         ).strip()
+        if _is_noise_hit(title, snippet, url):
+            continue
         hits.append(_make_hit(url, title, snippet, str(item.get("organismo") or organismo_label)))
     return hits
 
@@ -427,6 +461,21 @@ def _extract_norm_hits(data: dict[str, Any]) -> list[PublicProjectHit]:
     return hits
 
 
+def _interleave(a: list[PublicProjectHit], b: list[PublicProjectHit]) -> list[PublicProjectHit]:
+    out: list[PublicProjectHit] = []
+    for i in range(max(len(a), len(b))):
+        if i < len(a):
+            out.append(a[i])
+        if i < len(b):
+            out.append(b[i])
+    return out
+
+
+def _rank_key(h: PublicProjectHit) -> tuple[int, int]:
+    sim_rank = 0 if h.simulability == "parcial" else (1 if h.simulability is None else 2)
+    return (sim_rank, 0 if h.is_pdf else 1)
+
+
 class SearchPublicProjectsUseCase:
     """Busca proyectos/antecedentes públicos vía Firecrawl + Croma (con respaldo local verificado)."""
 
@@ -435,6 +484,36 @@ class SearchPublicProjectsUseCase:
     ) -> None:
         self._croma = croma
         self._web_search = web_search
+
+    async def _firecrawl_queries(self, q: str, org: str, lim: int) -> list[PublicProjectHit]:
+        assert self._web_search is not None
+        mop_q = (
+            f'{q} ("concesión" OR "vial" OR "acceso" OR "tránsito" OR "ruta" OR "mejoramiento" OR "ampliación") '
+            f"(site:concesiones.mop.gob.cl OR site:vialidad.mop.gob.cl OR site:sectra.gob.cl) "
+            f"-site:repositoriodirplan.mop.gob.cl"
+        )
+        seia_q = (
+            f'{q} ("IMIV" OR "EISTU" OR "impacto vial" OR "proyecto inmobiliario" OR "condominio" OR '
+            f'"edificio" OR "centro comercial" OR "hospital") '
+            f'(site:seia.sea.gob.cl OR site:firma.sea.gob.cl) -"representante legal" -"antecedentes legales"'
+        )
+        if org == "mop":
+            return _extract_web_hits(await self._web_search.search(mop_q, limit=lim), "")
+        if org == "sea":
+            return _extract_web_hits(await self._web_search.search(seia_q, limit=lim), "")
+        sub_lim = max(6, lim // 2 + 2)
+        mop_res, seia_res = await asyncio.gather(
+            self._web_search.search(mop_q, limit=sub_lim),
+            self._web_search.search(seia_q, limit=sub_lim),
+            return_exceptions=True,
+        )
+        mop_hits = _extract_web_hits(mop_res, "") if isinstance(mop_res, list) else []
+        seia_hits = _extract_web_hits(seia_res, "") if isinstance(seia_res, list) else []
+        if not mop_hits and not seia_hits:
+            for err in (mop_res, seia_res):
+                if isinstance(err, DomainError):
+                    raise err
+        return _interleave(mop_hits, seia_hits)
 
     async def execute(
         self, query: str, *, organismo: str = "todos", limit: int = 20
@@ -459,11 +538,9 @@ class SearchPublicProjectsUseCase:
         used_firecrawl = False
         firecrawl_err = ""
         if self._web_search is not None:
-            scope = _SITE_SCOPES.get(org, _SITE_SCOPES["todos"])
-            scoped_q = f"{q} ({scope})"
             try:
-                raw_fc = await self._web_search.search(scoped_q, limit=lim)
-                add_hits(_extract_web_hits(raw_fc, ""))
+                fc_hits = await self._firecrawl_queries(q, org, lim)
+                add_hits(fc_hits)
                 used_firecrawl = len(collected) > 0
             except DomainError as exc:
                 firecrawl_err = str(exc)
@@ -509,6 +586,7 @@ class SearchPublicProjectsUseCase:
             reason = firecrawl_err or croma_err or "sin buscador externo configurado"
             note = f"Mostrando catálogo oficial verificado ({reason})."
 
+        collected.sort(key=_rank_key)
         return PublicProjectSearchResult(
             query=q,
             organismo=org,
