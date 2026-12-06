@@ -128,8 +128,8 @@ export function useAppState(initialEntry: string | null = null) {
     setVpnReq(null); // evita calcular VPN con los supuestos del caso anterior
     setProjectDetail(null);
     const proj = projectId ? projects?.find((x) => x.id === projectId) : null;
+    if (proj) api.getProject(proj.id).then((d) => { if (my === seq.current) setProjectDetail(d); }).catch(() => undefined);
     if (proj?.kind === "user") {
-      api.getProject(proj.id).then((d) => { if (my === seq.current) setProjectDetail(d); }).catch(() => undefined);
       api.latestEvidencePack(proj.id).then((pk) => { if (my === seq.current && pk) setPack(pk); }).catch(() => undefined);
     }
     const p = api.getCase(caseId);
@@ -138,6 +138,7 @@ export function useAppState(initialEntry: string | null = null) {
       const d = await p;
       if (my !== seq.current) return;
       setDetail(d);
+      setEvidence(d.evidence);
       setVpnReq(vpnReqFrom(d));
     });
   }, [caseId, projectId, run]);
@@ -227,7 +228,7 @@ export function useAppState(initialEntry: string | null = null) {
   const loadCroma = useCallback(async (id = caseId) => {
     if (!id) return;
     const r = await run("croma", () => api.croma(id));
-    if (r && isCurrent(id)) setEvidence(r);
+    if (r && isCurrent(id)) setEvidence((previous) => [...new Map([...previous, ...r].map((item) => [item.id, item])).values()]);
   }, [caseId, run]);
 
   const computeVpn = useCallback(async (req: DelayVpnRequest | null = vpnReq) => {

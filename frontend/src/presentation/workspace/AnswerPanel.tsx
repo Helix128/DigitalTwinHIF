@@ -79,6 +79,10 @@ export function AnswerPanel(p: Props) {
           {p.simulating ? "Se prueba la situación actual y tu propuesta con exactamente los mismos viajes."
             : "Describe qué quieres probar, o simula la propuesta del caso. Responderemos si mejora o empeora, cuánto, y si la fila se devuelve a otro cruce."}
         </p>
+        <details className="mt-4 border-t border-line pt-3">
+          <summary className="label cursor-pointer font-semibold text-ink">Fuentes</summary>
+          <SourcesTab records={p.evidence} loading={p.evidenceLoading} onLoad={p.onLoadEvidence} pack={p.pack} gathering={p.gathering} onGather={p.onGather} />
+        </details>
       </div>
     );
   }
@@ -112,17 +116,23 @@ export function AnswerPanel(p: Props) {
       </div>
 
       <div className="mt-3">
-        <Section label="Cifras clave">
-          <table className="data-table">
-            <thead><tr><th scope="col" className="!pl-0">Medida</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="num !pr-0">Dif.</th></tr></thead>
-            <tbody>
-              <tr><th scope="row" className="!pl-0 font-normal">Minutos perdidos por viaje</th><td className="num">{fmt(c.base.avg_delay_per_trip_min, 2)}</td><td className="num">{fmt(c.proposal.avg_delay_per_trip_min, 2)}</td><Delta n={perTripD} d={2} /></tr>
-              <tr><th scope="row" className="!pl-0 font-normal">Minutos extra en total</th><td className="num">{fmt(c.base.total_delay_veh_min, 0)}</td><td className="num">{fmt(c.proposal.total_delay_veh_min, 0)}</td><Delta n={c.delta_delay_veh_min} d={0} /></tr>
-              <tr><th scope="row" className="!pl-0 font-normal">Viajes completados</th><td className="num">{fmt(c.base.completed_trips, 0)}</td><td className="num">{fmt(c.proposal.completed_trips, 0)}</td><Delta n={c.delta_completed_trips} d={0} lowerIsBetter={false} /></tr>
-              <tr><th scope="row" className="!pl-0 font-normal">Viajes pendientes</th><td className="num">{fmt(sumPending(c.base), 0)}</td><td className="num">{fmt(sumPending(c.proposal), 0)}</td><Delta n={sumPending(c.proposal) - sumPending(c.base)} d={0} /></tr>
-            </tbody>
-          </table>
-        </Section>
+        {phBase != null && phProp != null && phDelta != null ? (
+          <Section label="Demora en personas">
+            <table className="data-table">
+              <tbody aria-label="Demora en horas-persona">
+                <tr>
+                  <th scope="row" className="!pl-0 font-normal"><span className="inline-flex items-center gap-0.5">Horas-persona <HelpTip label="horas-persona" text={GLOSSARY.personHours} /></span></th>
+                  <td className="num">{fmt(phBase)}</td><td className="num">{fmt(phProp)}</td><Delta n={phDelta} />
+                </tr>
+                <tr>
+                  <td colSpan={4} className="!pl-0 !pt-0 text-[0.8125rem] text-ink-muted">
+                    <b className="font-semibold text-ink">Supuesto de ocupación:</b> {notes.length ? notes.join(" · ") : "no informado por la API"}. No es un conteo observado de pasajeros.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </Section>
+        ) : <Section label="Demora en personas"><p className="text-[0.8125rem] text-ink-subtle">Horas-persona: esta versión de la API no las informa.</p></Section>}
 
         <Section label={<span className="inline-flex items-center gap-0.5">Mismos viajes en ambos <HelpTip label="balance de viajes" text={GLOSSARY.balance} /></span>}>
           <div className="grid gap-px overflow-hidden border border-line bg-line">
@@ -148,34 +158,30 @@ export function AnswerPanel(p: Props) {
           </Section>
         )}
 
-        {phBase != null && phProp != null && phDelta != null ? (
-          <Section label="Demora en personas">
-            <table className="data-table">
-              <tbody aria-label="Demora en horas-persona">
-                <tr>
-                  <th scope="row" className="!pl-0 font-normal"><span className="inline-flex items-center gap-0.5">Horas-persona <HelpTip label="horas-persona" text={GLOSSARY.personHours} /></span></th>
-                  <td className="num">{fmt(phBase)}</td><td className="num">{fmt(phProp)}</td><Delta n={phDelta} />
-                </tr>
-                <tr>
-                  <td colSpan={4} className="!pl-0 !pt-0 text-[0.8125rem] text-ink-muted">
-                    <b className="font-semibold text-ink">Supuesto de ocupación:</b> {notes.length ? notes.join(" · ") : "no informado por la API"}. No es un conteo observado de pasajeros.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </Section>
-        ) : <Section label="Demora en personas"><p className="text-[0.8125rem] text-ink-subtle">Horas-persona: esta versión de la API no las informa.</p></Section>}
+
       </div>
 
       <div className="border-t border-line">
         <div role="tablist" aria-label="Más información" className="flex border-b border-line px-2">
-          {([["detalle", "Detalle"], ["costo", "Costo del atraso"], ["fuentes", "Fuentes públicas"]] as const).map(([k, l]) => (
+          {([["detalle", "Detalle"], ["costo", "Costo"], ["fuentes", "Fuentes"]] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`label -mb-px border-b-2 px-2.5 py-2 text-[0.875rem] ${tab === k ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>{l}</button>
           ))}
         </div>
         <div role="tabpanel" className="px-4 py-3">
-          {tab === "detalle" && <DetailTab comparisons={p.comparisons} selected={p.selected} codes={p.codes} highlightId={p.highlightId} onHoverLink={p.onHoverLink} />}
+          {tab === "detalle" && <>
+        <Section label="Cifras clave">
+          <table className="data-table">
+            <thead><tr><th scope="col" className="!pl-0">Medida</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="num !pr-0">Dif.</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" className="!pl-0 font-normal">Minutos perdidos por viaje</th><td className="num">{fmt(c.base.avg_delay_per_trip_min, 2)}</td><td className="num">{fmt(c.proposal.avg_delay_per_trip_min, 2)}</td><Delta n={perTripD} d={2} /></tr>
+              <tr><th scope="row" className="!pl-0 font-normal">Minutos extra en total</th><td className="num">{fmt(c.base.total_delay_veh_min, 0)}</td><td className="num">{fmt(c.proposal.total_delay_veh_min, 0)}</td><Delta n={c.delta_delay_veh_min} d={0} /></tr>
+              <tr><th scope="row" className="!pl-0 font-normal">Viajes completados</th><td className="num">{fmt(c.base.completed_trips, 0)}</td><td className="num">{fmt(c.proposal.completed_trips, 0)}</td><Delta n={c.delta_completed_trips} d={0} lowerIsBetter={false} /></tr>
+              <tr><th scope="row" className="!pl-0 font-normal">Viajes pendientes</th><td className="num">{fmt(sumPending(c.base), 0)}</td><td className="num">{fmt(sumPending(c.proposal), 0)}</td><Delta n={sumPending(c.proposal) - sumPending(c.base)} d={0} /></tr>
+            </tbody>
+          </table>
+        </Section>
+          <DetailTab comparisons={p.comparisons} selected={p.selected} codes={p.codes} highlightId={p.highlightId} onHoverLink={p.onHoverLink} /></>}
           {tab === "costo" && <CostTab req={p.vpnReq} usedReq={p.vpnUsedReq} vpn={p.vpn} loading={p.vpnLoading} onChange={p.onVpnChange} onCompute={p.onVpnCompute} />}
           {tab === "fuentes" && <SourcesTab records={p.evidence} loading={p.evidenceLoading} onLoad={p.onLoadEvidence} pack={p.pack} gathering={p.gathering} onGather={p.onGather} />}
         </div>

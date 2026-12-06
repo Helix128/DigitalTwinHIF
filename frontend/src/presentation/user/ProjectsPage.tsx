@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, navigate, useRoute } from "../../application/router";
 import { api } from "../../infrastructure/api/client";
 import type { ProjectSummary } from "../../domain/types";
+import { EditableStudyButton } from "./EditableStudyButton";
 import { AppShell } from "../shell/AppShell";
 import { NewProjectDialog } from "../workspace/NewProjectDialog";
 
@@ -17,8 +18,7 @@ export function ProjectsPage() {
 
   useEffect(() => { api.listProjects().then(setProjects).catch(() => setError(true)); }, []);
 
-  const demos = (projects ?? []).filter((p) => p.kind === "demo");
-  const mine = (projects ?? []).filter((p) => p.kind === "user");
+  const studies = (projects ?? []).filter((p) => p.kind !== "template");
 
   const create = async (body: Parameters<typeof api.createProject>[0], notes: string) => {
     setCreating(true);
@@ -45,43 +45,21 @@ export function ProjectsPage() {
         {!projects && !error && <p className="mt-6 text-ink-muted">Cargando proyectos…</p>}
 
         {projects && (
-          <>
-            <section className="mt-8" aria-labelledby="demos">
-              <h2 id="demos" className="text-lg font-semibold text-ink">Demos</h2>
-              <p className="mt-1 text-sm text-ink-muted">Zonas listas para explorar. No se modifican.</p>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {demos.map((p) => (
-                  <li key={p.id} className="flex flex-col rounded border border-line bg-surface-elevated p-4">
-                    <h3 className="font-semibold text-ink">{p.name}</h3>
-                    {p.description && <p className="mt-1 line-clamp-3 text-sm text-ink-muted">{p.description}</p>}
-                    <Link to={open(p.base_case_id)} className="btn btn-secondary btn-sm mt-3 self-start">Abrir</Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="mt-10" aria-labelledby="mios">
-              <h2 id="mios" className="text-lg font-semibold text-ink">Tus proyectos</h2>
-              {mine.length === 0 ? (
-                <div className="mt-3 rounded border border-dashed border-border-strong bg-surface-elevated p-6">
-                  <p className="text-ink">Aún no tienes proyectos propios.</p>
-                  <p className="mt-1 text-sm text-ink-muted">Crea uno marcando tu zona en el mapa y prueba un cambio allí.</p>
-                  <button type="button" className="btn btn-primary btn-sm mt-3" onClick={() => setDialog(true)}>Crear mi primer proyecto</button>
+          <ul aria-label="Proyectos de estudio" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {studies.map((p) => (
+              <li key={p.id} className="flex flex-col rounded border border-line bg-surface-elevated p-4">
+                <h2 className="font-semibold text-ink">{p.name}</h2>
+                {p.description && <p className="mt-1 text-sm text-ink-muted">{p.description}</p>}
+                <p className="mt-1 text-sm text-ink-muted">
+                  {p.editable ? `Actualizado ${fmtDate(p.updated_at)} · ${p.proposals_count} propuestas · ${p.runs_count} pruebas` : "Estudio de referencia"}
+                </p>
+                <div className="mt-auto flex flex-wrap gap-2 pt-3">
+                  <Link to={open(p.id)} className="btn btn-secondary btn-sm">Abrir proyecto</Link>
+                  {!p.editable && <EditableStudyButton study={p} />}
                 </div>
-              ) : (
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {mine.map((p) => (
-                    <li key={p.id} className="flex flex-col rounded border border-line bg-surface-elevated p-4">
-                      <h3 className="font-semibold text-ink">{p.name}</h3>
-                      {p.description && <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{p.description}</p>}
-                      <p className="mt-1 text-sm text-ink-muted">Actualizado {fmtDate(p.updated_at)} · {p.proposals_count} propuestas · {p.runs_count} pruebas</p>
-                      <Link to={open(p.id)} className="btn btn-secondary btn-sm mt-3 self-start">Abrir</Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </>
+              </li>
+            ))}
+          </ul>
         )}
       </main>
       {dialog && projects && <NewProjectDialog projects={projects} busy={creating} onClose={() => { setDialog(false); if (query.get("nuevo")) navigate("/proyectos", { replace: true }); }} onCreate={create} />}

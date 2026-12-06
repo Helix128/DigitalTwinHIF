@@ -124,7 +124,7 @@ export function ComparisonMap(props: Props) {
 
       {/* Reproductor inferior del escenario; sincronizado a ambos mapas. */}
       <div className="shrink-0 border-t border-line px-3 py-2">
-        <FlowPlayer playback={playback} status={!comparison ? "idle" : hasTl ? "ready" : "static"} />
+        <FlowPlayer comparison={comparison} network={network} playback={playback} status={!comparison ? "idle" : hasTl ? "ready" : "static"} />
       </div>
 
       <div className="shrink-0 space-y-1.5 border-t border-line px-3 py-2">

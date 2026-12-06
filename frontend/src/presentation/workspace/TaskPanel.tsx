@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DraftPipeline, ProjectDetail, ProposalPatch, SavedProposal } from "../../domain/types";
+import { EditableStudyButton } from "../user/EditableStudyButton";
+import { StudyGuide } from "./StudyGuide";
 import { IconInfo, IconPlay } from "../ui/icons";
 
 const PLACEHOLDER = "Describe qué quieres probar, p. ej.: más verde para salir por Nueva Tajamar en hora punta. Las cifras las calcula el simulador.";
@@ -56,7 +58,9 @@ export function TaskPanel(p: Props) {
   return (
     <div className="space-y-5 p-4">
       {p.caseSummary && <p className="line-clamp-3 text-[0.8125rem] text-ink-muted" title={p.caseSummary}>{p.caseSummary}</p>}
-      <section aria-labelledby="task-q">
+      <StudyGuide />
+      <section aria-labelledby="task-step-define">
+        <h3 id="task-step-define" className="label font-semibold text-ink">1. Definir intervención</h3>
         <label id="task-q" htmlFor="ai-prompt" className="label block text-[1rem] font-semibold text-ink">¿Qué quieres probar?</label>
         <textarea id="ai-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} placeholder={PLACEHOLDER}
           disabled={!p.caseReady}
@@ -124,8 +128,8 @@ export function TaskPanel(p: Props) {
         )}
       </section>
 
-      <section aria-label="Propuesta del caso" className="border-t border-line pt-4">
-        <p className="label text-[0.9375rem] font-semibold text-ink">o usa la propuesta del caso</p>
+      <section aria-labelledby="task-step-simulate" className="border-t border-line pt-4">
+        <h3 id="task-step-simulate" className="label text-[0.9375rem] font-semibold text-ink">2. Simular o ajustar</h3>
         {dp && <p className="mt-1 text-[0.8125rem] text-ink-muted"><b className="font-semibold text-ink">{dp.name}</b>. {dp.summary}</p>}
         <button type="button" className={`${cls("default")} mt-2.5`} disabled={!p.caseReady || p.simulating} aria-busy={p.simulating} onClick={p.onSimulateDefault}>
           <IconPlay width={14} height={14} />{p.simulating ? "Simulando…" : "Simular propuesta por defecto"}
@@ -133,12 +137,47 @@ export function TaskPanel(p: Props) {
         {p.hasResult && <p className="mt-2 text-[0.8125rem] text-ink-subtle">En simulación: {usedName}. Una propuesta simulada no es una medida aprobada.</p>}
         <button type="button" className="btn btn-ghost btn-sm mt-2 w-full" disabled={!p.caseReady || p.simulating} onClick={p.onDemo}
           title="Simula la propuesta por defecto, enciende capas (edificios, recorridos, PC207), consulta fuentes públicas y calcula la pérdida estimada">
-          Preparar demo completa
+          Simular y consultar contexto
         </button>
       </section>
 
-      {p.extra}
+      <details className="space-y-4 border-t border-line pt-4">
+        <summary className="label cursor-pointer font-semibold text-ink">3. Herramientas avanzadas</summary>
+        {p.extra}
+      </details>
 
+      {p.project && !p.project.editable && (
+        <section aria-label="Guardar el estudio" className="space-y-2 border-t border-line pt-4">
+          <p className="text-sm text-ink-muted">Crea una copia para guardar propuestas, corridas y calibraciones de este estudio.</p>
+          <EditableStudyButton key={p.project.id} study={p.project} />
+        </section>
+      )}
+      {p.project && p.project.documents.length > 0 && (
+        <details className="border-t border-line pt-4">
+          <summary className="label cursor-pointer font-semibold text-ink">Documentos del proyecto</summary>
+          <ul className="mt-2 space-y-2 text-sm">
+            {p.project.documents.map((doc) => (
+              <li key={doc.url}>
+                <a className="underline" href={doc.url} target="_blank" rel="noreferrer">{doc.title}</a>
+                <p className="text-ink-muted">{doc.source} · {doc.status} · consultado {doc.fetched_at}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {!!p.project?.runs.length && (
+        <details className="border-t border-line pt-4">
+          <summary className="label cursor-pointer font-semibold text-ink">Historial de corridas ({p.project.runs.length})</summary>
+          <ul className="mt-2 space-y-2 text-sm">
+            {[...p.project.runs].reverse().map((run) => (
+              <li key={run.id}>{run.created_at.slice(0, 10)} · {run.label} · {run.proposal_ref}
+                {run.metrics.delta_delay_veh_min != null && <> · Δ {run.metrics.delta_delay_veh_min.toLocaleString("es-CL", { maximumFractionDigits: 1 })} veh·min (supuesto)</>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {p.project?.editable && (
         <section aria-label="Propuestas probadas" className="border-t border-line pt-4">
           <p className="label text-[0.9375rem] font-semibold text-ink">Propuestas probadas</p>
