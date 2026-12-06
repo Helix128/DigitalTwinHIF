@@ -19,15 +19,57 @@ from digital_twin.domain.models import (
 )
 
 
+def _strip_think_blocks(raw_text: str) -> str:
+    """Elimina bloques `<think>...</think>` emitidos por modelos de razonamiento."""
+    cleaned = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.IGNORECASE | re.DOTALL)
+    return cleaned.strip()
+
+
+def _iter_json_dicts(text: str) -> list[dict[str, Any]]:
+    """Escanea objetos JSON balanceados usando `JSONDecoder.raw_decode`."""
+    decoder = json.JSONDecoder()
+    found: list[dict[str, Any]] = []
+    idx = 0
+    length = len(text)
+    while idx < length:
+        brace = text.find("{", idx)
+        if brace == -1:
+            break
+        try:
+            obj, end_idx = decoder.raw_decode(text, brace)
+        except json.JSONDecodeError:
+            idx = brace + 1
+            continue
+        if isinstance(obj, dict):
+            found.append(obj)
+            idx = end_idx
+        else:
+            idx = brace + 1
+    return found
+
+
 def _extract_json_object(raw_text: str) -> dict[str, Any]:
-    """Extrae un objeto JSON válido, limpiando fences markdown si el modelo los incluye."""
-    text = raw_text.strip()
+    """Extrae un objeto JSON válido, limpiando `<think>` y fences markdown si existen."""
+    text = _strip_think_blocks(raw_text)
     try:
         parsed = json.loads(text)
         if isinstance(parsed, dict):
             return parsed
     except json.JSONDecodeError:
         pass
+
+    fence_matches = list(
+        re.finditer(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
+    )
+    for match in reversed(fence_matches):
+        candidate = match.group(1).strip()
+        try:
+            parsed = json.loads(candidate)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            for obj in reversed(_iter_json_dicts(candidate)):
+                return obj
 
     fenced = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE | re.DOTALL).strip()
     try:
@@ -37,17 +79,51 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
     except json.JSONDecodeError:
         pass
 
-    start = fenced.find("{")
-    end = fenced.rfind("}")
-    if start != -1 and end > start:
-        try:
-            parsed = json.loads(fenced[start : end + 1])
-            if isinstance(parsed, dict):
-                return parsed
-        except json.JSONDecodeError:
-            pass
+    candidates = _iter_json_dicts(fenced)
+    if candidates:
+        patch_keys = {"id", "name", "signal_overrides", "lane_overrides", "offset_overrides"}
+        for obj in reversed(candidates):
+            if patch_keys.intersection(obj.keys()):
+                return obj
+        return candidates[-1]
 
     raise ExternalIntegrationError("La respuesta de Inkling no contiene un JSON válido.")
+
+
+def _extract_message_text(body: dict[str, Any]) -> str:
+    """Extrae el texto principal de la respuesta OpenAI-compatible de Inkling."""
+    try:
+        message = body["choices"][0]["message"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ExternalIntegrationError(
+            "Formato inesperado en la respuesta de Inkling chat/completions."
+        ) from exc
+
+    if not isinstance(message, dict):
+        raise ExternalIntegrationError(
+            "Formato inesperado en el mensaje de Inkling chat/completions."
+        )
+
+    content = message.get("content")
+    if isinstance(content, str) and content.strip():
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, dict) and isinstance(item.get("text"), str):
+                parts.append(item["text"])
+            elif isinstance(item, str):
+                parts.append(item)
+        joined = "\n".join(parts).strip()
+        if joined:
+            return joined
+
+    for fallback_key in ("reasoning", "reasoning_content"):
+        fallback = message.get(fallback_key)
+        if isinstance(fallback, str) and fallback.strip():
+            return fallback
+
+    raise ExternalIntegrationError("La respuesta de Inkling llegó sin contenido utilizable.")
 
 
 class InklingProposalDrafterAdapter:
@@ -170,6 +246,15 @@ class InklingProposalDrafterAdapter:
                     headers=headers,
                     json=payload,
                 )
+                if resp.status_code in (400, 422) and "response_format" in payload:
+                    fallback_payload = {
+                        k: v for k, v in payload.items() if k != "response_format"
+                    }
+                    resp = await client.post(
+                        f"{self._base_url}/chat/completions",
+                        headers=headers,
+                        json=fallback_payload,
+                    )
         except httpx.HTTPError as exc:
             raise ExternalIntegrationError(f"Error de red al consultar Inkling: {exc}") from exc
 
@@ -180,27 +265,37 @@ class InklingProposalDrafterAdapter:
 
         try:
             body = resp.json()
-            raw_text = body["choices"][0]["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError) as exc:
+        except ValueError as exc:
             raise ExternalIntegrationError(
                 "Formato inesperado en la respuesta de Inkling chat/completions."
             ) from exc
 
-        parsed = _extract_json_object(str(raw_text))
+        raw_text = _extract_message_text(body)
+        parsed = _extract_json_object(raw_text)
 
-        return ProposalPatch(
-            id=str(parsed.get("id", "inkling_draft")),
-            name=str(parsed.get("name", "Propuesta asistida por Inkling")),
-            summary=str(parsed.get("summary", "")),
-            signal_overrides=tuple(
+        raw_signal_overrides = parsed.get("signal_overrides") or ()
+        raw_lane_overrides = parsed.get("lane_overrides") or ()
+        raw_offset_overrides = parsed.get("offset_overrides") or {}
+        raw_assumptions = parsed.get("assumptions") or ()
+        raw_data_gaps = parsed.get("data_gaps") or ()
+
+        if not isinstance(raw_signal_overrides, (list, tuple)):
+            raise ExternalIntegrationError("El campo 'signal_overrides' debe ser una lista.")
+        if not isinstance(raw_lane_overrides, (list, tuple)):
+            raise ExternalIntegrationError("El campo 'lane_overrides' debe ser una lista.")
+        if not isinstance(raw_offset_overrides, dict):
+            raise ExternalIntegrationError("El campo 'offset_overrides' debe ser un objeto.")
+
+        try:
+            signal_overrides = tuple(
                 SignalPhaseOverride(
                     intersection_id=str(ov["intersection_id"]),
                     phase_id=str(ov["phase_id"]),
                     green_s=int(ov["green_s"]),
                 )
-                for ov in parsed.get("signal_overrides", ())
-            ),
-            lane_overrides=tuple(
+                for ov in raw_signal_overrides
+            )
+            lane_overrides = tuple(
                 LaneOverride(
                     link_id=str(ov["link_id"]),
                     lanes=int(ov["lanes"]),
@@ -210,13 +305,23 @@ class InklingProposalDrafterAdapter:
                         else None
                     ),
                 )
-                for ov in parsed.get("lane_overrides", ())
-            ),
-            offset_overrides={
-                str(k): int(v) for k, v in parsed.get("offset_overrides", {}).items()
-            },
-            assumptions=tuple(str(a) for a in parsed.get("assumptions", ())),
-            data_gaps=tuple(str(g) for g in parsed.get("data_gaps", ())),
+                for ov in raw_lane_overrides
+            )
+            offset_overrides = {str(k): int(v) for k, v in raw_offset_overrides.items()}
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ExternalIntegrationError(
+                f"Estructura inválida en los overrides devueltos por Inkling: {exc}"
+            ) from exc
+
+        return ProposalPatch(
+            id=str(parsed.get("id") or "inkling_draft"),
+            name=str(parsed.get("name") or "Propuesta asistida por Inkling"),
+            summary=str(parsed.get("summary") or ""),
+            signal_overrides=signal_overrides,
+            lane_overrides=lane_overrides,
+            offset_overrides=offset_overrides,
+            assumptions=tuple(str(a) for a in raw_assumptions),
+            data_gaps=tuple(str(g) for g in raw_data_gaps),
             source_pages=tuple(source_pages),
             confirmed_by_human=False,
         )

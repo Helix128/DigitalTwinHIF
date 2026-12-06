@@ -3,26 +3,50 @@
   "name": "Costanera Center · Obra en Holanda frente al Hospital Metropolitano",
   "scenario_role": "secondary",
   "summary": "Evaluación de dos secuencias temporales de obra en calle Holanda frente al Hospital Metropolitano: mantener acceso asistencial despejado vs cierre agresivo que bloquea el tramo y traslada colas a Andrés Bello.",
-  "croma_routes": ["405", "405c", "445c", "C03", "C33c"],
+  "croma_routes": [
+    "405",
+    "405c",
+    "445c",
+    "C03",
+    "C33c"
+  ],
   "network": {
     "id": "net_costanera_holanda",
     "name": "Tramo Holanda · Hospital Metropolitano",
     "city": "Providencia, Santiago",
-    "center": [-70.6025, -33.4184],
+    "center": [
+      -70.6042,
+      -33.4193
+    ],
     "intersections": [
       {
         "id": "int_holanda_hosp",
         "name": "Av. Holanda · Acceso Hospital Metropolitano",
-        "location": [-70.6025, -33.4184],
-        "incoming_link_ids": ["lk_holanda_south_in"],
-        "outgoing_link_ids": ["lk_holanda_workzone"]
+        "location": [
+          -70.604247,
+          -33.419308
+        ],
+        "incoming_link_ids": [
+          "lk_holanda_south_in"
+        ],
+        "outgoing_link_ids": [
+          "lk_holanda_workzone"
+        ]
       },
       {
         "id": "int_holanda_ab",
         "name": "Av. Holanda con Av. Andrés Bello",
-        "location": [-70.6033, -33.4161],
-        "incoming_link_ids": ["lk_holanda_workzone", "lk_ab_holanda_in"],
-        "outgoing_link_ids": ["lk_ab_holanda_out"]
+        "location": [
+          -70.605038,
+          -33.417344
+        ],
+        "incoming_link_ids": [
+          "lk_holanda_workzone",
+          "lk_ab_holanda_in"
+        ],
+        "outgoing_link_ids": [
+          "lk_ab_holanda_out"
+        ]
       }
     ],
     "links": [
@@ -36,8 +60,55 @@
         "storage_capacity_veh": 24,
         "saturation_flow_vph": 2800,
         "free_flow_speed_kmh": 35,
-        "allowed_turns": ["straight"],
-        "coordinates": [[-70.6018, -33.4202], [-70.6025, -33.4184]],
+        "allowed_turns": [
+          "straight"
+        ],
+        "coordinates": [
+          [
+            -70.603119,
+            -33.421874
+          ],
+          [
+            -70.603458,
+            -33.421082
+          ],
+          [
+            -70.603493,
+            -33.420995
+          ],
+          [
+            -70.603523,
+            -33.420932
+          ],
+          [
+            -70.603544,
+            -33.420881
+          ],
+          [
+            -70.603681,
+            -33.420547
+          ],
+          [
+            -70.603816,
+            -33.420252
+          ],
+          [
+            -70.603934,
+            -33.419994
+          ],
+          [
+            -70.603975,
+            -33.419905
+          ],
+          [
+            -70.604198,
+            -33.419416
+          ],
+          [
+            -70.604247,
+            -33.419308
+          ]
+        ],
         "is_external_entry": true,
         "is_transversal": false,
         "data_status": "supuesto"
@@ -52,8 +123,64 @@
         "storage_capacity_veh": 26,
         "saturation_flow_vph": 2600,
         "free_flow_speed_kmh": 30,
-        "allowed_turns": ["right", "left"],
-        "coordinates": [[-70.6025, -33.4184], [-70.6033, -33.4161]],
+        "allowed_turns": [
+          "right",
+          "left"
+        ],
+        "coordinates": [
+          [
+            -70.604247,
+            -33.419308
+          ],
+          [
+            -70.604289,
+            -33.419219
+          ],
+          [
+            -70.604308,
+            -33.41918
+          ],
+          [
+            -70.604571,
+            -33.418628
+          ],
+          [
+            -70.604711,
+            -33.418334
+          ],
+          [
+            -70.604931,
+            -33.41787
+          ],
+          [
+            -70.604972,
+            -33.417784
+          ],
+          [
+            -70.605,
+            -33.417722
+          ],
+          [
+            -70.605055,
+            -33.417603
+          ],
+          [
+            -70.605073,
+            -33.417548
+          ],
+          [
+            -70.605074,
+            -33.417501
+          ],
+          [
+            -70.605067,
+            -33.417444
+          ],
+          [
+            -70.605038,
+            -33.417344
+          ]
+        ],
         "is_external_entry": false,
         "is_transversal": false,
         "data_status": "supuesto"
@@ -68,8 +195,71 @@
         "storage_capacity_veh": 34,
         "saturation_flow_vph": 4600,
         "free_flow_speed_kmh": 45,
-        "allowed_turns": ["straight"],
-        "coordinates": [[-70.6054, -33.4169], [-70.6033, -33.4161]],
+        "allowed_turns": [
+          "straight"
+        ],
+        "coordinates": [
+          [
+            -70.608211,
+            -33.416364
+          ],
+          [
+            -70.607594,
+            -33.416386
+          ],
+          [
+            -70.607396,
+            -33.416399
+          ],
+          [
+            -70.607361,
+            -33.416402
+          ],
+          [
+            -70.607288,
+            -33.416404
+          ],
+          [
+            -70.607141,
+            -33.416415
+          ],
+          [
+            -70.607034,
+            -33.416432
+          ],
+          [
+            -70.606965,
+            -33.416451
+          ],
+          [
+            -70.606881,
+            -33.416475
+          ],
+          [
+            -70.606745,
+            -33.416512
+          ],
+          [
+            -70.606617,
+            -33.416564
+          ],
+          [
+            -70.605975,
+            -33.416892
+          ],
+          [
+            -70.605226,
+            -33.417252
+          ],
+          [
+            -70.605164,
+            -33.417281
+          ],
+          [
+            -70.605038,
+            -33.417344
+          ]
+        ],
         "is_external_entry": true,
         "is_transversal": true,
         "data_status": "supuesto"
@@ -84,8 +274,39 @@
         "storage_capacity_veh": 45,
         "saturation_flow_vph": 4800,
         "free_flow_speed_kmh": 45,
-        "allowed_turns": ["exit"],
-        "coordinates": [[-70.6033, -33.4161], [-70.6008, -33.4152]],
+        "allowed_turns": [
+          "exit"
+        ],
+        "coordinates": [
+          [
+            -70.605491,
+            -33.414747
+          ],
+          [
+            -70.605194,
+            -33.414577
+          ],
+          [
+            -70.605143,
+            -33.414545
+          ],
+          [
+            -70.605045,
+            -33.414486
+          ],
+          [
+            -70.604818,
+            -33.414349
+          ],
+          [
+            -70.604639,
+            -33.414254
+          ],
+          [
+            -70.604308,
+            -33.414073
+          ]
+        ],
         "is_external_entry": false,
         "is_transversal": false,
         "data_status": "supuesto"
@@ -107,7 +328,9 @@
           "green_s": 50,
           "yellow_s": 3,
           "all_red_s": 2,
-          "served_link_ids": ["lk_ab_holanda_in"],
+          "served_link_ids": [
+            "lk_ab_holanda_in"
+          ],
           "pedestrian_phase": false
         },
         {
@@ -116,7 +339,9 @@
           "green_s": 30,
           "yellow_s": 3,
           "all_red_s": 2,
-          "served_link_ids": ["lk_holanda_workzone"],
+          "served_link_ids": [
+            "lk_holanda_workzone"
+          ],
           "pedestrian_phase": false
         }
       ]
@@ -127,11 +352,23 @@
     "name": "Etapa con 1 pista restringida + refuerzo de descarga en Holanda",
     "summary": "Durante reducción a 1 pista operativa frente al hospital, incrementar verde de descarga en Holanda (+10 s) para evitar bloqueo del acceso hospitalario, verificando si la fila se traslada a Andrés Bello.",
     "signal_overrides": [
-      { "intersection_id": "int_holanda_ab", "phase_id": "ph_holanda_out", "green_s": 40 },
-      { "intersection_id": "int_holanda_ab", "phase_id": "ph_ab_holanda", "green_s": 40 }
+      {
+        "intersection_id": "int_holanda_ab",
+        "phase_id": "ph_holanda_out",
+        "green_s": 40
+      },
+      {
+        "intersection_id": "int_holanda_ab",
+        "phase_id": "ph_ab_holanda",
+        "green_s": 40
+      }
     ],
     "lane_overrides": [
-      { "link_id": "lk_holanda_workzone", "lanes": 1, "saturation_flow_vph": 1450 }
+      {
+        "link_id": "lk_holanda_workzone",
+        "lanes": 1,
+        "saturation_flow_vph": 1450
+      }
     ],
     "offset_overrides": {},
     "assumptions": [
@@ -154,8 +391,25 @@
       "data_status": "supuesto",
       "notes": "Demanda sintética moderada durante jornada de obra.",
       "route_flows": [
-        { "path_link_ids": ["lk_holanda_south_in", "lk_holanda_workzone", "lk_ab_holanda_out"], "vehicles_per_hour": 680, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_ab_holanda_in", "lk_ab_holanda_out"], "vehicles_per_hour": 1750, "mode": "auto", "occupancy": 1.3 }
+        {
+          "path_link_ids": [
+            "lk_holanda_south_in",
+            "lk_holanda_workzone",
+            "lk_ab_holanda_out"
+          ],
+          "vehicles_per_hour": 680,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_ab_holanda_in",
+            "lk_ab_holanda_out"
+          ],
+          "vehicles_per_hour": 1750,
+          "mode": "auto",
+          "occupancy": 1.3
+        }
       ]
     },
     {
@@ -167,8 +421,25 @@
       "data_status": "supuesto",
       "notes": "Demanda sintética central durante obra en Holanda.",
       "route_flows": [
-        { "path_link_ids": ["lk_holanda_south_in", "lk_holanda_workzone", "lk_ab_holanda_out"], "vehicles_per_hour": 680, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_ab_holanda_in", "lk_ab_holanda_out"], "vehicles_per_hour": 1750, "mode": "auto", "occupancy": 1.3 }
+        {
+          "path_link_ids": [
+            "lk_holanda_south_in",
+            "lk_holanda_workzone",
+            "lk_ab_holanda_out"
+          ],
+          "vehicles_per_hour": 680,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_ab_holanda_in",
+            "lk_ab_holanda_out"
+          ],
+          "vehicles_per_hour": 1750,
+          "mode": "auto",
+          "occupancy": 1.3
+        }
       ]
     },
     {
@@ -180,8 +451,25 @@
       "data_status": "supuesto",
       "notes": "Demanda sintética punta para estresar el acceso frente al hospital.",
       "route_flows": [
-        { "path_link_ids": ["lk_holanda_south_in", "lk_holanda_workzone", "lk_ab_holanda_out"], "vehicles_per_hour": 680, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_ab_holanda_in", "lk_ab_holanda_out"], "vehicles_per_hour": 1750, "mode": "auto", "occupancy": 1.3 }
+        {
+          "path_link_ids": [
+            "lk_holanda_south_in",
+            "lk_holanda_workzone",
+            "lk_ab_holanda_out"
+          ],
+          "vehicles_per_hour": 680,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_ab_holanda_in",
+            "lk_ab_holanda_out"
+          ],
+          "vehicles_per_hour": 1750,
+          "mode": "auto",
+          "occupancy": 1.3
+        }
       ]
     }
   ],

@@ -1,0 +1,99 @@
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { IconHelp } from "./icons";
+
+type Side = "top" | "bottom";
+const GAP = 8, MARGIN = 8, MAX_W = 300;
+
+/**
+ * Burbuja flotante en portal con `position: fixed`: no la recorta ningún `overflow` ni queda debajo del mapa.
+ * Por defecto se abre hacia arriba para no tapar los lienzos MapLibre que están bajo las barras de control.
+ */
+function useFloating(side: Side) {
+  const anchor = useRef<HTMLElement | null>(null);
+  const bubble = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+
+  const [tick, setTick] = useState(0);
+  useLayoutEffect(() => {
+    if (!open || !anchor.current || !bubble.current) { setPos(null); return; }
+    const a = anchor.current.getBoundingClientRect();
+    const b = bubble.current.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    let top = side === "top" ? a.top - b.height - GAP : a.bottom + GAP;
+    if (top < MARGIN) top = a.bottom + GAP;
+    if (top + b.height > vh - MARGIN) top = Math.max(MARGIN, a.top - b.height - GAP);
+    const left = Math.min(Math.max(MARGIN, a.left + a.width / 2 - b.width / 2), vw - b.width - MARGIN);
+    setPos({ left, top });
+  }, [open, side, tick]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    // Reposiciona (no cierra) al hacer scroll: enfocar con Tab desplaza la página y no debe esconder la ayuda.
+    const follow = () => setTick((t) => t + 1);
+    window.addEventListener("keydown", close);
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+    };
+  }, [open]);
+
+  return { anchor, bubble, open, setOpen, pos };
+}
+
+function Bubble({ id, text, f }: { id: string; text: ReactNode; f: ReturnType<typeof useFloating> }) {
+  if (!f.open) return null;
+  return createPortal(
+    <div ref={f.bubble} id={id} role="tooltip"
+      style={{ position: "fixed", left: f.pos?.left ?? -9999, top: f.pos?.top ?? -9999, maxWidth: MAX_W, zIndex: 60 }}
+      className="pointer-events-none rounded-control border border-line-strong bg-surface-sunken px-3 py-2 text-xs leading-relaxed text-ink shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
+      {text}
+    </div>,
+    document.body,
+  );
+}
+
+/** Botón «?» accesible (hover + foco de teclado + Escape) con una definición breve. */
+export function HelpTip({ text, label, side = "top" }: { text: ReactNode; label: string; side?: Side }) {
+  const id = useId();
+  const f = useFloating(side);
+  return (
+    <>
+      <button type="button" ref={(el) => { f.anchor.current = el; }} aria-label={`Qué significa: ${label}`}
+        aria-describedby={f.open ? id : undefined}
+        onMouseEnter={() => f.setOpen(true)} onMouseLeave={() => f.setOpen(false)}
+        onFocus={() => f.setOpen(true)} onBlur={() => f.setOpen(false)}
+        onClick={() => f.setOpen(true)}
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full align-middle text-ink-subtle transition-colors hover:text-accent focus-visible:text-accent">
+        <IconHelp width={15} height={15} />
+      </button>
+      <Bubble id={id} text={text} f={f} />
+    </>
+  );
+}
+
+/**
+ * Envuelve contenido existente (p. ej. una etiqueta de estado) con la misma burbuja.
+ * `focusable` añade parada de tabulación; si es false solo responde al hover y expone el texto vía aria-label.
+ */
+export function TipWrap({ text, children, focusable = false, side = "top", srLabel }: {
+  text: string; children: ReactNode; focusable?: boolean; side?: Side; srLabel?: string;
+}) {
+  const id = useId();
+  const f = useFloating(side);
+  return (
+    <span ref={(el) => { f.anchor.current = el; }} tabIndex={focusable ? 0 : undefined}
+      aria-label={srLabel ? `${srLabel}. ${text}` : undefined} aria-describedby={focusable && f.open ? id : undefined}
+      onMouseEnter={() => f.setOpen(true)} onMouseLeave={() => f.setOpen(false)}
+      onFocus={() => f.setOpen(true)} onBlur={() => f.setOpen(false)}
+      className="inline-flex cursor-help rounded-full">
+      {children}
+      <Bubble id={id} text={text} f={f} />
+    </span>
+  );
+}

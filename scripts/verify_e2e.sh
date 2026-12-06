@@ -123,30 +123,53 @@ def verify_api(client, server):
     print("POST /api/finance/vpn OK")
 
 
-# Reservar el puerto hasta que el servidor herede el socket elimina carreras.
-with socket.socket() as listener:
-    listener.bind(("127.0.0.1", 0))
-    port = listener.getsockname()[1]
-    fd = listener.fileno()
+# En Windows `pass_fds` / `--fd` no están soportados; usar puerto libre directo en win32.
+if sys.platform == "win32":
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
     server = subprocess.Popen(
         [
             sys.executable, "-m", "uvicorn",
             "digital_twin.interfaces.http.app:create_app", "--factory", "--workers", "1",
-            "--fd", str(fd),
+            "--host", "127.0.0.1", "--port", str(port),
         ],
-        pass_fds=(fd,),
     )
-
-try:
-    with httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False) as client:
-        verify_api(client, server)
-finally:
-    server.terminate()
     try:
-        server.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        server.kill()
-        server.wait()
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False) as client:
+            verify_api(client, server)
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
+else:
+    # Reservar el puerto hasta que el servidor herede el socket elimina carreras.
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        fd = listener.fileno()
+        server = subprocess.Popen(
+            [
+                sys.executable, "-m", "uvicorn",
+                "digital_twin.interfaces.http.app:create_app", "--factory", "--workers", "1",
+                "--fd", str(fd),
+            ],
+            pass_fds=(fd,),
+        )
+
+    try:
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False) as client:
+            verify_api(client, server)
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
 PY
 
 if [[ -f "$repo_root/frontend/package.json" ]]; then

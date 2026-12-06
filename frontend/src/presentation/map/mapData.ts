@@ -6,8 +6,9 @@ export const LOCAL_STYLE = {
   sources: {},
   layers: [{ id: "bg", type: "background" as const, paint: { "background-color": "#0f172a" } }],
 };
+/** Fondo con calles reales (OpenFreeMap Positron, datos OSM). Si `style.load` no llega, ScenarioMap cae a LOCAL_STYLE. */
 export const REMOTE_STYLE: string =
-  import.meta.env.VITE_MAPLIBRE_STYLE_URL || "https://demotiles.maplibre.org/style.json";
+  import.meta.env.VITE_MAPLIBRE_STYLE_URL || "https://tiles.openfreemap.org/styles/positron";
 
 export interface MapFrame { links: FeatureCollection<LineString>; nodes: FeatureCollection<Point>; ext: FeatureCollection<Point> }
 
@@ -33,7 +34,7 @@ export function buildFrame(
     const coords = l.coordinates.map((p) => [p.lon, p.lat]);
     links.push({
       type: "Feature", geometry: { type: "LineString", coordinates: coords },
-      properties: { id: l.id, name: l.name, q, ratio, spill: spill || alertIds.has(l.id), alert: alertIds.has(l.id) },
+      properties: { id: l.id, name: l.name, q, cap: l.storage_capacity_veh, e, ratio, spill: spill || alertIds.has(l.id), alert: alertIds.has(l.id) },
     });
     if (e > 0 && coords.length) {
       ext.push({ type: "Feature", geometry: { type: "Point", coordinates: coords[0] }, properties: { e, label: `${e} ext.` } });

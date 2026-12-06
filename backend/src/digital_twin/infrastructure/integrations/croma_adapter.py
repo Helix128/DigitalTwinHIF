@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -93,7 +95,7 @@ class CromaEvidenceAdapter:
                                     period=f"vigencia {as_of}",
                                     geography="Providencia / Santiago RM",
                                     source_name="Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
-                                    source_url="https://www.red.cl/",
+                                    source_url=self._build_red_route_url(route, route_code),
                                     status=EvidenceStatus.PUBLICADO,
                                     via="croma",
                                     fetched_at=now_iso,
@@ -136,7 +138,7 @@ class CromaEvidenceAdapter:
                                 period=f"vigencia {as_of}",
                                 geography=f"Radio 350 m ({center_lat:.4f}, {center_lon:.4f})",
                                 source_name="Red Movilidad vía Croma (/cl/red-movilidad/stops-search/v1)",
-                                source_url="https://www.red.cl/",
+                                source_url=self._build_red_stops_url(stops, sdata),
                                 status=EvidenceStatus.PUBLICADO,
                                 via="croma",
                                 fetched_at=now_iso,
@@ -410,6 +412,49 @@ class CromaEvidenceAdapter:
         return records
 
     @staticmethod
+    def _build_red_route_url(route: dict[str, Any], route_code: str) -> str:
+        for key in ("official_url", "url"):
+            candidate = str(route.get(key) or "").strip()
+            if candidate.startswith("https://"):
+                return candidate
+        code = str(route.get("short_name") or route_code or "").strip()
+        if code:
+            return f"https://www.red.cl/mapas-y-horarios/bus/recorrido/?recorrido={quote(code, safe='')}"
+        return "https://www.red.cl/mapas-y-horarios/"
+
+    @staticmethod
+    def _build_red_stops_url(
+        stops: list[dict[str, Any]],
+        sdata: dict[str, Any] | None = None,
+    ) -> str:
+        if sdata:
+            for key in ("official_url", "url"):
+                candidate = str(sdata.get(key) or "").strip()
+                if candidate.startswith("https://"):
+                    return candidate
+        for stop in stops:
+            code = str(stop.get("code") or "").strip()
+            if code:
+                return f"https://www.red.cl/planifica-tu-viaje/cuando-llega/?codsimt={quote(code, safe='')}"
+        return "https://www.red.cl/planifica-tu-viaje/cuando-llega/"
+
+    @staticmethod
+    def _upgrade_cached_source_url(record_id: str, source_url: str, notes: str = "") -> str:
+        if source_url.rstrip("/") != "https://www.red.cl":
+            return source_url
+        if record_id.startswith("croma_red_route_"):
+            code = record_id.removeprefix("croma_red_route_").strip()
+            if code:
+                return f"https://www.red.cl/mapas-y-horarios/bus/recorrido/?recorrido={quote(code, safe='')}"
+            return "https://www.red.cl/mapas-y-horarios/"
+        if record_id.startswith("croma_red_stops_"):
+            match = re.search(r"\b(P[A-Z]\d+[A-Z]?)\b", notes)
+            if match:
+                return f"https://www.red.cl/planifica-tu-viaje/cuando-llega/?codsimt={quote(match.group(1), safe='')}"
+            return "https://www.red.cl/planifica-tu-viaje/cuando-llega/"
+        return source_url
+
+    @staticmethod
     def _extract_weekday_trips(route: dict[str, Any]) -> str:
         for svc in route.get("services") or []:
             days = svc.get("days") or []
@@ -426,8 +471,8 @@ class CromaEvidenceAdapter:
             serializable.append(item)
         path.write_text(json.dumps(serializable, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    @staticmethod
-    def _load_cache(path: Path) -> list[EvidenceRecord]:
+    @classmethod
+    def _load_cache(cls, path: Path) -> list[EvidenceRecord]:
         if not path.exists():
             return []
         raw_list = json.loads(path.read_text(encoding="utf-8"))
@@ -440,7 +485,11 @@ class CromaEvidenceAdapter:
                 period=item["period"],
                 geography=item["geography"],
                 source_name=item["source_name"],
-                source_url=item["source_url"],
+                source_url=cls._upgrade_cached_source_url(
+                    item["id"],
+                    item["source_url"],
+                    item.get("notes", ""),
+                ),
                 status=EvidenceStatus(item["status"]),
                 via=item.get("via", "croma"),
                 fetched_at=item.get("fetched_at", ""),

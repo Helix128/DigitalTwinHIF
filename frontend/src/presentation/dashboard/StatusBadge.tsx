@@ -1,10 +1,19 @@
 import type { DataStatus } from "../../domain/types";
 import { STATUS_STYLE } from "../../application/labels";
+import { STATUS_HELP } from "../../application/glossary";
+import { TipWrap } from "../ui/HelpTip";
 
-export function StatusBadge({ status }: { status: DataStatus }) {
+/**
+ * Etiqueta de procedencia del dato (observado / publicado / estimado / supuesto).
+ * Al pasar el mouse explica qué significa; `focusable` la vuelve parada de teclado (se usa en la leyenda).
+ */
+export function StatusBadge({ status, focusable = false }: { status: DataStatus; focusable?: boolean }) {
   return (
-    <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ${STATUS_STYLE[status]}`}>
-      {status}
-    </span>
+    <TipWrap text={STATUS_HELP[status]} focusable={focusable}>
+      <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-[11px] font-semibold leading-4 ${STATUS_STYLE[status]}`}>
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+        {status}
+      </span>
+    </TipWrap>
   );
 }

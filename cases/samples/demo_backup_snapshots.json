@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T00:45:41+00:00",
+  "generated_at": "2026-12-06T01:31:30+00:00",
   "label": "Respaldo offline de ensayo",
   "notes": "Respuestas reales de la API local. Comparaciones con la propuesta por defecto, dt_s=5 y sin timeline. VPN con los supuestos de cada preset. Croma desde caché oficial con credenciales deshabilitadas.",
   "cases": {
@@ -583,10 +583,10 @@
             "period": "vigencia 2026-11-16",
             "geography": "Providencia / Santiago RM",
             "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
-            "source_url": "https://www.red.cl/",
+            "source_url": "https://www.red.cl/mapas-y-horarios/bus/recorrido/?recorrido=405",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
             "cached": true
           },
@@ -598,10 +598,10 @@
             "period": "vigencia 2026-11-16",
             "geography": "Providencia / Santiago RM",
             "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
-            "source_url": "https://www.red.cl/",
+            "source_url": "https://www.red.cl/mapas-y-horarios/bus/recorrido/?recorrido=405c",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
             "cached": true
           },
@@ -613,10 +613,10 @@
             "period": "vigencia 2026-11-16",
             "geography": "Providencia / Santiago RM",
             "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
-            "source_url": "https://www.red.cl/",
+            "source_url": "https://www.red.cl/mapas-y-horarios/bus/recorrido/?recorrido=445c",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
             "cached": true
           },
@@ -628,10 +628,10 @@
             "period": "vigencia 2026-11-16",
             "geography": "Radio 350 m (-33.4155, -70.6056)",
             "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/stops-search/v1)",
-            "source_url": "https://www.red.cl/",
+            "source_url": "https://www.red.cl/planifica-tu-viaje/cuando-llega/?codsimt=PC1227",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Ejemplos: PC1227 (Nueva Tajamar / esq. Av. Andrés Bello), PC269 (Avenida Vitacura / esq. Encomenderos), PC1125 (Parada 1 / Costanera Center).",
             "cached": true
           },
@@ -646,7 +646,7 @@
             "source_url": "https://www.bcn.cl/leychile/navegar?idNorma=1095541",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Sustenta el contexto legal de mitigaciones viales; la herramienta no acredita ni reemplaza un IMIV formal.",
             "cached": true
           },
@@ -661,7 +661,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/022426N12/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
             "cached": true
           },
@@ -676,7 +676,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/021269N09/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
             "cached": true
           },
@@ -691,7 +691,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D315N26/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
             "cached": true
           },
@@ -706,7 +706,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E111407N25/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
             "cached": true
           },
@@ -718,10 +718,10 @@
             "period": "vigencia 2026-12-05",
             "geography": "Chile",
             "source_name": "CMF vía Croma (/cl/cmf/regulations-search/v1)",
-            "source_url": "https://www.cmfchile.cl/normativa/ncg_316_2011.pdf",
+            "source_url": "https://www.cmfchile.cl/",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:20.912767+00:00",
             "notes": "Los endpoints CMF en Croma indexan normativa general, oficios y sanciones, NO estados financieros, notas de resultados ni hechos esenciales de emisores individuales (ej. Cencosud).",
             "cached": true
           }
@@ -1207,10 +1207,10 @@
             "period": "vigencia 2026-11-16",
             "geography": "Providencia / Santiago RM",
             "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
-            "source_url": "https://www.red.cl/",
+            "source_url": "https://www.red.cl/mapas-y-horarios/bus/recorrido/?recorrido=405",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
             "cached": true
           },
@@ -1222,10 +1222,10 @@
             "period": "vigencia 2026-11-16",
             "geography": "Providencia / Santiago RM",
             "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
-            "source_url": "https://www.red.cl/",
+            "source_url": "https://www.red.cl/mapas-y-horarios/bus/recorrido/?recorrido=405c",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
             "cached": true
           },
@@ -1237,10 +1237,10 @@
             "period": "vigencia 2026-11-16",
             "geography": "Providencia / Santiago RM",
             "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
-            "source_url": "https://www.red.cl/",
+            "source_url": "https://www.red.cl/mapas-y-horarios/bus/recorrido/?recorrido=445c",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
             "cached": true
           },
@@ -1252,10 +1252,10 @@
             "period": "vigencia 2026-11-16",
             "geography": "Radio 350 m (-33.4184, -70.6025)",
             "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/stops-search/v1)",
-            "source_url": "https://www.red.cl/",
+            "source_url": "https://www.red.cl/planifica-tu-viaje/cuando-llega/?codsimt=PC1331",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Ejemplos: None (Tobalaba Dirección San Pablo), None (Tobalaba Dirección Los Domínicos), PC1331 (Parada 5 / (M) Tobalaba).",
             "cached": true
           },
@@ -1270,7 +1270,7 @@
             "source_url": "https://www.bcn.cl/leychile/navegar?idNorma=1095541",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Sustenta el contexto legal de mitigaciones viales; la herramienta no acredita ni reemplaza un IMIV formal.",
             "cached": true
           },
@@ -1285,7 +1285,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/022426N12/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
             "cached": true
           },
@@ -1300,7 +1300,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/021269N09/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
             "cached": true
           },
@@ -1315,7 +1315,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D315N26/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
             "cached": true
           },
@@ -1330,7 +1330,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E111407N25/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
             "cached": true
           },
@@ -1342,10 +1342,10 @@
             "period": "vigencia 2026-12-05",
             "geography": "Chile",
             "source_name": "CMF vía Croma (/cl/cmf/regulations-search/v1)",
-            "source_url": "https://www.cmfchile.cl/normativa/ncg_316_2011.pdf",
+            "source_url": "https://www.cmfchile.cl/",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:18:40.483377+00:00",
             "notes": "Los endpoints CMF en Croma indexan normativa general, oficios y sanciones, NO estados financieros, notas de resultados ni hechos esenciales de emisores individuales (ej. Cencosud).",
             "cached": true
           }
@@ -1924,6 +1924,36 @@
       "croma": {
         "records": [
           {
+            "id": "croma_red_stops_el_cortijo_patagonica",
+            "metric": "Paraderos Red Movilidad en radio 350 m del cruce",
+            "value": "6 paraderos · 9 recorridos activos",
+            "unit": "paraderos / recorridos",
+            "period": "vigencia 2026-11-16",
+            "geography": "Radio 350 m (-33.3735, -70.6968)",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/stops-search/v1)",
+            "source_url": "https://www.red.cl/planifica-tu-viaje/cuando-llega/?codsimt=PB417",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T01:14:29.443558+00:00",
+            "notes": "Ejemplos: PB417 (Av. Edo. Frei Montalva / esq. Av. Card. José Mª Caro), PB999 (Panamericana Norte / esq. Av. A. Vespucio), PB446 (Parada / Unilever Panamericana).",
+            "cached": true
+          },
+          {
+            "id": "croma_leychile_1095541",
+            "metric": "Marco normativo · Ley 20958",
+            "value": "ESTABLECE UN SISTEMA DE APORTES AL ESPACIO PÚBLICO",
+            "unit": "ley vigente (IMIV / Aportes al Espacio Público)",
+            "period": "última versión 2020-11-12",
+            "geography": "Chile",
+            "source_name": "BCN LeyChile vía Croma (/cl/leychile/norm/v1)",
+            "source_url": "https://www.bcn.cl/leychile/navegar?idNorma=1095541",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T01:14:29.443558+00:00",
+            "notes": "Sustenta el contexto legal de mitigaciones viales; la herramienta no acredita ni reemplaza un IMIV formal.",
+            "cached": true
+          },
+          {
             "id": "croma_contraloria_022426N12",
             "metric": "Contraloría Dictamen 22426 (2012)",
             "value": "Atiende presentación de Fundación relativa a Proyecto Costanera Center",
@@ -1934,7 +1964,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/022426N12/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:14:29.443558+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
             "cached": true
           },
@@ -1949,7 +1979,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/021269N09/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:14:29.443558+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
             "cached": true
           },
@@ -1964,7 +1994,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D315N26/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:14:29.443558+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
             "cached": true
           },
@@ -1979,7 +2009,7 @@
             "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E111407N25/html",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:14:29.443558+00:00",
             "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
             "cached": true
           },
@@ -1991,10 +2021,10 @@
             "period": "vigencia 2026-12-05",
             "geography": "Chile",
             "source_name": "CMF vía Croma (/cl/cmf/regulations-search/v1)",
-            "source_url": "https://www.cmfchile.cl/normativa/ncg_316_2011.pdf",
+            "source_url": "https://www.cmfchile.cl/",
             "status": "publicado",
             "via": "croma",
-            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "fetched_at": "2026-12-06T01:14:29.443558+00:00",
             "notes": "Los endpoints CMF en Croma indexan normativa general, oficios y sanciones, NO estados financieros, notas de resultados ni hechos esenciales de emisores individuales (ej. Cencosud).",
             "cached": true
           }

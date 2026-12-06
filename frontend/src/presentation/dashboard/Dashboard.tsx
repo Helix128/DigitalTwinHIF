@@ -1,7 +1,11 @@
+import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ComparisonResult, DelayVpnResponse, SimulationRunResult } from "../../domain/types";
 import { fmt } from "../../application/labels";
+import { GLOSSARY } from "../../application/glossary";
 import { StatusBadge } from "./StatusBadge";
+import { HelpTip } from "../ui/HelpTip";
+import { IconAlert } from "../ui/icons";
 
 interface Props {
   comparisons: ComparisonResult[];
@@ -11,17 +15,23 @@ interface Props {
 }
 
 const shortLabel = (l: string) => l.split("(")[0].trim();
+const signed = (n: number, d = 1) => `${n > 0 ? "+" : ""}${fmt(n, d)}`;
+/** Colores de gráfico leídos de los tokens CSS (index.css): cambiar la marca no exige tocar este archivo. */
+const token = (name: string, fallback: string) => {
+  if (typeof window === "undefined") return fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+};
 
 function Balance({ title, r }: { title: string; r: SimulationRunResult }) {
   const sum = r.completed_trips + r.pending_in_network + r.pending_external;
   const ok = sum === r.requested_trips;
   return (
-    <div className={`rounded border p-3 text-sm ${ok ? "border-emerald-700 bg-emerald-950/40" : "border-red-600 bg-red-950/50"}`} role="status">
+    <div className={`rounded-control border p-3 text-sm ${ok ? "border-positive/40 bg-positive-soft" : "border-negative/60 bg-negative-soft"}`} role="status">
       <div className="mb-1 flex items-center justify-between font-semibold">
         <span>{title}</span>
-        <span className={ok ? "text-emerald-300" : "text-red-300"}>{ok ? "✓ cuadra" : "✗ no cuadra"}</span>
+        <span className={ok ? "text-positive" : "text-negative"}>{ok ? "✓ cuadra" : "✗ no cuadra"}</span>
       </div>
-      <div className="tabular-nums text-slate-300">
+      <div className="text-ink-muted">
         {fmt(r.completed_trips, 0)} completados + {fmt(r.pending_in_network, 0)} pendientes en red + {fmt(r.pending_external, 0)} pendientes externos = {fmt(sum, 0)}
         {ok ? " = " : " ≠ "}{fmt(r.requested_trips, 0)} solicitados
       </div>
@@ -29,51 +39,59 @@ function Balance({ title, r }: { title: string; r: SimulationRunResult }) {
   );
 }
 
-function Kpi({ label, base, prop, unit }: { label: string; base: number; prop: number; unit: string }) {
+function Card({ label, help, children, className = "" }: { label: string; help?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className="rounded border border-slate-700 bg-slate-900 p-3">
-      <div className="mb-1 flex items-center justify-between text-xs text-slate-400">
-        <span>{label}</span><StatusBadge status="supuesto" />
+    <div className={`rounded-control bg-surface-sunken p-3 ${className}`}>
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs text-ink-muted">
+        <span className="flex items-center gap-1">{label}{help}</span><StatusBadge status="supuesto" />
       </div>
-      <div className="grid grid-cols-2 gap-2 tabular-nums">
-        <div><div className="text-[11px] text-slate-500">Base</div><div className="text-lg font-semibold">{fmt(base)}</div></div>
-        <div><div className="text-[11px] text-slate-500">Propuesta</div><div className="text-lg font-semibold">{fmt(prop)}</div></div>
-      </div>
-      <div className="text-[11px] text-slate-500">{unit}</div>
+      {children}
     </div>
   );
 }
+
+const Pair = ({ base, prop, unit }: { base: number; prop: number; unit: string }) => (
+  <>
+    <div className="grid grid-cols-2 gap-2">
+      <div><div className="text-xs text-ink-subtle">Base</div><div className="text-xl font-semibold">{fmt(base)}</div></div>
+      <div><div className="text-xs text-ink-subtle">Propuesta</div><div className="text-xl font-semibold">{fmt(prop)}</div></div>
+    </div>
+    <div className="mt-1 text-xs text-ink-subtle">{unit}</div>
+  </>
+);
 
 /** Horas-persona: dependen de una ocupación por modo SUPUESTA; se muestran solo si el backend las envía. */
 function PersonHours({ c }: { c: ComparisonResult }) {
   const base = c.base.total_person_delay_hours, prop = c.proposal.total_person_delay_hours;
   if (base == null || prop == null) {
-    return <p className="rounded border border-slate-700 bg-slate-900 p-2 text-xs text-slate-500">Horas-persona: no informadas por esta versión de la API.</p>;
+    return <p className="rounded-control border border-line bg-surface-sunken p-3 text-xs text-ink-subtle">Horas-persona: esta versión de la API no las informa.</p>;
   }
   const delta = c.delta_person_delay_hours ?? prop - base;
   const notes = [...new Set([c.base.occupancy_assumption_note, c.proposal.occupancy_assumption_note].filter(Boolean))];
   return (
-    <div className="rounded border border-fuchsia-800/60 bg-slate-900 p-3" aria-label="Demora en horas-persona">
-      <div className="mb-1 flex items-center justify-between text-xs text-slate-400">
-        <span>Demora en horas-persona (h·persona)</span><StatusBadge status="supuesto" />
+    <div className="rounded-control bg-surface-sunken p-3" aria-label="Demora en horas-persona">
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs text-ink-muted">
+        <span className="flex items-center gap-1">Demora en horas-persona (h·persona)<HelpTip label="horas-persona" text={GLOSSARY.personHours} /></span>
+        <StatusBadge status="supuesto" />
       </div>
-      <div className="grid grid-cols-3 gap-2 tabular-nums">
-        <div><div className="text-[11px] text-slate-500">Base</div><div className="text-lg font-semibold">{fmt(base)}</div></div>
-        <div><div className="text-[11px] text-slate-500">Propuesta</div><div className="text-lg font-semibold">{fmt(prop)}</div></div>
-        <div><div className="text-[11px] text-slate-500">Δ (Prop − Base)</div>
-          <div className={`text-lg font-semibold ${delta <= 0 ? "text-emerald-300" : "text-red-300"}`}>{delta > 0 ? "+" : ""}{fmt(delta)}</div></div>
+      <div className="grid grid-cols-3 gap-2">
+        <div><div className="text-xs text-ink-subtle">Base</div><div className="text-xl font-semibold">{fmt(base)}</div></div>
+        <div><div className="text-xs text-ink-subtle">Propuesta</div><div className="text-xl font-semibold">{fmt(prop)}</div></div>
+        <div><div className="text-xs text-ink-subtle">Δ (Prop − Base)</div>
+          <div className={`text-xl font-semibold ${delta <= 0 ? "text-positive" : "text-negative"}`}>{signed(delta)}</div></div>
       </div>
-      <p className="mt-1 text-[11px] text-slate-400">
-        <b>Supuesto de ocupación:</b> {notes.length ? notes.join(" · ") : "no informado por la API"}. No es un conteo observado de pasajeros.
+      <p className="mt-2 text-xs text-ink-muted">
+        <b className="font-semibold text-ink">Supuesto de ocupación:</b> {notes.length ? notes.join(" · ") : "no informado por la API"}. No es un conteo observado de pasajeros.
       </p>
     </div>
   );
 }
 
+const th = "px-3 py-2 font-medium";
+const td = "px-3 py-2";
+
 export function Dashboard({ comparisons, selected, onSelect, vpn }: Props) {
-  if (comparisons.length === 0) {
-    return <p className="p-4 text-slate-400">Sin resultados. Ejecuta la simulación para ver el comparador.</p>;
-  }
+  if (comparisons.length === 0) return null;
   const c = comparisons[Math.min(selected, comparisons.length - 1)];
   const sameDemand = comparisons.every((x) =>
     x.base.demand_fingerprint === x.proposal.demand_fingerprint && x.base.requested_trips === x.proposal.requested_trips);
@@ -83,151 +101,201 @@ export function Dashboard({ comparisons, selected, onSelect, vpn }: Props) {
   const delayChart = comparisons.map((x) => ({
     carga: shortLabel(x.demand_label), Base: x.base.total_delay_veh_min, Propuesta: x.proposal.total_delay_veh_min,
   }));
-  const vpnChart = vpn && [
+  const vpnRows = vpn ? [
     { escenario: "Bajo", "VPN con atraso": vpn.delayed_npv_low_musd, "Δ vs base": vpn.delta_npv_low_musd },
     { escenario: "Medio", "VPN con atraso": vpn.delayed_npv_mid_musd, "Δ vs base": vpn.delta_npv_mid_musd },
     { escenario: "Alto", "VPN con atraso": vpn.delayed_npv_high_musd, "Δ vs base": vpn.delta_npv_high_musd },
-  ];
+  ] : null;
+  const col = {
+    grid: token("--chart-grid", "#263247"), axis: token("--ink-subtle", "#8494ab"), base: token("--chart-base", "#8494ab"),
+    prop: token("--chart-proposal", "#5ba8e8"), delta: token("--chart-delta", "#f3766f"), ref: token("--chart-reference", "#eeb553"),
+    tipBg: token("--surface-sunken", "#0a0f17"), tipBorder: token("--border-strong", "#3a4862"), ink: token("--ink", "#e9eef6"),
+  };
+  const tooltipStyle = { contentStyle: { background: col.tipBg, border: `1px solid ${col.tipBorder}`, borderRadius: 6, color: col.ink }, labelStyle: { color: col.ink } };
 
   return (
-    <section className="space-y-4 text-slate-100" aria-label="Dashboard de resultados">
-      <p className="rounded border border-slate-700 bg-slate-900 p-2 text-xs text-slate-400">
-        Estas cifras son <strong>proyecciones</strong> de un modelo con demanda sintética (<StatusBadge status="supuesto" />), no resultados observados.{" "}
-        {sameDemand
-          ? "Base y propuesta usan exactamente los mismos viajes en todas las cargas (mismo demand_fingerprint y solicitados)."
-          : <strong className="text-red-300">⚠ Base y propuesta NO comparten la misma demanda en al menos una carga: comparación no válida.</strong>}
+    <section className="panel space-y-5 p-4" aria-labelledby="results-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="results-title" className="text-lg font-semibold">Resultado de la simulación</h2>
+        <p className="flex items-center gap-1 text-xs text-ink-muted">
+          {sameDemand ? "Base y propuesta usan los mismos viajes en todas las cargas" : null}
+          <HelpTip label="huella de demanda" text={GLOSSARY.fingerprint} />
+        </p>
+      </div>
+      <p className="-mt-3 max-w-[75ch] text-sm text-ink-muted">
+        Son <b className="font-semibold text-ink">proyecciones</b> de un modelo con demanda sintética (<StatusBadge status="supuesto" />), no resultados observados.
+        {!sameDemand && (
+          <strong className="mt-1 flex items-center gap-1.5 text-negative">
+            <IconAlert className="shrink-0" /> Base y propuesta NO comparten la misma demanda en al menos una carga: comparación no válida.
+          </strong>
+        )}
       </p>
 
       <div role="tablist" aria-label="Carga de demanda" className="flex flex-wrap gap-2">
         {comparisons.map((x, i) => (
           <button key={x.demand_label} role="tab" aria-selected={i === selected} onClick={() => onSelect(i)}
-            className={`rounded px-3 py-1.5 text-sm ring-1 focus-visible:outline-2 focus-visible:outline-sky-400 ${i === selected ? "bg-sky-700 ring-sky-400" : "bg-slate-800 ring-slate-600 hover:bg-slate-700"}`}>
+            className={`rounded-control border px-3 py-1.5 text-sm transition-colors ${i === selected
+              ? "border-accent bg-accent-soft font-semibold text-ink" : "border-line-strong bg-surface-sunken text-ink-muted hover:bg-surface-hover hover:text-ink"}`}>
             {x.demand_label}
           </button>
         ))}
       </div>
 
       {alerted && (
-        <div role="alert" className="rounded border-2 border-red-500 bg-red-950 p-3">
-          <div className="font-bold text-red-300">
-            ⚠ {c.proposal_rejected_for_spillover ? "Propuesta rechazada por traslado de cola / derrame" : "Alertas de traslado de cola"}: NO está aprobada.
+        <div role="alert" className="rounded-control border border-negative/70 bg-negative-soft p-3">
+          <div className="flex items-start gap-2 font-semibold text-negative">
+            <IconAlert className="mt-0.5 shrink-0" width={18} height={18} />
+            <span>{c.proposal_rejected_for_spillover ? "Propuesta rechazada: traslada la cola a otro acceso" : "La propuesta genera alertas de traslado de cola"}. No está aprobada.</span>
+            <HelpTip label="spillback" text={GLOSSARY.spillback} side="bottom" />
           </div>
-          <p className="mt-1 text-sm text-red-200">Reduce la demora total pero desplaza o agrava colas en accesos; es una propuesta en revisión, no una medida aprobada.</p>
-          <ul className="mt-2 list-disc pl-5 text-sm text-red-200">
+          <p className="mt-1 text-sm text-ink">Reduce la demora total, pero desplaza o agrava colas en accesos. Queda como propuesta en revisión, no como medida aprobada.</p>
+          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">
             {c.spillover_alerts.map((a) => (
-              <li key={a.link_id}>{a.link_name}: cola máx {a.base_max_queue} → {a.proposal_max_queue} veh ({a.delta_queue >= 0 ? "+" : ""}{a.delta_queue}){a.is_transversal ? " · transversal" : ""}{a.spillback_worsened ? " · derrame empeora" : ""} — {a.reason}</li>
+              <li key={a.link_id}><span className="text-ink">{a.link_name}</span>: cola máx {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", transversal" : ""}{a.spillback_worsened ? ", el derrame empeora" : ""}. {a.reason}</li>
             ))}
           </ul>
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Demora total (veh·min)" base={c.base.total_delay_veh_min} prop={c.proposal.total_delay_veh_min} unit="veh·min, horizonte simulado" />
-        <div className="rounded border border-slate-700 bg-slate-900 p-3">
-          <div className="mb-1 flex items-center justify-between text-xs text-slate-400"><span>Δ demora</span><StatusBadge status="supuesto" /></div>
-          <div className={`text-lg font-semibold tabular-nums ${c.delta_delay_veh_min <= 0 ? "text-emerald-300" : "text-red-300"}`}>{fmt(c.delta_delay_veh_min)} veh·min</div>
-          <div className="tabular-nums text-sm text-slate-300">{fmt(c.delta_delay_pct)} %</div>
-        </div>
-        <div className="rounded border border-slate-700 bg-slate-900 p-3">
-          <div className="mb-1 flex items-center justify-between text-xs text-slate-400"><span>Δ viajes completados</span><StatusBadge status="supuesto" /></div>
-          <div className={`text-lg font-semibold tabular-nums ${c.delta_completed_trips >= 0 ? "text-emerald-300" : "text-red-300"}`}>{c.delta_completed_trips > 0 ? "+" : ""}{fmt(c.delta_completed_trips, 0)}</div>
-          <div className="text-[11px] text-slate-500">Propuesta − Base</div>
-        </div>
-        <Kpi label="Demora media por viaje (min)" base={c.base.avg_delay_per_trip_min} prop={c.proposal.avg_delay_per_trip_min} unit="min/viaje" />
+      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+        <Card label="Demora total (veh·min)" help={<HelpTip label="demora total" text={GLOSSARY.delay} />}>
+          <Pair base={c.base.total_delay_veh_min} prop={c.proposal.total_delay_veh_min} unit="veh·min en el horizonte simulado" />
+        </Card>
+        <Card label="Cambio en la demora">
+          <div className={`text-xl font-semibold ${c.delta_delay_veh_min <= 0 ? "text-positive" : "text-negative"}`}>{signed(c.delta_delay_veh_min)} veh·min</div>
+          <div className="mt-1 text-sm text-ink-muted">{signed(c.delta_delay_pct)} % frente a la base</div>
+        </Card>
+        <Card label="Cambio en viajes completados">
+          <div className={`text-xl font-semibold ${c.delta_completed_trips >= 0 ? "text-positive" : "text-negative"}`}>{signed(c.delta_completed_trips, 0)}</div>
+          <div className="mt-1 text-xs text-ink-subtle">viajes, propuesta − base</div>
+        </Card>
+        <Card label="Demora media por viaje">
+          <Pair base={c.base.avg_delay_per_trip_min} prop={c.proposal.avg_delay_per_trip_min} unit="min por viaje" />
+        </Card>
       </div>
 
       <PersonHours c={c} />
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <Balance title="Base" r={c.base} />
-        <Balance title="Propuesta" r={c.proposal} />
-      </div>
-
-      <p className="rounded border border-slate-700 bg-slate-900 p-3 text-sm"><strong>Recomendación del modelo:</strong> {c.recommendation}</p>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <caption className="mb-1 text-left text-sm font-semibold">Cola máxima por acceso (veh) <StatusBadge status="supuesto" /></caption>
-          <thead className="text-xs text-slate-400">
-            <tr><th scope="col" className="p-1">Acceso</th><th scope="col">Base red</th><th scope="col">Base externa</th><th scope="col">Prop. red</th><th scope="col">Prop. externa</th><th scope="col">Estado</th></tr>
-          </thead>
-          <tbody>
-            {c.base.link_metrics.map((b) => {
-              const p = propMetrics.get(b.link_id);
-              const a = alertMap.get(b.link_id);
-              const worse = !!a && (a.delta_queue > 0 || a.spillback_worsened);
-              return (
-                <tr key={b.link_id} className={`border-t border-slate-800 tabular-nums ${a ? "bg-red-950/40" : ""}`}>
-                  <th scope="row" className="p-1 font-normal">{b.link_name}{b.is_transversal ? " (transversal)" : ""}</th>
-                  <td>{fmt(b.max_queue_veh, 0)}/{fmt(b.storage_capacity_veh, 0)}</td>
-                  <td>{fmt(b.max_external_queue_veh, 0)}</td>
-                  <td>{p ? `${fmt(p.max_queue_veh, 0)}/${fmt(p.storage_capacity_veh, 0)}` : "—"}</td>
-                  <td>{p ? fmt(p.max_external_queue_veh, 0) : "—"}</td>
-                  <td className={a ? "font-semibold text-red-300" : "text-slate-500"}>{a ? (worse ? "⚠ empeora / se traslada" : "⚠ se traslada") : "sin alerta"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <caption className="mb-1 text-left text-sm font-semibold">Sensibilidad de demanda <StatusBadge status="supuesto" /></caption>
-          <thead className="text-xs text-slate-400">
-            <tr><th scope="col" className="p-1">Carga</th><th scope="col">Demora base</th><th scope="col">Demora prop.</th><th scope="col">Δ %</th><th scope="col">Δ completados</th><th scope="col">Estado</th></tr>
-          </thead>
-          <tbody>
-            {comparisons.map((x, i) => (
-              <tr key={x.demand_label} className={`border-t border-slate-800 tabular-nums ${i === selected ? "bg-slate-800/60" : ""}`}>
-                <th scope="row" className="p-1 font-normal">{x.demand_label}</th>
-                <td>{fmt(x.base.total_delay_veh_min)}</td><td>{fmt(x.proposal.total_delay_veh_min)}</td>
-                <td>{fmt(x.delta_delay_pct)} %</td><td>{x.delta_completed_trips > 0 ? "+" : ""}{fmt(x.delta_completed_trips, 0)}</td>
-                <td className={x.proposal_rejected_for_spillover || x.spillover_alerts.length ? "font-semibold text-red-300" : "text-emerald-300"}>
-                  {x.proposal_rejected_for_spillover ? "rechazada (derrame)" : x.spillover_alerts.length ? "con alertas" : "sin alertas"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <figure className="rounded border border-slate-700 bg-slate-900 p-3">
-        <figcaption className="mb-2 text-sm font-semibold">Demora total por carga (veh·min) <StatusBadge status="supuesto" /></figcaption>
-        <div className="h-64" role="img" aria-label="Barras de demora total base y propuesta por carga">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={delayChart}>
-              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
-              <XAxis dataKey="carga" stroke="#94a3b8" /><YAxis stroke="#94a3b8" />
-              <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #475569" }} formatter={(v) => fmt(Number(v))} />
-              <Legend />
-              <Bar dataKey="Base" fill="#64748b" /><Bar dataKey="Propuesta" fill="#38bdf8" />
-            </BarChart>
-          </ResponsiveContainer>
+      <div>
+        <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold">Balance de viajes <HelpTip label="balance de viajes" text={GLOSSARY.balance} /></h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Balance title="Base" r={c.base} />
+          <Balance title="Propuesta" r={c.proposal} />
         </div>
-      </figure>
+      </div>
 
-      {vpn && vpnChart && (
-        <figure className="rounded border border-slate-700 bg-slate-900 p-3">
-          <figcaption className="mb-2 text-sm font-semibold">
-            Rango VPN por atraso/rediseño ({vpn.currency}) <StatusBadge status={vpn.data_status} />
-          </figcaption>
-          <div className="h-64" role="img" aria-label="Rango de VPN bajo, medio y alto">
+      <p className="rounded-control bg-surface-sunken p-3 text-sm"><strong className="font-semibold">Lectura del modelo:</strong> <span className="text-ink-muted">{c.recommendation}</span></p>
+
+      <div>
+        <h3 className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
+          Cola máxima por acceso (veh) <StatusBadge status="supuesto" /><HelpTip label="spillback" text={GLOSSARY.spillback} />
+        </h3>
+        <div className="overflow-x-auto rounded-control border border-line">
+          <table className="w-full min-w-[34rem] text-left text-sm">
+            <caption className="sr-only">Cola máxima por acceso (veh), base y propuesta</caption>
+            <thead className="bg-surface-sunken text-xs text-ink-muted">
+              <tr><th scope="col" className={th}>Acceso</th><th scope="col" className={`${th} text-right`}>Base red</th><th scope="col" className={`${th} text-right`}>Base externa</th><th scope="col" className={`${th} text-right`}>Prop. red</th><th scope="col" className={`${th} text-right`}>Prop. externa</th><th scope="col" className={th}>Estado</th></tr>
+            </thead>
+            <tbody>
+              {c.base.link_metrics.map((b) => {
+                const p = propMetrics.get(b.link_id);
+                const a = alertMap.get(b.link_id);
+                const worse = !!a && (a.delta_queue > 0 || a.spillback_worsened);
+                return (
+                  <tr key={b.link_id} className={`border-t border-line ${a ? "bg-negative-soft" : ""}`}>
+                    <th scope="row" className={`${td} font-normal`}>{b.link_name}{b.is_transversal ? <span className="text-ink-subtle"> (transversal)</span> : ""}</th>
+                    <td className={`${td} text-right`}>{fmt(b.max_queue_veh, 0)}/{fmt(b.storage_capacity_veh, 0)}</td>
+                    <td className={`${td} text-right`}>{fmt(b.max_external_queue_veh, 0)}</td>
+                    <td className={`${td} text-right`}>{p ? `${fmt(p.max_queue_veh, 0)}/${fmt(p.storage_capacity_veh, 0)}` : "—"}</td>
+                    <td className={`${td} text-right`}>{p ? fmt(p.max_external_queue_veh, 0) : "—"}</td>
+                    <td className={`${td} whitespace-nowrap ${a ? "font-semibold text-negative" : "text-ink-subtle"}`}>{a ? (worse ? "empeora / se traslada" : "se traslada") : "sin alerta"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">Sensibilidad a la demanda <StatusBadge status="supuesto" /></h3>
+        <div className="overflow-x-auto rounded-control border border-line">
+          <table className="w-full min-w-[34rem] text-left text-sm">
+            <caption className="sr-only">Sensibilidad de demanda</caption>
+            <thead className="bg-surface-sunken text-xs text-ink-muted">
+              <tr><th scope="col" className={th}>Carga</th><th scope="col" className={`${th} text-right`}>Demora base</th><th scope="col" className={`${th} text-right`}>Demora prop.</th><th scope="col" className={`${th} text-right`}>Δ %</th><th scope="col" className={`${th} text-right`}>Δ completados</th><th scope="col" className={th}>Estado</th></tr>
+            </thead>
+            <tbody>
+              {comparisons.map((x, i) => (
+                <tr key={x.demand_label} className={`border-t border-line ${i === selected ? "bg-accent-soft/60" : ""}`}>
+                  <th scope="row" className={`${td} font-normal`}>{x.demand_label}</th>
+                  <td className={`${td} text-right`}>{fmt(x.base.total_delay_veh_min)}</td><td className={`${td} text-right`}>{fmt(x.proposal.total_delay_veh_min)}</td>
+                  <td className={`${td} text-right`}>{signed(x.delta_delay_pct)} %</td><td className={`${td} text-right`}>{signed(x.delta_completed_trips, 0)}</td>
+                  <td className={`${td} whitespace-nowrap ${x.proposal_rejected_for_spillover || x.spillover_alerts.length ? "font-semibold text-negative" : "text-positive"}`}>
+                    {x.proposal_rejected_for_spillover ? "rechazada (derrame)" : x.spillover_alerts.length ? "con alertas" : "sin alertas"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid gap-4 2xl:grid-cols-2">
+        <figure className="rounded-control bg-surface-sunken p-3">
+          <figcaption className="mb-2 flex items-center gap-2 text-sm font-semibold">Demora total por carga (veh·min) <StatusBadge status="supuesto" /></figcaption>
+          <div className="h-60" role="img" aria-label="Barras de demora total base y propuesta por carga">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={vpnChart}>
-                <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
-                <XAxis dataKey="escenario" stroke="#94a3b8" /><YAxis stroke="#94a3b8" />
-                <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #475569" }} formatter={(v) => fmt(Number(v), 2)} />
-                <Legend />
-                <ReferenceLine y={vpn.base_npv_musd} stroke="#fbbf24" strokeDasharray="4 4" label={{ value: `VPN base ${fmt(vpn.base_npv_musd, 2)}`, fill: "#fbbf24", fontSize: 11 }} />
-                <ReferenceLine y={0} stroke="#94a3b8" />
-                <Bar dataKey="VPN con atraso" fill="#a78bfa" /><Bar dataKey="Δ vs base" fill="#f87171" />
+              <BarChart data={delayChart}>
+                <CartesianGrid stroke={col.grid} strokeDasharray="3 3" />
+                <XAxis dataKey="carga" stroke={col.axis} tick={{ fill: col.axis, fontSize: 12 }} />
+                <YAxis stroke={col.axis} tick={{ fill: col.axis, fontSize: 12 }} />
+                <Tooltip {...tooltipStyle} formatter={(v) => fmt(Number(v))} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="Base" fill={col.base} radius={[3, 3, 0, 0]} /><Bar dataKey="Propuesta" fill={col.prop} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-xs text-slate-400">{vpn.assumptions_summary}</p>
         </figure>
-      )}
+
+        {vpn && vpnRows && (
+          <figure className="rounded-control bg-surface-sunken p-3" aria-label="Rango VPN">
+            <figcaption className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
+              Rango VPN por atraso o rediseño ({vpn.currency}) <StatusBadge status={vpn.data_status} /><HelpTip label="rango VPN B2B" text={GLOSSARY.vpn} />
+            </figcaption>
+            {/* Lectura numérica fija: el rango se lee sin depender del hover del gráfico. */}
+            <dl className="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4" aria-label="Lectura numérica del VPN">
+              <div className="rounded-control border border-line p-2">
+                <dt className="text-xs text-ink-subtle">VPN base</dt>
+                <dd className="text-lg font-semibold">{fmt(vpn.base_npv_musd, 2)}</dd>
+                <dd className="text-xs text-ink-subtle">{vpn.currency}, sin atraso</dd>
+              </div>
+              {vpnRows.map((r) => (
+                <div key={r.escenario} className="rounded-control border border-line p-2">
+                  <dt className="text-xs text-ink-subtle">{r.escenario}</dt>
+                  <dd className="text-lg font-semibold">{fmt(r["VPN con atraso"], 2)}</dd>
+                  <dd className={`text-xs font-medium ${r["Δ vs base"] < 0 ? "text-negative" : "text-positive"}`}>Δ {signed(r["Δ vs base"], 2)} {vpn.currency}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="h-48" role="img" aria-label="Rango de VPN bajo, medio y alto">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={vpnRows}>
+                  <CartesianGrid stroke={col.grid} strokeDasharray="3 3" />
+                  <XAxis dataKey="escenario" stroke={col.axis} tick={{ fill: col.axis, fontSize: 12 }} />
+                  <YAxis stroke={col.axis} tick={{ fill: col.axis, fontSize: 12 }} />
+                  <Tooltip {...tooltipStyle} formatter={(v) => fmt(Number(v), 2)} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <ReferenceLine y={vpn.base_npv_musd} stroke={col.ref} strokeDasharray="4 4" label={{ value: `VPN base ${fmt(vpn.base_npv_musd, 2)}`, fill: col.ref, fontSize: 11 }} />
+                  <ReferenceLine y={0} stroke={col.axis} />
+                  <Bar dataKey="VPN con atraso" fill={col.prop} radius={[3, 3, 0, 0]} /><Bar dataKey="Δ vs base" fill={col.delta} radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="mt-2 text-xs text-ink-muted">{vpn.assumptions_summary}</p>
+          </figure>
+        )}
+      </div>
     </section>
   );
 }

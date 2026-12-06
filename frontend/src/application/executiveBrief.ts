@@ -164,6 +164,16 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
       return [CONTEXT_LAYER_LABEL[k], st.layer.name, fmt(st.layer.fc.features.length, 0), m.status ?? "no informado",
         m.source_url ? `${m.source_name ?? ""} — ${m.source_url}` : (m.source_name ?? "no informada"), m.fetched_at ?? "no informado"];
     }) });
+  const stopSt = i.layers?.stops;
+  const card = stopSt?.status === "ready" ? stopSt.layer.stop : null;
+  if (stopSt?.status === "ready" && card) {
+    const m = stopSt.layer.meta;
+    const asOf = typeof m.as_of === "string" ? ` · al ${m.as_of.slice(0, 10)}` : "";
+    b.push({ k: "p", text: `Paradero ${card.code} · ${card.name} (${m.status ?? "estado no informado"}${asOf}): ` +
+      `${card.routes.length} recorridos — ${card.routes.map((r) => (r.longName ? `${r.code} (${r.longName})` : r.code)).join(", ")}.` +
+      (card.nearby ? ` ${card.nearby.count} paraderos en ${card.nearby.radiusM ?? "?"} m de ${card.nearby.reference ?? "la referencia"}.` : "") +
+      ` Fuente: ${m.source_name ?? "no informada"}${m.source_url ? ` — ${m.source_url}` : ""}. Oferta publicada de recorridos; no es aforo de pasajeros.` });
+  }
 
   // 5. VPN
   b.push({ k: "h", level: 2, text: "5. Riesgo regulatorio · rango VPN B2B" });
@@ -246,7 +256,7 @@ body{font:14px/1.45 system-ui,sans-serif;color:#0f172a;max-width:960px;margin:2r
 h1{font-size:1.6rem;border-bottom:2px solid #0f172a;padding-bottom:.3rem}h2{font-size:1.2rem;margin-top:1.8rem;border-bottom:1px solid #cbd5e1}
 h3{font-size:1rem;margin-top:1.1rem}table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:12.5px;font-variant-numeric:tabular-nums}
 th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}th{background:#f1f5f9}
-p.alert{color:#991b1b;font-weight:600}p.ok{color:#166534}p.note{background:#fef9c3;border-left:4px solid #ca8a04;padding:.5rem .75rem}
+p.alert{color:#991b1b;font-weight:600}p.ok{color:#166534}p.note{background:#fef9c3;border:1px solid #eab308;border-radius:6px;padding:.5rem .75rem}
 a{color:#0369a1;word-break:break-all}
 @media print{body{margin:0;max-width:none}h2{break-after:avoid}table,tr{break-inside:avoid}}
 </style></head><body>

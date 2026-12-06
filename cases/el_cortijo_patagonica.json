@@ -8,21 +8,41 @@
     "id": "net_el_cortijo_conchali",
     "name": "Entorno Centro de Empresas El Cortijo · Caletera Vespucio Norte",
     "city": "Conchalí, Santiago",
-    "center": [-70.6968, -33.3735],
+    "center": [
+      -70.6995,
+      -33.3688
+    ],
     "intersections": [
       {
         "id": "int_acceso_cortijo",
         "name": "Caletera Américo Vespucio Norte · Acceso El Cortijo",
-        "location": [-70.6968, -33.3735],
-        "incoming_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_salida_in"],
-        "outgoing_link_ids": ["lk_caletera_tramo_enlace", "lk_cortijo_ingreso_out"]
+        "location": [
+          -70.700944,
+          -33.367421
+        ],
+        "incoming_link_ids": [
+          "lk_vespucio_caletera_in",
+          "lk_cortijo_salida_in"
+        ],
+        "outgoing_link_ids": [
+          "lk_caletera_tramo_enlace",
+          "lk_cortijo_ingreso_out"
+        ]
       },
       {
         "id": "int_panamericana_enlace",
         "name": "Enlace Panamericana Norte / Transversal Local Conchalí",
-        "location": [-70.6934, -33.3732],
-        "incoming_link_ids": ["lk_caletera_tramo_enlace", "lk_transversal_conchali_in"],
-        "outgoing_link_ids": ["lk_panamericana_salida_out"]
+        "location": [
+          -70.699814,
+          -33.367974
+        ],
+        "incoming_link_ids": [
+          "lk_caletera_tramo_enlace",
+          "lk_transversal_conchali_in"
+        ],
+        "outgoing_link_ids": [
+          "lk_panamericana_salida_out"
+        ]
       }
     ],
     "links": [
@@ -36,8 +56,92 @@
         "storage_capacity_veh": 30,
         "saturation_flow_vph": 3200,
         "free_flow_speed_kmh": 45,
-        "allowed_turns": ["straight", "right"],
-        "coordinates": [[-70.7002, -33.3737], [-70.6968, -33.3735]],
+        "allowed_turns": [
+          "straight",
+          "right"
+        ],
+        "coordinates": [
+          [
+            -70.703445,
+            -33.368414
+          ],
+          [
+            -70.702171,
+            -33.367506
+          ],
+          [
+            -70.702098,
+            -33.367459
+          ],
+          [
+            -70.702039,
+            -33.367427
+          ],
+          [
+            -70.701986,
+            -33.367398
+          ],
+          [
+            -70.701925,
+            -33.36737
+          ],
+          [
+            -70.701858,
+            -33.367344
+          ],
+          [
+            -70.701781,
+            -33.367321
+          ],
+          [
+            -70.701721,
+            -33.367309
+          ],
+          [
+            -70.70165,
+            -33.3673
+          ],
+          [
+            -70.701583,
+            -33.367292
+          ],
+          [
+            -70.701524,
+            -33.36729
+          ],
+          [
+            -70.701458,
+            -33.367292
+          ],
+          [
+            -70.701406,
+            -33.367294
+          ],
+          [
+            -70.701347,
+            -33.367301
+          ],
+          [
+            -70.701295,
+            -33.36731
+          ],
+          [
+            -70.701245,
+            -33.367321
+          ],
+          [
+            -70.70119,
+            -33.367334
+          ],
+          [
+            -70.701145,
+            -33.367349
+          ],
+          [
+            -70.700944,
+            -33.367421
+          ]
+        ],
         "is_external_entry": true,
         "is_transversal": false,
         "data_status": "supuesto"
@@ -52,8 +156,56 @@
         "storage_capacity_veh": 22,
         "saturation_flow_vph": 2400,
         "free_flow_speed_kmh": 25,
-        "allowed_turns": ["right", "straight"],
-        "coordinates": [[-70.6969, -33.3752], [-70.6968, -33.3735]],
+        "allowed_turns": [
+          "right",
+          "straight"
+        ],
+        "coordinates": [
+          [
+            -70.693451,
+            -33.378748
+          ],
+          [
+            -70.692837,
+            -33.378702
+          ],
+          [
+            -70.692333,
+            -33.378664
+          ],
+          [
+            -70.692022,
+            -33.378641
+          ],
+          [
+            -70.691741,
+            -33.37862
+          ],
+          [
+            -70.691203,
+            -33.37858
+          ],
+          [
+            -70.691127,
+            -33.378574
+          ],
+          [
+            -70.690656,
+            -33.378555
+          ],
+          [
+            -70.690287,
+            -33.37854
+          ],
+          [
+            -70.690082,
+            -33.378532
+          ],
+          [
+            -70.689765,
+            -33.378518
+          ]
+        ],
         "is_external_entry": true,
         "is_transversal": true,
         "data_status": "supuesto"
@@ -68,8 +220,64 @@
         "storage_capacity_veh": 28,
         "saturation_flow_vph": 3200,
         "free_flow_speed_kmh": 40,
-        "allowed_turns": ["straight", "right"],
-        "coordinates": [[-70.6968, -33.3735], [-70.6934, -33.3732]],
+        "allowed_turns": [
+          "straight",
+          "right"
+        ],
+        "coordinates": [
+          [
+            -70.700944,
+            -33.367421
+          ],
+          [
+            -70.700835,
+            -33.367461
+          ],
+          [
+            -70.700583,
+            -33.367549
+          ],
+          [
+            -70.700429,
+            -33.367607
+          ],
+          [
+            -70.700335,
+            -33.367645
+          ],
+          [
+            -70.700272,
+            -33.367674
+          ],
+          [
+            -70.700214,
+            -33.367701
+          ],
+          [
+            -70.700168,
+            -33.367728
+          ],
+          [
+            -70.700115,
+            -33.367757
+          ],
+          [
+            -70.700069,
+            -33.367784
+          ],
+          [
+            -70.700019,
+            -33.367817
+          ],
+          [
+            -70.699953,
+            -33.367863
+          ],
+          [
+            -70.699814,
+            -33.367974
+          ]
+        ],
         "is_external_entry": false,
         "is_transversal": false,
         "data_status": "supuesto"
@@ -84,8 +292,71 @@
         "storage_capacity_veh": 24,
         "saturation_flow_vph": 2400,
         "free_flow_speed_kmh": 25,
-        "allowed_turns": ["exit"],
-        "coordinates": [[-70.6968, -33.3735], [-70.6962, -33.3750]],
+        "allowed_turns": [
+          "exit"
+        ],
+        "coordinates": [
+          [
+            -70.702137,
+            -33.367025
+          ],
+          [
+            -70.701725,
+            -33.366737
+          ],
+          [
+            -70.701574,
+            -33.366637
+          ],
+          [
+            -70.701455,
+            -33.366563
+          ],
+          [
+            -70.701379,
+            -33.366517
+          ],
+          [
+            -70.701304,
+            -33.366475
+          ],
+          [
+            -70.701227,
+            -33.366433
+          ],
+          [
+            -70.701136,
+            -33.366387
+          ],
+          [
+            -70.701028,
+            -33.366333
+          ],
+          [
+            -70.700934,
+            -33.366289
+          ],
+          [
+            -70.700858,
+            -33.366255
+          ],
+          [
+            -70.700756,
+            -33.366211
+          ],
+          [
+            -70.700669,
+            -33.366174
+          ],
+          [
+            -70.700563,
+            -33.366135
+          ],
+          [
+            -70.700453,
+            -33.366096
+          ]
+        ],
         "is_external_entry": false,
         "is_transversal": true,
         "data_status": "supuesto"
@@ -100,8 +371,148 @@
         "storage_capacity_veh": 22,
         "saturation_flow_vph": 2800,
         "free_flow_speed_kmh": 35,
-        "allowed_turns": ["straight", "right"],
-        "coordinates": [[-70.6932, -33.3751], [-70.6934, -33.3732]],
+        "allowed_turns": [
+          "straight",
+          "right"
+        ],
+        "coordinates": [
+          [
+            -70.702146,
+            -33.365603
+          ],
+          [
+            -70.702111,
+            -33.365744
+          ],
+          [
+            -70.702022,
+            -33.366078
+          ],
+          [
+            -70.701967,
+            -33.366287
+          ],
+          [
+            -70.701945,
+            -33.366367
+          ],
+          [
+            -70.701931,
+            -33.366413
+          ],
+          [
+            -70.701906,
+            -33.366476
+          ],
+          [
+            -70.701888,
+            -33.36652
+          ],
+          [
+            -70.701855,
+            -33.366587
+          ],
+          [
+            -70.701816,
+            -33.366662
+          ],
+          [
+            -70.701776,
+            -33.366731
+          ],
+          [
+            -70.701732,
+            -33.366786
+          ],
+          [
+            -70.70156,
+            -33.366981
+          ],
+          [
+            -70.701487,
+            -33.367053
+          ],
+          [
+            -70.70144,
+            -33.367093
+          ],
+          [
+            -70.701394,
+            -33.367128
+          ],
+          [
+            -70.701351,
+            -33.367154
+          ],
+          [
+            -70.701297,
+            -33.367181
+          ],
+          [
+            -70.701144,
+            -33.367236
+          ],
+          [
+            -70.700998,
+            -33.367289
+          ],
+          [
+            -70.700636,
+            -33.367415
+          ],
+          [
+            -70.70056,
+            -33.367444
+          ],
+          [
+            -70.700482,
+            -33.367475
+          ],
+          [
+            -70.700404,
+            -33.36751
+          ],
+          [
+            -70.700335,
+            -33.367546
+          ],
+          [
+            -70.700267,
+            -33.367585
+          ],
+          [
+            -70.700203,
+            -33.367624
+          ],
+          [
+            -70.700135,
+            -33.367669
+          ],
+          [
+            -70.700097,
+            -33.367696
+          ],
+          [
+            -70.700041,
+            -33.367738
+          ],
+          [
+            -70.699998,
+            -33.367776
+          ],
+          [
+            -70.699961,
+            -33.367812
+          ],
+          [
+            -70.69991,
+            -33.367866
+          ],
+          [
+            -70.699814,
+            -33.367974
+          ]
+        ],
         "is_external_entry": true,
         "is_transversal": true,
         "data_status": "supuesto"
@@ -116,8 +527,79 @@
         "storage_capacity_veh": 42,
         "saturation_flow_vph": 4500,
         "free_flow_speed_kmh": 50,
-        "allowed_turns": ["exit"],
-        "coordinates": [[-70.6934, -33.3732], [-70.6902, -33.3728]],
+        "allowed_turns": [
+          "exit"
+        ],
+        "coordinates": [
+          [
+            -70.699814,
+            -33.367974
+          ],
+          [
+            -70.699754,
+            -33.368047
+          ],
+          [
+            -70.699708,
+            -33.368104
+          ],
+          [
+            -70.699678,
+            -33.368146
+          ],
+          [
+            -70.699648,
+            -33.368192
+          ],
+          [
+            -70.699621,
+            -33.368233
+          ],
+          [
+            -70.699595,
+            -33.368282
+          ],
+          [
+            -70.699546,
+            -33.368385
+          ],
+          [
+            -70.699502,
+            -33.368476
+          ],
+          [
+            -70.699439,
+            -33.368606
+          ],
+          [
+            -70.699348,
+            -33.368823
+          ],
+          [
+            -70.698663,
+            -33.370367
+          ],
+          [
+            -70.698094,
+            -33.37158
+          ],
+          [
+            -70.697667,
+            -33.372527
+          ],
+          [
+            -70.696823,
+            -33.37441
+          ],
+          [
+            -70.696782,
+            -33.374502
+          ],
+          [
+            -70.69674,
+            -33.374596
+          ]
+        ],
         "is_external_entry": false,
         "is_transversal": false,
         "data_status": "supuesto"
@@ -139,7 +621,9 @@
           "green_s": 40,
           "yellow_s": 3,
           "all_red_s": 2,
-          "served_link_ids": ["lk_vespucio_caletera_in"],
+          "served_link_ids": [
+            "lk_vespucio_caletera_in"
+          ],
           "pedestrian_phase": false
         },
         {
@@ -148,7 +632,9 @@
           "green_s": 40,
           "yellow_s": 3,
           "all_red_s": 2,
-          "served_link_ids": ["lk_cortijo_salida_in"],
+          "served_link_ids": [
+            "lk_cortijo_salida_in"
+          ],
           "pedestrian_phase": false
         }
       ]
@@ -167,7 +653,9 @@
           "green_s": 42,
           "yellow_s": 3,
           "all_red_s": 2,
-          "served_link_ids": ["lk_caletera_tramo_enlace"],
+          "served_link_ids": [
+            "lk_caletera_tramo_enlace"
+          ],
           "pedestrian_phase": false
         },
         {
@@ -176,7 +664,9 @@
           "green_s": 38,
           "yellow_s": 3,
           "all_red_s": 2,
-          "served_link_ids": ["lk_transversal_conchali_in"],
+          "served_link_ids": [
+            "lk_transversal_conchali_in"
+          ],
           "pedestrian_phase": false
         }
       ]
@@ -187,10 +677,26 @@
     "name": "Coordinación de salida El Cortijo + protección de caletera Vespucio Norte",
     "summary": "Sincronizar desfase del enlace Panamericana Norte (offset 85 s, despeje anticipado del tramo intermedio) y ajustar reparto de verde para evitar que la cola retroceda hacia la caletera de Vespucio Norte, comprobando si traslada fila a la transversal local.",
     "signal_overrides": [
-      { "intersection_id": "int_acceso_cortijo", "phase_id": "ph_vespucio_caletera", "green_s": 46 },
-      { "intersection_id": "int_acceso_cortijo", "phase_id": "ph_cortijo_salida", "green_s": 34 },
-      { "intersection_id": "int_panamericana_enlace", "phase_id": "ph_caletera_recepcion", "green_s": 52 },
-      { "intersection_id": "int_panamericana_enlace", "phase_id": "ph_transversal_local", "green_s": 28 }
+      {
+        "intersection_id": "int_acceso_cortijo",
+        "phase_id": "ph_vespucio_caletera",
+        "green_s": 46
+      },
+      {
+        "intersection_id": "int_acceso_cortijo",
+        "phase_id": "ph_cortijo_salida",
+        "green_s": 34
+      },
+      {
+        "intersection_id": "int_panamericana_enlace",
+        "phase_id": "ph_caletera_recepcion",
+        "green_s": 52
+      },
+      {
+        "intersection_id": "int_panamericana_enlace",
+        "phase_id": "ph_transversal_local",
+        "green_s": 28
+      }
     ],
     "lane_overrides": [],
     "offset_overrides": {
@@ -218,14 +724,82 @@
       "data_status": "supuesto",
       "notes": "Escenario sintético fuera de punta mezclando autos y camiones de distribución.",
       "route_flows": [
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 880, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 140, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 240, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 90, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 310, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 130, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 80, "mode": "camion", "occupancy": 1.1 }
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 880,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 140,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_cortijo_ingreso_out"
+          ],
+          "vehicles_per_hour": 240,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_cortijo_ingreso_out"
+          ],
+          "vehicles_per_hour": 90,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_cortijo_salida_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 310,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_cortijo_salida_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 130,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_transversal_conchali_in",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 520,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_transversal_conchali_in",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 80,
+          "mode": "camion",
+          "occupancy": 1.1
+        }
       ]
     },
     {
@@ -237,14 +811,82 @@
       "data_status": "supuesto",
       "notes": "Escenario sintético central de punta operativa en parque empresarial y carga.",
       "route_flows": [
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 880, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 140, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 240, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 90, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 310, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 130, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 80, "mode": "camion", "occupancy": 1.1 }
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 880,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 140,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_cortijo_ingreso_out"
+          ],
+          "vehicles_per_hour": 240,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_cortijo_ingreso_out"
+          ],
+          "vehicles_per_hour": 90,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_cortijo_salida_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 310,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_cortijo_salida_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 130,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_transversal_conchali_in",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 520,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_transversal_conchali_in",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 80,
+          "mode": "camion",
+          "occupancy": 1.1
+        }
       ]
     },
     {
@@ -256,14 +898,82 @@
       "data_status": "supuesto",
       "notes": "Escenario sintético de pico comercial/logístico para evaluar retroceso a caletera Vespucio Norte y traslado a transversal.",
       "route_flows": [
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 880, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 140, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 240, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 90, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 310, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 130, "mode": "camion", "occupancy": 1.1 },
-        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
-        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 80, "mode": "camion", "occupancy": 1.1 }
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 880,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 140,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_cortijo_ingreso_out"
+          ],
+          "vehicles_per_hour": 240,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_vespucio_caletera_in",
+            "lk_cortijo_ingreso_out"
+          ],
+          "vehicles_per_hour": 90,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_cortijo_salida_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 310,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_cortijo_salida_in",
+            "lk_caletera_tramo_enlace",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 130,
+          "mode": "camion",
+          "occupancy": 1.1
+        },
+        {
+          "path_link_ids": [
+            "lk_transversal_conchali_in",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 520,
+          "mode": "auto",
+          "occupancy": 1.3
+        },
+        {
+          "path_link_ids": [
+            "lk_transversal_conchali_in",
+            "lk_panamericana_salida_out"
+          ],
+          "vehicles_per_hour": 80,
+          "mode": "camion",
+          "occupancy": 1.1
+        }
       ]
     }
   ],
