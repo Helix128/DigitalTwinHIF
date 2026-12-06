@@ -11,6 +11,9 @@ import type { FeatureCollection } from "geojson";
 import type { Network } from "../../domain/types";
 import { LOCAL_STYLE, REMOTE_STYLE, type MapFrame } from "./mapData";
 import { flowPalette, type FlowPalette } from "./flow/colors";
+import { CityController } from "./city3d/controller";
+import type { CityScene } from "../../application/osm/osmCity";
+import { SIMULATION_STATUS } from "../../application/labels";
 import { CONTEXT_LAYER_KEYS, CONTEXT_LAYER_LABEL, type ContextLayerKey } from "../../application/contextLayers";
 
 /** Capas contextuales de Pass 1 (GET /api/cases/{id}/layers/{name}); null/undefined ⇒ sin datos. */
@@ -35,7 +38,12 @@ interface Props {
   buildingsGeoJson?: ContextGeoJson; censoGeoJson?: ContextGeoJson; busRoutesGeoJson?: ContextGeoJson; waysGeoJson?: ContextGeoJson;
   stopsGeoJson?: ContextGeoJson; redCoverageGeoJson?: ContextGeoJson;
   contextVisible?: ContextVisibility;
+  /** Vista «Ciudad 2.5D»: inclinación, extrusión de edificios y capa three (autos, árboles, semáforos). */
+  view3d?: boolean; city?: CityScene;
 }
+
+/** Inclinación de la vista 2.5D (grados). */
+export const CITY_PITCH = 55;
 
 const SRC = ["links", "queues", "nodes", "ext", "particles"] as const;
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -114,12 +122,13 @@ function featureTipNode(layer: "links" | "nodes", p: Record<string, unknown>): H
     line("Alerta en el horizonte (máximos de la corrida)", "font-weight:600;margin-top:4px");
     line(String(p.horizonText ?? ""), "color:var(--ink-muted);font-size:12px");
   }
-  line("Proyección del modelo (supuesto)", "color:var(--ink-muted);font-style:italic");
+  line(`${SIMULATION_STATUS} (salida del modelo)`, "color:var(--ink-muted);font-style:italic");
   return el;
 }
 
+/** Color por ESTADO del instante (contrato linkState): libre / medio / derrame. Sin estado ("n/d", sin timeline) ⇒ neutro, nunca rojo. */
 const ramp = (pal: FlowPalette): ExpressionSpecification =>
-  ["interpolate", ["linear"], ["get", "ratio"], 0, pal.ok, 0.5, pal.warn, 1, pal.bad];
+  ["match", ["get", "level"], "libre", pal.ok, "medio", pal.warn, "derrame", pal.bad, pal.neutral];
 
 /** Genera un icono 2× DPR en canvas sin depender de sprites remotos (funciona también offline). */
 function makeIcon(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void): { width: number; height: number; data: Uint8ClampedArray } {
@@ -349,6 +358,9 @@ export function ScenarioMap(props: Props) {
   const cb = useRef({ onReady: props.onReady, onUserMove: props.onUserMove, onHoverLink: props.onHoverLink, onSelectLink: props.onSelectLink });
   cb.current = { onReady: props.onReady, onUserMove: props.onUserMove, onHoverLink: props.onHoverLink, onSelectLink: props.onSelectLink };
   const reduced = usePrefersReducedMotion();
+  const cityRef = useRef<CityController | null>(null);
+  const view3dRef = useRef(!!props.view3d);
+  view3dRef.current = !!props.view3d;
 
   const push = (map: MlMap) => {
     if (!map.getSource("links")) return;
@@ -383,6 +395,8 @@ export function ScenarioMap(props: Props) {
       center: [network.center.lon, network.center.lat], zoom: 15.2, attributionControl: { compact: true },
     });
     mapRef.current = map;
+    const city = new CityController(map, { lon: network.center.lon, lat: network.center.lat });
+    cityRef.current = city;
     // Fallback offline solo si el estilo remoto NO llegó a cargar: un 404 de tile/glyph posterior no borra el mapa base.
     let fellBack = false, styleReady = false;
     const fallback = () => { if (fellBack || styleReady) return; fellBack = true; map.setStyle(LOCAL_STYLE); };
@@ -390,6 +404,8 @@ export function ScenarioMap(props: Props) {
     map.on("error", fallback);
     map.on("style.load", () => {
       styleReady = true; lastPushed.delete(map); ensureLayers(map, fellBack); push(map); pushContext(map); applyHighlight(map, hiRef.current);
+      if (map.getLayer("particles")) map.setLayoutProperty("particles", "visibility", view3dRef.current ? "none" : "visible");
+      cityRef.current?.onStyle();
     });
     map.on("click", "ctx-stops-circle", (e: MapLayerMouseEvent) => {
       const f = e.features?.[0];
@@ -442,7 +458,7 @@ export function ScenarioMap(props: Props) {
     cb.current.onReady?.(map);
     return () => {
       ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(tickRaf);
-      window.clearTimeout(timer); map.remove(); mapRef.current = null;
+      window.clearTimeout(timer); city.dispose(); cityRef.current = null; map.remove(); mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [network.id]);
@@ -463,6 +479,21 @@ export function ScenarioMap(props: Props) {
     return () => { window.clearInterval(blink); setOpacity(0.55); };
   }, [reduced]);
   useEffect(() => { if (mapRef.current) applyHighlight(mapRef.current, highlightId); }, [highlightId]);
+  // Vista 2.5D: inclina (sin animar con movimiento reducido), enciende la capa y oculta las flechas 2D de partículas.
+  const view3d = !!props.view3d;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    cityRef.current?.setEnabled(view3d);
+    if (map.getLayer("particles")) map.setLayoutProperty("particles", "visibility", view3d ? "none" : "visible");
+    const pitch = view3d ? CITY_PITCH : 0;
+    if (Math.abs(map.getPitch() - pitch) < 0.5) return;
+    if (reduced) map.jumpTo({ pitch }); else map.easeTo({ pitch, duration: 600 });
+  }, [view3d, reduced]);
+  useEffect(() => { cityRef.current?.setMotion(!reduced); }, [reduced]);
+  useEffect(() => { if (props.city) cityRef.current?.setScene(props.city); }, [props.city, view3d]);
+  useEffect(() => { cityRef.current?.setStops(stopsGeoJson); }, [stopsGeoJson, view3d]);
+  useEffect(() => { cityRef.current?.setFrame(frame); }, [frame, view3d]);
   useEffect(() => { if (mapRef.current) pushContext(mapRef.current); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson,
@@ -483,6 +514,11 @@ export function ScenarioMap(props: Props) {
             utilidades de Tailwind 4 (en @layer) → `absolute inset-0` quedaba anulado y el mapa medía 0 px de alto. */}
         <div ref={box} style={{ position: "absolute", inset: 0 }} />
         <div ref={edgeRef} aria-hidden className="pointer-events-none absolute inset-0 z-10" />
+        {view3d && (
+          <p className="pointer-events-none absolute bottom-1 left-1 z-10 rounded-control bg-surface/85 px-1.5 py-0.5 text-2xs text-ink-muted">
+            © colaboradores de OpenStreetMap (ODbL)
+          </p>
+        )}
       </div>
     </figure>
   );

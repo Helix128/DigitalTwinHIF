@@ -11,9 +11,18 @@ import type { LayerMetadata } from "../../domain/types";
 import { cleanSource, host } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
+import { progressLabel, useOsmCity } from "../../application/osm/useOsmCity";
+import { SIMULATION_STATUS } from "../../application/labels";
+import { BUILDING_TONES } from "./city3d/extrusion";
 import { CONTEXT_LAYERS, ScenarioMap, type ContextGeoJson, type ContextLayerKey, type ContextVisibility } from "./ScenarioMap";
 
 type Mode = "side" | "toggle";
+type View = "flat" | "city";
+const LS_VIEW = "remus.map.view", LS_LAYOUT = "remus.map.layout";
+function stored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try { const v = localStorage.getItem(key); return allowed.includes(v as T) ? (v as T) : fallback; } catch { return fallback; }
+}
+function persist(key: string, v: string) { try { localStorage.setItem(key, v); } catch { /* almacenamiento no disponible */ } }
 interface Props {
   network: Network; comparison: ComparisonResult | null; simulating?: boolean;
   /** Capas Pass 1: null/undefined ⇒ toggle deshabilitado (motivo según `layerStatus`). */
@@ -33,11 +42,23 @@ interface Props {
   onSelectLink?: (id: string | null) => void;
   /** Se invoca al cambiar la muestra vigente del reloj (no a cada cuadro): `tS` = reloj (s), `horizonS` = horizonte de la corrida (s). */
   onClockChange?: (tS: number, horizonS: number) => void;
+  /** Integridad de la comparación (AppState.integrity.valid): con false el reproductor no emite hitos comparativos. */
+  comparisonValid?: boolean;
+  /** «Ampliar mapa»: el contenedor colapsa los paneles laterales (y los restaura). Si se omite, no hay botón. */
+  onToggleFocus?: () => void;
+  /** Estado del foco si el contenedor lo conoce; si se omite, el botón lleva su propio estado visual. */
+  focused?: boolean;
 }
 
 export function ComparisonMap(props: Props) {
   const { network, comparison, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson, layerStatus, highlightId, onHoverLink } = props;
-  const [mode, setMode] = useState<Mode>(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "toggle" : "side"));
+  const [mode, setModeState] = useState<Mode>(() => stored<Mode>(LS_LAYOUT, ["side", "toggle"], typeof window !== "undefined" && window.innerWidth < 640 ? "toggle" : "side"));
+  const setMode = (m: Mode) => { setModeState(m); persist(LS_LAYOUT, m); };
+  const [view, setViewState] = useState<View>(() => stored<View>(LS_VIEW, ["flat", "city"], "flat"));
+  const setView = (v: View) => { setViewState(v); persist(LS_VIEW, v); };
+  const [focusLocal, setFocusLocal] = useState(false);
+  const focused = props.focused ?? focusLocal;
+  const osm = useOsmCity({ network, enabled: view === "city", fallbackBuildings: buildingsGeoJson });
   const { contextVisible: ctxVisible, onContextVisibleChange: setCtxVisible } = props;
   const effectiveRedCoverageGeoJson = useMemo<ContextGeoJson>(() => {
     if (redCoverageGeoJson !== undefined) return redCoverageGeoJson;
@@ -115,7 +136,7 @@ export function ComparisonMap(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [mode, show]);
 
-  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson: effectiveRedCoverageGeoJson, contextVisible: ctxVisible, highlightId: highlightId ?? selectedLink ?? null, onHoverLink, onSelectLink: (id: string) => selectLink(id === selectedLink ? null : id) };
+  const layerProps = { view3d: view === "city", city: osm.scene, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson: effectiveRedCoverageGeoJson, contextVisible: ctxVisible, highlightId: highlightId ?? selectedLink ?? null, onHoverLink, onSelectLink: (id: string) => selectLink(id === selectedLink ? null : id) };
   const visibleSources = CONTEXT_LAYERS.filter(({ key }) => ctxData[key] && ctxVisible[key])
     .map(({ key, label }) => ({ key, label, st: layerStatus?.[key] }));
   const mapCell = "min-h-0 min-w-0";
@@ -124,9 +145,14 @@ export function ComparisonMap(props: Props) {
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-1.5 text-sm">
         {props.panelControls}
-        <div role="group" aria-label="Modo de vista" className="seg">
+        <div role="group" aria-label="Tipo de vista" className="seg">
+          {(["flat", "city"] as const).map((v) => (
+            <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}>{v === "flat" ? "Plano 2D" : "Ciudad 2.5D"}</button>
+          ))}
+        </div>
+        <div role="group" aria-label="Disposición de los mapas" className="seg">
           {(["side", "toggle"] as const).map((m) => (
-            <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}>{m === "side" ? "Lado a lado" : "Alternar"}</button>
+            <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}>{m === "side" ? "Lado a lado" : "Una vista"}</button>
           ))}
         </div>
         {mode === "toggle" && (
@@ -142,7 +168,14 @@ export function ComparisonMap(props: Props) {
             <LayerToggles ctxData={ctxData} ctxVisible={ctxVisible} setCtxVisible={setCtxVisible} layerStatus={layerStatus} />
           </div>
         </details>
-        <span className="ml-auto hidden text-2xs text-ink-subtle sm:inline">Proyección del modelo (supuesto), no medición</span>
+        {view === "city" && osm.progress.phase !== "idle" && (
+          <span role="status" aria-live="polite" className="text-2xs tabular-nums text-ink-muted">{progressLabel(osm.progress)}</span>
+        )}
+        {props.onToggleFocus && (
+          <button type="button" className="btn btn-secondary btn-sm" aria-pressed={focused}
+            onClick={() => { setFocusLocal((f) => !f); props.onToggleFocus?.(); }}>Ampliar mapa</button>
+        )}
+        <span className="ml-auto hidden text-2xs text-ink-subtle sm:inline">{SIMULATION_STATUS} (salida del modelo), no medición</span>
       </div>
 
       {/* Árbol estable (mismos wrappers en ambos modos): cambiar de modo solo cambia clases, nunca remonta MapLibre. */}
@@ -159,7 +192,7 @@ export function ComparisonMap(props: Props) {
 
       {/* Reproductor inferior del escenario; sincronizado a ambos mapas. */}
       <div className="shrink-0 border-t border-line px-3 py-2">
-        <FlowPlayer comparison={comparison} network={network} playback={playback} status={!comparison ? "idle" : hasTl ? "ready" : "static"}
+        <FlowPlayer comparison={comparison} network={network} playback={playback} comparisonValid={props.comparisonValid ?? true} status={!comparison ? "idle" : hasTl ? "ready" : "static"}
           selectedEventId={eventSel} onSelectEvent={setEventSel} />
         {comparison && hasTl && (
           <div className="mt-2 space-y-2 border-t border-line pt-2">
@@ -171,7 +204,7 @@ export function ComparisonMap(props: Props) {
       </div>
 
       <div className="shrink-0 space-y-1.5 border-t border-line px-3 py-2">
-        <MapLegend />
+        <MapLegend view3d={view === "city"} osmLabel={view === "city" ? progressLabel(osm.progress) : ""} />
         {props.footer}
         <div className="hidden space-y-1.5 sm:block">
         {stop?.card && <StopCardView card={stop.card} meta={stop.meta} />}
@@ -214,7 +247,7 @@ function LayerToggles({ ctxData, ctxVisible, setCtxVisible, layerStatus }: {
         const on = available && !!ctxVisible[key];
         return (
           <label key={key} title={available ? (meta ? `${meta.source_name ?? st?.status} · ${meta.status ?? "estado no informado"}` : undefined) : why}
-            className={`flex min-h-7 items-center gap-1.5 rounded-control border px-2 transition-colors ${available
+            className={`flex min-h-7 items-center gap-1.5 rounded-control border px-2 ${available
               ? `cursor-pointer ${on ? "border-accent/50 bg-accent-soft text-ink" : "border-line-strong bg-surface-elevated text-ink-muted hover:bg-surface-hover"}`
               : "cursor-not-allowed border-line text-ink-subtle"}`}>
             <input type="checkbox" disabled={!available} checked={on}
@@ -271,15 +304,15 @@ const Swatch = ({ className = "", style }: { className?: string; style?: CSSProp
  * Convenciones de la lámina: leyenda permanente bajo los lienzos (nunca encima: no tapa el mapa a 1280×720).
  * Explica estado vial, sentidos de circulación (único vs doble sentido) e infraestructura.
  */
-function MapLegend() {
+function MapLegend({ view3d, osmLabel }: { view3d: boolean; osmLabel: string }) {
   return (
     <details role="group" aria-label="Leyenda del mapa" className="text-[0.8125rem] text-ink-muted">
       <summary className="flex w-full cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted hover:text-ink">
         <span className="label font-semibold text-ink">Leyenda y simbología</span>
         <span aria-hidden className="inline-flex items-center gap-2 text-2xs text-ink-subtle">
           <span className="inline-flex items-center gap-1">
-            <span className="inline-block h-1.5 w-10 rounded-full" style={{ background: "linear-gradient(90deg,var(--positive),var(--warning) 50%,var(--negative))" }} />
-            0–100%
+            <span className="inline-block h-1.5 w-3 rounded-full bg-positive" /><span className="inline-block h-1.5 w-3 rounded-full bg-warning" /><span className="inline-block h-1.5 w-3 rounded-full bg-negative" />
+            libre · congestión · derrame
           </span>
           <span className="inline-flex items-center gap-1">
             <svg width="20" height="10" viewBox="0 0 20 10"><line x1="1" y1="5" x2="19" y2="5" stroke="var(--positive)" strokeWidth="3" strokeLinecap="round" /><path d="M8 2.5L12 5L8 7.5" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -296,11 +329,10 @@ function MapLegend() {
         <div className="space-y-1.5">
           <p className="label text-2xs font-semibold text-ink">Estado vial y colas</p>
           <div className="flex items-center gap-2">
-            <span className="flex flex-col">
-              <Swatch className="h-2 w-20 rounded-full" style={{ background: "linear-gradient(90deg,var(--positive),var(--warning) 50%,var(--negative))" }} />
-              <span className="mt-0.5 flex w-20 justify-between text-[0.625rem] leading-none text-ink-subtle"><span>0%</span><span>50%</span><span>100%</span></span>
+            <span className="flex gap-0.5">
+              <Swatch className="h-2 w-6 rounded-full bg-positive" /><Swatch className="h-2 w-6 rounded-full bg-warning" /><Swatch className="h-2 w-6 rounded-full bg-negative" />
             </span>
-            <span>Cola del tramo</span>
+            <span>Estado del instante: libre · congestión (≥ 50 % del almacenamiento) · derrame (solo si la muestra lo declara)</span>
             <HelpTip label="color de los tramos" text={GLOSSARY.queueColor} />
           </div>
           <div className="flex items-center gap-2">
@@ -372,6 +404,16 @@ function MapLegend() {
           </div>
         </div>
       </div>
+      {view3d && (
+        <div className="mt-2 space-y-1.5 border-t border-line pt-2" aria-label="Procedencia de la vista Ciudad 2.5D">
+          <p className="label text-2xs font-semibold text-ink">Ciudad 2.5D · procedencia</p>
+          <div className="flex items-center gap-2"><Swatch className="h-3 w-5 rounded-control" style={{ background: BUILDING_TONES.tagged }} /><span>Edificio con altura de OSM: <em>publicado (OSM, colaborativo)</em></span></div>
+          <div className="flex items-center gap-2"><Swatch className="h-3 w-5 rounded-control opacity-80" style={{ background: BUILDING_TONES.assumed }} /><span>Edificio sin tag de altura: <em>supuesto: 3 pisos × 3,2 m</em></span></div>
+          <div className="flex items-center gap-2"><Swatch className="h-3 w-5 rounded-control" style={{ background: BUILDING_TONES.park }} /><span>Parques, árboles y semáforos: <em>publicado (OSM, colaborativo)</em>. Las cabezas de semáforo son neutras: la línea de tiempo no informa fases.</span></div>
+          <p>Vehículos: <em>representación del modelo (estimado), no vehículos observados</em>. Autos detenidos = cola del instante (máx. 3000 por mapa); el estado lo comunican la calzada coloreada y los textos. Calzada sin línea de tiempo: tono neutro.</p>
+          {osmLabel && <p className="tabular-nums text-ink-subtle">{osmLabel}. Solo se envía la caja del caso a Overpass; datos © colaboradores de OpenStreetMap (ODbL).</p>}
+        </div>
+      )}
       <p className="mt-1.5 text-2xs text-ink-subtle">Pasa el cursor por una calle para ver sentido, pistas y cola en ambos mapas y en el detalle.</p>
     </details>
   );

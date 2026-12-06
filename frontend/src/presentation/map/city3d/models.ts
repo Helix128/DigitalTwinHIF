@@ -155,10 +155,8 @@ export function externalQueueGeometry(): BufferGeometry {
   ], "external-queue");
 }
 
-export const MODEL_DIMENSIONS = {
-  car: { length: 4.3, width: 1.8, gap: 2.4 }, // gap = separación en cola (m)
-  bus: { length: 12, width: 2.55, gap: 3 },
-} as const;
+// Dimensiones en un módulo sin three: la colocación pura (y el bundle inicial) no deben arrastrar la librería 3D.
+export { MODEL_DIMENSIONS } from "./dimensions";
 
 /** Triángulos de una geometría no indexada (para presupuesto/pruebas). */
 export const triangleCount = (g: BufferGeometry) => g.getAttribute("position").count / 3;
