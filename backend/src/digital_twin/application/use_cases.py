@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from digital_twin.application.ports import (
     CaseRepositoryPort,
@@ -12,6 +12,7 @@ from digital_twin.application.ports import (
     SignalOptimizerPort,
     TrafficSimulatorPort,
 )
+from digital_twin.domain.demand_ops import stagger_demand, verify_only_departures_moved
 from digital_twin.domain.models import (
     ComparisonResult,
     DemandSet,
@@ -112,17 +113,47 @@ def detect_spillover_alerts(
     return tuple(alerts)
 
 
+@dataclass(frozen=True)
+class StaggeredDemand:
+    """Demanda de la propuesta con salidas escalonadas y el costo de haber movido a las personas."""
+
+    demand: DemandSet
+    origins: tuple[str, ...]
+    veh_min: float
+    person_hours: float
+
+
+def proposal_demand(demand: DemandSet, patch: ProposalPatch) -> StaggeredDemand | None:
+    """None si la propuesta no escalona (o no mueve nada): ahí rige la misma huella estricta de siempre."""
+    if not patch.stagger_overrides:
+        return None
+    moved, veh_min, person_h = stagger_demand(demand, patch.stagger_overrides)
+    if moved is demand:
+        return None
+    origins = tuple(sorted(o for o in patch.stagger_overrides if any(t.origin_link_id == o for t in demand.trips)))
+    verify_only_departures_moved(demand, moved, frozenset(origins))
+    return StaggeredDemand(moved, origins, veh_min, person_h)
+
+
 def build_comparison_result(
     case_id: str,
     demand: DemandSet,
     base_res: SimulationRunResult,
     prop_res: SimulationRunResult,
+    *,
+    staggered: StaggeredDemand | None = None,
 ) -> ComparisonResult:
-    """Regla única de comparación Base vs Propuesta (compartida con el optimizador)."""
+    """Regla única de comparación Base vs Propuesta (compartida con el optimizador).
+
+    Si la propuesta escalona salidas (`staggered`), el desplazamiento de las personas se suma a su demora:
+    mover gente de hora no sale gratis.
+    """
     alerts = detect_spillover_alerts(base_res, prop_res)
-    delta_delay = round(prop_res.total_delay_veh_min - base_res.total_delay_veh_min, 2)
+    move_veh_min = staggered.veh_min if staggered else 0.0
+    move_person_h = staggered.person_hours if staggered else 0.0
+    delta_delay = round(prop_res.total_delay_veh_min + move_veh_min - base_res.total_delay_veh_min, 2)
     delta_person_delay_hours = round(
-        prop_res.total_person_delay_hours - base_res.total_person_delay_hours,
+        prop_res.total_person_delay_hours + move_person_h - base_res.total_person_delay_hours,
         2,
     )
     delta_pct = (
@@ -160,6 +191,12 @@ def build_comparison_result(
             f"bajo demanda '{demand.label}'."
         )
 
+    if staggered:
+        rec += (
+            f" Mueve personas de hora en {len(staggered.origins)} acceso(s): "
+            f"{staggered.veh_min:g} veh·min de desplazamiento ya suman a su demora (no es un supuesto del caso)."
+        )
+
     comp = ComparisonResult(
         case_id=case_id,
         demand_label=demand.label,
@@ -172,6 +209,10 @@ def build_comparison_result(
         recommendation=rec,
         proposal_rejected_for_spillover=rejected,
         delta_person_delay_hours=delta_person_delay_hours,
+        staggered_origins=staggered.origins if staggered else (),
+        displacement_veh_min=move_veh_min,
+        base_trip_set=demand.trip_set_fingerprint() if staggered else "",
+        proposal_trip_set=staggered.demand.trip_set_fingerprint() if staggered else "",
     )
     comp.validate_invariants()
     return comp
@@ -219,15 +260,16 @@ class CompareScenariosUseCase:
                 dt_s=dt_s,
                 record_timeline=capture_tl,
             )
+            stag = proposal_demand(demand, patch)
             prop_res = self._simulator.run(
                 scenario_label=f"{case.id}:{patch.id}:{demand.id}",
                 network=prop_network,
                 signal_plans=prop_plans,
-                demand=demand,
+                demand=stag.demand if stag else demand,
                 dt_s=dt_s,
                 record_timeline=capture_tl,
             )
-            results.append(build_comparison_result(case.id, demand, base_res, prop_res))
+            results.append(build_comparison_result(case.id, demand, base_res, prop_res, staggered=stag))
         return results
 
 

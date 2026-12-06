@@ -33,6 +33,7 @@ def _patch_from_dict(d: dict[str, Any]) -> ProposalPatch:
         signal_overrides=tuple(SignalPhaseOverride(**s) for s in d.get("signal_overrides", [])),
         lane_overrides=tuple(LaneOverride(**s) for s in d.get("lane_overrides", [])),
         offset_overrides={k: int(v) for k, v in d.get("offset_overrides", {}).items()},
+        stagger_overrides={k: float(v) for k, v in d.get("stagger_overrides", {}).items()},
         assumptions=tuple(d.get("assumptions", [])),
         data_gaps=tuple(d.get("data_gaps", [])),
         source_pages=tuple(d.get("source_pages", [])),

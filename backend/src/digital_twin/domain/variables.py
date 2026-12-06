@@ -113,10 +113,10 @@ REGISTRY: tuple[VariableSpec, ...] = (
     _a("demand.flow", "Flujo que entra por el acceso", "M8", "calibracion", "veh/h",
        r"demand\.[^.\[\]]+\.flows\[.+\]",
        note="Cambia cuántos viajes hay: se aplica igual a base y propuesta."),
-    _a("demand.stagger", "Dispersión de las salidas por el acceso (escalonar horarios)", "M7", "calibracion", "min",
-       r"demand\.[^.\[\]]+\.stagger_min\[.+\]", default_for=("acceso", "barrio"),
-       note="Reparte las salidas en al menos esos minutos, con los mismos viajes. Hoy es un supuesto del caso, igual en Base "
-            "y Propuesta; como palanca de una propuesta falta medir el costo de mover a las personas de hora."),
+    _a("demand.stagger", "Dispersión de las salidas por el acceso (escalonar horarios)", "M7", "palanca", "min",
+       r"demand\.[^.\[\]]+\.stagger_min\[.+\]", default_for=("acceso", "barrio"), proposable=True,
+       note="Reparte las salidas en al menos esos minutos, con los mismos viajes. Como supuesto del caso es igual en Base "
+            "y Propuesta; como palanca de una propuesta mueve personas de hora y su desplazamiento suma a la demora."),
     _a("fleet.pce", "Peso de cada vehículo del modo (camión o bus pesan más que un auto)", "M4", "calibracion",
        "veh equiv.", r"pce\.[^.]+", default_for=("acceso", "corredor", "barrio"),
        note="Un vehículo pesado ocupa más cola y tarda más en salir. Se aplica igual a base y propuesta."),

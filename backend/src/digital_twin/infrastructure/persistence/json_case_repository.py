@@ -145,6 +145,7 @@ def parse_case(raw: dict[str, Any]) -> CaseStudy:
             for ov in dp.get("lane_overrides", ())
         ),
         offset_overrides={k: int(v) for k, v in dp.get("offset_overrides", {}).items()},
+        stagger_overrides={k: float(v) for k, v in dp.get("stagger_overrides", {}).items()},
         assumptions=tuple(dp.get("assumptions", ())),
         data_gaps=tuple(dp.get("data_gaps", ())),
         source_pages=tuple(dp.get("source_pages", ())),

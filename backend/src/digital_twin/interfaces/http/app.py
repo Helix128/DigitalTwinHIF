@@ -213,6 +213,7 @@ def create_app() -> FastAPI:
                     for ov in req.proposal.lane_overrides
                 ),
                 offset_overrides=req.proposal.offset_overrides,
+                stagger_overrides=req.proposal.stagger_overrides,
                 assumptions=tuple(req.proposal.assumptions),
                 data_gaps=tuple(req.proposal.data_gaps),
                 source_pages=tuple(req.proposal.source_pages),

@@ -10,6 +10,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter(isObj) : []);
 
+/** Escalonar mueve personas de hora y su desplazamiento suma a la demora: cargarlo como supuesto lo haría gratis. */
+export const STAGGER_REASON = "Esta opción mueve personas de hora; no es un supuesto del caso y no se carga en Ajustar. Se evalúa solo aquí, con su costo de desplazamiento.";
 export const OPTION_REASON = "Opción cargada como propuesta desde Opciones (no es una medida aprobada).";
 
 /**
@@ -46,7 +48,9 @@ export function adjustmentsFromOption(option: OptionCandidate, detail: CaseDetai
     if (sat !== null) { declared++; if (cur?.saturation_flow_vph !== sat) add(`links.${id}.saturation_flow_vph`, sat); }
   }
 
+  const staggers = isObj(patch.stagger_overrides) ? Object.keys(patch.stagger_overrides).length : 0;
   if (out.length > 0) return { ok: true, accepted: out };
+  if (staggers > 0) return { ok: false, reason: STAGGER_REASON };
   if (declared > 0) return { ok: false, reason: "Esta opción ya coincide con la red actual: no hay nada que cambiar." };
   return { ok: false, reason: option.origin === "baseline" ? "Es la situación actual: no tiene ajustes que cargar." : "Esta opción no cambia semáforos ni pistas, así que no se puede simular aquí." };
 }

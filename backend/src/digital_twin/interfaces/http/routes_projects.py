@@ -84,6 +84,7 @@ class ProposalPatchDTO(BaseModel):
     signal_overrides: list[SignalOverrideDTO] = []
     lane_overrides: list[LaneOverrideDTO] = []
     offset_overrides: dict[str, int] = {}
+    stagger_overrides: dict[str, float] = {}
     assumptions: list[str] = []
     data_gaps: list[str] = []
     source_pages: list[str] = []
@@ -230,6 +231,7 @@ def save_proposal(project_id: str, body: SaveProposalDTO) -> dict:
         signal_overrides=tuple(SignalPhaseOverride(**s.model_dump()) for s in pt.signal_overrides),
         lane_overrides=tuple(LaneOverride(**s.model_dump()) for s in pt.lane_overrides),
         offset_overrides=dict(pt.offset_overrides),
+        stagger_overrides=dict(pt.stagger_overrides),
         assumptions=tuple(pt.assumptions),
         data_gaps=tuple(pt.data_gaps),
         source_pages=tuple(pt.source_pages),
