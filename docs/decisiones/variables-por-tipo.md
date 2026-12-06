@@ -178,7 +178,7 @@ Con todo en valor neutro, `tests/test_regression_gate.py` confirma que Costanera
 2. **Costo de desplazamiento**: los veh·min (y personas·hora) que se movieron se suman a la demora de la Propuesta antes de calcular `delta_delay`, el rechazo y la recomendación. Mover gente de hora no sale gratis.
 3. **Marca visible**: `staggered_origins` y `displacement_veh_min` en el resultado, y la recomendación lo declara («Mueve personas de hora… no es un supuesto del caso»).
 
-Candidatos: `stagger_moves` (15 y 30 min por acceso de entrada, solo para accesos con demanda). El CAPEX no tiene comparables (sale sin valor, nunca en cero). En el frontend, una opción que solo escalona no se carga en «Ajustar» (cargarla como supuesto la haría gratis); se evalúa en Opciones. `demand.stagger` pasa a `palanca` y `proposable`.
+Candidatos: `stagger_moves` (15 y 30 min por acceso de entrada con demanda; se omiten los que no cambian ninguna salida). El desplazamiento cuenta en el eje de movilidad del optimizador (`mobility_criterion`) y es un supuesto: 1 min movido = 1 min de demora. El CAPEX no tiene comparables (sale sin valor, nunca en cero). En el frontend, una opción que solo escalona no se carga en «Ajustar» (cargarla como supuesto la haría gratis); se evalúa en Opciones. `demand.stagger` pasa a `palanca` y `proposable`.
 
 ### Qué puede cambiar hoy una propuesta (`proposable`)
 
@@ -211,7 +211,7 @@ Verificado en el código: `pedestrian_phase` no lo lee el motor (`signal.pedestr
 - Tipo de intervención nuevo `ACCESS_SERVICE_CAPACITY` (requiere obra). No hay licitaciones comparables de «control de acceso», así que el CAPEX sale **sin valor y como supuesto**, no en cero.
 - `_signature` ahora incluye `saturation_flow_vph`; sin eso +20 % y +40 % se habrían deduplicado como la misma propuesta.
 - La interfaz ya convertía `saturation_flow_vph` de una opción en el ajuste `links.<id>.saturation_flow_vph`, así que «Usar esta opción» funciona sin cambios.
-- Efecto en los casos actuales: solo Escenario 2 (Holanda–Hospital Metropolitano) recibe 2 opciones nuevas (pool de 16, bajo el tope de 40). Escenario 1 y El Cortijo no cambian. La simulación de Base y Propuesta de los tres casos es idéntica (huella de regresión).
+- Efecto en los casos actuales: solo Escenario 2 (Holanda–Hospital Metropolitano) recibe 2 opciones nuevas (pool de 16, bajo el tope de 40). Escenario 1 y El Cortijo no cambian. La simulación de Base y Propuesta de los tres casos es idéntica (huella de regresión). Luego se añadieron los candidatos de escalonar: solo se ofrecen los que mueven alguna salida (los de 15 min no cambian nada con las salidas ya repartidas), la ventana se mantiene dentro del horizonte, y van al final del pool sin mezclarse: Escenario 1 y El Cortijo siguen probando los mismos 40 candidatos; Escenario 2 prueba 2 más (pool de 18).
 
 ## Pendiente
 

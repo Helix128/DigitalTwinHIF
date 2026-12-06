@@ -86,6 +86,9 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
       <details className="text-body">
         <summary className="label cursor-pointer text-title font-semibold text-ink">Detalle técnico</summary>
         <p className="mt-1.5 text-ink-muted"><b className="label font-semibold text-ink">Lectura del modelo:</b> {c.recommendation}</p>
+        {(c.displacement_veh_min ?? 0) > 0 && (
+          <p className="mt-1 text-ink-muted"><b className="label font-semibold text-ink">Desplazamiento por escalonar:</b> {fmt(c.displacement_veh_min ?? 0, 1)} veh·min, ya sumados a la demora de la propuesta (supuesto: 1 min movido = 1 min de demora). La huella de demanda cambia porque cambian las horas de salida; los viajes son los mismos.</p>
+        )}
         <p className="mt-1 text-ink-subtle">Huella de demanda <HelpTip label="huella de demanda" text={GLOSSARY.fingerprint} /> base: {c.base.demand_fingerprint.slice(0, 12)}… · propuesta: {c.proposal.demand_fingerprint.slice(0, 12)}…</p>
       </details>
     </div>

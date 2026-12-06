@@ -13,6 +13,7 @@ from digital_twin.application.ports import (
     TrafficSimulatorPort,
 )
 from digital_twin.domain.demand_ops import stagger_demand, verify_only_departures_moved
+from digital_twin.domain.errors import InvariantViolationError
 from digital_twin.domain.models import (
     ComparisonResult,
     DemandSet,
@@ -194,9 +195,11 @@ def build_comparison_result(
     if staggered:
         rec += (
             f" Mueve personas de hora en {len(staggered.origins)} acceso(s): "
-            f"{staggered.veh_min:g} veh·min de desplazamiento ya suman a su demora (no es un supuesto del caso)."
+            f"{staggered.veh_min:g} veh·min de desplazamiento ya suman a su demora (supuesto: 1 min movido = 1 min de demora)."
         )
 
+    if staggered and prop_res.demand_fingerprint != staggered.demand.fingerprint():
+        raise InvariantViolationError("La simulación de la propuesta no usó la demanda escalonada declarada")
     comp = ComparisonResult(
         case_id=case_id,
         demand_label=demand.label,

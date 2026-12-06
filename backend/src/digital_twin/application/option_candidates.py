@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from digital_twin.application.assumptions import SAT_FLOW_PER_LANE
+from digital_twin.application.use_cases import proposal_demand
 from digital_twin.domain.interventions import Intervention, InterventionType
 from digital_twin.domain.models import (
     CaseStudy,
@@ -177,6 +178,9 @@ def stagger_moves(case: CaseStudy) -> list[Candidate]:
         if link is None or not link.is_external_entry:
             continue
         for minutes in STAGGER_STEPS_MIN:
+            probe = ProposalPatch(id="probe", name="", summary="", stagger_overrides={oid: minutes})
+            if all(proposal_demand(d, probe) is None for d in case.demand_profiles):
+                continue  # no cambia ninguna salida (ya están más repartidas): no se ofrece un candidato vacío
             cid = f"stagger:{oid}:{round(minutes)}"
             desc = f"Escalonar salidas por {link.name} en {round(minutes)} min"
             iv = Intervention(InterventionType.STAGGERED_HOURS, desc, params={"link_id": oid, "minutes": minutes})
@@ -220,8 +224,9 @@ def build_pool(
     pairs = [
         m for x in (*timing, *coord, *prio) for y in lanes if (m := merge(x, y)) is not None
     ]
-    rest = [*timing, *coord, *lanes, *service, *stagger, *pairs]
+    rest = [*timing, *coord, *lanes, *service, *pairs]
     random.Random(seed).shuffle(rest)
+    rest.extend(stagger)  # al final y sin mezclar: no altera el orden ni los candidatos que ya se probaban
     if prioritized_ids:
         rank = {cid: k for k, cid in enumerate(prioritized_ids)}
         rest.sort(key=lambda c: rank.get(c.id, len(rank)))  # estable: omitidos conservan orden

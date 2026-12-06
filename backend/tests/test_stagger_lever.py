@@ -96,3 +96,32 @@ def test_candidatos_de_escalonar_entran_al_pool_y_no_chocan(case: CaseStudy) -> 
 def test_el_patch_persiste_stagger() -> None:
     p = _patch_from_dict({"id": "x", "name": "x", "stagger_overrides": {"a": 30}})
     assert p.stagger_overrides == {"a": 30.0}
+
+
+def test_movilidad_del_optimizador_incluye_el_desplazamiento(case: CaseStudy) -> None:
+    from digital_twin.application.option_criteria import mobility_criterion
+
+    uc = CompareScenariosUseCase(JsonCaseRepository(CASES), DiscreteQueueTrafficSimulator())
+    (c,) = uc.execute(case_id=case.id, proposal=_patch(case, 45), demand_id=case.demand_profiles[0].id,
+                      record_timeline=False)
+    crit = mobility_criterion(c.proposal, c)
+    assert crit.value == round(c.proposal.total_delay_veh_min + c.displacement_veh_min, 2)
+    assert crit.detail["displacement_veh_min"] == c.displacement_veh_min > 0
+
+
+def test_ningun_candidato_es_vacio_y_la_ventana_no_apila_viajes_al_final() -> None:
+    repo = JsonCaseRepository(CASES)
+    for cid in repo.list_case_ids():
+        cs = repo.get_case(cid)
+        for m in stagger_moves(cs):
+            assert any(proposal_demand(d, m.patch) is not None for d in cs.demand_profiles), m.id
+            for d in cs.demand_profiles:
+                r = proposal_demand(d, m.patch)
+                if r is not None:
+                    assert sum(1 for t in r.demand.trips if t.depart_s == d.horizon_s - 1) <= 1
+
+
+def test_los_candidatos_existentes_conservan_su_orden(case: CaseStudy) -> None:
+    ids = [c.id for c in build_pool(case, seed=1)]
+    first_stagger = next(k for k, i in enumerate(ids) if i.startswith("stagger:"))
+    assert not any(not i.startswith("stagger:") for i in ids[first_stagger:])
