@@ -240,12 +240,12 @@ def test_search_public_with_firecrawl_unified_multi_organism() -> None:
         [
             {
                 "title": "Proyecto Mejoramiento Enlace Costanera",
-                "url": "https://concesiones.mop.gob.cl/proyectos/costanera-centro",
+                "url": "https://concesiones.mop.gob.cl/proyectos/costanera-centro.pdf",
                 "description": "Ficha oficial del proyecto vial MOP.",
             },
             {
                 "title": "DIA Ampliación Acceso Norte",
-                "url": "https://seia.sea.gob.cl/expediente/ficha123",
+                "url": "https://seia.sea.gob.cl/expediente/ficha123.pdf",
                 "description": "EISTU y mitigaciones viales declaradas.",
             },
             {
@@ -258,8 +258,8 @@ def test_search_public_with_firecrawl_unified_multi_organism() -> None:
     res = asyncio.run(SearchPublicProjectsUseCase(croma=None, web_search=ws).execute("Costanera", limit=20))
     assert res.mode == "firecrawl"
     urls = [h.url for h in res.hits]
-    assert "https://concesiones.mop.gob.cl/proyectos/costanera-centro" in urls
-    assert "https://seia.sea.gob.cl/expediente/ficha123" in urls
+    assert "https://concesiones.mop.gob.cl/proyectos/costanera-centro.pdf" in urls
+    assert "https://seia.sea.gob.cl/expediente/ficha123.pdf" in urls
     assert all("sitio-random.example.com" not in u for u in urls)
 
 
@@ -382,7 +382,7 @@ def test_search_excludes_reference_manuals_when_works_exist() -> None:
             },
             {
                 "title": "Concesión Alternativas de Acceso a Iquique",
-                "url": "https://concesiones.mop.gob.cl/project/acceso-iquique/",
+                "url": "https://concesiones.mop.gob.cl/project/acceso-iquique.pdf",
                 "description": "Mejoramiento a doble calzada de acceso a Iquique.",
             },
         ]
@@ -407,7 +407,7 @@ def test_search_filters_letterheads_and_preserves_mop_seia_interleave() -> None:
             },
             {
                 "title": "Concesión Alternativas de Acceso a Iquique",
-                "url": "https://concesiones.mop.gob.cl/project/acceso-iquique/",
+                "url": "https://concesiones.mop.gob.cl/project/acceso-iquique.pdf",
                 "description": "Mejoramiento a doble calzada de acceso a Iquique.",
             },
             {
@@ -421,7 +421,7 @@ def test_search_filters_letterheads_and_preserves_mop_seia_interleave() -> None:
     urls = [h.url for h in res.hits]
     assert "https://seia.sea.gob.cl/archivos/97_IMI.pdf" not in urls
     assert "https://seia.sea.gob.cl/archivos/anexo_aire.pdf" not in urls
-    assert urls.index("https://concesiones.mop.gob.cl/project/acceso-iquique/") < urls.index(
+    assert urls.index("https://concesiones.mop.gob.cl/project/acceso-iquique.pdf") < urls.index(
         "https://seia.sea.gob.cl/archivos/ORD_25_186.pdf"
     )
 
@@ -461,7 +461,7 @@ def test_search_filters_broken_pdf_urls_when_health_checker_enabled() -> None:
     urls = [h.url for h in res.hits]
     assert "https://seia.sea.gob.cl/archivos/ORD_25_186.pdf" not in urls
     assert "https://seia.sea.gob.cl/archivos/vivo.pdf" in urls
-    assert "https://concesiones.mop.gob.cl/project/acceso-iquique/" in urls
+    assert "https://concesiones.mop.gob.cl/project/acceso-iquique/" not in urls  # sin PDF: se descarta
 
 
 def test_preview_filters_dead_linked_pdfs() -> None:
@@ -635,3 +635,73 @@ def test_project_draft_tool_model_failure_falls_back_to_complete_json() -> None:
     draft, _ = asyncio.run(uc.execute(["doc1"]))
     assert draft.nombre is not None and draft.nombre.value == "Enlace Tajamar"
     assert len(draft.costos) == 1 and draft.costos[0].status == "publicado"
+
+
+# --- Descarte sin PDF + enriquecimiento Inkling ---------------------------------------------------
+
+from digital_twin.application.documents import DownloadedFile
+from digital_twin.application.project_search import PublicProjectHit
+from digital_twin.application.public_hit_enrichment import EnrichPublicHitsUseCase
+
+
+def test_search_discards_hits_without_pdf_but_keeps_extensionless_sea_pdf() -> None:
+    ws = _StubWebSearch(
+        [
+            {"title": "Ficha concesión Acceso Norte", "url": "https://concesiones.mop.gob.cl/project/acceso-norte/",
+             "description": "Mejoramiento acceso."},
+            {"title": "Condominio Las Torres", "url": "https://firma.sea.gob.cl/publicaciones/2025/11/05/1762_99",
+             "description": "Condominio."},
+        ]
+    )
+    res = asyncio.run(SearchPublicProjectsUseCase(croma=None, web_search=ws).execute("acceso", limit=10))
+    assert res.hits and all(h.is_pdf for h in res.hits)
+    assert "https://firma.sea.gob.cl/publicaciones/2025/11/05/1762_99" in [h.url for h in res.hits]
+
+
+class _PdfFetcher:
+    async def download(self, url: str, *, max_bytes: int) -> DownloadedFile:
+        return DownloadedFile(b"%PDF-1.4", "application/pdf", url)
+
+
+class _TextOcr:
+    model_name = "stub-ocr"
+
+    async def read(self, content: bytes, content_type: str, filename: str) -> list[str]:
+        return ["Mejoramiento Acceso Norte a Iquique. Se amplía a 3 pistas."]
+
+
+class _RankingModel:
+    model_name = "inkling-2-mini"
+
+    def __init__(self, fail_rank: bool = False) -> None:
+        self.reads: list[str] = []
+        self._fail_rank = fail_rank
+
+    async def complete_json(self, system: str, user: str) -> dict:
+        if "scores" in system:
+            if self._fail_rank:
+                raise ExternalIntegrationError("down")
+            return {"scores": [{"i": 0, "score": 1}, {"i": 1, "score": 9}]}
+        self.reads.append(user)
+        return {"titulo": "Mejoramiento Acceso Norte", "descripcion": "Amplía a 3 pistas y 40 km."}
+
+
+def _hits() -> list[PublicProjectHit]:
+    mk = lambda n, t: PublicProjectHit(title=t, url=f"https://concesiones.mop.gob.cl/{n}.pdf", organismo="MOP",
+                                       snippet="", is_pdf=True, source="mop")
+    return [mk("a", "Manual de seguridad"), mk("b", "Mejoramiento Acceso Norte")]
+
+
+def test_enrich_reads_only_top_k_and_drops_invented_numbers() -> None:
+    model = _RankingModel()
+    res = asyncio.run(EnrichPublicHitsUseCase(model, _PdfFetcher(), _TextOcr(), top_k=1).execute(_hits(), "acceso"))
+    by_url = {r.url.rsplit("/", 1)[-1]: r for r in res}
+    assert by_url["b.pdf"].read and by_url["b.pdf"].ai_title == "Mejoramiento Acceso Norte"
+    assert by_url["b.pdf"].ai_summary == ""  # "40" no aparece en el PDF
+    assert not by_url["a.pdf"].read and len(model.reads) == 1
+
+
+def test_enrich_falls_back_to_keywords_when_inkling_ranking_fails() -> None:
+    model = _RankingModel(fail_rank=True)
+    res = asyncio.run(EnrichPublicHitsUseCase(model, _PdfFetcher(), _TextOcr(), top_k=1).execute(_hits(), "acceso"))
+    assert [r.read for r in res] == [False, True]  # "manual" penalizado por keywords

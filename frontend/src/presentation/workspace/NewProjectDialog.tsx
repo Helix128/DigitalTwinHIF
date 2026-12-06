@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { CitedValue, DraftPipeline, NearestBase, PlanDraft, ProjectDraft, ProjectSummary, PublicDocumentPreview, PublicProjectHit, SourceDocument, Tipo } from "../../domain/types";
+import type { CitedValue, DraftPipeline, HitEnrichment, NearestBase, PlanDraft, ProjectDraft, ProjectSummary, PublicDocumentPreview, PublicProjectHit, SourceDocument, Tipo } from "../../domain/types";
 import { api, ApiError } from "../../infrastructure/api/client";
 import { SUGGESTED_SOURCES } from "../../application/suggestedSources";
 import { StatusBadge } from "../dashboard/StatusBadge";
@@ -94,11 +94,13 @@ const CATALOG_RESULTS: DocumentResult[] = SUGGESTED_SOURCES.map((source) => ({
 const PAGE_SIZE = 6;
 type PreviewState = { hit: DocumentResult; data?: PublicDocumentPreview; loading?: boolean; error?: string };
 
-function DocumentResults({ hits, docs, loadingDoc, addingMany = false, onAdd, onOpenPreview }: {
+function DocumentResults({ hits, docs, loadingDoc, addingMany = false, enrich, enriching = false, onAdd, onOpenPreview }: {
   hits: DocumentResult[];
   docs: SourceDocument[];
   loadingDoc: string | null;
   addingMany?: boolean;
+  enrich?: Record<string, HitEnrichment>;
+  enriching?: boolean;
   onAdd: (url: string) => void;
   onOpenPreview?: (hit: DocumentResult, trigger: HTMLButtonElement | null) => void;
 }) {
@@ -124,13 +126,18 @@ function DocumentResults({ hits, docs, loadingDoc, addingMany = false, onAdd, on
           {slice.map((hit) => {
             const added = docs.some((doc) => doc.url === hit.url);
             const level = hit.simulability && SIMULABILITY_LABELS[hit.simulability];
+            const ai = enrich?.[hit.url];
+            const aiRead = !!ai?.read && !!(ai.ai_title || ai.ai_summary);
             return (
               <li key={hit.url} className="flex flex-wrap items-start gap-3 py-2.5">
                 <div className="min-w-0 flex-1 basis-52">
-                  <p className="text-title font-semibold leading-snug text-ink">{hit.title}</p>
+                  <p className="text-title font-semibold leading-snug text-ink">{aiRead && ai.ai_title ? ai.ai_title : hit.title}</p>
+                  {aiRead && ai.ai_title && ai.ai_title !== hit.title && (
+                    <p className="mt-0.5 text-meta text-ink-subtle">Archivo oficial: {hit.title}</p>
+                  )}
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-meta">
                     <span className="rounded-full border border-line-strong bg-surface-elevated px-2 py-0.5 font-semibold text-ink">{hit.organismo}</span>
-                    <span className="text-ink-subtle">{hit.is_pdf ? "PDF oficial" : "Ficha de concesión / proyecto"}</span>
+                    <span className="text-ink-subtle">PDF oficial</span>
                     <span className="rounded-full border border-line px-2 py-0.5 text-ink-muted">
                       {hit.doc_category ? CATEGORY_LABELS[hit.doc_category] : "Sin categoría"}
                     </span>
@@ -138,18 +145,18 @@ function DocumentResults({ hits, docs, loadingDoc, addingMany = false, onAdd, on
                       {level ? level.label : "Por verificar"}
                     </span>
                   </div>
-                  {hit.snippet ? (
+                  {aiRead && ai.ai_summary ? (
+                    <p className="mt-1.5 text-meta leading-relaxed text-ink-muted">
+                      {ai.ai_summary} <span className="text-ink-subtle">(Resumen estimado por IA tras leer {ai.pages_read} pág. del PDF)</span>
+                    </p>
+                  ) : hit.snippet ? (
                     <p className="mt-1.5 line-clamp-2 text-meta leading-relaxed text-ink-muted">{hit.snippet}</p>
                   ) : hit.why_category ? (
                     <p className="mt-1.5 text-meta text-ink-muted">{hit.why_category}</p>
                   ) : null}
+                  {enriching && !ai && <p className="mt-1.5 text-meta text-ink-subtle" aria-live="polite">Leyendo el PDF…</p>}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                  {onOpenPreview && !hit.is_pdf && (
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={(e) => onOpenPreview(hit, e.currentTarget)}>
-                      Elegir concesión<span className="sr-only"> ({hit.title})</span>
-                    </button>
-                  )}
                   {hit.is_pdf && (
                     <>
                       {onOpenPreview && (
@@ -313,6 +320,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [searchQ, setSearchQ] = useState("");
   const [searching, setSearching] = useState(false);
   const [searchRes, setSearchRes] = useState<{ mode: string; note: string; hits: PublicProjectHit[] } | null>(null);
+  const [enrich, setEnrich] = useState<Record<string, HitEnrichment>>({});
+  const [enriching, setEnriching] = useState(false);
+  const enrichSeq = useRef(0);
   // documentos + borrador (existente)
   const [docs, setDocs] = useState<SourceDocument[]>([]);
   const [recentDocs, setRecentDocs] = useState<SourceDocument[]>([]);
@@ -410,6 +420,15 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     try {
       const r = await api.searchPublicProjects(searchQ.trim(), "todos", 20);
       setSearchRes({ mode: r.mode, note: r.note, hits: r.hits });
+      const seq = ++enrichSeq.current;
+      setEnrich({});
+      if (r.hits.length > 0) {
+        setEnriching(true);
+        void api.enrichPublicHits(searchQ.trim(), r.hits)
+          .then((e) => { if (seq === enrichSeq.current) setEnrich(Object.fromEntries(e.enrichments.map((x) => [x.url, x]))); })
+          .catch(() => { /* sin IA se conservan los títulos oficiales */ })
+          .finally(() => { if (seq === enrichSeq.current) setEnriching(false); });
+      }
     } catch (e) {
       setErr(is404(e) ? "La búsqueda pública no está disponible en el servidor." : fail(e, "No se pudo buscar"));
     } finally { setSearching(false); }
@@ -751,7 +770,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                       {searchRes.hits.length === 0 && (
                         <p className="text-body text-ink-muted">Sin obras encontradas en dominios verificados. Prueba otra ciudad o nombre de proyecto.</p>
                       )}
-                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} addingMany={addingMany}
+                      <DocumentResults hits={searchRes.hits} docs={docs} loadingDoc={loadingDoc} addingMany={addingMany} enrich={enrich} enriching={enriching}
                         onAdd={(sourceUrl) => void addDoc(sourceUrl, () => api.fetchDocument(sourceUrl))}
                         onOpenPreview={(hit, trigger) => void openPreview(hit, false, trigger)} />
                     </div>

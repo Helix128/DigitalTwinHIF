@@ -23,9 +23,15 @@ from digital_twin.application.documents import (
     ReadDocumentUseCase,
     RefineProposalUseCase,
     TextModelPort,
+    validate_document_url,
+)
+from digital_twin.application.public_hit_enrichment import (
+    EnrichPublicHitsUseCase,
+    enrichment_to_dict,
 )
 from digital_twin.application.project_search import (
     PreviewPublicDocumentUseCase,
+    PublicProjectHit,
     SearchPublicProjectsUseCase,
 )
 from digital_twin.domain.errors import (
@@ -99,6 +105,19 @@ class PublicSearchRequest(BaseModel):
     limit: int = Field(default=20, ge=1, le=20)
 
 
+class EnrichHit(BaseModel):
+    url: str = Field(min_length=8, max_length=2000)
+    title: str = Field(default="", max_length=300)
+    snippet: str = Field(default="", max_length=600)
+    organismo: str = Field(default="", max_length=80)
+    simulability: str | None = None
+
+
+class EnrichRequest(BaseModel):
+    query: str = Field(default="", max_length=200)
+    hits: list[EnrichHit] = Field(min_length=1, max_length=20)
+
+
 class PublicPreviewRequest(BaseModel):
     url: str = Field(min_length=8, max_length=2000)
 
@@ -124,6 +143,14 @@ def _http(exc: Exception) -> HTTPException:
 
 
 _ERRORS = (CaseNotFoundError, DomainValidationError, ExternalIntegrationError)
+
+
+def _is_valid_doc_url(url: str) -> bool:
+    try:
+        validate_document_url(url)
+        return True
+    except DomainValidationError:
+        return False
 
 
 def _optional_croma() -> CromaGateway | None:
@@ -161,6 +188,26 @@ async def search_public_projects(req: PublicSearchRequest) -> dict:
     except _ERRORS as exc:
         raise _http(exc) from exc
     return asdict(res)
+
+
+@router.post("/api/documents/search-public/enrich")
+async def enrich_public_hits(req: EnrichRequest) -> dict:
+    s = dependencies.get_settings()
+    if not (s.inkling_api_key or s.mistral_api_key):
+        return {"enrichments": [], "note": "Sin modelo de texto configurado; se muestran los títulos oficiales."}
+    hits = [
+        PublicProjectHit(
+            title=h.title, url=h.url, organismo=h.organismo, snippet=h.snippet, is_pdf=True,
+            source="organismo", simulability=h.simulability,
+        )
+        for h in req.hits
+        if _is_valid_doc_url(h.url)
+    ]
+    res = await EnrichPublicHitsUseCase(
+        get_text_model(), get_fetcher(), get_ocr(),
+        top_k=s.inkling_enrich_top_k, max_concurrency=s.inkling_max_concurrency,
+    ).execute(hits, req.query)
+    return {"enrichments": [enrichment_to_dict(e) for e in res], "note": ""}
 
 
 @router.post("/api/documents/preview")

@@ -1,5 +1,5 @@
 import type {
-  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, PublicDocumentPreview, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
+  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, HitEnrichment, PublicDocumentPreview, PublicProjectHit, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
 } from "../../domain/types";
 
 import { NETWORK_ERROR_MESSAGE, mapHttpError } from "./errorMessages";
@@ -88,6 +88,9 @@ export const api = {
   fetchDocument: (url: string) => request<{ document: SourceDocument }>("/api/documents/fetch", json({ url })).then((r) => r.document),
   searchPublicProjects: (query: string, organismo = "todos", limit = 20) =>
     request<PublicProjectSearchResult>("/api/documents/search-public", json({ query, organismo, limit })),
+  enrichPublicHits: (query: string, hits: PublicProjectHit[]) =>
+    request<{ enrichments: HitEnrichment[]; note: string }>("/api/documents/search-public/enrich",
+      json({ query, hits: hits.slice(0, 20).map((h) => ({ url: h.url, title: h.title, snippet: h.snippet, organismo: h.organismo, simulability: h.simulability ?? null })) })),
   previewPublicDocument: (url: string) => request<PublicDocumentPreview>("/api/documents/preview", json({ url })),
   uploadDocument: (file: File) => {
     const fd = new FormData(); fd.append("file", file);

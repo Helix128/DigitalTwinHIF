@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     inkling_api_key: str = ""
     inkling_base_url: str = "https://inkling.velum.sh/v1"
     inkling_model: str = "inkling-2-mini"
+    # Lectura de PDFs en "crear proyecto desde licitación": cuántos se leen y cuántas llamadas en paralelo.
+    inkling_enrich_top_k: int = 8
+    inkling_max_concurrency: int = 6
 
     croma_api_key: str = ""
     croma_base_url: str = "https://api.croma.run"

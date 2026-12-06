@@ -424,7 +424,11 @@ _NORM_HINTS = ("decreto", "d.s.", "ds ", "ley", "resolucion", "resolución", "no
 
 def _is_pdf_url(url: str) -> bool:
     low = url.lower()
-    return low.endswith(".pdf") or ".pdf?" in low or ".pdf#" in low
+    if low.endswith(".pdf") or ".pdf?" in low or ".pdf#" in low:
+        return True
+    parsed = urlparse(low)
+    # firma.sea.gob.cl sirve documentos PDF oficiales sin extensión en la URL.
+    return parsed.hostname == "firma.sea.gob.cl" and parsed.path.startswith("/publicaciones/")
 
 
 def _is_allowed_url(url: str) -> bool:
@@ -604,6 +608,8 @@ class SearchPublicProjectsUseCase:
             for h in items:
                 if len(collected) >= lim:
                     break
+                if not h.is_pdf:  # descarte automático de fichas sin PDF
+                    continue
                 if h.url not in seen:
                     seen.add(h.url)
                     collected.append(h)
@@ -659,6 +665,8 @@ class SearchPublicProjectsUseCase:
             reason = firecrawl_err or croma_err or "sin buscador externo configurado"
             note = f"Mostrando catálogo oficial verificado ({reason})."
 
+        if not collected:
+            note = "Ningún resultado tiene PDF oficial; se descartaron las fichas sin documento."
         works_only = [
             h
             for h in collected

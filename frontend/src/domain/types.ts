@@ -122,6 +122,11 @@ export interface PublicProjectHit {
   simulability?: "alta" | "parcial" | "solo_referencia" | null;
   why_category?: string;
 }
+/** Lectura del PDF con Inkling: borrador "estimado", nunca reemplaza el título oficial. */
+export interface HitEnrichment {
+  url: string; priority: number; read: boolean; ai_title: string; ai_summary: string;
+  pages_read: number; model: string; status: string; note: string;
+}
 export interface PublicDocumentPreview {
   url: string; title: string; organismo: string; source: string; is_pdf: boolean;
   summary: string; linked_pdfs: PublicProjectHit[]; mode: string; note: string;
