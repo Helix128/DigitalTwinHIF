@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SIMULATION_STATUS } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
 import { aiExamples } from "../../application/aiExamples";
@@ -59,6 +59,9 @@ export function TaskPanel(p: Props) {
   const [refining, setRefining] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
+  // Al abrir «Redactar con IA» el botón desaparece: el foco pasa al campo para no caer a <body>.
+  useEffect(() => { if (aiOpen) promptRef.current?.focus(); }, [aiOpen]);
   const examples = useMemo(() => aiExamples(p.detail ?? null), [p.detail]);
 
   const hasText = prompt.trim().length > 0;
@@ -101,7 +104,7 @@ export function TaskPanel(p: Props) {
                 <p className="text-meta text-ink-subtle">{c.aiLabel}</p>
                 <div>
                   <label htmlFor="ai-prompt" className="block text-body text-ink-muted">{c.promptLabel}</label>
-                  <textarea id="ai-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} placeholder={c.promptPlaceholder(examples.prompt)} disabled={!p.caseReady}
+                  <textarea id="ai-prompt" ref={promptRef} value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} placeholder={c.promptPlaceholder(examples.prompt)} disabled={!p.caseReady}
                     className="field mt-1.5 min-h-[5.5rem] w-full p-2 text-body" />
                 </div>
                 <div aria-label={c.suggestions}>

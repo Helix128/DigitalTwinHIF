@@ -160,7 +160,7 @@ export function AreaPanel({ z, pt, address, onAddress }: { z: AreaZone; pt: Pt |
               <p className="mt-1 text-meta text-ink-muted">Al crear el proyecto podrás ver las capas OSM/paraderos en el mapa y ajustar pistas, semáforos o demanda manualmente.</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {z.chosen && <span className="inline-flex items-center border border-positive px-2 py-1 font-semibold">Se usará esta zona ✓</span>}
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void z.refresh(match)} disabled={z.refreshing} aria-busy={z.refreshing}>{z.refreshing ? "Actualizando…" : "Actualizar zona"}</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => { if (!z.refreshing) void z.refresh(match); }} aria-disabled={z.refreshing || undefined} aria-busy={z.refreshing}>{z.refreshing ? "Actualizando…" : "Actualizar zona"}</button>
               </div>
             </div>
           )}

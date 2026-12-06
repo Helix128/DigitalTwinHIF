@@ -272,14 +272,14 @@
   /* Foco: el anillo global (:focus-visible) también cubre a los botones; aquí se garantiza sobre fondos propios. */
   .btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .btn-primary { background: var(--accent); color: var(--accent-ink); }
-  .btn-primary:not(:disabled):hover { background: var(--accent-hover); }
-  .btn-primary:not(:disabled):active { background: color-mix(in oklch, var(--accent-hover) 82%, var(--accent-ink)); }
+  .btn-primary:not(:disabled):not([aria-disabled="true"]):hover { background: var(--accent-hover); }
+  .btn-primary:not(:disabled):not([aria-disabled="true"]):active { background: color-mix(in oklch, var(--accent-hover) 82%, var(--accent-ink)); }
   .btn-secondary { background: var(--surface-elevated); color: var(--ink); border-color: var(--control-track); }
-  .btn-secondary:not(:disabled):hover { background: var(--surface-hover); border-color: var(--ink-subtle); }
-  .btn-secondary:not(:disabled):active { background: var(--surface-sunken); border-color: var(--ink-muted); }
+  .btn-secondary:not(:disabled):not([aria-disabled="true"]):hover { background: var(--surface-hover); border-color: var(--ink-subtle); }
+  .btn-secondary:not(:disabled):not([aria-disabled="true"]):active { background: var(--surface-sunken); border-color: var(--ink-muted); }
   .btn-ghost { background: transparent; color: var(--ink-muted); }
-  .btn-ghost:not(:disabled):hover { background: var(--surface-hover); color: var(--ink); }
-  .btn-ghost:not(:disabled):active { background: var(--surface-sunken); color: var(--ink); }
+  .btn-ghost:not(:disabled):not([aria-disabled="true"]):hover { background: var(--surface-hover); color: var(--ink); }
+  .btn-ghost:not(:disabled):not([aria-disabled="true"]):active { background: var(--surface-sunken); color: var(--ink); }
   .btn-sm { min-height: 1.75rem; padding: 0.2rem 0.6rem; font-size: 0.8125rem; }
   .btn[aria-busy="true"] { cursor: progress; }
 
