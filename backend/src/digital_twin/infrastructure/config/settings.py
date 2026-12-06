@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     firecrawl_base_url: str = "https://api.firecrawl.dev"
     firecrawl_timeout_seconds: float = 20.0
 
+    # Ticket de la API de Mercado Público (opcional). Vacío = adaptador deshabilitado (usa JSON).
+    mercado_publico_ticket: str = ""
+    mercado_publico_base_url: str = "https://api.mercadopublico.cl/servicios/v1/publico"
+    mercado_publico_daily_limit: int = 100  # tope local conservador por día
+    mercado_publico_cache_dir: str = str(REPO_ROOT / "backend" / "data" / "mercado_publico_cache")
+    references_dir: str = str(REPO_ROOT / "cases" / "references")
+
     cases_dir: str = str(REPO_ROOT / "cases")
     croma_cache_dir: str = str(REPO_ROOT / "cases" / "cache")
     projects_dir: str = str(REPO_ROOT / "projects")
@@ -68,6 +75,10 @@ class Settings(BaseSettings):
 
     def resolved_cases_dir(self) -> Path:
         p = Path(self.cases_dir)
+        return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()
+
+    def resolved_references_dir(self) -> Path:
+        p = Path(self.references_dir)
         return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()
 
     def resolved_cache_dir(self) -> Path:
