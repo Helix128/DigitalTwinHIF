@@ -23,6 +23,7 @@ import {
   ExtrudeGeometry,
   Float32BufferAttribute,
   IcosahedronGeometry,
+  OctahedronGeometry,
   PlaneGeometry,
   Shape,
 } from "three";
@@ -173,6 +174,15 @@ export function carGeometry(): BufferGeometry {
   return merge(parts, "car");
 }
 
+/** Proxy LoD de turismo (24 tris): chasis tintable + cabina oscura, suelo en y=0. */
+export function carLodGeometry(): BufferGeometry {
+  const P = MODEL_PALETTE;
+  return merge([
+    box(4.26, 0.56, 1.76, 0, 0.28, 0, P.tint),
+    box(2.1, 0.58, 1.48, -0.15, 0.85, 0, P.glass),
+  ], "car-lod");
+}
+
 /** Quad de sombra de contacto bajo cada vehículo (2 tris, UV [0,1]x[0,1], y=0.04, 5,0 × 2,35 m). */
 export function blobShadowGeometry(): BufferGeometry {
   const g = new PlaneGeometry(5.0, 2.35);
@@ -235,6 +245,14 @@ export function treeGeometry(variant: 0 | 1 = 0): BufferGeometry {
     ? paint(new IcosahedronGeometry(2.0, 0).scale(1, 1.15, 1).translate(0, 3.9, 0), P.leaf)
     : paint(new ConeGeometry(1.7, 4.4, 7).translate(0, 4.1, 0), P.leafDark);
   return merge([trunk, crown], `tree-${variant}`);
+}
+
+/** Proxy LoD de árbol (≤20 tris): copa octaédrica salvia + tronco bajo polígono, y=0. */
+export function treeLodGeometry(): BufferGeometry {
+  const P = MODEL_PALETTE;
+  const trunk = paint(new CylinderGeometry(0.14, 0.2, 2.2, 4, 1, true).translate(0, 1.1, 0), P.trunk);
+  const crown = paint(new OctahedronGeometry(2.0, 0).scale(1, 1.15, 1).translate(0, 3.9, 0), P.leaf);
+  return merge([trunk, crown], "tree-lod");
 }
 
 /** Refugio de paradero (p.ej. PC207): techo, panel trasero y dos postes. +Z = cara a la calzada. */

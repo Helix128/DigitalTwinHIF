@@ -1,6 +1,15 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
-import { brakeGlowGeometry, busGeometry, carGeometry, signalGeometry, signalLampGeometry, triangleCount } from "./models";
+import {
+  brakeGlowGeometry,
+  busGeometry,
+  carGeometry,
+  carLodGeometry,
+  signalGeometry,
+  signalLampGeometry,
+  treeLodGeometry,
+  triangleCount,
+} from "./models";
 import { MAX_BUSES, signalPhase, splitMovingVehicles, type Placed } from "./placement";
 import { createCityLayer } from "./threeLayer";
 
@@ -37,6 +46,23 @@ describe("liveTraffic: geometrías de luces de freno y semáforo", () => {
       expect(c.getY(i)).toBe(1);
       expect(c.getZ(i)).toBe(1);
     }
+  });
+  it("carLodGeometry: ≤36 tris, no indexada, color por vértice y min.y ≥ 0", () => {
+    const g = carLodGeometry();
+    expect(g.index).toBeNull();
+    expect(triangleCount(g)).toBe(24);
+    expect(triangleCount(g)).toBeLessThanOrEqual(36);
+    expect(g.boundingBox!.min.y).toBeGreaterThanOrEqual(-1e-6);
+    expect(g.getAttribute("color").count).toBe(g.getAttribute("position").count);
+  });
+
+  it("treeLodGeometry: ≤20 tris (≤24), no indexada, color por vértice y min.y ≥ 0", () => {
+    const g = treeLodGeometry();
+    expect(g.index).toBeNull();
+    expect(triangleCount(g)).toBeLessThanOrEqual(20);
+    expect(triangleCount(g)).toBeLessThanOrEqual(24);
+    expect(g.boundingBox!.min.y).toBeGreaterThanOrEqual(-1e-6);
+    expect(g.getAttribute("color").count).toBe(g.getAttribute("position").count);
   });
 });
 
@@ -118,7 +144,7 @@ describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () 
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
 
-  it("setDetailVisible(false) oculta brakeGlow/sombras y setDetailVisible(true) los restaura", () => {
+  it("setDetailVisible(false) oculta brakeGlow manteniendo sombras activas y setDetailVisible(true) restaura", () => {
     const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
     handle.setDynamic(
       {
@@ -137,9 +163,9 @@ describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () 
 
     handle.setDetailVisible?.(false);
     const hidden = handle.stats();
-    expect(hidden.shadows).toBe(0);
+    expect(hidden.shadows).toBe(3); // sombras visibles en todos los LoD
     expect(hidden.brakeGlow).toBe(0);
-    expect(hidden.drawCalls).toBe(2); // car + bus (sin carShadow)
+    expect(hidden.drawCalls).toBe(3);
 
     handle.setDetailVisible?.(true);
     const restored = handle.stats();
@@ -147,6 +173,49 @@ describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () 
     expect(restored.brakeGlow).toBe(1);
     expect(restored.drawCalls).toBe(3);
     expect(restored.triangles).toBe(before.triangles);
+
+    handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
+  });
+
+  it("setZoom(14.5) cambia a proxies carLod/treeLod manteniendo carShadow y staticShadow activos", () => {
+    const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
+    const fullCarTris = triangleCount(carGeometry());
+    const lodCarTris = triangleCount(carLodGeometry());
+    const lodTreeTris = triangleCount(treeLodGeometry());
+
+    handle.setMotion?.(false);
+    handle.setStatic({
+      trees: [
+        { e: 2, n: 2, heading: 0, seed: 0 },
+        { e: 6, n: 2, heading: 1, seed: 1 },
+      ],
+      signals: [],
+      shelter: { e: 12, n: 4, heading: 0, seed: 3 },
+    });
+    handle.setDynamic(
+      {
+        queue: [{ e: 0, n: 0, heading: 0, seed: 1 }],
+        moving: [{ e: 10, n: 5, heading: 0.5, seed: 2 }],
+        buses: [],
+        ext: [],
+      },
+      false,
+    );
+
+    handle.setZoom?.(16.0);
+    const hi = handle.stats();
+    expect(hi.cars).toBe(2);
+    expect(hi.trees).toBe(2);
+    expect(hi.shadows).toBe(5); // 2 carShadow + 3 staticShadow (2 trees + 1 shelter)
+
+    handle.setZoom?.(14.5);
+    const lo = handle.stats();
+    expect(lo.cars).toBe(2);
+    expect(lo.trees).toBe(2);
+    expect(lo.shadows).toBe(5); // sombras siguen activas en LoD bajo
+    expect(lo.triangles).toBeLessThan(hi.triangles);
+    expect(lo.triangles).toBeGreaterThanOrEqual(2 * lodCarTris + 2 * lodTreeTris + 5 * 2);
+    expect(fullCarTris).toBeGreaterThan(lodCarTris);
 
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
