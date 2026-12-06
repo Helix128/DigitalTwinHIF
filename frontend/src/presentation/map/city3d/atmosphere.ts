@@ -11,7 +11,7 @@ export function applyAstraAtmosphere(map: MlMap, enabled: boolean): void {
       map.setLight?.({
         anchor: "viewport",
         color: ASTRA_PALETTE.sun,
-        intensity: 0.42,
+        intensity: 0.52,
         position: [1.15, 225, 38],
       });
     } catch {

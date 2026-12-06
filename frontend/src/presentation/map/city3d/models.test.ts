@@ -174,7 +174,7 @@ describe("extrusion: sombras de edificios, fachadas y limpieza", () => {
 
     // No re-registra si ya existen.
     ensureCityLayers(m.map);
-    expect(m.map.addImage).toHaveBeenCalledTimes(2);
+    expect(m.map.addImage).toHaveBeenCalledTimes(Object.keys(FACADE_IMAGE_IDS).length);
 
     // Si desaparecen tras recarga de estilo, setCityData re-registra limpiamente.
     m.images.clear();
@@ -189,9 +189,13 @@ describe("extrusion: sombras de edificios, fachadas y limpieza", () => {
     expect(blobIdx).toBeGreaterThanOrEqual(0);
     expect(aoIdx).toBeLessThan(bldIdx);
     expect(blobIdx).toBeLessThan(bldIdx);
+    for (const id of ["city-buildings-ao-halo", "city-buildings-blob-shadow", "city-buildings-3d"]) {
+      expect(m.layers.get(id)?.minzoom).toBeUndefined();
+    }
 
     const bldPaint = m.layers.get("city-buildings-3d")!.paint as Record<string, unknown>;
-    expect(bldPaint["fill-extrusion-pattern"]).toBeDefined();
+    expect(bldPaint["fill-extrusion-color"]).toBeDefined();
+    expect(bldPaint["fill-extrusion-pattern"]).toBeUndefined();
     expect(bldPaint["fill-extrusion-vertical-gradient"]).toBe(true);
 
     removeCityLayers(m.map);
