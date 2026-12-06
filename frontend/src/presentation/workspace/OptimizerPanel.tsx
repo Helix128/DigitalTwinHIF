@@ -64,7 +64,7 @@ export function OptimizerPanel(p: Props) {
       <p className="mt-2 text-[0.8125rem] text-ink-muted">Términos del plan: verde efectivo <HelpTip label="verde efectivo" text={GLOSSARY.effectiveGreen} /> · desfase (offset) <HelpTip label="desfase" text={GLOSSARY.offset} /> · flujo de saturación <HelpTip label="flujo de saturación" text={GLOSSARY.saturationFlow} /></p>
       {r && p.detail && (
         <div className="mt-3 space-y-2 border-l-2 border-accent bg-surface-sunken px-3 py-2.5 text-[0.8125rem]">
-          <p className="label inline-block rounded-[3px] bg-warning-soft px-1.5 text-[0.75rem] font-semibold text-warning">Propuesta del optimizador, no aprobada</p>
+          <p className="label inline-block rounded-control bg-warning-soft px-1.5 text-[0.75rem] font-semibold text-warning">Propuesta del optimizador, no aprobada</p>
           {r.feasible ? (
             <>
               <p className="font-semibold text-ink">Plan encontrado tras {r.iterations_evaluated} pruebas</p>

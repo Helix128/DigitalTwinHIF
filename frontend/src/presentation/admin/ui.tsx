@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { LoadingBanner, SkeletonLines } from "../ui/Loading";
+import { StatusBadge } from "../dashboard/StatusBadge";
+import { Panel, Tag } from "../workspace/Surface";
+import type { BadgeTone } from "../ui/surfaceClasses";
+import type { DataStatus } from "../../domain/types";
 
 /** Carga una sección; `reload` vuelve a pedir sin parpadeo. */
 export function useLoad<T>(fn: () => Promise<T>, onAuthLost: () => void) {
@@ -35,8 +39,8 @@ export function Section({ title, hint, children }: { title: string; hint: string
 export function Loadable<T>({ state, children }: { state: { data: T | null; error: string | null; loading: boolean; reload: () => void }; children: (d: T) => ReactNode }) {
   if (state.error && !state.data) {
     return (
-      <div className="rounded-md border border-line bg-negative-soft p-3 text-sm text-negative">
-        <p>{state.error}</p>
+      <div className="rounded-control border border-line bg-negative-soft p-3 text-sm text-negative">
+        <p role="alert">{state.error}</p>
         <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={state.reload}>Reintentar</button>
       </div>
     );
@@ -51,13 +55,9 @@ export function Loadable<T>({ state, children }: { state: { data: T | null; erro
   return <>{children(state.data)}</>;
 }
 
+/** Tarjeta de administración: misma superficie que los paneles de la mesa. */
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
-  return (
-    <div className="rounded-lg border border-line bg-surface-elevated p-4">
-      {title && <h3 className="label mb-2 text-sm font-semibold text-ink">{title}</h3>}
-      {children}
-    </div>
-  );
+  return <Panel label={title}>{children}</Panel>;
 }
 
 export function Table({ head, rows, empty = "Sin datos." }: { head: { label: string; num?: boolean }[]; rows: ReactNode[][]; empty?: string }) {
@@ -82,11 +82,10 @@ export function Meter({ value, max, label }: { value: number; max: number; label
   );
 }
 
-const ST: Record<string, string> = {
-  observado: "bg-positive-soft text-positive", publicado: "bg-accent-soft text-accent",
-  estimado: "bg-warning-soft text-warning", supuesto: "bg-surface-sunken text-ink-muted",
-};
-export function Badge({ children, tone }: { children: ReactNode; tone?: string }) {
-  return <span className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${tone ?? "bg-surface-sunken text-ink-muted"}`}>{children}</span>;
+const STATUSES: readonly string[] = ["observado", "publicado", "estimado", "supuesto"];
+export function Badge({ children, tone }: { children: ReactNode; tone?: BadgeTone }) {
+  return <Tag tone={tone}>{children}</Tag>;
 }
-export const StateBadge = ({ estado }: { estado?: string | null }) => estado ? <Badge tone={ST[estado]}>{estado}</Badge> : <span className="text-ink-subtle">—</span>;
+/** Procedencia del dato con el mismo componente que la mesa. */
+export const StateBadge = ({ estado }: { estado?: string | null }) =>
+  estado && STATUSES.includes(estado) ? <StatusBadge status={estado as DataStatus} /> : estado ? <Badge>{estado}</Badge> : <span className="text-ink-subtle">—</span>;

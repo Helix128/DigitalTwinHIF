@@ -132,20 +132,21 @@ try {
     assert.equal(await balances.count(), 2);
     for (const balance of await balances.all()) assert.match(await balance.innerText(), /✓ cuadra/);
 
-    for (const [format, button] of [["html", "Exportar Executive Brief"], ["md", ".md"]]) {
+    for (const [format, item] of [["html", "Informe imprimible (HTML)"], ["md", "Texto con formato (Markdown)"]]) {
+      await page.getByRole("button", { name: "Exportar informe" }).click();
       const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.getByRole("button", { name: button, exact: true }).click(),
+        page.getByRole("menuitem", { name: item }).click(),
       ]);
       const filename = download.suggestedFilename();
-      assert(filename.startsWith(`executive-brief_${id}_`) && filename.endsWith(`.${format}`), filename);
+      assert(filename.startsWith(`informe_${id}_`) && filename.endsWith(`.${format}`), filename);
       const content = await readFile(await download.path(), "utf8");
-      assert.match(content, format === "html" ? /^<!doctype html>/i : /^# Executive Brief/m);
+      assert.match(content, format === "html" ? /^<!doctype html>/i : /^# /m);
       for (const section of [detail.name, "KPIs Base vs Propuesta", "horas-persona"]) {
         assert(content.includes(section), `${filename}: falta ${section}`);
       }
     }
-    console.log(`${id}: mapa ${dimensions.map(({ width, height }) => `${width}×${height}`).join(" / ")}, horas-persona, 2 balances, Brief HTML y MD OK`);
+    console.log(`${id}: mapa ${dimensions.map(({ width, height }) => `${width}×${height}`).join(" / ")}, horas-persona, 2 balances, informe HTML y MD OK`);
   }
 
   assert.deepEqual(errors, [], "Errores de Chromium");

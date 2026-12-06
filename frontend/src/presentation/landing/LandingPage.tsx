@@ -53,7 +53,7 @@ export function LandingPage() {
                 <Link to="/proyectos?nuevo=1" className="btn btn-secondary">Crear proyecto</Link>
               </div>
             </div>
-            <div className="rounded border border-line bg-surface-elevated p-4"><FlowArt /></div>
+            <div className="rounded-panel border border-line bg-surface-elevated p-4"><FlowArt /></div>
           </div>
         </section>
 
@@ -61,7 +61,7 @@ export function LandingPage() {
           <h2 id="pasos" className="text-xl font-semibold text-ink">Cómo funciona</h2>
           <ol className="mt-5 grid gap-4 md:grid-cols-3">
             {STEPS.map((s) => (
-              <li key={s.n} className="rounded border border-line bg-surface-elevated p-4">
+              <li key={s.n} className="rounded-panel border border-line bg-surface-elevated p-4">
                 <span className="label text-ink-subtle">Paso {s.n}</span>
                 <h3 className="mt-1 text-[1.0625rem] font-semibold text-ink">{s.t}</h3>
                 <p className="mt-1.5 text-sm text-ink-muted">{s.d}</p>
@@ -76,7 +76,7 @@ export function LandingPage() {
             <p className="mt-2 max-w-2xl text-sm text-ink-muted">Las cifras llevan una marca para que no se confunda una proyección con un dato medido. Un resultado de Remus es una estimación del modelo, no una medida aprobada.</p>
             <ul className="mt-4 flex flex-wrap gap-2">
               {TAGS.map(([t, c]) => (
-                <li key={t} className="label flex items-center gap-1.5 rounded-[3px] border border-line px-2 py-1 text-sm text-ink"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</li>
+                <li key={t} className="label flex items-center gap-1.5 rounded-control border border-line px-2 py-1 text-sm text-ink"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</li>
               ))}
             </ul>
           </div>

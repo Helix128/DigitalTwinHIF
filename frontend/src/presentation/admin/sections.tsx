@@ -127,7 +127,7 @@ function Datos({ onAuthLost }: P) {
         <>
           <Card title="Zonas">
             <Table head={[{ label: "Nombre" }, { label: "Fecha" }, { label: "Estado" }, { label: "Tamaño", num: true }]}
-              rows={d.zonas.map((z) => [z.nombre, fmtDate(z.fecha), z.vencida ? <Badge tone="bg-warning-soft text-warning">vencida</Badge> : <Badge tone="bg-positive-soft text-positive">vigente</Badge>, humanBytes(z.bytes)])} empty="No hay zonas guardadas." />
+              rows={d.zonas.map((z) => [z.nombre, fmtDate(z.fecha), z.vencida ? <Badge tone="warning">vencida</Badge> : <Badge tone="positive">vigente</Badge>, humanBytes(z.bytes)])} empty="No hay zonas guardadas." />
           </Card>
           <Card title="Caché de Croma por endpoint">
             <Table head={[{ label: "Endpoint" }, { label: "Entradas", num: true }, { label: "Tamaño", num: true }]} rows={d.croma.map((c) => [c.endpoint, num(c.entradas), humanBytes(c.bytes)])} empty="Caché vacía." />
@@ -199,7 +199,7 @@ function Tecnicos({ onAuthLost }: P) {
           <Card title="Supuestos por caso">
             <div className="space-y-2">
               {d.casos.map((c) => (
-                <details key={c.id} className="rounded-md border border-line p-2">
+                <details key={c.id} className="rounded-control border border-line p-2">
                   <summary className="cursor-pointer text-sm font-medium">{c.nombre} <span className="text-ink-subtle">({c.supuestos.length})</span></summary>
                   <div className="mt-2"><Table head={[{ label: "Clave" }, { label: "Valor" }, { label: "Unidad" }, { label: "Estado" }, { label: "Fuente" }]}
                     rows={c.supuestos.map((a) => [a.clave, show(a.valor), a.unidad ?? "—", <StateBadge key="s" estado={a.estado} />, <Fuente key="f" v={a.fuente} />])} empty="Sin supuestos." /></div>

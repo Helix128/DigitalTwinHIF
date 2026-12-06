@@ -17,7 +17,8 @@ export function ProjectsPage() {
   const [creating, setCreating] = useState(false);
   const [dialog, setDialog] = useState(() => query.get("nuevo") === "1");
 
-  useEffect(() => { api.listProjects().then(setProjects).catch(() => setError(true)); }, []);
+  const load = () => { setError(false); api.listProjects().then(setProjects).catch(() => setError(true)); };
+  useEffect(load, []);
 
   const studies = (projects ?? []).filter((p) => p.kind !== "template");
 
@@ -41,7 +42,10 @@ export function ProjectsPage() {
         </div>
 
         {error && (
-          <p role="alert" className="mt-4 rounded border border-negative/40 bg-negative-soft px-3 py-2 text-sm text-ink">No pudimos conectar con Remus. Revisa que el servidor esté encendido y vuelve a intentarlo.</p>
+          <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-control border border-negative/40 bg-negative-soft px-3 py-2 text-sm text-ink">
+            <span className="min-w-0 flex-1">No pudimos conectar con Remus. Revisa que el servidor esté encendido y vuelve a intentarlo.</span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={load}>Reintentar</button>
+          </div>
         )}
         {!projects && !error && (
           <LoadingBanner className="mt-6" title="Cargando proyectos…" detail="Obteniendo estudios base y tus proyectos guardados.">
@@ -52,7 +56,7 @@ export function ProjectsPage() {
         {projects && (
           <ul aria-label="Proyectos de estudio" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {studies.map((p) => (
-              <li key={p.id} className="flex flex-col rounded border border-line bg-surface-elevated p-4">
+              <li key={p.id} className="flex flex-col rounded-panel border border-line bg-surface-elevated p-4">
                 <h2 className="font-semibold text-ink">{p.name}</h2>
                 {p.description && <p className="mt-1 text-sm text-ink-muted">{p.description}</p>}
                 <p className="mt-1 text-sm text-ink-muted">
