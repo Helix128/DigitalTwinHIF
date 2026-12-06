@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import pytest
 
 from digital_twin.application.data_agent import CromaGateway, CromaResponse
 from digital_twin.application.documents import DraftProjectFromDocumentsUseCase, ReadDocumentUseCase
 from digital_twin.application.project_search import (
     VERIFIED_MOP_CATALOG,
+    PreviewPublicDocumentUseCase,
     SearchPublicProjectsUseCase,
     classify_public_hit,
 )
 from digital_twin.domain.documents import DocumentExtract, SourceDocument
+from digital_twin.domain.errors import DomainValidationError, ExternalIntegrationError
 from digital_twin.domain.organismo import Organismo
 
 
@@ -206,3 +209,106 @@ def test_classify_public_hit_conservative_rules() -> None:
         "Decreto Supremo N° 420", "Publicación oficial del Ministerio de Obras Públicas", "", "MOP"
     )
     assert (cat, spec, sim) == (None, None, None)
+
+
+class _StubWebSearch:
+    def __init__(self, rows: list[dict] | None = None, fail: bool = False) -> None:
+        self._rows = rows or []
+        self._fail = fail
+
+    async def search(self, query: str, *, limit: int = 20) -> list[dict]:
+        if self._fail:
+            raise ExternalIntegrationError("Firecrawl HTTP 503")
+        return self._rows
+
+
+class _StubWebPreview:
+    def __init__(self, data: dict | None = None, fail: bool = False) -> None:
+        self._data = data or {}
+        self._fail = fail
+
+    async def scrape(self, url: str) -> dict:
+        if self._fail:
+            raise ExternalIntegrationError("Firecrawl scrape timeout")
+        return self._data
+
+
+def test_search_public_with_firecrawl_unified_multi_organism() -> None:
+    ws = _StubWebSearch(
+        [
+            {
+                "title": "Proyecto Mejoramiento Enlace Costanera",
+                "url": "https://concesiones.mop.gob.cl/proyectos/costanera-centro",
+                "description": "Ficha oficial del proyecto vial MOP.",
+            },
+            {
+                "title": "DIA Ampliación Acceso Norte",
+                "url": "https://seia.sea.gob.cl/expediente/ficha123",
+                "description": "EISTU y mitigaciones viales declaradas.",
+            },
+            {
+                "title": "Sitio no permitido",
+                "url": "https://sitio-random.example.com/obra.pdf",
+                "description": "Debe filtrarse.",
+            },
+        ]
+    )
+    res = asyncio.run(SearchPublicProjectsUseCase(croma=None, web_search=ws).execute("Costanera", limit=20))
+    assert res.mode == "firecrawl"
+    urls = [h.url for h in res.hits]
+    assert "https://concesiones.mop.gob.cl/proyectos/costanera-centro" in urls
+    assert "https://seia.sea.gob.cl/expediente/ficha123" in urls
+    assert all("sitio-random.example.com" not in u for u in urls)
+
+
+def test_search_public_firecrawl_error_falls_back_to_catalog() -> None:
+    ws = _StubWebSearch(fail=True)
+    res = asyncio.run(SearchPublicProjectsUseCase(croma=None, web_search=ws).execute("Tajamar 318"))
+    assert res.mode == "catalogo_verificado"
+    assert any("318" in h.title for h in res.hits)
+
+
+def test_preview_public_document_rejects_unverified_domain() -> None:
+    uc = PreviewPublicDocumentUseCase(web_preview=None)
+    with pytest.raises(DomainValidationError):
+        asyncio.run(uc.execute("https://ejemplo-no-oficial.com/doc.pdf"))
+
+
+def test_preview_public_document_extracts_summary_and_linked_pdfs() -> None:
+    wp = _StubWebPreview(
+        {
+            "metadata": {"title": "Ficha Programa Santiago Centro-Oriente"},
+            "markdown": (
+                "Proyecto vial en eje Andrés Bello y Nueva Tajamar.\n"
+                "Ver [Anexo Tránsito](https://concesiones.mop.gob.cl/uploads/anexo-transito.pdf)."
+            ),
+            "links": [
+                "https://concesiones.mop.gob.cl/uploads/Decreto-318.pdf",
+                "https://sitio-externo.com/otro.pdf",
+                "https://concesiones.mop.gob.cl/pagina-html",
+            ],
+        }
+    )
+    preview = asyncio.run(
+        PreviewPublicDocumentUseCase(web_preview=wp).execute(
+            "https://concesiones.mop.gob.cl/proyectos/santiago-centro-oriente"
+        )
+    )
+    assert preview.mode == "firecrawl"
+    assert preview.organismo == "MOP Concesiones"
+    assert "Andrés Bello" in preview.summary
+    pdf_urls = [p.url for p in preview.linked_pdfs]
+    assert "https://concesiones.mop.gob.cl/uploads/Decreto-318.pdf" in pdf_urls
+    assert "https://concesiones.mop.gob.cl/uploads/anexo-transito.pdf" in pdf_urls
+    assert all("sitio-externo.com" not in u and not u.endswith("pagina-html") for u in pdf_urls)
+
+
+def test_preview_public_document_without_adapter_returns_metadata_mode() -> None:
+    preview = asyncio.run(
+        PreviewPublicDocumentUseCase(web_preview=None).execute(
+            "https://concesiones.mop.gob.cl/uploads/sites/4/2025/01/Decreto-Supremo-N%C2%B0-318-2013.pdf"
+        )
+    )
+    assert preview.mode == "metadata"
+    assert preview.is_pdf is True
+    assert preview.organismo == "MOP Concesiones"

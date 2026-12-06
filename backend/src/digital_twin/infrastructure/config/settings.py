@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     # Tope de seguridad local por endpoint en 24 h con plan pagado (0 = sin tope).
     croma_daily_budget_per_endpoint: int = 300
 
+    firecrawl_api_key: str = ""
+    firecrawl_base_url: str = "https://api.firecrawl.dev"
+    firecrawl_timeout_seconds: float = 20.0
+
     cases_dir: str = str(REPO_ROOT / "cases")
     croma_cache_dir: str = str(REPO_ROOT / "cases" / "cache")
     projects_dir: str = str(REPO_ROOT / "projects")

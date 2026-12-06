@@ -1,15 +1,17 @@
-"""Búsqueda de proyectos y antecedentes públicos vía Croma (MOP/SEA/LeyChile) con respaldo verificado."""
+"""Búsqueda unificada y vista previa de proyectos/antecedentes públicos (Firecrawl + Croma + catálogo)."""
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Any
-from urllib.parse import urlparse
+from typing import Any, Protocol
+from urllib.parse import urljoin, urlparse
 
 from digital_twin.application.data_agent import WEB_SEARCH, Budget, CromaGateway, ToolError
-from digital_twin.application.documents import validate_document_url
-from digital_twin.domain.errors import DomainValidationError
+from digital_twin.application.documents import get_registry, validate_document_url
+from digital_twin.application.organismos import find_by_host
+from digital_twin.domain.errors import DomainError, DomainValidationError
 
 DOC_CATEGORIES = (
     "obra_proyecto",
@@ -18,6 +20,25 @@ DOC_CATEGORIES = (
     "normativa_manual",
     "administrativo_otro",
 )
+
+_SITE_SCOPES: dict[str, str] = {
+    "todos": (
+        "site:concesiones.mop.gob.cl OR site:vialidad.mop.gob.cl OR site:mop.gob.cl "
+        "OR site:seia.sea.gob.cl OR site:sea.gob.cl OR site:diariooficial.interior.gob.cl OR site:bcn.cl"
+    ),
+    "mop": "site:concesiones.mop.gob.cl OR site:vialidad.mop.gob.cl OR site:mop.gob.cl",
+    "sea": "site:seia.sea.gob.cl OR site:sea.gob.cl OR site:firma.sea.gob.cl",
+}
+_MD_LINK_RE = re.compile(r"\[[^\]]*\]\((https?://[^)\s]+)\)")
+_URL_RE = re.compile(r"https?://[^\s<>\"')]+")
+
+
+class WebSearchPort(Protocol):
+    async def search(self, query: str, *, limit: int = 20) -> list[dict[str, Any]]: ...
+
+
+class WebPreviewPort(Protocol):
+    async def scrape(self, url: str) -> dict[str, Any]: ...
 
 
 @dataclass(frozen=True)
@@ -44,10 +65,49 @@ class PublicProjectSearchResult:
     note: str = ""
 
 
+@dataclass(frozen=True)
+class PublicDocumentPreview:
+    url: str
+    title: str
+    organismo: str
+    source: str
+    is_pdf: bool
+    summary: str
+    linked_pdfs: tuple[PublicProjectHit, ...] = ()
+    mode: str = "metadata"
+    note: str = ""
+
+
 def _norm(text: str) -> str:
     return "".join(
         ch for ch in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(ch)
     )
+
+
+def _organismo_label(url: str, fallback: str = "") -> str:
+    host = (urlparse(url).hostname or "").lower()
+    if "concesiones.mop.gob.cl" in host:
+        return "MOP Concesiones"
+    if "vialidad.mop.gob.cl" in host:
+        return "MOP Vialidad"
+    if "mop.gob.cl" in host:
+        return "MOP"
+    if "sea.gob.cl" in host:
+        return "SEA / SEIA"
+    if "diariooficial" in host:
+        return "Diario Oficial"
+    if "bcn.cl" in host or "leychile" in host:
+        return "BCN / LeyChile"
+    if "sectra" in host or "mtt.gob.cl" in host or "uoct" in host:
+        return "MTT / SECTRA"
+    if "serviu" in host or "minvu" in host:
+        return "SERVIU / MINVU"
+    reg = get_registry()
+    if reg is not None and host:
+        org = find_by_host(reg, host)
+        if org is not None:
+            return org.sigla or org.nombre
+    return fallback or host or "Organismo oficial"
 
 
 def classify_public_hit(
@@ -158,7 +218,7 @@ def classify_public_hit(
     return (None, None, None, "Metadatos insuficientes para preclasificar; revisar documento.")
 
 
-# Documentos oficiales verificados (200 OK) como respaldo inmediato offline o cuando Croma no responde.
+# Documentos oficiales verificados (200 OK) como respaldo inmediato offline o cuando Firecrawl/Croma no responden.
 VERIFIED_MOP_CATALOG: tuple[PublicProjectHit, ...] = (
     PublicProjectHit(
         title="Decreto Supremo MOP N.º 318 (2013) — Programa Santiago Centro-Oriente / Costanera / Tajamar",
@@ -287,6 +347,23 @@ def _source_tag(url: str) -> str:
     return "organismo"
 
 
+def _make_hit(url: str, title: str, snippet: str, organismo_fallback: str = "") -> PublicProjectHit:
+    org_lbl = _organismo_label(url, organismo_fallback)
+    cat, spec, sim, why = classify_public_hit(title, snippet, url, org_lbl)
+    return PublicProjectHit(
+        title=(title or url).strip()[:220],
+        url=url,
+        organismo=org_lbl,
+        snippet=snippet.strip()[:320],
+        is_pdf=_is_pdf_url(url),
+        source=_source_tag(url),
+        doc_category=cat,
+        is_specific_work=spec,
+        simulability=sim,
+        why_category=why,
+    )
+
+
 def _search_catalog(query: str, organismo: str, limit: int) -> list[PublicProjectHit]:
     tokens = [t for t in _norm(query).split() if len(t) >= 2]
     org_norm = _norm(organismo)
@@ -306,36 +383,29 @@ def _search_catalog(query: str, organismo: str, limit: int) -> list[PublicProjec
     return [hit for _, hit in scored[:limit]]
 
 
-def _extract_web_hits(data: dict[str, Any], organismo_label: str) -> list[PublicProjectHit]:
+def _extract_web_hits(items: list[dict[str, Any]], organismo_label: str) -> list[PublicProjectHit]:
+    hits: list[PublicProjectHit] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url") or item.get("link") or "").strip()
+        if not url or not _is_allowed_url(url):
+            continue
+        title = str(item.get("title") or item.get("name") or url).strip()
+        snippet = str(
+            item.get("snippet") or item.get("description") or item.get("summary") or ""
+        ).strip()
+        hits.append(_make_hit(url, title, snippet, str(item.get("organismo") or organismo_label)))
+    return hits
+
+
+def _extract_croma_items(data: dict[str, Any]) -> list[dict[str, Any]]:
     raw_items: list[dict[str, Any]] = []
     for key in ("results", "items", "data", "hits"):
         val = data.get(key)
         if isinstance(val, list):
             raw_items.extend(x for x in val if isinstance(x, dict))
-    hits: list[PublicProjectHit] = []
-    for item in raw_items:
-        url = str(item.get("url") or item.get("link") or "").strip()
-        if not url or not _is_allowed_url(url):
-            continue
-        title = str(item.get("title") or item.get("name") or url).strip()[:220]
-        snippet = str(item.get("snippet") or item.get("description") or item.get("summary") or "").strip()[:320]
-        org_lbl = str(item.get("organismo") or organismo_label or _source_tag(url).upper())
-        cat, spec, sim, why = classify_public_hit(title, snippet, url, org_lbl)
-        hits.append(
-            PublicProjectHit(
-                title=title,
-                url=url,
-                organismo=org_lbl,
-                snippet=snippet,
-                is_pdf=_is_pdf_url(url),
-                source=_source_tag(url),
-                doc_category=cat,
-                is_specific_work=spec,
-                simulability=sim,
-                why_category=why,
-            )
-        )
-    return hits
+    return raw_items
 
 
 def _extract_norm_hits(data: dict[str, Any]) -> list[PublicProjectHit]:
@@ -351,99 +421,198 @@ def _extract_norm_hits(data: dict[str, Any]) -> list[PublicProjectHit]:
             url = f"https://www.bcn.cl/leychile/navegar?idNorma={item['norm_id']}"
         if not url or not _is_allowed_url(url):
             continue
-        title = str(item.get("title") or item.get("name") or f"Norma {item.get('number', '')}".strip()).strip()[:220]
-        snippet = str(item.get("summary") or item.get("organism") or "Normativa oficial LeyChile / BCN").strip()[:320]
-        org_lbl = str(item.get("organism") or "BCN / LeyChile")
-        cat, spec, sim, why = classify_public_hit(title, snippet, url, org_lbl)
-        hits.append(
-            PublicProjectHit(
-                title=title,
-                url=url,
-                organismo=org_lbl,
-                snippet=snippet,
-                is_pdf=_is_pdf_url(url),
-                source="leychile",
-                doc_category=cat,
-                is_specific_work=spec,
-                simulability=sim,
-                why_category=why,
-            )
-        )
+        title = str(item.get("title") or item.get("name") or f"Norma {item.get('number', '')}".strip()).strip()
+        snippet = str(item.get("summary") or item.get("organism") or "Normativa oficial LeyChile / BCN").strip()
+        hits.append(_make_hit(url, title, snippet, str(item.get("organism") or "BCN / LeyChile")))
     return hits
 
 
 class SearchPublicProjectsUseCase:
-    """Busca proyectos/antecedentes públicos vía Croma (con respaldo local verificado)."""
+    """Busca proyectos/antecedentes públicos vía Firecrawl + Croma (con respaldo local verificado)."""
 
-    def __init__(self, croma: CromaGateway | None = None) -> None:
+    def __init__(
+        self, croma: CromaGateway | None = None, web_search: WebSearchPort | None = None
+    ) -> None:
         self._croma = croma
+        self._web_search = web_search
 
     async def execute(
-        self, query: str, *, organismo: str = "mop", limit: int = 8
+        self, query: str, *, organismo: str = "todos", limit: int = 20
     ) -> PublicProjectSearchResult:
         q = query.strip()
         if len(q) < 2:
             raise DomainValidationError("Ingresa al menos 2 caracteres para buscar proyectos.")
-        org = (organismo or "mop").strip().lower()
-        lim = max(1, min(int(limit), 12))
+        org = (organismo or "todos").strip().lower()
+        lim = max(1, min(int(limit), 20))
 
-        if self._croma is None:
-            hits = _search_catalog(q, org, lim)
-            return PublicProjectSearchResult(
-                query=q,
-                organismo=org,
-                mode="catalogo_verificado",
-                hits=tuple(hits),
-                note="Mostrando documentos oficiales verificados del catálogo local (Croma no configurado).",
-            )
-
-        budget = Budget(max_steps=4, per_endpoint=2, timeout_s=20.0)
         collected: list[PublicProjectHit] = []
         seen: set[str] = set()
-        used_croma = False
-        croma_err = ""
 
-        params: dict[str, Any] = {"query": f"{q} pdf" if "pdf" not in q.lower() else q, "limit": lim}
-        if org and org not in ("todos", "all"):
-            params["organismo"] = org
-        try:
-            data, _cached = await self._croma.call(WEB_SEARCH, params, budget)
-            used_croma = True
-            for h in _extract_web_hits(data, org.upper() if org != "todos" else "Organismo público"):
+        def add_hits(items: list[PublicProjectHit]) -> None:
+            for h in items:
+                if len(collected) >= lim:
+                    break
                 if h.url not in seen:
                     seen.add(h.url)
                     collected.append(h)
-        except ToolError as exc:
-            croma_err = str(exc)
 
-        if any(tok in q.lower() for tok in _NORM_HINTS):
+        used_firecrawl = False
+        firecrawl_err = ""
+        if self._web_search is not None:
+            scope = _SITE_SCOPES.get(org, _SITE_SCOPES["todos"])
+            scoped_q = f"{q} ({scope})"
             try:
-                ndata, _ = await self._croma.call("/cl/leychile/norms-search/v1", {"query": q, "per_page": 4}, budget)
+                raw_fc = await self._web_search.search(scoped_q, limit=lim)
+                add_hits(_extract_web_hits(raw_fc, ""))
+                used_firecrawl = len(collected) > 0
+            except DomainError as exc:
+                firecrawl_err = str(exc)
+
+        used_croma = False
+        croma_err = ""
+        if self._croma is not None and len(collected) < lim:
+            budget = Budget(max_steps=4, per_endpoint=2, timeout_s=20.0)
+            croma_lim = min(10, lim - len(collected))
+            params: dict[str, Any] = {
+                "query": f"{q} pdf" if "pdf" not in q.lower() else q,
+                "limit": croma_lim,
+            }
+            if org and org not in ("todos", "all"):
+                params["organismo"] = org
+            try:
+                data, _cached = await self._croma.call(WEB_SEARCH, params, budget)
                 used_croma = True
-                for h in _extract_norm_hits(ndata):
-                    if h.url not in seen:
-                        seen.add(h.url)
-                        collected.append(h)
-            except ToolError:
-                pass
+                add_hits(_extract_web_hits(_extract_croma_items(data), org.upper() if org != "todos" else ""))
+            except ToolError as exc:
+                croma_err = str(exc)
 
-        for h in _search_catalog(q, org, lim):
-            if len(collected) >= lim:
-                break
-            if h.url not in seen:
-                seen.add(h.url)
-                collected.append(h)
+            if len(collected) < lim and any(tok in q.lower() for tok in _NORM_HINTS):
+                try:
+                    ndata, _ = await self._croma.call(
+                        "/cl/leychile/norms-search/v1", {"query": q, "per_page": 4}, budget
+                    )
+                    used_croma = True
+                    add_hits(_extract_norm_hits(ndata))
+                except ToolError:
+                    pass
 
-        mode = "croma" if used_croma and not croma_err else "catalogo_verificado"
-        note = (
-            "Resultados filtrados contra dominios oficiales verificados."
-            if mode == "croma"
-            else f"Mostrando catálogo oficial verificado ({croma_err or 'Croma sin respuesta'})."
-        )
+        add_hits(_search_catalog(q, org, lim))
+
+        if used_firecrawl:
+            mode = "firecrawl"
+            note = "Búsqueda unificada en organismos oficiales vía Firecrawl."
+        elif used_croma and not croma_err:
+            mode = "croma"
+            note = "Resultados filtrados contra dominios oficiales verificados vía Croma."
+        else:
+            mode = "catalogo_verificado"
+            reason = firecrawl_err or croma_err or "sin buscador externo configurado"
+            note = f"Mostrando catálogo oficial verificado ({reason})."
+
         return PublicProjectSearchResult(
             query=q,
             organismo=org,
             mode=mode,
             hits=tuple(collected[:lim]),
+            note=note,
+        )
+
+
+def _clean_summary(markdown: str, max_chars: int = 1500) -> str:
+    if not markdown:
+        return ""
+    lines = [ln.strip() for ln in markdown.splitlines() if ln.strip()]
+    joined = "\n".join(lines)
+    if len(joined) <= max_chars:
+        return joined
+    return joined[:max_chars].rsplit(" ", 1)[0] + "…"
+
+
+class PreviewPublicDocumentUseCase:
+    """Genera una vista previa rápida de una fuente oficial y extrae PDFs enlazados dentro de la ficha."""
+
+    def __init__(self, web_preview: WebPreviewPort | None = None) -> None:
+        self._web_preview = web_preview
+
+    async def execute(self, url: str) -> PublicDocumentPreview:
+        target = url.strip()
+        validate_document_url(target)
+        organismo = _organismo_label(target)
+        source = _source_tag(target)
+        is_pdf = _is_pdf_url(target)
+        fallback_title = urlparse(target).path.rsplit("/", 1)[-1] or organismo
+
+        if self._web_preview is None:
+            return PublicDocumentPreview(
+                url=target,
+                title=fallback_title,
+                organismo=organismo,
+                source=source,
+                is_pdf=is_pdf,
+                summary="",
+                linked_pdfs=(),
+                mode="metadata",
+                note="Vista previa enriquecida no configurada; puedes abrir la fuente oficial o agregar el PDF directamente.",
+            )
+
+        try:
+            scraped = await self._web_preview.scrape(target)
+        except DomainError as exc:
+            return PublicDocumentPreview(
+                url=target,
+                title=fallback_title,
+                organismo=organismo,
+                source=source,
+                is_pdf=is_pdf,
+                summary="",
+                linked_pdfs=(),
+                mode="metadata",
+                note=f"No se pudo cargar la vista previa ({exc}); puedes abrir la fuente oficial.",
+            )
+
+        meta = scraped.get("metadata") if isinstance(scraped.get("metadata"), dict) else {}
+        title = str(meta.get("title") or scraped.get("title") or fallback_title).strip()[:220]
+        markdown = str(scraped.get("markdown") or "").strip()
+        summary = _clean_summary(markdown)
+
+        raw_links: list[tuple[str, str]] = []
+        links_field = scraped.get("links")
+        if isinstance(links_field, list):
+            for lk in links_field:
+                if isinstance(lk, str):
+                    raw_links.append((lk, ""))
+                elif isinstance(lk, dict) and isinstance(lk.get("url"), str):
+                    raw_links.append((lk["url"], str(lk.get("text") or lk.get("title") or "")))
+        for m in _MD_LINK_RE.finditer(markdown):
+            raw_links.append((m.group(1), ""))
+        for m in _URL_RE.finditer(markdown):
+            raw_links.append((m.group(0), ""))
+
+        linked: list[PublicProjectHit] = []
+        seen: set[str] = {target}
+        for raw_u, label in raw_links:
+            resolved = urljoin(target, raw_u.strip().rstrip(".,;"))
+            if resolved in seen or not _is_allowed_url(resolved) or not _is_pdf_url(resolved):
+                continue
+            seen.add(resolved)
+            pdf_title = label.strip() or (urlparse(resolved).path.rsplit("/", 1)[-1] or resolved)
+            linked.append(_make_hit(resolved, pdf_title, f"PDF enlazado desde {title}"))
+            if len(linked) >= 12:
+                break
+
+        note = (
+            f"Vista previa vía Firecrawl ({len(linked)} PDF(s) oficial(es) detectado(s) en la ficha)."
+            if linked
+            else "Vista previa vía Firecrawl."
+        )
+        return PublicDocumentPreview(
+            url=target,
+            title=title,
+            organismo=organismo,
+            source=source,
+            is_pdf=is_pdf,
+            summary=summary,
+            linked_pdfs=tuple(linked),
+            mode="firecrawl",
             note=note,
         )

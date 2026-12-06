@@ -21,7 +21,10 @@ from digital_twin.application.documents import (
     RefineProposalUseCase,
     TextModelPort,
 )
-from digital_twin.application.project_search import SearchPublicProjectsUseCase
+from digital_twin.application.project_search import (
+    PreviewPublicDocumentUseCase,
+    SearchPublicProjectsUseCase,
+)
 from digital_twin.domain.errors import (
     CaseNotFoundError,
     DomainValidationError,
@@ -30,6 +33,7 @@ from digital_twin.domain.errors import (
 from digital_twin.domain.models import LaneOverride, ProposalPatch, SignalPhaseOverride
 from digital_twin.infrastructure.ai.tools.croma_cache import FileCromaCache
 from digital_twin.infrastructure.ai.tools.croma_transport import HttpCromaTransport
+from digital_twin.infrastructure.documents.firecrawl_client import FirecrawlAdapter
 from digital_twin.infrastructure.documents.file_store import FileDocumentStore
 from digital_twin.infrastructure.documents.http_fetcher import HttpDocumentFetcher
 from digital_twin.infrastructure.documents.models import (
@@ -77,8 +81,12 @@ class FetchRequest(BaseModel):
 
 class PublicSearchRequest(BaseModel):
     query: str = Field(min_length=2, max_length=200)
-    organismo: str = Field(default="mop", max_length=40)
-    limit: int = Field(default=8, ge=1, le=12)
+    organismo: str = Field(default="todos", max_length=40)
+    limit: int = Field(default=20, ge=1, le=20)
+
+
+class PublicPreviewRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2000)
 
 
 class ProjectDraftRequest(BaseModel):
@@ -119,12 +127,32 @@ def _optional_croma() -> CromaGateway | None:
     )
 
 
+def _optional_firecrawl() -> FirecrawlAdapter | None:
+    s = dependencies.get_settings()
+    if not s.firecrawl_api_key:
+        return None
+    return FirecrawlAdapter(
+        api_key=s.firecrawl_api_key,
+        base_url=s.firecrawl_base_url,
+        timeout_s=s.firecrawl_timeout_seconds,
+    )
+
+
 @router.post("/api/documents/search-public")
 async def search_public_projects(req: PublicSearchRequest) -> dict:
     try:
-        res = await SearchPublicProjectsUseCase(_optional_croma()).execute(
+        res = await SearchPublicProjectsUseCase(_optional_croma(), _optional_firecrawl()).execute(
             req.query, organismo=req.organismo, limit=req.limit
         )
+    except _ERRORS as exc:
+        raise _http(exc) from exc
+    return asdict(res)
+
+
+@router.post("/api/documents/preview")
+async def preview_public_document(req: PublicPreviewRequest) -> dict:
+    try:
+        res = await PreviewPublicDocumentUseCase(_optional_firecrawl()).execute(req.url)
     except _ERRORS as exc:
         raise _http(exc) from exc
     return asdict(res)
