@@ -1,0 +1,181 @@
+import { useState, type ReactNode } from "react";
+import type { ComparisonResult, DelayVpnRequest, DelayVpnResponse, EvidenceRecord, SimulationRunResult } from "../../domain/types";
+import { fmt, shortLoad, signed } from "../../application/labels";
+import { GLOSSARY } from "../../application/glossary";
+import { StatusBadge } from "../dashboard/StatusBadge";
+import { HelpTip } from "../ui/HelpTip";
+import { IconAlert, IconCheck } from "../ui/icons";
+import { DetailTab } from "./DetailTab";
+import { CostTab } from "./CostTab";
+import { SourcesTab } from "./SourcesTab";
+
+interface Props {
+  comparisons: ComparisonResult[]; selected: number; onSelect: (i: number) => void; simulating: boolean;
+  codes: Map<string, string>; highlightId: string | null; onHoverLink: (id: string | null) => void;
+  vpnReq: DelayVpnRequest | null; vpnUsedReq: DelayVpnRequest | null; vpn: DelayVpnResponse | null; vpnLoading: boolean;
+  onVpnChange: (r: DelayVpnRequest) => void; onVpnCompute: () => void;
+  evidence: EvidenceRecord[]; evidenceLoading: boolean; onLoadEvidence: () => void;
+}
+
+/** Veredicto en una frase, solo con cifras del modelo. */
+function verdict(c: ComparisonResult): { text: string; good: boolean } {
+  const pct = fmt(Math.abs(c.delta_delay_pct));
+  const perTrip = c.proposal.avg_delay_per_trip_min - c.base.avg_delay_per_trip_min;
+  const min = fmt(Math.abs(perTrip), 2);
+  const n = c.spillover_alerts.length;
+  const calles = `${n} calle${n === 1 ? "" : "s"}`;
+  if (c.proposal_rejected_for_spillover) return { text: `Baja la demora ${pct} %, pero la fila se devuelve en ${calles}: queda en revisión.`, good: false };
+  if (c.delta_delay_veh_min > 0) return { text: `Empeora: cada viaje pierde ${min} min más (+${pct} %).`, good: false };
+  if (n > 0) return { text: `Mejora ${pct} %, pero la fila se devuelve en ${calles}.`, good: false };
+  return { text: `Mejora: cada viaje pierde ${min} min menos (−${pct} %) y ninguna fila se devuelve.`, good: true };
+}
+
+const sumPending = (r: SimulationRunResult) => r.pending_in_network + r.pending_external;
+
+function Balance({ title, r }: { title: string; r: SimulationRunResult }) {
+  const sum = r.completed_trips + r.pending_in_network + r.pending_external;
+  const ok = sum === r.requested_trips;
+  return (
+    <div role="status" className={`px-3 py-2 text-[0.8125rem] ${ok ? "bg-positive-soft" : "bg-negative-soft"}`}>
+      <p className="flex items-center justify-between gap-2">
+        <span className="label font-semibold text-ink">{title}</span>
+        <span className={`label font-semibold ${ok ? "text-positive" : "text-negative"}`}>{ok ? "✓ cuadra" : "✗ no cuadra"}</span>
+      </p>
+      <p className="mt-0.5 text-ink-muted">
+        {fmt(r.completed_trips, 0)} completados + {fmt(r.pending_in_network, 0)} pendientes en red + {fmt(r.pending_external, 0)} pendientes externos = {fmt(sum, 0)}
+        {ok ? " = " : " ≠ "}{fmt(r.requested_trips, 0)} solicitados
+      </p>
+    </div>
+  );
+}
+
+function Delta({ n, d = 1, lowerIsBetter = true }: { n: number; d?: number; lowerIsBetter?: boolean }) {
+  const good = lowerIsBetter ? n <= 0 : n >= 0;
+  return <td className={`num font-semibold ${n === 0 ? "text-ink-muted" : good ? "text-positive" : "text-negative"}`}>{signed(n, d)}</td>;
+}
+
+const Section = ({ label, children, aside }: { label: ReactNode; children: ReactNode; aside?: ReactNode }) => (
+  <section className="border-t border-line px-4 py-3">
+    <div className="mb-1.5 flex items-center justify-between gap-2">
+      <h3 className="label text-[0.9375rem] font-semibold text-ink">{label}</h3>{aside}
+    </div>
+    {children}
+  </section>
+);
+
+type Tab = "detalle" | "costo" | "fuentes";
+
+/** Panel RESPUESTA: en el orden del recorrido (¿mejora? ¿cuánto? ¿dónde? ¿a quién? ¿cuánto cuesta? ¿qué tan confiable?). */
+export function AnswerPanel(p: Props) {
+  const [tab, setTab] = useState<Tab>("detalle");
+  if (p.comparisons.length === 0) {
+    return (
+      <div className="p-4 text-sm text-ink-muted">
+        <p className="label text-[1rem] font-semibold text-ink">{p.simulating ? "Simulando…" : "Aquí verás la respuesta"}</p>
+        <p className="mt-1.5 max-w-[34ch]">
+          {p.simulating ? "Se prueba la situación actual y tu propuesta con exactamente los mismos viajes."
+            : "Describe qué quieres probar, o simula la propuesta del caso. Responderemos si mejora o empeora, cuánto, y si la fila se devuelve a otro cruce."}
+        </p>
+      </div>
+    );
+  }
+  const c = p.comparisons[Math.min(p.selected, p.comparisons.length - 1)];
+  const v = verdict(c);
+  const sameDemand = p.comparisons.every((x) => x.base.demand_fingerprint === x.proposal.demand_fingerprint && x.base.requested_trips === x.proposal.requested_trips);
+  const alerted = c.proposal_rejected_for_spillover || c.spillover_alerts.length > 0;
+  const phBase = c.base.total_person_delay_hours, phProp = c.proposal.total_person_delay_hours;
+  const phDelta = phBase != null && phProp != null ? (c.delta_person_delay_hours ?? phProp - phBase) : null;
+  const notes = [...new Set([c.base.occupancy_assumption_note, c.proposal.occupancy_assumption_note].filter(Boolean))];
+  const perTripD = c.proposal.avg_delay_per_trip_min - c.base.avg_delay_per_trip_min;
+
+  return (
+    <div className="pb-4">
+      <div className="px-4 pt-4">
+        <p className={`flex items-start gap-2 text-[1rem] font-semibold leading-snug ${v.good ? "text-ink" : "text-negative"}`}>
+          {v.good ? <IconCheck className="mt-0.5 shrink-0 text-positive" width={20} height={20} /> : <IconAlert className="mt-0.5 shrink-0" width={20} height={20} />}
+          {v.text}
+        </p>
+        <p className="mt-1.5 text-[0.8125rem] text-ink-muted">
+          Prueba en el modelo, no medición en calle <StatusBadge status="supuesto" />.{" "}
+          {sameDemand ? "Mismos viajes con y sin el cambio." : null}
+        </p>
+        {!sameDemand && <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-negative"><IconAlert className="shrink-0" /> Base y propuesta no comparten la misma demanda: comparación no válida.</p>}
+        <div role="tablist" aria-label="Carga de tráfico" className="seg mt-3">
+          {p.comparisons.map((x, i) => (
+            <button key={x.demand_label} type="button" role="tab" aria-selected={i === p.selected} onClick={() => p.onSelect(i)} title={x.demand_label}>{shortLoad(x.demand_label)}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <Section label="Cifras clave">
+          <table className="data-table">
+            <thead><tr><th scope="col" className="!pl-0">Medida</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="num !pr-0">Dif.</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" className="!pl-0 font-normal">Minutos perdidos por viaje</th><td className="num">{fmt(c.base.avg_delay_per_trip_min, 2)}</td><td className="num">{fmt(c.proposal.avg_delay_per_trip_min, 2)}</td><Delta n={perTripD} d={2} /></tr>
+              <tr><th scope="row" className="!pl-0 font-normal">Minutos extra en total</th><td className="num">{fmt(c.base.total_delay_veh_min, 0)}</td><td className="num">{fmt(c.proposal.total_delay_veh_min, 0)}</td><Delta n={c.delta_delay_veh_min} d={0} /></tr>
+              <tr><th scope="row" className="!pl-0 font-normal">Viajes completados</th><td className="num">{fmt(c.base.completed_trips, 0)}</td><td className="num">{fmt(c.proposal.completed_trips, 0)}</td><Delta n={c.delta_completed_trips} d={0} lowerIsBetter={false} /></tr>
+              <tr><th scope="row" className="!pl-0 font-normal">Viajes pendientes</th><td className="num">{fmt(sumPending(c.base), 0)}</td><td className="num">{fmt(sumPending(c.proposal), 0)}</td><Delta n={sumPending(c.proposal) - sumPending(c.base)} d={0} /></tr>
+            </tbody>
+          </table>
+        </Section>
+
+        <Section label={<span className="inline-flex items-center gap-0.5">Mismos viajes en ambos <HelpTip label="balance de viajes" text={GLOSSARY.balance} /></span>}>
+          <div className="grid gap-px overflow-hidden border border-line bg-line">
+            <Balance title="Sin cambio (Base)" r={c.base} />
+            <Balance title="Con cambio (Propuesta)" r={c.proposal} />
+          </div>
+        </Section>
+
+        {alerted && (
+          <Section label="Dónde se forma la fila">
+            <div role="alert" className="border-l-2 border-negative bg-negative-soft px-3 py-2 text-[0.8125rem]">
+              <p className="font-semibold text-negative">{c.proposal_rejected_for_spillover ? "Propuesta rechazada: " : ""}la fila se devuelve y bloquea el cruce anterior. No está aprobada.</p>
+              <ul className="mt-1 space-y-0.5 text-ink-muted">
+                {c.spillover_alerts.map((a) => (
+                  <li key={a.link_id}><span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {a.link_name}: cola máx {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", calle transversal" : ""}.</li>
+                ))}
+              </ul>
+              <details className="mt-2 text-ink-muted">
+                <summary className="label cursor-pointer font-semibold text-ink">¿Por qué se devuelve la fila?</summary>
+                <p className="mt-1">{GLOSSARY.spillback}</p>
+              </details>
+            </div>
+          </Section>
+        )}
+
+        {phBase != null && phProp != null && phDelta != null ? (
+          <Section label="Demora en personas">
+            <table className="data-table">
+              <tbody aria-label="Demora en horas-persona">
+                <tr>
+                  <th scope="row" className="!pl-0 font-normal"><span className="inline-flex items-center gap-0.5">Horas-persona <HelpTip label="horas-persona" text={GLOSSARY.personHours} /></span></th>
+                  <td className="num">{fmt(phBase)}</td><td className="num">{fmt(phProp)}</td><Delta n={phDelta} />
+                </tr>
+                <tr>
+                  <td colSpan={4} className="!pl-0 !pt-0 text-[0.8125rem] text-ink-muted">
+                    <b className="font-semibold text-ink">Supuesto de ocupación:</b> {notes.length ? notes.join(" · ") : "no informado por la API"}. No es un conteo observado de pasajeros.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </Section>
+        ) : <Section label="Demora en personas"><p className="text-[0.8125rem] text-ink-subtle">Horas-persona: esta versión de la API no las informa.</p></Section>}
+      </div>
+
+      <div className="border-t border-line">
+        <div role="tablist" aria-label="Más información" className="flex border-b border-line px-2">
+          {([["detalle", "Detalle"], ["costo", "Costo del atraso"], ["fuentes", "Fuentes públicas"]] as const).map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={`label -mb-px border-b-2 px-2.5 py-2 text-[0.875rem] ${tab === k ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>{l}</button>
+          ))}
+        </div>
+        <div role="tabpanel" className="px-4 py-3">
+          {tab === "detalle" && <DetailTab comparisons={p.comparisons} selected={p.selected} codes={p.codes} highlightId={p.highlightId} onHoverLink={p.onHoverLink} />}
+          {tab === "costo" && <CostTab req={p.vpnReq} usedReq={p.vpnUsedReq} vpn={p.vpn} loading={p.vpnLoading} onChange={p.onVpnChange} onCompute={p.onVpnCompute} />}
+          {tab === "fuentes" && <SourcesTab records={p.evidence} loading={p.evidenceLoading} onLoad={p.onLoadEvidence} />}
+        </div>
+      </div>
+    </div>
+  );
+}

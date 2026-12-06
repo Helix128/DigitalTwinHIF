@@ -19,3 +19,11 @@ class CaseNotFoundError(DomainError):
 
 class ExternalIntegrationError(DomainError):
     """Fallo controlado al consultar un servicio externo (Croma / Mistral)."""
+
+
+class RateLimitedError(ExternalIntegrationError):
+    """Se superó el límite de consultas permitido a un servicio externo."""
+
+    def __init__(self, message: str, retry_after_s: float = 1.0) -> None:
+        super().__init__(message)
+        self.retry_after_s = retry_after_s

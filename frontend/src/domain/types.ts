@@ -23,6 +23,8 @@ export interface ProposalPatch {
   assumptions: string[]; data_gaps: string[]; source_pages: string[];
   confirmed_by_human: boolean;
 }
+/** Procedencia del borrador IA (POST /api/ai/draft-proposal). */
+export interface DraftPipeline { text_model?: string | null; ocr_model?: string | null }
 export interface EvidenceRecord {
   id: string; metric: string; value: string; unit: string; period: string; geography: string;
   source_name: string; source_url: string; status: DataStatus; via: string; fetched_at: string;
@@ -85,3 +87,37 @@ export interface LayerMetadata {
   source_name?: string; source_url?: string; fetched_at?: string; status?: DataStatus; period?: string; notes?: string;
   [k: string]: unknown;
 }
+
+/** Proyectos (GET /api/projects). `demo:<case_id>` = caso precargado de solo lectura. */
+export type ProjectKind = "template" | "demo" | "user";
+export interface ProjectSummary {
+  id: string; name: string; kind: ProjectKind; base_case_id: string; description: string;
+  created_at: string; updated_at: string; editable: boolean; proposals_count: number; runs_count: number;
+}
+export interface SavedProposal { label: string; created_at: string; origin: "manual" | "ia" | "caso"; patch: ProposalPatch }
+export interface RunSummary { id: string; created_at: string; proposal_ref: string; metrics: Record<string, number>; label: string }
+export interface ProjectDetail extends ProjectSummary {
+  saved_proposals: SavedProposal[]; runs: RunSummary[]; documents: { title: string; url: string; source: string; fetched_at: string; status: string }[]; notes: string;
+}
+export interface SourceDocument {
+  id: string; title: string; url: string; organismo: string; source: string; fetched_at: string;
+  status: "publicado" | "supuesto"; sha256: string; pages: number; content_type: string;
+}
+export interface CitedValue { value: string; citation: { doc_id: string; page: number } | null; status: "publicado" | "supuesto" }
+export interface ProjectDraft {
+  nombre: CitedValue | null; ubicacion: CitedValue | null;
+  accesos: CitedValue[]; pistas: CitedValue[]; fases_semaforo: CitedValue[]; demanda: CitedValue[]; mitigaciones: CitedValue[];
+  confirmed_by_human: boolean;
+  location?: { address: CitedValue | null; comuna: CitedValue | null } | null;
+}
+
+export interface ProjectLocation { lat: number; lon: number; address: string; comuna: string }
+/** GET /api/projects/nearest-base: la forma exacta puede variar; se leen los campos conocidos con tolerancia. */
+export interface NearestBase { id?: string; project_id?: string; base_case_id?: string; name?: string; distancia_m?: number; aviso?: string | null }
+export interface PlanDraft { nombre?: string; resumen?: string; preguntas_clave?: string[]; medidas_iniciales?: string[]; datos_faltantes?: string[] }
+export type Tipo = "acceso_comercial" | "interseccion" | "corredor";
+export interface Suggestion { text: string; kind: "propuesta" | "pregunta"; refs?: string[] }
+
+export interface CoverageFeature { type: "Feature"; geometry: { type: "Polygon"; coordinates: number[][][] }; properties: { name: string; project_id?: string; base_case_id?: string; nivel: string } }
+export interface CoverageCollection { type: "FeatureCollection"; features: CoverageFeature[] }
+export interface GeoResult { label: string; lat: number; lon: number; comuna?: string; region?: string; bbox?: [number, number, number, number] }

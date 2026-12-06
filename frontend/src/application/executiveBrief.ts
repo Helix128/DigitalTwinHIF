@@ -59,7 +59,7 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
   b.push({ k: "h", level: 1, text: `Executive Brief · ${d.name}` });
   b.push({ k: "list", items: [
     `Caso: ${d.id} (${d.scenario_role})`,
-    `Generado: ${i.generatedAt.toISOString()} desde DigitalTwinHIF (estado actual de la sesión)`,
+    `Generado: ${i.generatedAt.toISOString()} desde Remus, impulsado por Karp (estado actual de la sesión)`,
     `Propuesta simulada: ${i.usedProposal}${patch ? ` — "${patch.name}"` : ""}`,
   ] });
   b.push({ k: "p", text: d.summary });

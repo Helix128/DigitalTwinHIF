@@ -27,3 +27,6 @@ Thumbs.db
 
 # Comunicación local inter-agentes (no pushear)
 agent-comms/
+
+# Proyectos del usuario (datos locales)
+projects/

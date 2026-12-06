@@ -150,6 +150,8 @@ try {
 
   assert.deepEqual(errors, [], "Errores de Chromium");
   console.log("0 pageerror / console.error");
+  // Sugerencias IA (Inkling, hasta 8 s) pueden seguir en vuelo al cerrar: no son parte de la prueba.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 } finally {
   try {
     await browser?.close();

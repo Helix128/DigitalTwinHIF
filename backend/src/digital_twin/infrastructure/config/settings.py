@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     mistral_model: str = "mistral-small-latest"
     mistral_ocr_model: str = "mistral-ocr-latest"
 
-    llm_provider: str = "mistral"
+    llm_provider: str = "inkling"
     inkling_api_key: str = ""
     inkling_base_url: str = "https://inkling.velum.sh/v1"
     inkling_model: str = "inkling-2-mini"
@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     cases_dir: str = str(REPO_ROOT / "cases")
     croma_cache_dir: str = str(REPO_ROOT / "cases" / "cache")
+    projects_dir: str = str(REPO_ROOT / "projects")
 
     def resolved_cases_dir(self) -> Path:
         p = Path(self.cases_dir)
@@ -42,4 +43,8 @@ class Settings(BaseSettings):
 
     def resolved_cache_dir(self) -> Path:
         p = Path(self.croma_cache_dir)
+        return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()
+
+    def resolved_projects_dir(self) -> Path:
+        p = Path(self.projects_dir)
         return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()

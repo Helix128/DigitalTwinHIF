@@ -1,0 +1,171 @@
+"""Rutas de documentos y asistencia IA (descarga, subida, borrador de proyecto, refinado)."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from pydantic import BaseModel, Field
+
+from digital_twin.application.documents import (
+    MAX_DOCUMENT_BYTES,
+    DocumentFetcherPort,
+    DocumentStorePort,
+    DraftProjectFromDocumentsUseCase,
+    FetchDocumentUseCase,
+    IngestUploadUseCase,
+    OcrPort,
+    ReadDocumentUseCase,
+    RefineProposalUseCase,
+    TextModelPort,
+)
+from digital_twin.domain.errors import (
+    CaseNotFoundError,
+    DomainValidationError,
+    ExternalIntegrationError,
+)
+from digital_twin.domain.models import LaneOverride, ProposalPatch, SignalPhaseOverride
+from digital_twin.infrastructure.documents.file_store import FileDocumentStore
+from digital_twin.infrastructure.documents.http_fetcher import HttpDocumentFetcher
+from digital_twin.infrastructure.documents.models import (
+    InklingTextModel,
+    MistralOcrAdapter,
+    MistralTextModel,
+)
+from digital_twin.infrastructure.config.settings import REPO_ROOT
+from digital_twin.interfaces.http import dependencies
+
+router = APIRouter()
+
+
+def get_store() -> DocumentStorePort:
+    return FileDocumentStore(REPO_ROOT / "backend" / "data" / "doc_cache")
+
+
+def get_fetcher() -> DocumentFetcherPort:
+    return HttpDocumentFetcher()
+
+
+def get_ocr() -> OcrPort:
+    s = dependencies.get_settings()
+    return MistralOcrAdapter(api_key=s.mistral_api_key, model=s.mistral_ocr_model)
+
+
+def get_text_model() -> TextModelPort:
+    s = dependencies.get_settings()
+    if s.inkling_api_key:
+        return InklingTextModel(api_key=s.inkling_api_key, base_url=s.inkling_base_url, model=s.inkling_model)
+    return MistralTextModel(api_key=s.mistral_api_key, model=s.mistral_model)
+
+
+def _pipeline(ocr: OcrPort | None, text: TextModelPort | None) -> dict[str, str | None]:
+    return {
+        "ocr_model": ocr.model_name if ocr else None,
+        "text_model": text.model_name if text else None,
+    }
+
+
+class FetchRequest(BaseModel):
+    url: str
+
+
+class ProjectDraftRequest(BaseModel):
+    document_ids: list[str] = Field(default_factory=list)
+    instrucciones: str = ""
+
+
+class RefineRequest(BaseModel):
+    case_id: str
+    proposal: dict[str, Any]
+    instruccion: str
+
+
+def _http(exc: Exception) -> HTTPException:
+    if isinstance(exc, CaseNotFoundError):
+        return HTTPException(404, str(exc))
+    if isinstance(exc, DomainValidationError):
+        return HTTPException(422, str(exc))
+    return HTTPException(502, str(exc))
+
+
+_ERRORS = (CaseNotFoundError, DomainValidationError, ExternalIntegrationError)
+
+
+@router.post("/api/documents/fetch")
+async def fetch_document(req: FetchRequest) -> dict:
+    try:
+        doc = await FetchDocumentUseCase(get_fetcher(), get_store()).execute(req.url)
+    except _ERRORS as exc:
+        raise _http(exc) from exc
+    return {"document": asdict(doc)}
+
+
+@router.post("/api/documents/upload")
+async def upload_document(file: UploadFile = File(...)) -> dict:
+    content = await file.read(MAX_DOCUMENT_BYTES + 1)
+    try:
+        doc = IngestUploadUseCase(get_store()).execute(
+            content, file.content_type or "", file.filename or "documento"
+        )
+    except _ERRORS as exc:
+        raise _http(exc) from exc
+    return {"document": asdict(doc)}
+
+
+@router.post("/api/ai/project-draft")
+async def project_draft(req: ProjectDraftRequest) -> dict:
+    ocr, text = get_ocr(), get_text_model()
+    try:
+        uc = DraftProjectFromDocumentsUseCase(ReadDocumentUseCase(get_store(), ocr), text)
+        draft, docs = await uc.execute(req.document_ids, req.instrucciones)
+    except _ERRORS as exc:
+        raise _http(exc) from exc
+    return {
+        "draft": asdict(draft),
+        "location": {
+            "address": asdict(draft.ubicacion) if draft.ubicacion else None,
+            "comuna": asdict(draft.comuna) if draft.comuna else None,
+        },
+        "documents": [asdict(d) for d in docs],
+        "pipeline": _pipeline(ocr, text),
+    }
+
+
+def _patch_from_dict(raw: dict[str, Any]) -> ProposalPatch:
+    try:
+        return ProposalPatch(
+            id=str(raw.get("id") or "propuesta"),
+            name=str(raw.get("name") or "Propuesta"),
+            summary=str(raw.get("summary") or ""),
+            signal_overrides=tuple(
+                SignalPhaseOverride(str(o["intersection_id"]), str(o["phase_id"]), int(o["green_s"]))
+                for o in raw.get("signal_overrides") or ()
+            ),
+            lane_overrides=tuple(
+                LaneOverride(
+                    str(o["link_id"]),
+                    int(o["lanes"]),
+                    float(o["saturation_flow_vph"]) if o.get("saturation_flow_vph") is not None else None,
+                )
+                for o in raw.get("lane_overrides") or ()
+            ),
+            offset_overrides={str(k): int(v) for k, v in (raw.get("offset_overrides") or {}).items()},
+            assumptions=tuple(str(a) for a in raw.get("assumptions") or ()),
+            data_gaps=tuple(str(a) for a in raw.get("data_gaps") or ()),
+            source_pages=tuple(str(a) for a in raw.get("source_pages") or ()),
+        )
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise DomainValidationError(f"Propuesta actual con estructura inválida: {exc}") from exc
+
+
+@router.post("/api/ai/refine-proposal")
+async def refine_proposal(req: RefineRequest) -> dict:
+    try:
+        current = _patch_from_dict(req.proposal)
+        patch = await RefineProposalUseCase(dependencies.get_ai_draft_use_case()).execute(
+            case_id=req.case_id, proposal=current, instruccion=req.instruccion
+        )
+    except _ERRORS as exc:
+        raise _http(exc) from exc
+    return {"draft": asdict(patch), "pipeline": dependencies.get_pipeline_info(False)}

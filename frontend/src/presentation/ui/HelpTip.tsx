@@ -51,7 +51,7 @@ function Bubble({ id, text, f }: { id: string; text: ReactNode; f: ReturnType<ty
   return createPortal(
     <div ref={f.bubble} id={id} role="tooltip"
       style={{ position: "fixed", left: f.pos?.left ?? -9999, top: f.pos?.top ?? -9999, maxWidth: MAX_W, zIndex: 60 }}
-      className="pointer-events-none rounded-control border border-line-strong bg-surface-sunken px-3 py-2 text-xs leading-relaxed text-ink shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
+      className="pointer-events-none rounded-control border border-line-strong bg-surface-elevated px-3 py-2 text-[0.8125rem] leading-relaxed text-ink shadow-[0_6px_18px_oklch(0.25_0.03_258/0.18)]">
       {text}
     </div>,
     document.body,
@@ -69,7 +69,7 @@ export function HelpTip({ text, label, side = "top" }: { text: ReactNode; label:
         onMouseEnter={() => f.setOpen(true)} onMouseLeave={() => f.setOpen(false)}
         onFocus={() => f.setOpen(true)} onBlur={() => f.setOpen(false)}
         onClick={() => f.setOpen(true)}
-        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full align-middle text-ink-subtle transition-colors hover:text-accent focus-visible:text-accent">
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full align-middle text-ink-subtle transition-colors hover:text-accent focus-visible:text-accent">
         <IconHelp width={15} height={15} />
       </button>
       <Bubble id={id} text={text} f={f} />

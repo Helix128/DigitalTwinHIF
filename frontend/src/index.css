@@ -1,89 +1,96 @@
 @import "tailwindcss";
 
 /*
- * Tokens semánticos de marca.
- * Para cambiar la marca basta con editar este bloque :root (o el preset claro de abajo);
- * los componentes solo usan estas variables vía utilidades (bg-surface, text-ink, border-line, …).
- * Contrastes verificados sobre --surface-elevated: ink ≈ 15:1, ink-muted ≈ 8:1, ink-subtle ≈ 5,2:1 (AA).
+ * Lámina de levantamiento: tokens semánticos de marca.
+ * Rodolfo cambia la marca editando SOLO este bloque :root (o el preset oscuro de abajo).
+ * Los componentes usan estas variables vía utilidades (bg-surface, text-ink, border-line, …) o var(--…).
+ * Escena: analista en oficina con luz de día y, a veces, proyector → tema claro por defecto.
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --surface: #0d131d;          /* fondo de página */
-  --surface-elevated: #151d2a; /* paneles */
-  --surface-sunken: #0a0f17;   /* inputs, filas, bloques secundarios */
-  --surface-hover: #1d2738;
+  /* Papel (film de dibujo frío, no crema) */
+  --surface: oklch(0.975 0.005 220);          /* fondo de página: mesa de dibujo */
+  --surface-elevated: oklch(0.995 0.002 220); /* la lámina */
+  --surface-sunken: oklch(0.952 0.008 222);   /* márgenes, filas, campos */
+  --surface-hover: oklch(0.93 0.012 225);
 
-  --ink: #e9eef6;              /* texto principal */
-  --ink-muted: #a9b6c9;        /* texto secundario */
-  --ink-subtle: #8494ab;       /* metadatos, unidades */
+  /* Tinta grafito */
+  --ink: oklch(0.25 0.03 258);
+  --ink-muted: oklch(0.41 0.028 258);
+  --ink-subtle: oklch(0.49 0.022 258);
 
-  --border: #263247;
-  --border-strong: #3a4862;
+  /* Filetes de plóter */
+  --border: oklch(0.87 0.012 235);
+  --border-strong: oklch(0.73 0.02 245);
 
-  --accent: #5ba8e8;           /* acción primaria, selección, foco */
-  --accent-hover: #7bbbef;
-  --accent-ink: #061320;       /* texto sobre --accent */
-  --accent-soft: #15304a;
+  /* Azul de plano: acción primaria, selección, foco */
+  --accent: oklch(0.47 0.15 260);
+  --accent-hover: oklch(0.41 0.15 260);
+  --accent-ink: oklch(0.99 0 0);
+  --accent-soft: oklch(0.94 0.03 258);
 
-  --positive: #5cc794;
-  --positive-soft: #10301f;
-  --negative: #f3766f;
-  --negative-soft: #3a1414;
-  --warning: #eeb553;
-  --warning-soft: #33250b;
+  --positive: oklch(0.47 0.11 155);
+  --positive-soft: oklch(0.955 0.035 155);
+  --negative: oklch(0.51 0.19 27);            /* rojo de cota: derrame y alertas */
+  --negative-soft: oklch(0.955 0.03 25);
+  --warning: oklch(0.5 0.11 70);
+  --warning-soft: oklch(0.955 0.045 85);
 
-  /* Etiquetas de procedencia del dato (no cambiar su significado, solo su color). */
-  --status-observado: #5cc794;
-  --status-publicado: #6cb8f0;
-  --status-estimado: #eeb553;
-  --status-supuesto: #d79bf0;
+  /* Curvas de nivel (única textura del sistema) */
+  --contour: oklch(0.62 0.07 62);
+
+  /* Etiquetas de procedencia del dato (no cambiar su significado, solo su color) */
+  --status-observado: oklch(0.46 0.11 155);
+  --status-publicado: oklch(0.47 0.13 250);
+  --status-estimado: oklch(0.5 0.11 70);
+  --status-supuesto: oklch(0.49 0.15 310);
 
   /* Series de gráficos */
-  --chart-base: #8494ab;
-  --chart-proposal: #5ba8e8;
-  --chart-delta: #f3766f;
-  --chart-grid: #263247;
-  --chart-reference: #eeb553;
+  --chart-base: oklch(0.62 0.02 250);
+  --chart-proposal: var(--accent);
+  --chart-delta: var(--negative);
+  --chart-grid: oklch(0.9 0.01 235);
+  --chart-reference: var(--warning);
 
-  --radius: 12px;
-  --radius-sm: 6px;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  --radius: 6px;     /* lámina y bloques */
+  --radius-sm: 4px;  /* controles */
+  --font-sans: "Barlow", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-label: "Barlow Semi Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --focus: var(--accent);
+  --header-h: 3.5rem;
 }
 
-/* Preset claro de ejemplo para marca: activar con <html data-theme="light">. */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --surface: #f3f5f8;
-  --surface-elevated: #ffffff;
-  --surface-sunken: #e9edf2;
-  --surface-hover: #e2e8f0;
-  --ink: #111a27;
-  --ink-muted: #3f4c60;
-  --ink-subtle: #5b6779;
-  --border: #d3dae4;
-  --border-strong: #b4bfcd;
-  --accent: #1f6fb5;
-  --accent-hover: #185d99;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcebf8;
-  --positive: #18794e;
-  --positive-soft: #e3f4ea;
-  --negative: #c4322b;
-  --negative-soft: #fbe7e5;
-  --warning: #875600;
-  --warning-soft: #fbf0d9;
-  --status-observado: #18794e;
-  --status-publicado: #1f6fb5;
-  --status-estimado: #875600;
-  --status-supuesto: #8a3fb0;
-  --chart-base: #8291a6;
-  --chart-proposal: #1f6fb5;
-  --chart-delta: #c4322b;
-  --chart-grid: #d3dae4;
-  --chart-reference: #875600;
+/* Preset oscuro de ejemplo (sala oscura): activar con <html data-theme="dark">. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: oklch(0.19 0.015 255);
+  --surface-elevated: oklch(0.225 0.018 255);
+  --surface-sunken: oklch(0.17 0.015 255);
+  --surface-hover: oklch(0.27 0.02 255);
+  --ink: oklch(0.94 0.01 250);
+  --ink-muted: oklch(0.8 0.018 250);
+  --ink-subtle: oklch(0.72 0.02 250);
+  --border: oklch(0.32 0.02 255);
+  --border-strong: oklch(0.43 0.025 255);
+  --accent: oklch(0.72 0.12 250);
+  --accent-hover: oklch(0.78 0.11 250);
+  --accent-ink: oklch(0.18 0.03 255);
+  --accent-soft: oklch(0.3 0.06 255);
+  --positive: oklch(0.76 0.13 155);
+  --positive-soft: oklch(0.27 0.05 155);
+  --negative: oklch(0.72 0.15 25);
+  --negative-soft: oklch(0.28 0.06 25);
+  --warning: oklch(0.8 0.12 80);
+  --warning-soft: oklch(0.29 0.05 80);
+  --contour: oklch(0.6 0.05 62);
+  --status-observado: oklch(0.76 0.13 155);
+  --status-publicado: oklch(0.75 0.11 245);
+  --status-estimado: oklch(0.8 0.12 80);
+  --status-supuesto: oklch(0.76 0.12 310);
+  --chart-base: oklch(0.6 0.02 250);
+  --chart-grid: oklch(0.32 0.02 255);
 }
 
 @theme inline {
@@ -106,6 +113,7 @@
   --color-negative-soft: var(--negative-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-contour: var(--contour);
   --color-st-observado: var(--status-observado);
   --color-st-publicado: var(--status-publicado);
   --color-st-estimado: var(--status-estimado);
@@ -113,57 +121,140 @@
   --radius-panel: var(--radius);
   --radius-control: var(--radius-sm);
   --font-sans: var(--font-sans);
+  --font-label: var(--font-label);
   --font-mono: var(--font-mono);
+  /* Escala tipográfica fija (operar ≠ persuadir): pasos 1,15–1,2 */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
 }
 
 @layer base {
-  html { background: var(--surface); }
+  html { background: var(--surface); scrollbar-gutter: stable; }
   body {
     background: var(--surface);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-variant-numeric: tabular-nums; /* métricas, tablas y deltas alinean sus cifras */
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums; /* cifras alineadas en tablas, deltas y coordenadas */
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     accent-color: var(--accent);
-    scrollbar-color: var(--border-strong) var(--surface);
+    scrollbar-color: var(--border-strong) transparent;
+    caret-color: var(--accent);
   }
   ::selection { background: var(--accent-soft); color: var(--ink); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
-  a { text-underline-offset: 3px; }
-  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.015em; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { color: var(--accent-hover); }
+  h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.012em; line-height: 1.2; }
+  p { text-wrap: pretty; }
   input[type="range"] { accent-color: var(--accent); }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   }
 }
 
 @layer components {
-  /* Muestra de leyenda que imita el halo pulsante de derrame del mapa (desactivada con reduced-motion). */
-  .legend-pulse { animation: legend-pulse 1s steps(2, jump-none) infinite; }
-  @keyframes legend-pulse { from { opacity: 1; } to { opacity: 0.3; } }
-  /* Vocabulario de controles: un solo botón primario y uno secundario en toda la app. */
+  /* Rótulo técnico: Barlow Semi Condensed, nunca en mayúsculas sostenidas. */
+  .label { font-family: var(--font-label); font-weight: 500; letter-spacing: 0.005em; }
+
+  /* Vocabulario de controles: una sola forma de botón en toda la app. */
   .btn {
-    display: inline-flex; align-items: center; gap: 0.4rem;
-    border-radius: var(--radius-sm); padding: 0.4rem 0.8rem;
-    font-size: 0.875rem; font-weight: 600; line-height: 1.25;
-    border: 1px solid transparent;
-    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+    min-height: 2.25rem; border-radius: var(--radius-sm); padding: 0.4rem 0.85rem;
+    font-family: var(--font-label); font-size: 0.9375rem; font-weight: 600; line-height: 1.2;
+    border: 1px solid transparent; white-space: nowrap;
+    transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms, color 160ms;
   }
-  .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+  .btn:disabled { cursor: not-allowed; opacity: 0.45; }
   .btn-primary { background: var(--accent); color: var(--accent-ink); }
   .btn-primary:not(:disabled):hover { background: var(--accent-hover); }
-  .btn-secondary { background: var(--surface-sunken); color: var(--ink); border-color: var(--border-strong); }
-  .btn-secondary:not(:disabled):hover { background: var(--surface-hover); }
+  .btn-secondary { background: var(--surface-elevated); color: var(--ink); border-color: var(--border-strong); }
+  .btn-secondary:not(:disabled):hover { background: var(--surface-hover); border-color: var(--ink-subtle); }
   .btn-ghost { background: transparent; color: var(--ink-muted); }
   .btn-ghost:not(:disabled):hover { background: var(--surface-hover); color: var(--ink); }
-  .panel {
-    background: var(--surface-elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
+  .btn-sm { min-height: 1.75rem; padding: 0.2rem 0.6rem; font-size: 0.8125rem; }
+  .btn[aria-busy="true"] { cursor: progress; }
+
   .field {
-    background: var(--surface-sunken); color: var(--ink);
+    background: var(--surface-elevated); color: var(--ink);
     border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    transition: border-color 160ms;
   }
+  .field:hover { border-color: var(--ink-subtle); }
+
+  /* La lámina: un solo nivel de elevación (filete), nunca tarjetas anidadas. */
+  .sheet { background: var(--surface-elevated); border: 1px solid var(--border); border-radius: var(--radius); }
+
+  /* Control segmentado (vista, escenario, carga) */
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+  .seg > button {
+    min-height: 1.75rem; padding: 0.15rem 0.7rem; border-radius: 3px;
+    font-family: var(--font-label); font-size: 0.875rem; font-weight: 500; color: var(--ink-muted);
+    transition: background-color 160ms, color 160ms;
+  }
+  .seg > button:hover { color: var(--ink); background: var(--surface-hover); }
+  .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] {
+    background: var(--surface-elevated); color: var(--ink); font-weight: 600;
+    box-shadow: 0 1px 2px oklch(0.25 0.03 258 / 0.14);
+  }
+
+  /* Tablas técnicas: cifras a la derecha, filetes horizontales. */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .data-table th, .data-table td { padding: 0.5rem 0.75rem; text-align: left; }
+  .data-table thead th { font-family: var(--font-label); font-weight: 500; font-size: 0.8125rem; color: var(--ink-muted); border-bottom: 1px solid var(--border-strong); }
+  .data-table tbody tr + tr > * { border-top: 1px solid var(--border); }
+  .data-table .num { text-align: right; white-space: nowrap; }
+
+  /* Textura de curvas de nivel: SVG pre-renderizado usado como máscara → toma el color del token --contour. */
+  .contour-field {
+    background-color: var(--contour);
+    -webkit-mask: url("./assets/contours.svg") center / cover no-repeat;
+    mask: url("./assets/contours.svg") center / cover no-repeat;
+  }
+  .contour-band {
+    background-color: var(--contour); opacity: 0.5;
+    -webkit-mask: url("./assets/contours.svg") right center / 46rem auto no-repeat, linear-gradient(90deg, transparent, #000 45%);
+    -webkit-mask-composite: source-in;
+    mask: url("./assets/contours.svg") right center / 46rem auto no-repeat intersect, linear-gradient(90deg, transparent, #000 45%);
+  }
+  .relief-art {
+    background-color: currentColor;
+    -webkit-mask: url("./assets/relief.svg") center / contain no-repeat;
+    mask: url("./assets/relief.svg") center / contain no-repeat;
+  }
+
+  /* Línea de plóter que recorre el marco mientras se simula (único momento de movimiento autoral). */
+  .plotter-run { position: relative; overflow: hidden; }
+  .plotter-run::after {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 35%;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: plotter 1.1s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+  }
+  @keyframes plotter { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+  /* Halo pulsante de derrame en la leyenda (imita el mapa; quieto con reduced-motion). */
+  .legend-pulse { animation: legend-pulse 1s steps(2, jump-none) infinite; }
+  @keyframes legend-pulse { from { opacity: 1; } to { opacity: 0.3; } }
+
+  /* Marco de coordenadas de la lámina (marcas generadas por ScenarioMap al mover el mapa) */
+  .frame-tick { position: absolute; font-family: var(--font-label); font-size: 0.6875rem; line-height: 1; color: var(--ink-muted); white-space: nowrap; }
+  .frame-tick-x { bottom: 0; transform: translateX(-50%); padding-bottom: 6px; }
+  .frame-tick-x::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 5px; background: var(--ink); }
+  .frame-tick-y { transform: translateY(-50%); padding: 2px 4px; border-radius: 2px; color: var(--ink);
+    background: color-mix(in oklch, var(--surface-elevated) 84%, transparent); }
+  .frame-tick-y::before { content: ""; position: absolute; top: 50%; width: 6px; height: 1px; background: var(--ink); }
+  .frame-tick-left { left: 7px; } .frame-tick-left::before { left: -7px; }
+  .frame-tick-right { right: 7px; } .frame-tick-right::before { right: -7px; }
+
+  /* Popups de MapLibre en el idioma de la lámina */
+  .maplibregl-popup-content {
+    background: var(--surface-elevated) !important; color: var(--ink) !important;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm) !important;
+    box-shadow: 0 6px 18px oklch(0.25 0.03 258 / 0.18) !important;
+    padding: 0.55rem 0.7rem !important; font-family: var(--font-sans) !important;
+  }
+  .maplibregl-popup { z-index: 20; }
+  .maplibregl-popup-tip { border-top-color: var(--border-strong) !important; border-bottom-color: var(--border-strong) !important; }
+  .maplibregl-ctrl-attrib { font-family: var(--font-sans); font-size: 0.6875rem; }
 }

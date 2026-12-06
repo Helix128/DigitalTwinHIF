@@ -1,0 +1,117 @@
+"""Proyecto: caso base + propuestas guardadas + corridas + documentos. Puro, sin I/O."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from typing import Literal
+
+from digital_twin.domain.errors import DomainValidationError
+from digital_twin.domain.models import ProposalPatch
+
+ProjectKind = Literal["template", "demo", "user"]
+ProposalOrigin = Literal["manual", "ia", "caso"]
+
+ProjectMode = Literal["existente", "planificar"]
+
+PROJECT_KINDS = ("template", "demo", "user")
+PROJECT_MODES = ("existente", "planificar")
+PROPOSAL_ORIGINS = ("manual", "ia", "caso")
+
+
+@dataclass(frozen=True)
+class Location:
+    lat: float
+    lon: float
+    address: str = ""
+    comuna: str = ""
+
+    def __post_init__(self) -> None:
+        if not (-90 <= self.lat <= 90 and -180 <= self.lon <= 180):
+            raise DomainValidationError("Ubicación fuera de rango (lat/lon)")
+
+
+@dataclass(frozen=True)
+class SavedProposal:
+    label: str
+    created_at: str  # ISO-8601 UTC
+    origin: ProposalOrigin
+    patch: ProposalPatch
+
+
+@dataclass(frozen=True)
+class RunSummary:
+    """Resumen de una comparación guardada (métricas clave, no la corrida completa)."""
+
+    id: str
+    created_at: str
+    proposal_ref: str  # id del ProposalPatch comparado
+    metrics: dict[str, float] = field(default_factory=dict)
+    label: str = ""
+
+
+@dataclass(frozen=True)
+class DocumentRef:
+    title: str
+    url: str
+    source: str
+    fetched_at: str
+    status: str = "publicado"
+
+
+@dataclass(frozen=True)
+class Project:
+    id: str
+    name: str
+    kind: ProjectKind
+    base_case_id: str
+    created_at: str
+    updated_at: str
+    description: str = ""
+    saved_proposals: tuple[SavedProposal, ...] = ()
+    runs: tuple[RunSummary, ...] = ()
+    documents: tuple[DocumentRef, ...] = ()
+    notes: str = ""
+    location: Location | None = None
+    mode: ProjectMode = "existente"
+
+    def __post_init__(self) -> None:
+        if self.mode not in PROJECT_MODES:
+            raise DomainValidationError(f"mode inválido: {self.mode!r}")
+        if self.kind not in PROJECT_KINDS:
+            raise DomainValidationError(f"kind inválido: {self.kind!r}")
+        if not self.name.strip():
+            raise DomainValidationError("El nombre del proyecto no puede estar vacío")
+        if not self.base_case_id:
+            raise DomainValidationError("base_case_id es obligatorio")
+
+    @property
+    def editable(self) -> bool:
+        return self.kind == "user"
+
+    def _require_editable(self) -> None:
+        if not self.editable:
+            raise DomainValidationError(
+                f"Proyecto '{self.id}' ({self.kind}) es de solo lectura; duplícalo para editar"
+            )
+
+    def renamed(self, name: str, now: str) -> Project:
+        self._require_editable()
+        if not name.strip():
+            raise DomainValidationError("El nombre del proyecto no puede estar vacío")
+        return replace(self, name=name.strip(), updated_at=now)
+
+    def with_notes(self, notes: str, now: str) -> Project:
+        self._require_editable()
+        return replace(self, notes=notes, updated_at=now)
+
+    def with_proposal(self, proposal: SavedProposal, now: str) -> Project:
+        self._require_editable()
+        if proposal.origin not in PROPOSAL_ORIGINS:
+            raise DomainValidationError(f"origen inválido: {proposal.origin!r}")
+        if not proposal.label.strip():
+            raise DomainValidationError("La propuesta necesita una etiqueta")
+        return replace(self, saved_proposals=(*self.saved_proposals, proposal), updated_at=now)
+
+    def with_run(self, run: RunSummary, now: str) -> Project:
+        self._require_editable()
+        return replace(self, runs=(*self.runs, run), updated_at=now)

@@ -1,4 +1,5 @@
 import type { AppState } from "../../application/useAppState";
+import { IconDownload } from "../ui/icons";
 import { briefToHtml, briefToMarkdown, buildBriefBlocks } from "../../application/executiveBrief";
 
 function download(content: string, filename: string, mime: string) {
@@ -26,12 +27,13 @@ export function ExecutiveBriefButton({ s }: { s: AppState }) {
   };
   const hint = ready ? "Incluye solo datos de esta sesión (lo no consultado se declara como brecha)" : "Ejecuta una simulación primero";
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="Exportar Executive Brief">
-      <button className="btn btn-secondary" disabled={!ready} title={hint} onClick={() => exportAs("html")}>
-        Exportar Executive Brief
+    <div className="flex items-stretch" role="group" aria-label="Exportar Executive Brief">
+      <button type="button" className="btn btn-secondary rounded-r-none" disabled={!ready} title={hint} onClick={() => exportAs("html")}>
+        <IconDownload />Exportar Executive Brief
       </button>
-      <button className="btn btn-ghost" disabled={!ready} title={`${hint} · formato Markdown`} aria-label=".md" onClick={() => exportAs("md")}>
+      <button type="button" className="btn btn-secondary -ml-px rounded-l-none px-2.5 text-ink-muted" disabled={!ready} title={`${hint} · formato Markdown`} aria-label=".md" onClick={() => exportAs("md")}>
         .md
       </button>
     </div>
-  );}
+  );
+}

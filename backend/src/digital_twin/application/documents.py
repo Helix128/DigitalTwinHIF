@@ -1,0 +1,290 @@
+"""Puertos y casos de uso de documentos: descarga, OCR, borrador de proyecto y refinado."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import asdict, dataclass, replace
+from datetime import datetime, timezone
+from typing import Any, Protocol
+from urllib.parse import urlparse
+
+from digital_twin.application.use_cases import DraftProposalUseCase
+from digital_twin.domain.documents import (
+    STATUS_PUBLICADO,
+    STATUS_SUPUESTO,
+    Citation,
+    CitedValue,
+    DocumentExtract,
+    ProjectDraft,
+    SourceDocument,
+)
+from digital_twin.domain.errors import DomainValidationError
+from digital_twin.domain.models import ProposalPatch
+
+ALLOWED_DOMAINS = (
+    "concesiones.mop.gob.cl",
+    "vialidad.mop.gob.cl",
+    "mop.gob.cl",  # incluye aulavirtual.mop.gob.cl
+    "firma.sea.gob.cl",
+    "seia.sea.gob.cl",
+    "diariooficial.interior.gob.cl",
+    "conchali.cl",  # Municipalidad de Conchalí (PRC, demo El Cortijo)
+)
+MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
+ALLOWED_CONTENT_TYPES = (
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/tiff",
+)
+MAX_CHARS_PER_DOC = 24000
+
+
+@dataclass(frozen=True)
+class DownloadedFile:
+    content: bytes
+    content_type: str
+    final_url: str
+
+
+class DocumentFetcherPort(Protocol):
+    async def download(self, url: str, *, max_bytes: int) -> DownloadedFile: ...
+
+
+class DocumentStorePort(Protocol):
+    def save(self, doc: SourceDocument, content: bytes) -> None: ...
+    def get(self, doc_id: str) -> tuple[SourceDocument, bytes] | None: ...
+    def save_extract(self, extract: DocumentExtract) -> None: ...
+    def get_extract(self, doc_id: str) -> DocumentExtract | None: ...
+
+
+class OcrPort(Protocol):
+    model_name: str
+
+    async def read(self, content: bytes, content_type: str, filename: str) -> list[str]: ...
+
+
+class TextModelPort(Protocol):
+    model_name: str
+
+    async def complete_json(self, system: str, user: str) -> dict[str, Any]: ...
+
+
+def validate_document_url(url: str) -> str:
+    """https obligatorio y dominio en lista blanca (exacto o subdominio). Devuelve el host."""
+    parsed = urlparse(url.strip())
+    if parsed.scheme != "https":
+        raise DomainValidationError("Solo se permiten URLs https para descargar documentos.")
+    host = (parsed.hostname or "").lower()
+    if not host or parsed.username or parsed.password:
+        raise DomainValidationError("URL de documento inválida.")
+    if not any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS):
+        raise DomainValidationError(
+            f"Dominio '{host}' fuera de la lista blanca: {', '.join(ALLOWED_DOMAINS)}."
+        )
+    return host
+
+
+def validate_content(content: bytes, content_type: str) -> str:
+    ctype = (content_type or "").split(";")[0].strip().lower()
+    if ctype not in ALLOWED_CONTENT_TYPES:
+        raise DomainValidationError(
+            f"Tipo de contenido '{ctype or 'desconocido'}' no permitido (solo PDF o imagen)."
+        )
+    if len(content) > MAX_DOCUMENT_BYTES:
+        raise DomainValidationError("El documento supera el límite de 25 MB.")
+    if not content:
+        raise DomainValidationError("El documento está vacío.")
+    return ctype
+
+
+def _source_for_host(host: str) -> tuple[str, str]:
+    if host.endswith("sea.gob.cl"):
+        return "sea", "SEA"
+    if host.endswith("diariooficial.interior.gob.cl"):
+        return "diario_oficial", "Diario Oficial"
+    if host == "conchali.cl" or host.endswith(".conchali.cl"):
+        return "municipal", "Municipalidad de Conchalí"
+    return "mop", "MOP"
+
+
+def _new_doc(
+    content: bytes, ctype: str, *, title: str, url: str, organismo: str, source: str, status: str
+) -> SourceDocument:
+    digest = hashlib.sha256(content).hexdigest()
+    return SourceDocument(
+        id=digest[:16],
+        title=title,
+        url=url,
+        organismo=organismo,
+        source=source,
+        fetched_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        status=status,
+        sha256=digest,
+        content_type=ctype,
+    )
+
+
+class FetchDocumentUseCase:
+    def __init__(self, fetcher: DocumentFetcherPort, store: DocumentStorePort) -> None:
+        self._fetcher = fetcher
+        self._store = store
+
+    async def execute(self, url: str) -> SourceDocument:
+        host = validate_document_url(url)
+        file = await self._fetcher.download(url, max_bytes=MAX_DOCUMENT_BYTES)
+        validate_document_url(file.final_url)
+        ctype = validate_content(file.content, file.content_type)
+        source, organismo = _source_for_host(host)
+        title = urlparse(url).path.rsplit("/", 1)[-1] or host
+        doc = _new_doc(
+            file.content, ctype, title=title, url=url, organismo=organismo,
+            source=source, status=STATUS_PUBLICADO,
+        )
+        self._store.save(doc, file.content)
+        return doc
+
+
+class IngestUploadUseCase:
+    def __init__(self, store: DocumentStorePort) -> None:
+        self._store = store
+
+    def execute(self, content: bytes, content_type: str, filename: str) -> SourceDocument:
+        ctype = validate_content(content, content_type)
+        doc = _new_doc(
+            content, ctype, title=filename or "documento", url="upload://" + (filename or "documento"),
+            organismo="Usuario", source="upload", status=STATUS_SUPUESTO,
+        )
+        self._store.save(doc, content)
+        return doc
+
+
+class ReadDocumentUseCase:
+    def __init__(self, store: DocumentStorePort, ocr: OcrPort) -> None:
+        self._store = store
+        self._ocr = ocr
+
+    async def execute(self, doc_id: str) -> tuple[SourceDocument, DocumentExtract]:
+        found = self._store.get(doc_id)
+        if found is None:
+            raise DomainValidationError(f"Documento '{doc_id}' no encontrado; descárgalo o súbelo primero.")
+        doc, content = found
+        extract = self._store.get_extract(doc_id)
+        if extract is None:
+            pages = await self._ocr.read(content, doc.content_type, doc.title)
+            extract = DocumentExtract(doc_id=doc_id, pages=tuple(pages), ocr_model=self._ocr.model_name)
+            self._store.save_extract(extract)
+        if doc.pages != len(extract.pages):
+            doc = replace(doc, pages=len(extract.pages))
+            self._store.save(doc, content)
+        return doc, extract
+
+
+_NUM = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _digits(token: str) -> str:
+    return re.sub(r"[.,]", "", token)
+
+
+def numbers_in(text: str) -> set[str]:
+    return {_digits(m) for m in _NUM.findall(text)}
+
+
+def _verify_cited(
+    raw: Any, extracts: dict[str, DocumentExtract], docs: dict[str, SourceDocument]
+) -> CitedValue | None:
+    if isinstance(raw, str):
+        raw = {"valor": raw}
+    if not isinstance(raw, dict):
+        return None
+    value = str(raw.get("valor", raw.get("value", "")) or "").strip()
+    if not value:
+        return None
+    citation: Citation | None = None
+    doc_id = raw.get("doc_id")
+    page = raw.get("page", raw.get("pagina"))
+    if isinstance(doc_id, str) and doc_id in extracts and isinstance(page, int) and not isinstance(page, bool):
+        if 1 <= page <= len(extracts[doc_id].pages):
+            citation = Citation(doc_id=doc_id, page=page)
+    if citation is None:
+        return CitedValue(value=value, citation=None, status=STATUS_SUPUESTO)
+    page_text = extracts[citation.doc_id].pages[citation.page - 1]
+    present = numbers_in(page_text)
+    if not numbers_in(value) <= present:
+        return CitedValue(value=value, citation=citation, status=STATUS_SUPUESTO)
+    status = STATUS_PUBLICADO if docs[citation.doc_id].status == STATUS_PUBLICADO else STATUS_SUPUESTO
+    return CitedValue(value=value, citation=citation, status=status)
+
+
+_LIST_FIELDS = ("accesos", "pistas", "fases_semaforo", "demanda", "mitigaciones")
+
+_DRAFT_SYSTEM = (
+    "Eres un asistente de ingeniería de tránsito. Extrae SOLO información presente en los documentos "
+    "(texto OCR por página). No inventes ni calcules métricas. Responde SOLO JSON con claves: "
+    "nombre, ubicacion (dirección), comuna (objetos {valor, doc_id, page}); accesos, pistas, fases_semaforo, demanda, "
+    "mitigaciones (listas de {valor, doc_id, page}). 'page' es el número de página (desde 1) donde "
+    "aparece el dato literalmente. Omite lo que no esté en los documentos."
+)
+
+
+class DraftProjectFromDocumentsUseCase:
+    def __init__(self, reader: ReadDocumentUseCase, text_model: TextModelPort) -> None:
+        self._reader = reader
+        self._text_model = text_model
+
+    async def execute(
+        self, document_ids: list[str], instrucciones: str = ""
+    ) -> tuple[ProjectDraft, list[SourceDocument]]:
+        if not document_ids:
+            raise DomainValidationError("Indica al menos un documento (document_ids).")
+        docs: dict[str, SourceDocument] = {}
+        extracts: dict[str, DocumentExtract] = {}
+        for doc_id in document_ids:
+            doc, extract = await self._reader.execute(doc_id)
+            docs[doc.id] = doc
+            extracts[doc.id] = extract
+        corpus = "\n\n".join(
+            f"=== DOCUMENTO {d} ({docs[d].title}) ===\n"
+            + "\n".join(f"[Página {i}]\n{t}" for i, t in enumerate(e.pages, start=1))[:MAX_CHARS_PER_DOC]
+            for d, e in extracts.items()
+        )
+        user = f"Instrucciones: {instrucciones or '(ninguna)'}\n\n{corpus}"
+        raw = await self._text_model.complete_json(_DRAFT_SYSTEM, user)
+        draft = ProjectDraft(
+            nombre=_verify_cited(raw.get("nombre"), extracts, docs),
+            ubicacion=_verify_cited(raw.get("ubicacion"), extracts, docs),
+            comuna=_verify_cited(raw.get("comuna"), extracts, docs),
+            **{
+                f: tuple(
+                    v for v in (
+                        _verify_cited(x, extracts, docs)
+                        for x in (raw.get(f) if isinstance(raw.get(f), list) else [])
+                    ) if v is not None
+                )
+                for f in _LIST_FIELDS
+            },
+        )
+        return draft, list(docs.values())
+
+
+class RefineProposalUseCase:
+    """Refina una propuesta con instrucción libre; el parche resultante se valida contra el grafo real."""
+
+    def __init__(self, draft_use_case: DraftProposalUseCase) -> None:
+        self._draft = draft_use_case
+
+    async def execute(self, *, case_id: str, proposal: ProposalPatch, instruccion: str) -> ProposalPatch:
+        if not instruccion.strip():
+            raise DomainValidationError("La instrucción de refinado está vacía.")
+        prompt = (
+            "Refina la propuesta actual según la instrucción. Devuelve el ProposalPatch COMPLETO "
+            "(no solo diferencias), usando solo IDs reales.\n"
+            f"Propuesta actual: {json.dumps(asdict(proposal), ensure_ascii=False)}\n"
+            f"Instrucción: {instruccion}"
+        )
+        return await self._draft.execute(case_id=case_id, user_prompt=prompt)
+

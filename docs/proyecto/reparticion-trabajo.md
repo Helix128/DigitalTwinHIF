@@ -9,7 +9,7 @@
 - **Motor vial + Clean Architecture (`backend/`):** simulación discreta con almacenamiento finito, *spillback* aguas arriba, espera exterior, `horas-persona`, conservación exacta `completados + pendientes == solicitados` y tests de fronteras AST (`test_architecture_boundaries.py`).
 - **3 escenarios versionados (`cases/`):** `costanera_nueva_tajamar` (principal), `costanera_holanda_hospital` (secundario + REM-20 observado) y `el_cortijo_patagonica` (opcional auspiciador Patagónica).
 - **Capas reales descargadas (`cases/layers/`, `cases/cache/`):** OSM (`285` vías + `747` edificios Costanera; `273` vías El Cortijo), INE Censo 2024 (`115` manzanas, `12.098` pers. / `7.784` viv.), Croma Red Movilidad (`405`, `405c`, `445c`, `C03`, `C33c` + `PC207` + Ley 20.958 + Contraloría + CMF).
-- **Capa IA y B2B:** `POST /api/croma/enrich` (con fallback a caché), `POST /api/mistral/draft-proposal` (OCR PDF + confirmación humana, más adaptador `inkling-2-mini`), `POST /api/finance/vpn` (rango B2B por atraso/rediseño).
+- **Capa IA y B2B:** `POST /api/croma/enrich` (con fallback a caché), `POST /api/ai/draft-proposal` (alias `/api/mistral/draft-proposal`; texto Inkling 2 Mini, Mistral solo OCR PDF + confirmación humana, más adaptador `inkling-2-mini`), `POST /api/finance/vpn` (rango B2B por atraso/rediseño).
 - **Frontend (`frontend/`):** React + Vite + TS + MapLibre GL (capas reales, Lado a lado / Alternar, fallback offline) + Recharts + Executive Brief descargable (`.html`/`.md`).
 - **Documentación y verificación:** [ficha-terreno.md](ficha-terreno.md), [guion-demo.md](guion-demo.md), [qa-jurado.md](qa-jurado.md), [checklist-entrega.md](checklist-entrega.md) y `./scripts/verify_e2e.sh`.
 
