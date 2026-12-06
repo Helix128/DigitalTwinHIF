@@ -1,89 +1,169 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { GLOSSARY } from "../../../application/glossary";
 import { HelpTip } from "../../ui/HelpTip";
 import { IconAlert, IconArrowDown, IconCheck, IconCorredor } from "../../ui/icons";
-import type { ComparisonResult, Network } from "../../../domain/types";
-import { pointAt, queueTotal, timelineEvents } from "./timelineEvents";
+import type { ComparisonResult, Link, Network } from "../../../domain/types";
+import { assignLanes, deriveEvents, shiftDating, type TimelineEvent } from "../../../application/timeline/events";
+import { instantSummary, LEVEL_LABEL, linkSheet, horizonAlertText } from "../../../application/timeline/instant";
+import { jumpToEvent, PAGE_STEP_S, sampleStep, sliderKeyTarget } from "../../../application/timeline/keyboard";
 import { fmt } from "../../../application/labels";
 import type { FlowPlayback, PlaybackSpeed } from "./useFlowPlayback";
 
+const LANE_PX = 28;
+const iconOf = (e: TimelineEvent) => e.kind === "cierre" ? IconCheck : e.kind === "brecha" ? IconArrowDown : e.kind === "derrame" || e.kind === "traslado" ? IconAlert : IconCorredor;
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--accent))]";
+
 /**
- * Reproductor de la línea de tiempo (autocontenido, sin layout propio: ocupa el ancho disponible).
- * Props:
- *  - playback: valor de `useFlowPlayback(duration, resetKey, observeRef)`.
- *  - status: "idle" (sin comparación) | "static" (la carga no grabó timeline) | "ready".
- * Teclado: Tab al ▶/⏸ (Enter/Espacio), grupo de velocidad (aria-pressed), deslizador (← → ↑ ↓ PgUp PgDn Home End).
+ * Reproductor de la línea de tiempo. Teclado (patrón W3C Slider) con el foco en el deslizador:
+ *  ← → ↑ ↓ = 1 muestra (dt de la corrida) · Re Pág / Av Pág = 60 s · Inicio / Fin.
+ * Con el foco en el reproductor: K (o Espacio sobre el deslizador) = ▶/⏸; [ y ] = hito anterior/siguiente.
+ * El resumen es del instante del reloj; tablas y veredicto de la página son del horizonte completo.
  */
-export function FlowPlayer({ playback: p, status, comparison, network }: { playback: FlowPlayback; status: "idle" | "static" | "ready"; comparison: ComparisonResult | null; network: Network }) {
-  const events = useMemo(() => comparison ? timelineEvents(comparison, network) : [], [comparison, network]);
+export function FlowPlayer({ playback: p, status, comparison, network, selectedEventId, onSelectEvent }: {
+  playback: FlowPlayback; status: "idle" | "static" | "ready"; comparison: ComparisonResult | null; network: Network;
+  /** Hito seleccionado (estado preparado para resaltado coordinado). */
+  selectedEventId?: string | null; onSelectEvent?: (id: string | null) => void;
+}) {
+  const events = useMemo(() => comparison ? deriveEvents(comparison, network) : [], [comparison, network]);
+  const lanes = useMemo(() => assignLanes(events, p.duration, 0.18), [events, p.duration]);
+  const shift = useMemo(() => comparison ? shiftDating(comparison) : null, [comparison]);
+  const [hover, setHover] = useState<number | null>(null);
+  const sliderRef = useRef<HTMLInputElement>(null);
   if (status === "idle") {
     return <div className="text-sm text-ink-muted"><p className="rounded-control border border-dashed border-line-strong px-3 py-2">Ejecuta una simulación para activar la línea de tiempo</p></div>;
   }
   if (status === "static") {
-    return <div className="text-sm"><p className="text-warning">Esta carga no graba línea de tiempo (solo la carga media): el mapa muestra la cola máxima de cada tramo.</p></div>;
+    return <div className="text-sm"><p className="text-warning">Esta carga no graba línea de tiempo (solo la carga media): el mapa muestra la cola máxima de cada tramo, no un instante.</p></div>;
   }
+  const times = comparison?.base.timeline.map((x) => x.time_s) ?? [];
+  const step = sampleStep(comparison?.base.dt_s, times);
+  const eventTimes = events.map((e) => e.t);
   const activeTime = events.reduce<number | undefined>((time, event) => event.t <= p.t ? event.t : time, undefined);
-  const frames = comparison && ([["Base", comparison.base], ["Propuesta", comparison.proposal]] as const);
-  const laneEnds: number[] = [];
-  const markers = events.map(event => {
-    const fraction = p.duration > 0 ? event.t / p.duration : 0;
-    // Hitos cercanos ocupan niveles distintos para que cada icono se pueda pulsar.
-    const availableLane = laneEnds.findIndex(end => fraction - end >= 0.13);
-    const lane = availableLane < 0 ? laneEnds.length : availableLane;
-    laneEnds[lane] = fraction;
-    return { event, fraction, lane };
-  });
+  const active = events.filter((e) => e.t === activeTime);
+  const summary = comparison ? instantSummary(comparison, p.t) : null;
+  const horizonS = comparison?.base.horizon_s ?? p.duration;
+  const laneCount = Math.max(1, ...lanes.map((l) => l.lane + 1));
+  const pause = () => { if (p.playing) p.toggle(); };
+  const jump = (dir: 1 | -1) => { const target = jumpToEvent(eventTimes, p.t, dir); if (target !== undefined) { pause(); p.seek(target); } };
+
+  const onSliderKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    const target = sliderKeyTarget(e.key, p.t, p.duration, step);
+    if (target === undefined) return;
+    e.preventDefault();
+    pause();
+    p.seek(target);
+  };
+  const onGroupKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const onSlider = e.target === sliderRef.current;
+    if (e.key === "k" || e.key === "K" || (e.key === " " && onSlider)) { e.preventDefault(); p.toggle(); }
+    else if (e.key === "[") { e.preventDefault(); jump(-1); }
+    else if (e.key === "]") { e.preventDefault(); jump(1); }
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (r.width > 0) setHover(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * p.duration);
+  };
+  const valueText = `t=${fmt(p.t, 0)} s de ${fmt(p.duration, 0)} s${active.length ? ` · ${active[0].title}` : ""}`;
+  const btn = `flex min-h-8 items-center justify-center rounded-control border border-line-strong bg-surface-elevated px-2 text-ink hover:bg-surface-hover disabled:opacity-50 ${FOCUS}`;
+
   return (
-    <div role="group" aria-label="Reproductor de la simulación" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-muted">
+    <div role="group" aria-label="Reproductor de la simulación" aria-describedby="flow-player-keys" onKeyDown={onGroupKey}
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-muted">
       <button type="button" onClick={p.toggle} aria-pressed={p.playing} aria-label={p.playing ? "Pausar" : "Reproducir"}
-        className="flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface-elevated text-ink hover:bg-surface-hover">
+        className={`flex min-h-8 min-w-8 items-center justify-center rounded-control bg-accent text-[var(--accent-ink)] hover:opacity-90 ${FOCUS}`}>
         <span aria-hidden>{p.playing ? "⏸" : "▶"}</span>
       </button>
+      <button type="button" className={btn} onClick={() => jump(-1)} disabled={jumpToEvent(eventTimes, p.t, -1) === undefined} aria-label="Hito anterior">◀ Hito</button>
+      <button type="button" className={btn} onClick={() => jump(1)} disabled={jumpToEvent(eventTimes, p.t, 1) === undefined} aria-label="Hito siguiente">Hito ▶</button>
       <div role="group" aria-label="Velocidad de reproducción" className="seg">
         {([1, 2, 4] as PlaybackSpeed[]).map((s) => (
           <button key={s} type="button" aria-pressed={p.speed === s} onClick={() => p.setSpeed(s)}>{s}×</button>
         ))}
       </div>
-      <span className="label w-40 shrink-0 text-ink">Tiempo: {fmt(p.t, 0)} s <span className="text-ink-subtle">· supuesto</span></span>
+      <span className="label w-56 shrink-0 text-ink tabular-nums">t={fmt(p.t, 0)} s de {fmt(horizonS, 0)} s <span className="text-ink-subtle">· modelo</span></span>
+
       <div className="w-full px-4" role="group" aria-label="Hitos de la simulación">
-        <div className="relative" style={{ height: 28 * Math.max(1, laneEnds.length) + 4 }}>
-          <input type="range" min={0} max={p.duration} step="any" value={p.t} onChange={(e) => p.seek(Number(e.target.value))}
-            className="absolute -inset-x-2 bottom-0 h-8 w-[calc(100%+1rem)] cursor-pointer appearance-none bg-transparent [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-line-strong [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent [&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-line-strong [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-accent"
-            aria-label="Instante de la simulación" aria-valuetext={`${fmt(p.t, 0)} segundos`} />
-          {markers.map(({ event, fraction, lane }) => {
-            const Icon = event.id === "cierre" ? IconCheck : event.id === "pico" ? IconArrowDown
-              : event.id.startsWith("derrame-") ? IconAlert : IconCorredor;
-            const active = event.t === activeTime;
-            const label = `${event.title} · ${fmt(event.t)} s`;
+        <div className="relative" style={{ height: LANE_PX * laneCount + 4 + 20 }}
+          onPointerMove={onPointerMove} onPointerLeave={() => setHover(null)}>
+          <input ref={sliderRef} type="range" min={0} max={p.duration} step="any" value={p.t} onChange={(e) => p.seek(Number(e.target.value))} onKeyDown={onSliderKey}
+            className={`absolute -inset-x-2 bottom-5 h-8 w-[calc(100%+1rem)] cursor-pointer appearance-none bg-transparent ${FOCUS} [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[var(--control-track,var(--border-strong))] [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent [&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[var(--control-track,var(--border-strong))] [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-accent`}
+            aria-label="Instante de la simulación" aria-valuetext={valueText} />
+          {events.map((event, i) => {
+            const { fraction, lane } = lanes[i];
+            const Icon = iconOf(event);
+            const isActive = event.t === activeTime;
+            const selected = selectedEventId === event.id;
+            const label = `${event.title} · t=${fmt(event.t, 0)} s`;
+            const shiftX = fraction < 0.1 ? "0%" : fraction > 0.9 ? "-100%" : "-50%";
             return (
-              <div key={event.id} className="absolute z-10 -translate-x-1/2"
-                style={{ left: `${fraction * 100}%`, bottom: 4 + lane * 28 }}>
+              <div key={event.id} className="absolute z-10" style={{ left: `${fraction * 100}%`, bottom: 24 + lane * LANE_PX, transform: `translateX(${shiftX})` }}>
                 <HelpTip label={label} text={<><strong>{label}</strong><br />{event.detail}</>}
-                  onActivate={() => {
-                    if (p.playing) p.toggle();
-                    p.seek(event.t);
-                  }} pressed={active}
-                  className={`flex size-6 items-center justify-center rounded-full border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active ? "border-accent bg-accent text-white" : "border-line-strong bg-surface-elevated text-ink hover:border-accent hover:text-accent"}`}>
-                  <Icon width={15} height={15} />
+                  onActivate={() => { pause(); p.seek(event.t); onSelectEvent?.(selected ? null : event.id); }} pressed={isActive}
+                  className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-control border px-1.5 text-2xs shadow-sm ${FOCUS} ${isActive ? "border-accent bg-accent text-[var(--accent-ink)]" : "border-line-strong bg-surface-elevated text-ink hover:border-accent"} ${selected ? "ring-2 ring-[var(--focus-ring,var(--accent))]" : ""}`}>
+                  <Icon width={13} height={13} aria-hidden /><span>{event.label}</span>
                 </HelpTip>
               </div>
             );
           })}
+          <div className="absolute inset-x-0 bottom-0 h-5 text-2xs text-ink-subtle tabular-nums" aria-hidden>
+            {hover !== null && <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(hover / Math.max(1, p.duration)) * 100}%` }}>Vista previa: t={fmt(hover, 0)} s</span>}
+          </div>
         </div>
       </div>
+      <p id="flow-player-keys" className="w-full text-2xs text-ink-subtle">
+        Teclado en el deslizador: ← → = {fmt(step, 0)} s (1 muestra) · Re Pág / Av Pág = {PAGE_STEP_S} s · Inicio / Fin · K o Espacio = ▶/⏸ · [ ] = hito anterior/siguiente.
+      </p>
+
       <div className="w-full space-y-1.5 border-t border-line pt-2">
-        <p>Hitos y colas <HelpTip label="derrame o spillback" text={GLOSSARY.spillback} /></p>
-        <p className="text-ink">
-          {frames?.map(([label, run]) => {
-            const point = pointAt(run.timeline, p.t);
-            return <span key={label} className="mr-3 inline-block">{label} · {point ? `${queueTotal(point)} vehículos en cola en la red, ${point.completed_so_far} completados` : "sin muestra aún"}</span>;
-          })}
+        <p>Resumen del instante, ligado al reloj <HelpTip label="derrame o spillback" text={GLOSSARY.spillback} /></p>
+        <p className="min-h-[2.75rem] text-ink">
+          {summary?.map((r) => (
+            <span key={r.label} className="mr-3 inline-block">
+              {r.label} · {r.sampleTimeS === undefined ? "sin muestra aún" : `en t=${fmt(r.sampleTimeS, 0)} s: ${r.networkQueueVeh} veh en cola en la red, ${r.completedSoFar} de ${r.requested} viajes completados hasta ahora, ${r.spillbackLinks} tramo(s) en derrame`}
+            </span>
+          ))}
         </p>
-        {events.filter(event => event.t === activeTime).map(event => (
-          <p key={event.id}><strong>{event.title}</strong> · {event.detail}</p>
-        ))}
+        <div className="min-h-[5.5rem] space-y-1">
+          {active.map((event) => <p key={event.id}><strong>{event.title}</strong> · {event.detail}</p>)}
+          {shift?.kind === "no-fechable" && <p className="text-warning">{shift.note}</p>}
+        </div>
+        <p className="text-2xs text-ink-subtle">Tablas, deltas y veredicto de esta página son del horizonte completo ({fmt(horizonS, 0)} s) y no cambian con el reloj.</p>
       </div>
-      {p.reducedMotion && <span className="text-ink-subtle">Movimiento reducido: sin partículas, solo color.</span>}
+      {p.reducedMotion && <span className="text-ink-subtle">Movimiento reducido: sin partículas ni pulso, solo color y contorno.</span>}
+    </div>
+  );
+}
+
+/** Selector accesible de tramo (select nativo) para elegir sin mapa. */
+export function LinkPicker({ network, value, onChange }: { network: Network; value: string | null; onChange: (id: string | null) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm text-ink-muted">
+      <span className="label text-ink">Tramo</span>
+      <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}
+        className={`min-h-8 rounded-control border border-line-strong bg-surface-elevated px-2 text-ink ${FOCUS}`}>
+        <option value="">Ninguno</option>
+        {network.links.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** Ficha del instante del tramo seleccionado: estado del reloj, alerta de horizonte y máximos, cada uno rotulado. */
+export function LinkSheetView({ comparison, link, t }: { comparison: ComparisonResult; link: Link; t: number }) {
+  const s = linkSheet(comparison, link, t);
+  return (
+    <div aria-label={`Ficha del tramo ${link.name}`} className="min-h-[7rem] rounded-panel border border-line bg-surface-sunken px-3 py-2 text-[0.8125rem] text-ink">
+      <p className="font-semibold">{link.name}</p>
+      {s.runs.map((r) => (
+        <p key={r.label}>
+          {r.label} · {r.state
+            ? <>Estado en t={fmt(t, 0)} s: <strong>{LEVEL_LABEL[r.state.level]}</strong> (muestra t={fmt(r.state.sampleTimeS, 0)} s: {fmt(r.state.queueVeh, 0)}/{fmt(r.state.storageVeh, 0)} veh)</>
+            : "sin muestra aún"}
+          {r.maxQueueVeh !== undefined && <span className="text-ink-muted"> · Máximo de la corrida (horizonte completo): {fmt(r.maxQueueVeh, 0)} veh</span>}
+        </p>
+      ))}
+      <p className="text-ink-muted">{s.alert ? <><strong className="text-ink">Alerta en el horizonte (máximos de la corrida)</strong>: {horizonAlertText(s.alert)}</> : "Sin alerta en el horizonte para este tramo."}</p>
     </div>
   );
 }

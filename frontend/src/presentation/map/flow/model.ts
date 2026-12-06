@@ -1,5 +1,12 @@
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
-import type { Network, SimulationRunResult } from "../../../domain/types";
+import type { Network, SimulationRunResult, SpilloverAlert, TimelinePoint } from "../../../domain/types";
+import { instantLinkState, type InstantLevel } from "../../../domain/linkState";
+import { horizonAlertText } from "../../../application/timeline/instant";
+
+/** Alertas de horizonte por tramo (máximos de la corrida; NO describen el instante). */
+export type HorizonAlerts = ReadonlyMap<string, SpilloverAlert>;
+export const NO_ALERTS: HorizonAlerts = new Map();
+const LEVEL_NUM: Record<InstantLevel, number> = { libre: 0, medio: 1, derrame: 2 };
 
 /** Fuentes GeoJSON de un instante t. `particles` vacío si no hay línea de tiempo o hay reduced-motion. */
 export interface MapFrame {
@@ -128,9 +135,12 @@ export class FlowModel {
   private times: number[];
   private series: LinkSeries[];
   private rate1: number;
+  private tl: TimelinePoint[];
+  private lastSig: Partial<Record<"links" | "queues" | "ext", { sig: string; fc: FeatureCollection }>> = {};
 
   constructor(private network: Network, run: SimulationRunResult | null) {
     const tl = run?.timeline ?? [];
+    this.tl = tl;
     this.hasTimeline = tl.length > 0;
     this.times = tl.map((p) => p.time_s);
     this.duration = this.hasTimeline ? Math.max(0, this.times[this.times.length - 1]) : 0;
@@ -156,7 +166,7 @@ export class FlowModel {
       const q = new Float64Array(n), e = new Float64Array(n), spill = new Uint8Array(n), phase = new Float64Array(n);
       if (this.hasTimeline) {
         tl.forEach((p, k) => { q[k] = p.link_queues[l.id] ?? 0; e[k] = p.external_queues[l.id] ?? 0; spill[k] = p.spillback_links.includes(l.id) ? 1 : 0; });
-      } else { q[0] = m?.max_queue_veh ?? 0; e[0] = m?.max_external_queue_veh ?? 0; spill[0] = (m?.spillback_steps ?? 0) > 0 ? 1 : 0; }
+      } else { q[0] = m?.max_queue_veh ?? 0; e[0] = m?.max_external_queue_veh ?? 0; spill[0] = 0; /* sin timeline no hay instante: el derrame del horizonte va como alerta, no como estado */ }
       const cap = Math.max(1, l.storage_capacity_veh);
       const v = (k: number) => (V_VISUAL_MPS / this.rate1) * speedShare(q[k] / cap, spill[k] === 1);
       for (let k = 1; k < n; k++) phase[k] = phase[k - 1] + ((v(k - 1) + v(k)) / 2) * (this.times[k] - this.times[k - 1]);
@@ -182,36 +192,65 @@ export class FlowModel {
     return { k: lo, f: (t - ts[lo]) / (ts[hi] - ts[lo]) };
   }
 
-  /** GeoJSON de tramos, filas, cruces y colas exteriores en el instante t (segundos, continuo). */
-  frame(t: number, alertIds: Set<string>, withParticles: boolean): MapFrame {
+  /**
+   * GeoJSON de tramos, filas, cruces y colas exteriores en el instante t (segundos, continuo).
+   * `spill`/`level` salen SOLO de la muestra vigente (contrato domain/linkState); `horizon` y `horizonText`
+   * vienen de `alerts` (máximos de la corrida) y nunca activan estilo ni etiqueta de derrame instantáneo.
+   * Si nada visible cambió respecto del cuadro anterior (firma cuantizada) devuelve la MISMA referencia de la
+   * colección, de modo que ScenarioMap omite setData.
+   */
+  frame(t: number, alerts: HorizonAlerts, withParticles: boolean): MapFrame {
     const { k, f } = this.locate(t);
     const k2 = Math.min(k + 1, this.times.length - 1);
     const links: Feature<LineString>[] = [], queues: Feature<LineString>[] = [], ext: Feature<Point>[] = [], parts: Feature<Point>[] = [];
-    for (const s of this.series) {
+    const sigL: string[] = [], sigQ: string[] = [], sigE: string[] = [];
+    const sample = this.hasTimeline ? this.tl[k] : undefined;
+    const tq = Math.round(t);
+    this.series.forEach((s, i) => {
       const q = lerp(s.q[k], s.q[k2], f), e = lerp(s.e[k], s.e[k2], f);
       const ratio = Math.min(1, q / Math.max(1, s.cap));
-      const spill = s.spill[k] === 1;
-      const alert = alertIds.has(s.id);
+      const inst = sample ? instantLinkState(sample, s.id, s.cap) : undefined;
+      const spill = inst?.spillbackNow ?? false;
+      const level = inst?.level ?? "n/d";
+      const a = alerts.get(s.id);
+      const rq = Math.round(ratio * 100), qq = Math.round(q * 10);
+      sigL.push(`${rq}|${qq}|${spill ? 1 : 0}|${level}|${a ? 1 : 0}|${inst?.sampleTimeS ?? -1}|${tq}`);
       links.push({ type: "Feature", geometry: { type: "LineString", coordinates: s.geo.coords },
-        properties: { id: s.id, code: s.code, name: s.name, q, cap: s.cap, e, ratio, spill: spill || alert, alert, bidirectional: s.bidirectional, lanes: s.lanes, dirLabel: s.dirLabel } });
+        properties: { id: s.id, code: s.code, name: s.name, q, cap: s.cap, e, ratio, spill, level, instant: !!inst,
+          qSample: inst?.queueVeh ?? 0, sampleT: inst?.sampleTimeS ?? -1, tS: tq,
+          horizon: !!a, horizonText: a ? horizonAlertText(a) : "", horizonReason: a?.reason ?? "",
+          bidirectional: s.bidirectional, lanes: s.lanes, dirLabel: s.dirLabel } });
       if (ratio >= 0.02 && s.geo.len > 0) {
+        sigQ.push(`${i}:${rq}`);
         queues.push({ type: "Feature", geometry: { type: "LineString", coordinates: sliceFrom(s.geo, s.geo.len * (1 - ratio)) }, properties: { id: s.id, ratio, bidirectional: s.bidirectional } });
       }
-      if (e > 0 && s.geo.coords.length) ext.push({ type: "Feature", geometry: { type: "Point", coordinates: s.geo.coords[0] }, properties: { e, label: `${Math.round(e)} ext.` } });
+      if (e > 0 && s.geo.coords.length) {
+        sigE.push(`${i}:${Math.round(e)}`);
+        ext.push({ type: "Feature", geometry: { type: "Point", coordinates: s.geo.coords[0] }, properties: { e, label: `${Math.round(e)} ext.` } });
+      }
       if (withParticles && this.hasTimeline && s.geo.len > 0) {
         const v = (V_VISUAL_MPS / this.rate1);
         const sp = (kk: number) => v * speedShare(s.q[kk] / Math.max(1, s.cap), s.spill[kk] === 1);
         const ph = s.phase[k] + ((sp(k) + lerp(sp(k), sp(k2), f)) / 2) * (t - this.times[k]);
         const step = s.geo.len / s.count;
-        for (let i = 0; i < s.count; i++) {
-          const d = (((ph + i * step) % s.geo.len) + s.geo.len) % s.geo.len;
-          parts.push({ type: "Feature", geometry: { type: "Point", coordinates: pointAt(s.geo, d) }, properties: { id: s.id, ratio, spill: spill || alert ? 1 : 0, bearing: bearingAt(s.geo, d), bidirectional: s.bidirectional } });
+        for (let n = 0; n < s.count; n++) {
+          const d = (((ph + n * step) % s.geo.len) + s.geo.len) % s.geo.len;
+          parts.push({ type: "Feature", geometry: { type: "Point", coordinates: pointAt(s.geo, d) }, properties: { id: s.id, ratio, spill: LEVEL_NUM[level as InstantLevel] === 2 ? 1 : 0, bearing: bearingAt(s.geo, d), bidirectional: s.bidirectional } });
         }
       }
-    }
+    });
+    const cached = (key: "links" | "queues" | "ext", sig: string, features: Feature[]): FeatureCollection => {
+      const prev = this.lastSig[key];
+      if (prev && prev.sig === sig) return prev.fc;
+      const fc = { type: "FeatureCollection" as const, features };
+      this.lastSig[key] = { sig, fc };
+      return fc;
+    };
     return {
-      links: { type: "FeatureCollection", features: links }, queues: { type: "FeatureCollection", features: queues },
-      nodes: this.nodes, ext: { type: "FeatureCollection", features: ext }, particles: { type: "FeatureCollection", features: parts },
+      links: cached("links", sigL.join(";"), links) as FeatureCollection<LineString>,
+      queues: cached("queues", sigQ.join(";"), queues) as FeatureCollection<LineString>,
+      nodes: this.nodes, ext: cached("ext", sigE.join(";"), ext) as FeatureCollection<Point>,
+      particles: { type: "FeatureCollection", features: parts },
     };
   }
 
