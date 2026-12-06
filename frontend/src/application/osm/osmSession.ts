@@ -13,9 +13,9 @@ import {
 
 export const SPARSE_BUILDING_THRESHOLD = 8;
 export const VIEWPORT_MIN_ZOOM = 13.5;
-export const BUILDING_STREAM_RADIUS_M = 650;
-export const MAX_VIEWPORT_TILES = 36;
-export const MAX_ACTIVE_TILES = 48;
+export const BUILDING_STREAM_RADIUS_M = 1300;
+export const MAX_VIEWPORT_TILES = 64;
+export const MAX_ACTIVE_TILES = 96;
 
 export function fixedRadiusBbox(
   lon: number,

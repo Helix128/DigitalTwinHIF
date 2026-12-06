@@ -27,8 +27,15 @@ export class CityController {
   private partsRef: unknown; private moving: Placed[] = []; private extRef: unknown; private ext: ExtMarker[] = [];
   private staticDirty = true; private lastLod = { moving: false, stat: true };
   private onZoom = () => this.refreshLod();
+  private onMove = () => {
+    if (this.disposed || !this.on || !this.styleReady || !this.scene) return;
+    this.pushCityData(this.scene);
+  };
 
-  constructor(private map: MlMap, private origin: LonLat) { map.on("zoomend", this.onZoom); }
+  constructor(private map: MlMap, private origin: LonLat) {
+    map.on("zoomend", this.onZoom);
+    map.on("moveend", this.onMove);
+  }
 
   /** Estilo cargado/recargado: las capas deben re-crearse. */
   onStyle(): void {
@@ -64,6 +71,7 @@ export class CityController {
   dispose(): void {
     this.disposed = true;
     this.map.off("zoomend", this.onZoom);
+    this.map.off("moveend", this.onMove);
     if (this.sceneTimer !== null) window.clearTimeout(this.sceneTimer);
     if (this.styleReady && this.map.getStyle()) this.teardown();
   }
@@ -96,11 +104,25 @@ export class CityController {
     this.handle = null;
   }
 
+  private pushCityData(s: CityScene): void {
+    const c = this.map.getCenter?.();
+    const opts: { center?: { lon: number; lat: number }; animate?: boolean } = {
+      ...(c ? { center: { lon: c.lng, lat: c.lat } } : {}),
+      animate: this.motion,
+    };
+    (setCityData as (
+      map: MlMap,
+      buildings: FeatureCollection,
+      parks: FeatureCollection,
+      opts?: { center?: { lon: number; lat: number }; animate?: boolean },
+    ) => void)(this.map, s.buildings, s.parks, opts);
+  }
+
   private flushScene(): void {
     const s = this.scene;
     if (!s || !this.on || !this.styleReady || s.version === this.sceneApplied) return;
     this.sceneApplied = s.version;
-    setCityData(this.map, s.buildings, s.parks);
+    this.pushCityData(s);
     this.staticDirty = true; this.pushStatic();
   }
 
