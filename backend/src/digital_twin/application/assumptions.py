@@ -6,6 +6,7 @@ Rutas de parámetro:
 - ``signal_plans.<plan_id>.offset_s``
 - ``demand.<demand_id>.flows[<link_id>]`` (un solo modo en el origen) o ``flows[<link_id>:<modo>]``
 - ``occupancy.<modo>``
+- ``pce.<modo>`` (peso de un vehículo del modo en equivalentes de auto: espacio de cola y capacidad de descarga)
 - ``links.<link_id>.lanes|saturation_flow_vph|free_flow_speed_kmh``
 """
 
@@ -31,6 +32,7 @@ SAT_FLOW_PER_LANE = (900.0, 2200.0)
 SPEED_KMH = (10.0, 80.0)
 OCCUPANCY_LIMITS = {"auto": (1.0, 4.0), "bus": (10.0, 90.0)}
 OCCUPANCY_OTHER = (1.0, 90.0)
+PCE_LIMITS = (1.0, 6.0)
 
 _FLOWS = re.compile(r"^demand\.([^.\[\]]+)\.flows\[(.+)\]$")
 
@@ -116,6 +118,13 @@ def catalog(case: CaseStudy) -> list[ParamSpec]:
         lo, hi = _occ_limits(mode)
         out.append(ParamSpec(f"occupancy.{mode}", round(sum(vals) / len(vals), 2),
                              "personas/veh", lo, hi, f"Ocupación media de '{mode}'"))
+    pce: dict[str, list[float]] = {}
+    for d in case.demand_profiles:
+        for t in d.trips:
+            pce.setdefault(t.mode, []).append(t.pce)
+    for mode, vals in sorted(pce.items()):
+        out.append(ParamSpec(f"pce.{mode}", round(sum(vals) / len(vals), 2), "veh equiv.", PCE_LIMITS[0], PCE_LIMITS[1],
+                             f"Peso de un vehículo '{mode}' (equivalente en autos)"))
     for lk in case.network.links:
         if lk.lanes >= 1:
             out.append(ParamSpec(
@@ -243,6 +252,12 @@ def _apply_one(case: CaseStudy, parametro: str, v: float, touched: set[str]) -> 
             replace(d, trips=tuple(
                 replace(t, occupancy=v) if t.mode == mode else t for t in d.trips
             )) for d in case.demand_profiles
+        ))
+    if parts[0] == "pce":
+        mode = parts[1]
+        return replace(case, demand_profiles=tuple(
+            replace(d, trips=tuple(replace(t, pce=v) if t.mode == mode else t for t in d.trips))
+            for d in case.demand_profiles
         ))
     lk_id, fld = parts[1], parts[2]
 

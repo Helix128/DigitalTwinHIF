@@ -7,7 +7,7 @@ Estado: **en implementación** (rama `diego`).
 | 1. Persistir tipo y familia en el proyecto; «Ajustar» ordena por familia | Hecho |
 | 2. Registro (`domain/variables.py`), compuerta de admisión y de regresión | Hecho |
 | 3. Selector Inkling con heurística de respaldo (`application/variable_selection.py`, `/api/projects/{id}/variables`) | Hecho |
-| 4. Mecanismos de motor M4 a M7 | Pendiente |
+| 4. Mecanismos de motor: M4 peso por vehículo (hecho), M6 tiempo perdido, M5 ventana, M7 escalonar (pendientes) | En curso |
 | 5. Ejecutor acotado con razonamiento y herramientas | Pendiente |
 | 6. Candidatos del optimizador sin semáforo | Pendiente |
 

@@ -26,6 +26,12 @@ describe("buildAdjustModel", () => {
     expect(dem.elements.map((e) => e.name)).toEqual(["Entrada por Calle Norte (entrada)", "Personas por vehículo"]);
     expect(dem.elements[0].specs).toHaveLength(2);
   });
+  it("el peso por vehículo es un parámetro simulado de demanda, no «no modelado»", () => {
+    const m = buildAdjustModel([spec("pce.bus", 2, { entero: false })], caso());
+    expect(m.readOnly).toHaveLength(0);
+    expect(m.groups.find((g) => g.group === "demand")!.elements[0].name).toBe("Peso de cada vehículo");
+    expect(shortParamLabel(spec("pce.bus", 2), caso())).toBe("Peso de un bus (en autos)");
+  });
   it("lo que el modelo no simula queda solo como lectura, nunca editable", () => {
     const m = buildAdjustModel([spec("paraderos.pc207.frecuencia"), spec("links.a.lanes", 2)], caso());
     expect(m.readOnly.map((s) => s.parametro)).toEqual(["paraderos.pc207.frecuencia"]);
