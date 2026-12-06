@@ -1,54 +1,54 @@
 {
  "costanera_holanda_hospital": [
   {
-   "base_completed": 878,
-   "base_delay_veh_min": 329.68,
-   "proposal_completed": 874,
-   "proposal_delay_veh_min": 388.62,
+   "base_completed": 872,
+   "base_delay_veh_min": 365.08,
+   "proposal_completed": 869,
+   "proposal_delay_veh_min": 423.87,
    "requested": 911,
-   "sha": "22f547adba1741a3d7a34b64f20413b0a0ecaafb3ee76c43085d7640b42488bd"
+   "sha": "dfd687ecf7ea8553d7756b8e0b0629c3bf607b41aa2771b040a45f73fb036ce9"
   },
   {
-   "base_completed": 1168,
-   "base_delay_veh_min": 478.7,
-   "proposal_completed": 1126,
-   "proposal_delay_veh_min": 1143.63,
+   "base_completed": 1161,
+   "base_delay_veh_min": 526.17,
+   "proposal_completed": 1049,
+   "proposal_delay_veh_min": 2219.07,
    "requested": 1215,
-   "sha": "d3c4d49f3c1b80cd72ee6a08bb387ec3ed5498c29e40ebdd0e448d4c2d594a44"
+   "sha": "5690ded10a959b053a8e93ee154e5aa3f676a1f058f8f5957669e014b104d5c9"
   },
   {
-   "base_completed": 1452,
-   "base_delay_veh_min": 726.2,
-   "proposal_completed": 1268,
-   "proposal_delay_veh_min": 3549.02,
+   "base_completed": 1412,
+   "base_delay_veh_min": 1285.55,
+   "proposal_completed": 1051,
+   "proposal_delay_veh_min": 6719.48,
    "requested": 1519,
-   "sha": "9ee94a30c19b07deef1a2ce411735edc33e5ac7d87a1f9ef488ff1ddfaec59ad"
+   "sha": "51ab78bea2d2780e079a622d2c38a904c2227db37b22efc434748f6dc3f8e3df"
   }
  ],
  "costanera_nueva_tajamar": [
   {
-   "base_completed": 1104,
-   "base_delay_veh_min": 2311.93,
-   "proposal_completed": 1204,
-   "proposal_delay_veh_min": 711.52,
+   "base_completed": 1159,
+   "base_delay_veh_min": 1346.93,
+   "proposal_completed": 1200,
+   "proposal_delay_veh_min": 695.53,
    "requested": 1260,
-   "sha": "65fa415141881b91fa6af3a3d65f822b5a564ec6c1349f4f279d87fb32469b84"
+   "sha": "ae09d174c3f0d29ce62d4f89af6ff737478dd1f4919c1b28cedc821342e42655"
   },
   {
-   "base_completed": 1246,
-   "base_delay_veh_min": 6423.42,
-   "proposal_completed": 1605,
-   "proposal_delay_veh_min": 1057.5,
+   "base_completed": 1314,
+   "base_delay_veh_min": 5275.05,
+   "proposal_completed": 1597,
+   "proposal_delay_veh_min": 1037.8,
    "requested": 1680,
-   "sha": "5f738f61262d37e23102f473e8e04a1c2a7d364474c142ab8586f00944c3e27f"
+   "sha": "6b6c9295fdb643265bb949b78c7fc12f15bf8e0ab2fac488caf448f510018fd7"
   },
   {
-   "base_completed": 1391,
-   "base_delay_veh_min": 11691.43,
-   "proposal_completed": 1764,
-   "proposal_delay_veh_min": 6123.13,
+   "base_completed": 1466,
+   "base_delay_veh_min": 10490.23,
+   "proposal_completed": 1838,
+   "proposal_delay_veh_min": 4833.8,
    "requested": 2184,
-   "sha": "7da1a3445309a801c2f219f84a3d6576ca492a9384a78055745d6dd44c723d38"
+   "sha": "98e61a4160a2983d24c512e3f63951e8a694bc55a90db225c3af6d40e788b4c4"
   }
  ],
  "el_cortijo_patagonica": [

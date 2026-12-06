@@ -57,7 +57,7 @@
         "name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
         "from_node": "ext_ab_west",
         "to_node": "int_tajamar",
-        "length_m": 240,
+        "length_m": 399,
         "lanes": 3,
         "storage_capacity_veh": 36,
         "saturation_flow_vph": 4800,
@@ -145,7 +145,7 @@
         "name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
         "from_node": "ext_tajamar_south",
         "to_node": "int_tajamar",
-        "length_m": 160,
+        "length_m": 198,
         "lanes": 2,
         "storage_capacity_veh": 22,
         "saturation_flow_vph": 3000,
@@ -225,7 +225,7 @@
         "name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
         "from_node": "int_tajamar",
         "to_node": "int_tobalaba",
-        "length_m": 265,
+        "length_m": 190,
         "lanes": 3,
         "storage_capacity_veh": 32,
         "saturation_flow_vph": 4800,
@@ -284,7 +284,7 @@
         "name": "Puente / Salida Nueva Tajamar hacia norte",
         "from_node": "int_tajamar",
         "to_node": "ext_tajamar_north",
-        "length_m": 180,
+        "length_m": 111,
         "lanes": 2,
         "storage_capacity_veh": 28,
         "saturation_flow_vph": 3200,
@@ -323,7 +323,7 @@
         "name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
         "from_node": "ext_tobalaba_south",
         "to_node": "int_tobalaba",
-        "length_m": 180,
+        "length_m": 205,
         "lanes": 2,
         "storage_capacity_veh": 24,
         "saturation_flow_vph": 3000,
@@ -398,7 +398,7 @@
         "name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
         "from_node": "int_tobalaba",
         "to_node": "ext_ab_east",
-        "length_m": 250,
+        "length_m": 403,
         "lanes": 3,
         "storage_capacity_veh": 45,
         "saturation_flow_vph": 5000,
@@ -825,6 +825,20 @@
       "via": "direct",
       "fetched_at": "2026-12-05",
       "notes": "Sirve para vincular consultas en vivo de frecuencias en Croma."
+    },
+    {
+      "id": "ev_largos_osm",
+      "metric": "Longitud de tramo medida sobre la vía OSM, extremo a extremo",
+      "value": "lk_ab_west_in: 399 m; lk_tajamar_south_in: 198 m; lk_ab_mid: 190 m; lk_tajamar_north_out: 111 m; lk_tobalaba_south_in: 205 m; lk_ab_east_out: 403 m",
+      "unit": "m",
+      "period": "Extracto OSM Geofabrik Chile, data_timestamp 2026-12-05T21:22:02Z",
+      "geography": "Entorno Costanera Center, Providencia",
+      "source_name": "OpenStreetMap (índice local chile.sqlite)",
+      "source_url": "https://download.geofabrik.de/south-america/chile.html",
+      "status": "estimado",
+      "via": "direct",
+      "fetched_at": "2026-12-06",
+      "notes": "Largo del eje de la vía OSM que cubre la polilínea del tramo; no es el largo útil de fila. Reemplaza los largos previos del caso (supuesto). `storage_capacity_veh` y `lanes` no cambian y siguen supuesto."
     }
   ],
   "data_gaps": [
@@ -832,6 +846,6 @@
     "Programación semafórica vigente exacta (fases, ciclos y desfases) de ambos cruces.",
     "Ocupación observada por bus en los recorridos Red Movilidad del tramo.",
     "Flujo de buses de Andrés Bello: los 120 veh/h de `bus_red` son supuesto. La caché de Croma (vigencia 2026-11-16) da frecuencias solo para 5 de 16 recorridos y suma unos 40,6 veh/h en 16:30–18:30 como piso, no como flujo observado; falta el sentido y la franja real del horizonte, y los recorridos no se asocian de forma unívoca al tramo.",
-    "Longitud y almacenamiento de los tramos (`length_m`, `storage_capacity_veh`): son valores del caso, sin fuente de largo útil de fila. En 5 de 6 tramos `length_m` difiere más de 20 % de la longitud del trazado dibujado, y el almacenamiento no sigue la fórmula de `osm_network_builder.py`. Se tratan como supuesto hasta contrastarlos con OSM o cartografía."
+    "Longitud de los tramos (`length_m`): se reemplazó por el largo de la vía OSM (estimado, ver `ev_largos_osm`); no es largo útil de fila. Almacenamiento (`storage_capacity_veh`) y carriles (`lanes`) siguen siendo supuesto: el almacenamiento no sigue la fórmula de `osm_network_builder.py` y OSM suele declarar más carriles (con giros o buses) en varios tramos."
   ]
 }
