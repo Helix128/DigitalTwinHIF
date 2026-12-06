@@ -1,6 +1,6 @@
 # Reproducir REMUS desde un checkout limpio
 
-Requisitos: `git`, [uv](https://docs.astral.sh/uv/), Node.js 20+, pnpm (`corepack enable`; versión fijada en `frontend/package.json`) y `curl`.
+Requisitos: `git`, [uv](https://docs.astral.sh/uv/), Node.js 20+, pnpm (`corepack enable`) y `curl`.
 
 ## Pasos mínimos
 

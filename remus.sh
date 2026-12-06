@@ -20,7 +20,7 @@ command -v node >/dev/null || fail "Falta Node.js (20 o más). Instálalo desde 
 command -v curl >/dev/null || fail "Falta curl (se usa para esperar a la API y la web). Instálalo con tu gestor de paquetes (apt/dnf/pacman/brew install curl)."
 command -v lsof >/dev/null || command -v ss >/dev/null \
   || printf '\033[1;33m! Faltan lsof y ss: no se detectarán puertos ocupados (8000/5173).\033[0m\n' >&2
-# Gestor único: pnpm (lockfile pnpm-lock.yaml; versión fijada en frontend/package.json).
+# Gestor único: pnpm (lockfile pnpm-lock.yaml;.
 if command -v pnpm >/dev/null; then PNPM=(pnpm)
 elif command -v corepack >/dev/null; then PNPM=(corepack pnpm)
 else fail "Falta pnpm. Instálalo con: corepack enable   (o https://pnpm.io/installation)"; fi
