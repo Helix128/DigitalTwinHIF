@@ -1,0 +1,47 @@
+{
+  "brand": "REMUS · Powered by Karp",
+  "color": {
+    "dark": {
+      "bg": "#09090B",
+      "surface": "#141418",
+      "surface-elevated": "#1B1B21",
+      "border": "#27272A",
+      "text": "#F7F4EF",
+      "muted": "#94A3B8",
+      "karp-accent": "#2DD4BF",
+      "karp-accent-hover": "#14B8A6",
+      "karp-accent-soft": "rgba(45, 212, 191, 0.14)"
+    },
+    "light": {
+      "bg": "#FFFFFF",
+      "surface": "#F7F4EF",
+      "border": "#E2E8F0",
+      "text": "#09090B",
+      "muted": "#475569",
+      "karp-accent": "#0F766E"
+    },
+    "traffic": {
+      "free": "#10B981",
+      "mid": "#F59E0B",
+      "spill": "#EF4444",
+      "external": "#A855F7",
+      "stop-pc207": "#F97316"
+    }
+  },
+  "font": {
+    "wordmark": "Outfit 700, tracking 0.04em (lockup) / 0.22em (barra app)",
+    "ui": "IBM Plex Sans 400/600",
+    "data": "IBM Plex Mono 500/600, tabular-nums"
+  },
+  "isotipo": {
+    "grid": 48,
+    "radius": 12,
+    "offset": 12,
+    "stroke": 5,
+    "crossing_gap": 3,
+    "favicon_16": {
+      "stroke": 6,
+      "crossing_gap": 0
+    }
+  }
+}
