@@ -441,9 +441,17 @@ set_notes(s, "AQUÍ aparece REMUS por primera vez: hicimos REMUS para que quien 
 # ===== 5 · Así cambia la esquina de Camila =====
 s = S[4]; clear(s); set_bg(s, BG)
 header(s, "04 · ASÍ CAMBIA LA ESQUINA DE CAMILA")
-set_title(s, None, f"{pct[:2]} % menos espera, sin mover el taco", M, 0.62, 11.5, 0.8, size=40)
+set_title(s, None, f"{pct[:2]} % menos espera, sin mover el taco", M, 0.58, 11.5, 0.65, size=36)
 
-pw, ph, py = 5.9, 3.72, 1.5
+# Barra visual resumida de cómo optimiza (3 pasos en 1 fila)
+bar_y, bar_h = 1.34, 0.42
+text(s, M, bar_y, 2.95, bar_h, f"1. Simula {fx(req)} autos", size=12, font=MONO, bold=True, color=INK, fill=PANEL, border=BORDER, bw=1.0, align="c", anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.25, name="Paso flujo 1")
+text(s, M + 2.97, bar_y, 0.30, bar_h, "→", size=16, font=DISPLAY, bold=True, color=ACC, align="c", anchor="m", name="Flecha 1")
+text(s, M + 3.29, bar_y, 3.55, bar_h, "2. Prueba tiempos de semáforo", size=12, font=MONO, bold=True, color=INK, fill=PANEL, border=BORDER, bw=1.0, align="c", anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.25, name="Paso flujo 2")
+text(s, M + 6.86, bar_y, 0.30, bar_h, "→", size=16, font=DISPLAY, bold=True, color=ACC, align="c", anchor="m", name="Flecha 2")
+text(s, M + 7.18, bar_y, W - 2 * M - 7.18, bar_h, "3. Elige el mejor sin tapar al vecino (<1 s)", size=12, font=MONO, bold=True, color=ACC, fill=PANEL, border=ACC, bw=1.25, align="c", anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.25, name="Paso flujo 3")
+
+pw, ph, py = 5.9, 3.45, 1.92
 crop = crop_for(pw / ph, 0.42)
 lx, rx = M, W - M - pw
 picture(s, RENDER / "compare-base.jpg", lx, py, pw, ph, crop, alt="Escenario antes: cuadra llena (32/32).")
@@ -461,16 +469,16 @@ text(s, rx + 0.16, py + ph - 0.58, pw - 0.32, 0.44, [[(f"10/32 libre · {EXT['ka
 
 text(s, W / 2 - 1.0, py + ph / 2 - 0.55, 2.0, 1.1, [[(f"−{pct} %", {"font": DISPLAY, "size": 36, "bold": True, "color": BG})], [("ESPERA", {"font": MONO, "size": 13, "bold": True, "color": BG, "spc": 60})]], fill=ACC, align="c", anchor="m", line=0.95, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.14, name="Delta de espera")
 
-ym = py + ph + 0.22
-round_card(s, lx, ym, pw, 1.12, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name="Resumen antes")
-text(s, lx + 0.25, ym + 0.14, pw - 0.5, 0.46, f"{fx(b_ok)} autos pasan", size=24, font=DISPLAY, bold=True, color=INK, name="Completados antes")
-text(s, lx + 0.25, ym + 0.62, pw - 0.5, 0.36, f"{fx(b_pend)} esperando · {fx(req)} en total", size=16, color=MUTED, name="Pendientes antes")
+ym = py + ph + 0.18
+round_card(s, lx, ym, pw, 1.08, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name="Resumen antes")
+text(s, lx + 0.25, ym + 0.12, pw - 0.5, 0.46, f"{fx(b_ok)} autos pasan", size=24, font=DISPLAY, bold=True, color=INK, name="Completados antes")
+text(s, lx + 0.25, ym + 0.58, pw - 0.5, 0.36, f"{fx(b_pend)} esperando · {fx(req)} en total", size=16, color=MUTED, name="Pendientes antes")
 
-round_card(s, rx, ym, pw, 1.12, fill=PANEL, border=ACC, bw=1.25, radius=0.06, name="Resumen REMUS")
-text(s, rx + 0.25, ym + 0.14, pw - 0.5, 0.46, f"{fx(k_ok)} autos pasan", size=24, font=DISPLAY, bold=True, color=ACC, name="Completados REMUS")
-text(s, rx + 0.25, ym + 0.62, pw - 0.5, 0.36, f"Calle de al lado igual: {taj_karp_t['max_queue_veh']}/{taj_karp_t['capacity_veh']}", size=16, color=BODY, name="Pendientes REMUS")
+round_card(s, rx, ym, pw, 1.08, fill=PANEL, border=ACC, bw=1.25, radius=0.06, name="Resumen REMUS")
+text(s, rx + 0.25, ym + 0.12, pw - 0.5, 0.46, f"{fx(k_ok)} autos pasan", size=24, font=DISPLAY, bold=True, color=ACC, name="Completados REMUS")
+text(s, rx + 0.25, ym + 0.58, pw - 0.5, 0.36, f"Calle de al lado igual: {taj_karp_t['max_queue_veh']}/{taj_karp_t['capacity_veh']}", size=16, color=BODY, name="Pendientes REMUS")
 footer(s, 5, f"MISMOS {fx(req)} VIAJES · SIN MOVER EL TACO")
-set_notes(s, "Punteo: En mesa mostrar app en vivo o esta lámina. Mismos 1.680 viajes: 46,3% menos espera, pasan más autos y la calle de al lado queda igual (20/22). Si falla en vivo, seguir aquí sin pedir perdón.")
+set_notes(s, "Punteo: Señalar los 3 pasos arriba si quieren ver rápido cómo salió el resultado (Simula -> Prueba semáforos -> Elige el mejor). En mesa mostrar app en vivo o esta lámina. Mismos 1.680 viajes: 46,3% menos espera y calle de al lado igual (20/22). Si falla en vivo, seguir aquí sin pedir perdón.")
 
 # ===== 6 · Cuántos barrios cambian al año y quién paga =====
 s = S[5]; clear(s); set_bg(s, BG)
