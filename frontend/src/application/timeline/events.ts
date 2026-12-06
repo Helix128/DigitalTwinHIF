@@ -12,6 +12,8 @@ export interface TimelineEvent {
   /** Rótulo corto y permanente junto al marcador. */
   label: string;
   title: string; detail: string;
+  /** Tramos a los que alude el hito (para el resaltado coordinado); vacío/ausente = hito de red completa. */
+  linkIds?: string[];
 }
 
 /** `traslado`: fechado desde la timeline, no fechable con los datos, o sin traslado. */
@@ -75,6 +77,7 @@ export function deriveEvents(comparison: ComparisonResult, network: Network, com
       events.push({
         id: `primera-cola-${label}`, kind: "primera-cola", t: queued.time_s, label: `1.ª cola ${label}`,
         title: `Primera cola registrada · ${label}`,
+        linkIds: ids,
         detail: `${ids.length} tramo(s) con vehículos en cola en la muestra t=${sec(queued.time_s)}: ${ids.slice(0, 3).map((id) => `${nameOf.get(id) ?? id} (${queued.link_queues[id]} veh)`).join(", ")}${ids.length > 3 ? "…" : ""}.`,
       });
     }
@@ -85,13 +88,13 @@ export function deriveEvents(comparison: ComparisonResult, network: Network, com
     const congested = run.timeline.find((p) => half(p).length > 0);
     if (congested) events.push({
       id: `cola-50-${label}`, kind: "cola-50", t: congested.time_s, label: `Cola ≥50 % ${label}`,
-      title: `Cola ≥ 50 % de la capacidad de almacenamiento · ${label}`,
+      title: `Cola ≥ 50 % de la capacidad de almacenamiento · ${label}`, linkIds: half(congested).map((l) => l.id),
       detail: half(congested).map((l) => `${l.name} (${congested.link_queues[l.id]}/${capOf(l.id, l.storage_capacity_veh)} veh)`).join(", "),
     });
     const spill = run.timeline.find((p) => p.spillback_links.length > 0);
     if (spill) events.push({
       id: `derrame-${label}`, kind: "derrame", t: spill.time_s, label: `Derrame ${label}`,
-      title: `Primer derrame · ${label}`,
+      title: `Primer derrame · ${label}`, linkIds: [...spill.spillback_links],
       detail: `Según spillback_links de la muestra t=${sec(spill.time_s)}: ${spill.spillback_links.map((id) => nameOf.get(id) ?? id).join(", ")}.`,
     });
   }
@@ -99,7 +102,7 @@ export function deriveEvents(comparison: ComparisonResult, network: Network, com
   const shift = comparisonValid ? shiftDating(comparison) : ({ kind: "sin-traslado" } as ShiftDating);
   if (shift.kind === "fechado") events.push({
     id: "traslado", kind: "traslado", t: shift.t, label: "Traslado de fila",
-    title: "Traslado de fila hacia otro tramo",
+    title: "Traslado de fila hacia otro tramo", linkIds: [...shift.linkIds],
     detail: `Derrame en Propuesta que no ocurre en Base: ${shift.linkIds.map((id) => `${nameOf.get(id) ?? id} (desde t=${sec(firstSpill(comparison.proposal, id) ?? shift.t)})`).join(", ")}.`,
   });
 
