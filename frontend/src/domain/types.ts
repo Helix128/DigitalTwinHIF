@@ -129,7 +129,8 @@ export interface AreaMeta {
 }
 export interface AreaBuildResult { area: AreaMeta; cache_hit?: boolean }
 
-export interface IntentOption { label: string; descripcion: string; base_tipo: "cruce" | "acceso" | "corredor" | "barrio"; tipo_catalogo_id: string | null; confianza: number }
+export type BaseTipo = "cruce" | "acceso" | "corredor" | "barrio";
+export interface IntentOption { label: string; descripcion: string; base_tipo: BaseTipo; tipo_catalogo_id: string | null; confianza: number }
 export interface IntentResult { opciones: IntentOption[]; source: "inkling" | "mistral" | "local"; pipeline?: DraftPipeline | null }
 
 export interface AssumptionOverride { parametro: string; valor: number; unidad: string; status: "publicado" | "supuesto"; razonamiento: string; citas: string[]; confianza: string }

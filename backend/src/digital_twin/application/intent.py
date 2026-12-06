@@ -20,7 +20,8 @@ BASE_TIPOS = ("cruce", "acceso", "corredor", "barrio")
 MAX_TEXT = 300
 MIN_TEXT = 3
 
-# (id, label, base_tipo, palabras clave). Los ids deben coincidir con frontend/src/application/projectTypes.ts.
+# (id, label, base_tipo, palabras clave). Contrato sincronizado con
+# frontend/src/application/projectTypes.ts (verificado por backend/tests/test_project_types_parity.py).
 CATALOG: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("mall", "Mall o centro comercial", "acceso", ("mall", "centro comercial", "costanera", "tienda")),
     ("supermercado", "Supermercado", "acceso", ("supermercado", "lider", "jumbo", "unimarc")),

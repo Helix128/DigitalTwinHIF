@@ -1,5 +1,10 @@
-/** Catálogo local de tipos de proyecto. Los ids deben coincidir con backend/src/digital_twin/application/intent.py. */
-export type BaseTipo = "cruce" | "acceso" | "corredor" | "barrio";
+/**
+ * Catálogo local de tipos de proyecto.
+ * Contrato sincronizado con backend/src/digital_twin/application/intent.py
+ * (paridad verificada por backend/tests/test_project_types_parity.py).
+ */
+import type { BaseTipo } from "../domain/types";
+export type { BaseTipo };
 export interface ProjectType { id: string; group: string; label: string; line: string; base: BaseTipo; words: string[]; featured?: boolean }
 
 export const GROUPS = ["Comercio", "Salud", "Educación", "Vivienda", "Oficinas", "Transporte público", "Vialidad", "Eventos", "Industria y logística", "Equipamiento"] as const;
