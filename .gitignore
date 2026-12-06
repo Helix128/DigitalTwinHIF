@@ -19,6 +19,7 @@ build/
 node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/tsconfig.tsbuildinfo
 
 # OS / Editors
 .DS_Store
@@ -33,6 +34,7 @@ projects/
 
 # Caché compartida de zonas (OSM)
 backend/data/area_cache/
+backend/data/doc_cache/
 
 # Extracto OSM de Chile (Geofabrik, ~400 MB) e índice local derivado
 backend/data/osm/

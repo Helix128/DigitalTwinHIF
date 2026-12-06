@@ -41,6 +41,22 @@ class FileDocumentStore:
         doc = SourceDocument(**json.loads(meta.read_text(encoding="utf-8")))
         return doc, binp.read_bytes()
 
+    def list_recent(self, limit: int = 20) -> list[SourceDocument]:
+        if not self._root.is_dir():
+            return []
+        docs: list[SourceDocument] = []
+        for meta in self._root.glob("*.json"):
+            if not _ID.fullmatch(meta.stem):
+                continue
+            if not (self._root / f"{meta.stem}.bin").is_file():
+                continue
+            try:
+                docs.append(SourceDocument(**json.loads(meta.read_text(encoding="utf-8"))))
+            except (OSError, json.JSONDecodeError, TypeError, KeyError, ValueError):
+                continue
+        docs.sort(key=lambda doc: doc.fetched_at, reverse=True)
+        return docs[:max(1, min(limit, 50))]
+
     def save_extract(self, extract: DocumentExtract) -> None:
         self._root.mkdir(parents=True, exist_ok=True)
         _, _, ex = self._paths(extract.doc_id)

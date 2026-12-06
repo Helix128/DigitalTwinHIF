@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from dataclasses import asdict
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from digital_twin.application.data_agent import CromaGateway
@@ -16,6 +18,7 @@ from digital_twin.application.documents import (
     DraftProjectFromDocumentsUseCase,
     FetchDocumentUseCase,
     IngestUploadUseCase,
+    ListRecentDocumentsUseCase,
     OcrPort,
     ReadDocumentUseCase,
     RefineProposalUseCase,
@@ -47,18 +50,17 @@ from digital_twin.infrastructure.documents.models import (
     MistralTextModel,
 )
 from digital_twin.infrastructure.ai.prompt_library import default_library
-from digital_twin.infrastructure.config.settings import REPO_ROOT
 from digital_twin.interfaces.http import dependencies
 
 router = APIRouter()
 
 
 def get_store() -> DocumentStorePort:
-    return FileDocumentStore(REPO_ROOT / "backend" / "data" / "doc_cache")
+    return FileDocumentStore(Path(dependencies.get_settings().doc_cache_dir))
 
 
 def get_fetcher() -> DocumentFetcherPort:
-    return HttpDocumentFetcher()
+    return HttpDocumentFetcher(cache_dir=Path(dependencies.get_settings().doc_cache_dir) / "http")
 
 
 def get_ocr() -> OcrPort:
@@ -127,8 +129,6 @@ def _optional_croma() -> CromaGateway | None:
     s = dependencies.get_settings()
     if not s.croma_api_key:
         return None
-    from pathlib import Path
-
     cache = FileCromaCache(Path(s.croma_agent_cache_dir))
     return CromaGateway(
         HttpCromaTransport(api_key=s.croma_api_key, base_url=s.croma_base_url, on_headers=cache.record_credits),
@@ -147,6 +147,7 @@ def _optional_firecrawl() -> FirecrawlAdapter | None:
         api_key=s.firecrawl_api_key,
         base_url=s.firecrawl_base_url,
         timeout_s=s.firecrawl_timeout_seconds,
+        cache_dir=Path(s.doc_cache_dir) / "api",
     )
 
 
@@ -179,6 +180,12 @@ async def fetch_document(req: FetchRequest) -> dict:
     except _ERRORS as exc:
         raise _http(exc) from exc
     return {"document": asdict(doc)}
+
+
+@router.get("/api/documents/recent")
+def recent_documents(limit: int = Query(default=20, ge=1, le=50)) -> dict:
+    docs = ListRecentDocumentsUseCase(get_store()).execute(limit)
+    return {"documents": [asdict(doc) for doc in docs]}
 
 
 @router.post("/api/documents/upload")

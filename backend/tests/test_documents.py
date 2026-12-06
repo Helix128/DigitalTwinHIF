@@ -21,6 +21,7 @@ from digital_twin.application.documents import (
 )
 from digital_twin.domain.errors import DomainValidationError
 from digital_twin.infrastructure.documents.file_store import FileDocumentStore
+from digital_twin.infrastructure.documents.firecrawl_client import FirecrawlAdapter
 from digital_twin.infrastructure.documents.http_fetcher import HttpDocumentFetcher
 from digital_twin.interfaces.http import app as app_module
 from digital_twin.interfaces.http import routes_documents as rd
@@ -83,6 +84,14 @@ def test_fetch_ok_is_publicado_with_sha(tmp_path: Path) -> None:
     assert store.get(doc.id) is not None
 
 
+def test_recent_documents_lists_cached_files_and_endpoint(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    store, doc = _fetch(tmp_path)
+    monkeypatch.setattr(rd, "get_store", lambda: store)
+    response = TestClient(app_module.create_app()).get("/api/documents/recent")
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()["documents"]] == [doc.id]
+
+
 def test_fetch_rejects_content_type_and_size(tmp_path: Path) -> None:
     with pytest.raises(DomainValidationError):
         _fetch(tmp_path, ctype="text/html")
@@ -103,6 +112,62 @@ def test_http_fetcher_size_limit_and_redirect_whitelist() -> None:
         asyncio.run(f.download("https://mop.gob.cl/redir", max_bytes=1000))
     ok = asyncio.run(f.download("https://mop.gob.cl/a.pdf", max_bytes=1000))
     assert len(ok.content) == 100
+
+
+def test_download_cache_revalidates_and_respects_limits(tmp_path: Path) -> None:
+    requests = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        requests.append(req)
+        if req.headers.get("if-none-match") == '"v1"':
+            return httpx.Response(304, headers={"cache-control": "max-age=60"})
+        return httpx.Response(200, content=b"%PDF-1", headers={
+            "content-type": "application/pdf", "cache-control": "max-age=0", "etag": '"v1"',
+        })
+
+    def fetcher():
+        return HttpDocumentFetcher(transport=httpx.MockTransport(handler), cache_dir=tmp_path)
+
+    assert asyncio.run(fetcher().download(URL, max_bytes=100)).content == b"%PDF-1"
+    assert asyncio.run(fetcher().download(URL, max_bytes=100)).content == b"%PDF-1"
+    assert asyncio.run(fetcher().download(URL, max_bytes=100)).content == b"%PDF-1"
+    assert len(requests) == 2
+    with pytest.raises(DomainValidationError):
+        asyncio.run(fetcher().download(URL, max_bytes=1))
+
+
+def test_download_cache_does_not_store_no_store(tmp_path: Path) -> None:
+    calls = []
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append(req)
+        return httpx.Response(200, content=b"%PDF", headers={
+            "content-type": "application/pdf", "cache-control": "no-store",
+        })
+    fetcher = HttpDocumentFetcher(transport=httpx.MockTransport(handler), cache_dir=tmp_path)
+    for _ in range(2):
+        asyncio.run(fetcher.download(URL, max_bytes=100))
+    assert len(calls) == 2
+
+
+def test_firecrawl_search_cache_scoped_by_query_and_credentials(tmp_path: Path, monkeypatch) -> None:
+    calls = []
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            pass
+        async def post(self, url, *, json, headers):
+            calls.append((url, json))
+            return httpx.Response(200, json={"success": True, "data": [{"url": "https://mop.gob.cl"}]})
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+    for key, query in [("a", "obra"), ("a", "obra"), ("a", "ruta"), ("b", "obra")]:
+        adapter = FirecrawlAdapter(api_key=key, cache_dir=tmp_path)
+        assert asyncio.run(adapter.search(query)) == [{"url": "https://mop.gob.cl"}]
+    assert len(calls) == 3
 
 
 def test_upload_is_supuesto(tmp_path: Path) -> None:

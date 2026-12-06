@@ -58,7 +58,7 @@ class NominatimGeocoder:
         self._min_interval = min_interval_s
         self._client = client
         self._clock = clock
-        self._cache: dict[str, list[Place]] = {}
+        self._cache: dict[str, tuple[float, list[Place]]] = {}
         self._cache_max = cache_max
         self._last = -1e9
         self._lock = threading.Lock()
@@ -66,8 +66,9 @@ class NominatimGeocoder:
     def search(self, query: str) -> list[Place]:
         key = query.casefold()
         with self._lock:
-            if key in self._cache:
-                return self._cache[key]
+            cached = self._cache.get(key)
+            if cached and self._clock() - cached[0] < 86400:
+                return cached[1]
             wait = self._min_interval - (self._clock() - self._last)
             if wait > 0:
                 raise RateLimitedError("Demasiadas búsquedas seguidas; espera un segundo.", wait)
@@ -100,5 +101,5 @@ class NominatimGeocoder:
         with self._lock:
             if len(self._cache) >= self._cache_max:
                 self._cache.pop(next(iter(self._cache)))
-            self._cache[key] = places
+            self._cache[key] = (self._clock(), places)
         return places

@@ -71,6 +71,7 @@ class DownloadedFile:
     content: bytes
     content_type: str
     final_url: str
+    fetched_at: str | None = None
 
 
 class DocumentFetcherPort(Protocol):
@@ -80,6 +81,7 @@ class DocumentFetcherPort(Protocol):
 class DocumentStorePort(Protocol):
     def save(self, doc: SourceDocument, content: bytes) -> None: ...
     def get(self, doc_id: str) -> tuple[SourceDocument, bytes] | None: ...
+    def list_recent(self, limit: int = 20) -> list[SourceDocument]: ...
     def save_extract(self, extract: DocumentExtract) -> None: ...
     def get_extract(self, doc_id: str) -> DocumentExtract | None: ...
 
@@ -179,6 +181,8 @@ class FetchDocumentUseCase:
             file.content, ctype, title=title, url=url, organismo=organismo,
             source=source, status=STATUS_PUBLICADO,
         )
+        if file.fetched_at is not None:
+            doc = replace(doc, fetched_at=file.fetched_at)
         self._store.save(doc, file.content)
         return doc
 
@@ -195,6 +199,14 @@ class IngestUploadUseCase:
         )
         self._store.save(doc, content)
         return doc
+
+
+class ListRecentDocumentsUseCase:
+    def __init__(self, store: DocumentStorePort) -> None:
+        self._store = store
+
+    def execute(self, limit: int = 20) -> list[SourceDocument]:
+        return self._store.list_recent(max(1, min(limit, 50)))
 
 
 class ReadDocumentUseCase:
