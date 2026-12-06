@@ -358,7 +358,8 @@ class AdminInspector:
         return {
             "llm_provider": s.llm_provider, "inkling_model": s.inkling_model, "mistral_model": s.mistral_model,
             "mistral_ocr_model": s.mistral_ocr_model, "area_cache_ttl_days": s.area_cache_ttl_days,
-            "croma_ttl_dias": int(CROMA_TTL_S // 86400), "croma_por_endpoint_por_corrida": MAX_CROMA_PER_ENDPOINT,
+            "croma_ttl_dias": int(CROMA_TTL_S // 86400),
+            "croma_por_endpoint_por_corrida": MAX_CROMA_PER_ENDPOINT if MAX_CROMA_PER_ENDPOINT else "sin límite",
             "croma_plan": s.croma_plan, "croma_tope_seguridad_24h": s.croma_daily_budget_per_endpoint,
             "ai_rate_limit_per_min": s.ai_rate_limit_per_min,
         }

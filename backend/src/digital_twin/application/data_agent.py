@@ -32,7 +32,7 @@ from digital_twin.domain.evidence_pack import PACK_STATUSES, EvidenceItem, Evide
 from digital_twin.domain.project import DocumentRef
 
 MAX_STEPS = 12
-MAX_CROMA_PER_ENDPOINT = 3
+MAX_CROMA_PER_ENDPOINT: int | None = None
 TIMEOUT_S = 90.0
 # Topes del plan gratis de Croma (docs.usecroma.com/rate-limits), con margen de 10 %.
 # En planes pagados el único límite de Croma son los créditos: solo se aplica un tope de seguridad local.
@@ -177,7 +177,7 @@ def _utc_now() -> str:
 
 class Budget:
     def __init__(
-        self, *, max_steps: int = MAX_STEPS, per_endpoint: int = MAX_CROMA_PER_ENDPOINT,
+        self, *, max_steps: int = MAX_STEPS, per_endpoint: int | None = MAX_CROMA_PER_ENDPOINT,
         timeout_s: float = TIMEOUT_S, clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.max_steps = max_steps
@@ -199,7 +199,7 @@ class Budget:
 
     def take_croma(self, endpoint: str) -> None:
         n = self.croma_calls.get(endpoint, 0)
-        if n >= self.per_endpoint:
+        if self.per_endpoint is not None and self.per_endpoint > 0 and n >= self.per_endpoint:
             raise ToolError(f"Presupuesto agotado: máximo {self.per_endpoint} llamadas a {endpoint} por corrida.")
         self.croma_calls[endpoint] = n + 1
 
@@ -595,11 +595,12 @@ class GatherEvidenceUseCase:
     def __init__(
         self, *, model: ToolChatModelPort, toolbox: DataToolbox, case_repo: CaseRepositoryPort,
         project_repo: ProjectRepository | None, pack_store: EvidencePackStorePort, prompts: PromptProviderPort,
-        max_steps: int = MAX_STEPS, timeout_s: float = TIMEOUT_S, clock: Callable[[], float] = time.monotonic,
+        max_steps: int = MAX_STEPS, per_endpoint: int | None = MAX_CROMA_PER_ENDPOINT,
+        timeout_s: float = TIMEOUT_S, clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._model, self._tools, self._cases, self._projects = model, toolbox, case_repo, project_repo
         self._store, self._prompts = pack_store, prompts
-        self._max_steps, self._timeout, self._clock = max_steps, timeout_s, clock
+        self._max_steps, self._per_endpoint, self._timeout, self._clock = max_steps, per_endpoint, timeout_s, clock
 
     def _context(self, case_id: str | None, project_id: str | None, descripcion: str,
                  lat: float | None, lon: float | None, temas: tuple[str, ...]) -> tuple[dict[str, Any], str, str | None]:
@@ -632,7 +633,10 @@ class GatherEvidenceUseCase:
         lat: float | None = None, lon: float | None = None, temas: tuple[str, ...] = (),
     ) -> EvidencePack:
         ctx, case_id, project_id = self._context(case_id, project_id, descripcion.strip(), lat, lon, temas)
-        budget = Budget(max_steps=self._max_steps, timeout_s=self._timeout, clock=self._clock)
+        budget = Budget(
+            max_steps=self._max_steps, per_endpoint=self._per_endpoint,
+            timeout_s=self._timeout, clock=self._clock,
+        )
         state = RunState()
         warnings: list[str] = []
         messages: list[dict[str, Any]] = [

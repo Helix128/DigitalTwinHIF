@@ -292,12 +292,15 @@ def test_cache_ttl_expires(tmp_path):
 
 def test_per_endpoint_budget_per_run(tmp_path, _registry):
     tb, *_ = make_toolbox(tmp_path, _registry)
-    b = Budget()
     ep = "/cl/leychile/norms-search/v1"
+    unlimited = Budget()
+    for q in "abcde":
+        run(tb._croma.call(ep, {"query": q}, unlimited))
+    limited = Budget(per_endpoint=3)
     for q in "abc":
-        run(tb._croma.call(ep, {"query": q}, b))
+        run(tb._croma.call(ep, {"query": f"l{q}"}, limited))
     with pytest.raises(ToolError, match="Presupuesto"):
-        run(tb._croma.call(ep, {"query": "d"}, b))
+        run(tb._croma.call(ep, {"query": "ld"}, limited))
 
 
 # --- traza sin secretos ---------------------------------------------------------------------------
@@ -394,10 +397,20 @@ def test_agent_total_timeout(tmp_path, _registry):
 
 def test_agent_croma_per_endpoint_limit_in_run(tmp_path, _registry):
     calls = tuple(tc(i, "croma_call", endpoint="/cl/leychile/norms-search/v1", params={"query": f"q{i}"}) for i in range(4))
-    model = ScriptedModel([AssistantTurn(tool_calls=calls), AssistantTurn(content='{"items":[],"no_encontrado":["x"]}')])
-    uc, transport = make_use_case(tmp_path, _registry, model)
-    pack = run(uc.execute(case_id="costanera_nueva_tajamar"))
-    assert len(transport.calls) == 3 and [t["ok"] for t in pack.traza] == [True, True, True, False]
+    uc_free, transport_free = make_use_case(
+        tmp_path / "free", _registry,
+        ScriptedModel([AssistantTurn(tool_calls=calls), AssistantTurn(content='{"items":[],"no_encontrado":["x"]}')]),
+    )
+    pack_free = run(uc_free.execute(case_id="costanera_nueva_tajamar"))
+    assert len(transport_free.calls) == 4 and [t["ok"] for t in pack_free.traza] == [True, True, True, True]
+
+    uc_lim, transport_lim = make_use_case(
+        tmp_path / "lim", _registry,
+        ScriptedModel([AssistantTurn(tool_calls=calls), AssistantTurn(content='{"items":[],"no_encontrado":["x"]}')]),
+        per_endpoint=3,
+    )
+    pack_lim = run(uc_lim.execute(case_id="costanera_nueva_tajamar"))
+    assert len(transport_lim.calls) == 3 and [t["ok"] for t in pack_lim.traza] == [True, True, True, False]
 
 
 def test_cl_endpoints_get_official_portal_url(tmp_path, _registry):
