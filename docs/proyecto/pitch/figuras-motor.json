@@ -1,0 +1,358 @@
+{
+  "demand_id": "dem_mid",
+  "evidence": {
+    "demand": "supuesto",
+    "simulation": "estimado",
+    "vpn": "estimado"
+  },
+  "costanera_nueva_tajamar": {
+    "name": "Costanera Center · Andrés Bello con Nueva Tajamar",
+    "fixed_proposal": {
+      "base": {
+        "requested": 1680,
+        "completed": 1314,
+        "pending": 366,
+        "total_delay_veh_min": 5275.05,
+        "links": [
+          {
+            "id": "lk_ab_west_in",
+            "max_queue_veh": 36,
+            "capacity_veh": 36,
+            "transversal": false
+          },
+          {
+            "id": "lk_tajamar_south_in",
+            "max_queue_veh": 20,
+            "capacity_veh": 22,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_mid",
+            "max_queue_veh": 32,
+            "capacity_veh": 32,
+            "transversal": false
+          },
+          {
+            "id": "lk_tajamar_north_out",
+            "max_queue_veh": 4,
+            "capacity_veh": 28,
+            "transversal": true
+          },
+          {
+            "id": "lk_tobalaba_south_in",
+            "max_queue_veh": 16,
+            "capacity_veh": 24,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_east_out",
+            "max_queue_veh": 35,
+            "capacity_veh": 45,
+            "transversal": false
+          }
+        ]
+      },
+      "proposal": {
+        "requested": 1680,
+        "completed": 1597,
+        "pending": 83,
+        "total_delay_veh_min": 1037.8,
+        "links": [
+          {
+            "id": "lk_ab_west_in",
+            "max_queue_veh": 36,
+            "capacity_veh": 36,
+            "transversal": false
+          },
+          {
+            "id": "lk_tajamar_south_in",
+            "max_queue_veh": 22,
+            "capacity_veh": 22,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_mid",
+            "max_queue_veh": 32,
+            "capacity_veh": 32,
+            "transversal": false
+          },
+          {
+            "id": "lk_tajamar_north_out",
+            "max_queue_veh": 4,
+            "capacity_veh": 28,
+            "transversal": true
+          },
+          {
+            "id": "lk_tobalaba_south_in",
+            "max_queue_veh": 17,
+            "capacity_veh": 24,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_east_out",
+            "max_queue_veh": 39,
+            "capacity_veh": 45,
+            "transversal": false
+          }
+        ]
+      },
+      "delay_reduction_pct": 80.3,
+      "rejected_for_spillover": true,
+      "same_demand": true,
+      "balance_ok": true
+    },
+    "karp": {
+      "feasible": true,
+      "evaluations": 37,
+      "reason": "Plan factible tras 37 evaluaciones: demora vehicular baja de 5275.05 a 2831.33 veh·min (-46.3%) bajo demanda 'Carga media (supuesto 1.0x)' (estimado sobre demanda supuesta). Cero alertas de traslado de fila o spillback agravado; saturación transversal máxima 91% en Nueva Tajamar / Salida Costanera (sur → Andrés Bello) (20/22 veh), sin empeorar la cola del plan base.",
+      "base": {
+        "requested": 1680,
+        "completed": 1314,
+        "pending": 366,
+        "total_delay_veh_min": 5275.05,
+        "links": [
+          {
+            "id": "lk_ab_west_in",
+            "max_queue_veh": 36,
+            "capacity_veh": 36,
+            "transversal": false
+          },
+          {
+            "id": "lk_tajamar_south_in",
+            "max_queue_veh": 20,
+            "capacity_veh": 22,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_mid",
+            "max_queue_veh": 32,
+            "capacity_veh": 32,
+            "transversal": false
+          },
+          {
+            "id": "lk_tajamar_north_out",
+            "max_queue_veh": 4,
+            "capacity_veh": 28,
+            "transversal": true
+          },
+          {
+            "id": "lk_tobalaba_south_in",
+            "max_queue_veh": 16,
+            "capacity_veh": 24,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_east_out",
+            "max_queue_veh": 35,
+            "capacity_veh": 45,
+            "transversal": false
+          }
+        ]
+      },
+      "proposal": {
+        "requested": 1680,
+        "completed": 1469,
+        "pending": 211,
+        "total_delay_veh_min": 2831.33,
+        "links": [
+          {
+            "id": "lk_ab_west_in",
+            "max_queue_veh": 36,
+            "capacity_veh": 36,
+            "transversal": false
+          },
+          {
+            "id": "lk_tajamar_south_in",
+            "max_queue_veh": 20,
+            "capacity_veh": 22,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_mid",
+            "max_queue_veh": 20,
+            "capacity_veh": 32,
+            "transversal": false
+          },
+          {
+            "id": "lk_tajamar_north_out",
+            "max_queue_veh": 4,
+            "capacity_veh": 28,
+            "transversal": true
+          },
+          {
+            "id": "lk_tobalaba_south_in",
+            "max_queue_veh": 16,
+            "capacity_veh": 24,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_east_out",
+            "max_queue_veh": 36,
+            "capacity_veh": 45,
+            "transversal": false
+          }
+        ]
+      },
+      "delay_reduction_pct": 46.3,
+      "rejected_for_spillover": false,
+      "same_demand": true,
+      "balance_ok": true
+    }
+  },
+  "costanera_holanda_hospital": {
+    "name": "Costanera Center · Obra en Holanda frente al Hospital Metropolitano",
+    "fixed_proposal": {
+      "base": {
+        "requested": 1215,
+        "completed": 1161,
+        "pending": 54,
+        "total_delay_veh_min": 526.17,
+        "links": [
+          {
+            "id": "lk_holanda_south_in",
+            "max_queue_veh": 8,
+            "capacity_veh": 24,
+            "transversal": false
+          },
+          {
+            "id": "lk_holanda_workzone",
+            "max_queue_veh": 18,
+            "capacity_veh": 26,
+            "transversal": false
+          },
+          {
+            "id": "lk_ab_holanda_in",
+            "max_queue_veh": 34,
+            "capacity_veh": 34,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_holanda_out",
+            "max_queue_veh": 25,
+            "capacity_veh": 45,
+            "transversal": false
+          }
+        ]
+      },
+      "proposal": {
+        "requested": 1215,
+        "completed": 1049,
+        "pending": 166,
+        "total_delay_veh_min": 2219.07,
+        "links": [
+          {
+            "id": "lk_holanda_south_in",
+            "max_queue_veh": 24,
+            "capacity_veh": 24,
+            "transversal": false
+          },
+          {
+            "id": "lk_holanda_workzone",
+            "max_queue_veh": 13,
+            "capacity_veh": 13,
+            "transversal": false
+          },
+          {
+            "id": "lk_ab_holanda_in",
+            "max_queue_veh": 34,
+            "capacity_veh": 34,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_holanda_out",
+            "max_queue_veh": 25,
+            "capacity_veh": 45,
+            "transversal": false
+          }
+        ]
+      },
+      "delay_reduction_pct": -321.7,
+      "rejected_for_spillover": true,
+      "same_demand": true,
+      "balance_ok": true
+    },
+    "karp": {
+      "feasible": true,
+      "evaluations": 9,
+      "reason": "Plan factible tras 9 evaluaciones: demora vehicular baja de 526.17 a 497.12 veh·min (-5.5%) bajo demanda 'Carga media (supuesto 1.0x)' (estimado sobre demanda supuesta). Cero alertas de traslado de fila o spillback agravado; saturación transversal máxima 94% en Av. Andrés Bello (transversal hacia cruce Holanda) (32/34 veh), sin empeorar la cola del plan base.",
+      "base": {
+        "requested": 1215,
+        "completed": 1161,
+        "pending": 54,
+        "total_delay_veh_min": 526.17,
+        "links": [
+          {
+            "id": "lk_holanda_south_in",
+            "max_queue_veh": 8,
+            "capacity_veh": 24,
+            "transversal": false
+          },
+          {
+            "id": "lk_holanda_workzone",
+            "max_queue_veh": 18,
+            "capacity_veh": 26,
+            "transversal": false
+          },
+          {
+            "id": "lk_ab_holanda_in",
+            "max_queue_veh": 34,
+            "capacity_veh": 34,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_holanda_out",
+            "max_queue_veh": 25,
+            "capacity_veh": 45,
+            "transversal": false
+          }
+        ]
+      },
+      "proposal": {
+        "requested": 1215,
+        "completed": 1160,
+        "pending": 55,
+        "total_delay_veh_min": 497.12,
+        "links": [
+          {
+            "id": "lk_holanda_south_in",
+            "max_queue_veh": 8,
+            "capacity_veh": 24,
+            "transversal": false
+          },
+          {
+            "id": "lk_holanda_workzone",
+            "max_queue_veh": 19,
+            "capacity_veh": 26,
+            "transversal": false
+          },
+          {
+            "id": "lk_ab_holanda_in",
+            "max_queue_veh": 32,
+            "capacity_veh": 34,
+            "transversal": true
+          },
+          {
+            "id": "lk_ab_holanda_out",
+            "max_queue_veh": 25,
+            "capacity_veh": 45,
+            "transversal": false
+          }
+        ]
+      },
+      "delay_reduction_pct": 5.5,
+      "rejected_for_spillover": false,
+      "same_demand": true,
+      "balance_ok": true
+    }
+  },
+  "vpn_nueva_tajamar": {
+    "status": "estimado",
+    "assumptions": {
+      "delay_months": 18,
+      "redesign_cost_musd": 35.0
+    },
+    "delta_npv_low_musd": -102.21,
+    "delta_npv_mid_musd": -71.66,
+    "delta_npv_high_musd": -37.16
+  }
+}
