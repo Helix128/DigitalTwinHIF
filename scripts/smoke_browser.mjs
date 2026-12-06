@@ -95,7 +95,7 @@ try {
       const response = await route.fetch({ url: `${api}${url.pathname}${url.search}` });
       await route.fulfill({ response });
     });
-  await page.goto(preview);
+  await page.goto(`${preview}/mesa`);
 
   for (const id of ["costanera_nueva_tajamar", "costanera_holanda_hospital", "el_cortijo_patagonica"]) {
     const detail = await fetch(`${api}/api/cases/${id}`).then(response => response.json());

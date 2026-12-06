@@ -109,6 +109,9 @@ def create_app() -> FastAPI:
 
     app.include_router(projects_router)
     app.include_router(areas_router)
+    from digital_twin.interfaces.http.routes_admin import router as admin_router
+
+    app.include_router(admin_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

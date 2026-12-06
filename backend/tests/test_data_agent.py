@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ import pytest
 
 from digital_twin.application import documents
 from digital_twin.application.data_agent import (
+    croma_limits,
     CROMA_ENDPOINTS,
     AssistantTurn,
     Budget,
@@ -83,10 +85,10 @@ class FakeOcr:
         return ["Pagina 1 texto", "Pagina 2 texto"]
 
 
-def make_toolbox(tmp_path: Path, registry, transport=None, cap=90, clock=None):
+def make_toolbox(tmp_path: Path, registry, transport=None, clock=None):
     transport = transport or FakeTransport()
     cache = FileCromaCache(tmp_path / "cache")
-    gateway = CromaGateway(transport, cache, registry, daily_cap=cap)
+    gateway = CromaGateway(transport, cache, registry)
     store, fetcher = FakeStore(), FakeFetcher()
     tb = DataToolbox(
         croma=gateway, overpass=None, fetcher=FetchDocumentUseCase(fetcher, store),
@@ -159,18 +161,80 @@ def test_cache_hit_avoids_network_and_daily_counter(tmp_path, _registry):
     _, cached1 = run(tb._croma.call(ep, p, Budget()))
     _, cached2 = run(tb._croma.call(ep, dict(p), Budget()))
     assert (cached1, cached2) == (False, True)
-    assert len(transport.calls) == 1 and cache.daily_count(ep) == 1
+    assert len(transport.calls) == 1 and cache.usage(ep) == (1, 1)
 
 
 def test_daily_cap_rejects(tmp_path, _registry):
-    tb, transport, *_ = make_toolbox(tmp_path, _registry, cap=2)
+    tb, transport, cache, _ = make_toolbox(tmp_path, _registry)
     ep = "/cl/leychile/norms-search/v1"
-    for q in ("a", "b"):
-        run(tb._croma.call(ep, {"query": q}, Budget()))
+    for _ in range(89):
+        assert cache.try_reserve(ep, None, 90) is None
+    run(tb._croma.call(ep, {"query": "a"}, Budget()))  # reserva la 90
     with pytest.raises(ToolError, match="Cupo diario"):
         run(tb._croma.call(ep, {"query": "c"}, Budget()))
     run(tb._croma.call(ep, {"query": "a"}, Budget()))  # cacheado: no consume cupo
-    assert len(transport.calls) == 2
+    assert len(transport.calls) == 1
+
+
+def test_hourly_cap_rejects(tmp_path, _registry):
+    tb, transport, cache, _ = make_toolbox(tmp_path, _registry)
+    for _ in range(9):
+        assert cache.try_reserve("/global/research/v1", 9, 90) is None
+    assert "hora" in cache.try_reserve("/global/research/v1", 9, 90)
+    # web-search: tope horario 90 igual al diario; extract: 54/h
+    ep = "/global/extract/markdown/v1"
+    for _ in range(54):
+        assert cache.try_reserve(ep, 54, 90) is None
+    with pytest.raises(ToolError, match="hora"):
+        run(tb._croma.call(ep, {"url": "https://www.mop.gob.cl/p"}, Budget()))
+    assert not transport.calls
+
+
+def test_croma_limits_table():
+    assert croma_limits("/global/web-search/v1") == (90, 90)
+    assert croma_limits("/global/extract/markdown/v1") == (54, 90)
+    assert croma_limits("/global/generate/json/v1") == (54, 90)
+    assert croma_limits("/global/research/v1") == (9, 90)
+    assert croma_limits("/cl/leychile/norm/v1") == (None, 90)
+
+
+def test_rolling_window_expiry(tmp_path):
+    now = [1_000_000.0]
+    cache = FileCromaCache(tmp_path, clock=lambda: now[0])
+    for _ in range(3):
+        assert cache.try_reserve("/x", 3, 10) is None
+    assert cache.try_reserve("/x", 3, 10) is not None
+    assert cache.usage("/x") == (3, 3)
+    now[0] += 3601  # salen de la ventana horaria, siguen en la diaria
+    assert cache.usage("/x") == (0, 3)
+    assert cache.try_reserve("/x", 3, 10) is None
+    now[0] += 24 * 3600  # todo vence
+    assert cache.usage("/x") == (0, 0)
+    assert cache.usage_all() == {}
+
+
+def test_usage_persists_across_instances(tmp_path):
+    now = [1_000_000.0]
+    a = FileCromaCache(tmp_path, clock=lambda: now[0])
+    a.try_reserve("/x", None, 5)
+    a.try_reserve("/y", None, 5)
+    b = FileCromaCache(tmp_path, clock=lambda: now[0])
+    assert b.usage_all() == {"/x": (1, 1), "/y": (1, 1)}
+    for _ in range(4):
+        assert b.try_reserve("/x", None, 5) is None
+    assert a.try_reserve("/x", None, 5) is not None
+
+
+def test_usage_seeds_from_legacy_counter(tmp_path):
+    now = 1_000_000.0
+    day = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
+    (tmp_path / "_counters").mkdir()
+    (tmp_path / "_counters" / f"{day}.json").write_text(json.dumps({"/x": 4}))
+    cache = FileCromaCache(tmp_path, clock=lambda: now)
+    assert cache.usage("/x") == (4, 4)
+    assert cache.try_reserve("/x", None, 5) is None
+    assert cache.try_reserve("/x", None, 5) is not None
+    assert (tmp_path / "_counters" / "usage.json").is_file()
 
 
 def test_cache_ttl_expires(tmp_path):
@@ -180,7 +244,6 @@ def test_cache_ttl_expires(tmp_path):
     assert cache.get("/x", {"a": 1}, 100) == {"r": 1}
     now[0] += 8 * 24 * 3600
     assert cache.get("/x", {"a": 1}, 7 * 24 * 3600) is None
-    assert cache.daily_count("/x") == 0  # el contador es por día UTC
 
 
 def test_per_endpoint_budget_per_run(tmp_path, _registry):

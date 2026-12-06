@@ -51,14 +51,20 @@ class LocalOsmIndex:
         self._path = Path(path)
         self._lock = threading.Lock()
         self._meta: dict[str, str] | None = None
+        self._meta_mtime: float | None = None
 
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(f"file:{self._path}?mode=ro", uri=True, check_same_thread=False)
 
     def meta(self) -> dict[str, str]:
-        if self._meta is None:
+        try:
+            mtime = self._path.stat().st_mtime_ns
+        except OSError:
+            mtime = None
+        if self._meta is None or mtime != self._meta_mtime:  # el índice se reemplaza al reconstruir
             with self._lock, self._connect() as c:
                 self._meta = dict(c.execute("SELECT k, v FROM meta").fetchall())
+            self._meta_mtime = mtime
         return self._meta
 
     def available(self) -> bool:

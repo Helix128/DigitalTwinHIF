@@ -15,7 +15,9 @@ const vpnReqFrom = (d: CaseDetail): DelayVpnRequest => {
   return req;
 };
 
-export function useAppState() {
+/** `initialEntry`: id de demo (caso base), de proyecto propio o de caso; sin él se usa el caso por defecto. */
+export function useAppState(initialEntry: string | null = null) {
+  const initialRef = useRef(initialEntry);
   const [caseIds, setCaseIds] = useState<string[]>([]);
   const [caseId, setCaseId] = useState<string | null>(null);
   /** null = sin API de proyectos (backend viejo): se usa la lista de casos como antes. */
@@ -99,7 +101,15 @@ export function useAppState() {
       const plist = await api.listProjects().catch(() => null);
       setCaseIds(ids);
       setProjects(plist);
-      if (ids.length) {
+      const want = initialRef.current;
+      const hit = want ? plist?.find((x) => x.id === want) ?? plist?.find((x) => x.kind === "demo" && x.base_case_id === want) : null;
+      if (hit && ids.includes(hit.base_case_id)) {
+        setCaseId(hit.base_case_id);
+        setProjectId(hit.id);
+      } else if (want && ids.includes(want)) {
+        setCaseId(want);
+        setProjectId(plist?.find((x) => x.kind === "demo" && x.base_case_id === want)?.id ?? null);
+      } else if (ids.length) {
         const first = ids.includes("costanera_nueva_tajamar") ? "costanera_nueva_tajamar" : ids[0];
         setCaseId(first);
         setProjectId(plist?.find((x) => x.kind === "demo" && x.base_case_id === first)?.id ?? null);

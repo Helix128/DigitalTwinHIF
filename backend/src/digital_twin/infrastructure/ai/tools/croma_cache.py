@@ -1,7 +1,8 @@
-"""Caché persistente de respuestas Croma por (endpoint, params) + contador diario por endpoint."""
+"""Caché persistente de respuestas Croma por (endpoint, params) + cupos de ventana móvil (1 h / 24 h)."""
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
@@ -9,10 +10,14 @@ import re
 import tempfile
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+HOUR_S = 3600.0
+DAY_S = 86400.0
 
 
 class FileCromaCache:
@@ -56,23 +61,76 @@ class FileCromaCache:
                 "endpoint": endpoint, "params": params, "fetched_at": self._clock(), "response": response,
             })
 
-    def _counter_path(self) -> Path:
+    # --- cupos: ventana móvil, atómica entre hilos y procesos --------------------------------------
+
+    def _usage_path(self) -> Path:
+        return self._root / "_counters" / "usage.json"
+
+    def _legacy_path(self) -> Path:
         day = datetime.fromtimestamp(self._clock(), timezone.utc).strftime("%Y-%m-%d")
         return self._root / "_counters" / f"{day}.json"
 
-    def _counts(self) -> dict[str, int]:
+    def _load_usage(self, now: float) -> dict[str, list[float]]:
+        """Lee usage.json podado a 24 h; si no existe, siembra desde el contador diario antiguo."""
+        path = self._usage_path()
+        raw: Any
         try:
-            raw = json.loads(self._counter_path().read_text(encoding="utf-8"))
-            return {str(k): int(v) for k, v in raw.items()}
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            raw = self._seed_from_legacy(now)
         except (OSError, ValueError):
+            raw = {}
+        out: dict[str, list[float]] = {}
+        if isinstance(raw, dict):
+            for ep, stamps in raw.items():
+                if isinstance(stamps, list):
+                    kept = [float(t) for t in stamps if isinstance(t, (int, float)) and now - float(t) < DAY_S]
+                    if kept:
+                        out[str(ep)] = kept
+        return out
+
+    def _seed_from_legacy(self, now: float) -> dict[str, list[float]]:
+        try:
+            legacy = json.loads(self._legacy_path().read_text(encoding="utf-8"))
+            return {str(k): [now] * max(0, int(v)) for k, v in legacy.items()}
+        except (OSError, ValueError, TypeError, AttributeError):
             return {}
 
-    def daily_count(self, endpoint: str) -> int:
-        return self._counts().get(endpoint, 0)
-
-    def increment(self, endpoint: str) -> int:
+    @contextmanager
+    def _locked(self) -> Iterator[None]:
+        """Candado de hilo + flock entre procesos sobre `_counters/usage.lock`."""
         with self._lock:
-            counts = self._counts()
-            counts[endpoint] = counts.get(endpoint, 0) + 1
-            self._write(self._counter_path(), counts)
-            return counts[endpoint]
+            lock_path = self._root / "_counters" / "usage.lock"
+            lock_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(lock_path, "a+b") as fh:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+    def try_reserve(self, endpoint: str, per_hour: int | None, per_day: int) -> str | None:
+        """Reserva un cupo si cabe en ambas ventanas. None = reservado; str = motivo del rechazo."""
+        with self._locked():
+            now = self._clock()
+            usage = self._load_usage(now)
+            stamps = usage.get(endpoint, [])
+            if len(stamps) >= per_day:
+                return f"Cupo diario de Croma agotado para {endpoint} ({per_day} por 24 h); reintenta más tarde."
+            if per_hour is not None and sum(1 for t in stamps if now - t < HOUR_S) >= per_hour:
+                return f"Cupo por hora de Croma agotado para {endpoint} ({per_hour} por hora); reintenta en unos minutos."
+            usage[endpoint] = [*stamps, now]
+            self._write(self._usage_path(), usage)
+            return None
+
+    def usage_all(self) -> dict[str, tuple[int, int]]:
+        """endpoint -> (últimos 60 min, últimas 24 h)."""
+        with self._locked():
+            now = self._clock()
+            return {
+                ep: (sum(1 for t in st if now - t < HOUR_S), len(st))
+                for ep, st in self._load_usage(now).items()
+            }
+
+    def usage(self, endpoint: str) -> tuple[int, int]:
+        return self.usage_all().get(endpoint, (0, 0))

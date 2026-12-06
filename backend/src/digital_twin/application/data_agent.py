@@ -34,7 +34,10 @@ from digital_twin.domain.project import DocumentRef
 MAX_STEPS = 12
 MAX_CROMA_PER_ENDPOINT = 3
 TIMEOUT_S = 90.0
-CROMA_DAILY_CAP = 90  # el límite real de Croma es 100/24 h por endpoint
+CROMA_DAILY_CAP = 90  # el límite real de Croma es 100/24 h por endpoint (margen 10 %)
+CROMA_HOURLY_WEB_SEARCH = 90
+CROMA_HOURLY_HEAVY = 54  # extract/* y generate/json
+CROMA_HOURLY_RESEARCH = 9
 CROMA_TTL_S = 7 * 24 * 3600
 MAX_TOOL_CALLS_PER_TURN = 4
 MAX_TOOL_RESULT_CHARS = 6000
@@ -43,6 +46,22 @@ EXTRACT_CHARS = 400
 FINALIZE_MARGIN_S = 15.0
 WEB_SEARCH = "/global/web-search/v1"
 WEB_EXTRACT = "/global/extract/markdown/v1"
+
+
+def croma_limits(endpoint: str) -> tuple[int | None, int]:
+    """(tope por hora o None, tope por 24 h) del endpoint; catálogo público con margen de 10 %."""
+    if endpoint == WEB_SEARCH:
+        return CROMA_HOURLY_WEB_SEARCH, CROMA_DAILY_CAP
+    if "/research" in endpoint:
+        return CROMA_HOURLY_RESEARCH, CROMA_DAILY_CAP
+    if endpoint.startswith("/global/extract/") or endpoint.startswith("/global/generate/json"):
+        return CROMA_HOURLY_HEAVY, CROMA_DAILY_CAP
+    return None, CROMA_DAILY_CAP
+
+
+CROMA_LIMITS: dict[str, tuple[int | None, int]] = {
+    ep: croma_limits(ep) for ep in ("/global/web-search/v1", "/global/extract/markdown/v1")
+}
 
 
 class ToolError(DomainError):
@@ -77,8 +96,9 @@ class CromaTransportPort(Protocol):
 class CromaCacheStorePort(Protocol):
     def get(self, endpoint: str, params: dict[str, Any], max_age_s: float) -> dict[str, Any] | None: ...
     def put(self, endpoint: str, params: dict[str, Any], response: dict[str, Any]) -> None: ...
-    def daily_count(self, endpoint: str) -> int: ...
-    def increment(self, endpoint: str) -> int: ...
+    def try_reserve(self, endpoint: str, per_hour: int | None, per_day: int) -> str | None: ...
+    def usage(self, endpoint: str) -> tuple[int, int]: ...
+    def usage_all(self) -> dict[str, tuple[int, int]]: ...
 
 
 class OverpassSummaryPort(Protocol):
@@ -265,12 +285,11 @@ def _coerce(name: str, kind: str, value: Any) -> Any:
 class CromaGateway:
     def __init__(
         self, transport: CromaTransportPort, cache: CromaCacheStorePort, registry: OrganismRegistryPort,
-        *, daily_cap: int = CROMA_DAILY_CAP, ttl_s: float = CROMA_TTL_S,
+        *, ttl_s: float = CROMA_TTL_S,
     ) -> None:
         self._transport = transport
         self._cache = cache
         self._registry = registry
-        self._cap = daily_cap
         self._ttl = ttl_s
 
     def validate(self, endpoint: str, params: Any) -> tuple[str, dict[str, Any]]:
@@ -342,13 +361,14 @@ class CromaGateway:
         data = self._cache.get(ep, clean, self._ttl)
         cached = data is not None
         if data is None:
-            if self._cache.daily_count(ep) >= self._cap:
-                raise ToolError(f"Cupo diario de Croma agotado para {ep} ({self._cap}); reintenta mañana.")
+            per_hour, per_day = croma_limits(ep)
+            reason = self._cache.try_reserve(ep, per_hour, per_day)
+            if reason:
+                raise ToolError(reason)
             try:
                 data = await self._transport.post(ep, clean)
             except DomainError as exc:
                 raise ToolError(f"Croma falló: {exc}") from exc
-            self._cache.increment(ep)
             self._cache.put(ep, clean, data)
         portal = next((u for pre, u in OFFICIAL_PORTALS.items() if ep.startswith(pre)), None)
         if portal and isinstance(data, dict) and "source_url" not in data:

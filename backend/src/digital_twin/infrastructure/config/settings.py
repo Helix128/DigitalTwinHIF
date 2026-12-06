@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     cors_origins: str = ""
     # Índice OSM local (Geofabrik Chile); vacío o inexistente = solo Overpass.
     osm_index_path: str = str(REPO_ROOT / "backend" / "data" / "osm" / "chile.sqlite")
+    osm_extract_path: str = str(REPO_ROOT / "backend" / "data" / "osm" / "chile-latest.osm.pbf")
+    doc_cache_dir: str = str(REPO_ROOT / "backend" / "data" / "doc_cache")
+    # Token de la API /api/admin/*; vacío = administración deshabilitada (503).
+    admin_token: str = ""
     croma_agent_cache_dir: str = str(REPO_ROOT / "backend" / "data" / "croma_cache")
     evidence_packs_dir: str = str(REPO_ROOT / "backend" / "data" / "evidence_packs")
     organismos_path: str = str(REPO_ROOT / "backend" / "data" / "organismos.json")
