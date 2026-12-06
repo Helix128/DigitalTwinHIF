@@ -56,10 +56,8 @@ export function AdjustAi({ caseId, projectId, detail, applying, simulating, edit
 
   return (
     <div className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-meta text-ink-muted">{t.help}</p>
-        <Button variant="ghost" size="sm" className="shrink-0" onClick={onBack}>{t.back}</Button>
-      </div>
+      <Button variant="ghost" size="sm" onClick={onBack}>{t.back}</Button>
+      <p className="text-meta text-ink-muted">{t.help}</p>
       <fieldset>
         <legend className="label text-body font-semibold text-ink">{t.hour}</legend>
         <div className="seg mt-1">{HORAS.map((h) => <button key={h} type="button" aria-pressed={hora === h} className={hora === h ? "is-active" : ""} onClick={() => setHora(h)}>{t.hours[h]}</button>)}</div>
@@ -97,7 +95,7 @@ export function AdjustAi({ caseId, projectId, detail, applying, simulating, edit
           {res.descartadas.length > 0 && <ul className="mt-1 list-disc pl-5">{res.descartadas.map((d, i) => <li key={i}>{typeof d === "string" ? d : JSON.stringify(d)}</li>)}</ul>}
         </details>
       )}
-      <ActionBar sticky primary={primary}
+      <ActionBar primary={primary}
         more={has ? [{ key: "again", label: t.reviewAgain, onClick: () => void review(), disabled: loading }] : []}
         note={<>
           {has && <label className="flex items-start gap-2 text-body font-medium"><input type="checkbox" className="mt-0.5" checked={ok} onChange={(e) => setOk(e.target.checked)} />{t.confirm}</label>}
