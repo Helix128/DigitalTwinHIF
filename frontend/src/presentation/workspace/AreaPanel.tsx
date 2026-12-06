@@ -28,7 +28,12 @@ type Done = { area: AreaMeta; cacheHit: boolean } | null;
 const explain = (e: unknown): { msg: string; unavailable?: boolean } => {
   if (e instanceof ApiError) {
     if (e.status === 429) return { msg: `Ya se está preparando otra zona${e.retryAfter ? `. Reintenta en unos ${e.retryAfter} s` : ". Reintenta en un momento"}.` };
-    if (e.status === 422) return { msg: "Ese punto está fuera de Chile o no tiene calles mapeadas. Mueve el punto a una calle o avenida." };
+    if (e.status === 422) {
+      if (/dentro de Chile|fuera de Chile/i.test(e.message)) {
+        return { msg: "Ese punto está fuera de Chile. Mueve el marcador dentro del territorio chileno." };
+      }
+      return { msg: "El punto está dentro de Chile, pero no tiene calles mapeadas en OpenStreetMap en este radio (zona rural o desértica). Mueve el marcador sobre una calle o avenida, o sigue con una red de plantilla." };
+    }
     if (e.status === 502) return { msg: "OpenStreetMap (Overpass) no responde ahora. Reintenta en unos minutos o sigue con una red de plantilla." };
     if (e.status === 404 || e.status === 405 || e.status === 0) return { msg: "Preparar zonas aún no está disponible en el servidor. Puedes seguir con una red de plantilla (supuesto).", unavailable: true };
   }
