@@ -22,6 +22,7 @@ from digital_twin.application.use_cases import (
 from digital_twin.infrastructure.ai.prompt_library import default_library
 from digital_twin.infrastructure.config.settings import Settings
 from digital_twin.infrastructure.areas.heuristic_advisor import HeuristicStudyAreaAdvisor
+from digital_twin.infrastructure.areas.local_osm_index import LocalOsmIndex
 from digital_twin.infrastructure.areas.overpass_area_source import OverpassAreaSource
 from digital_twin.infrastructure.areas.overpass_client import OverpassClient
 from digital_twin.infrastructure.finance.vpn_calculator import DeterministicVpnCalculator
@@ -93,7 +94,10 @@ def get_build_area_use_case() -> BuildAreaUseCase:
     s = get_settings()
     return BuildAreaUseCase(
         store=get_area_store(),
-        source=OverpassAreaSource(OverpassClient(url=s.overpass_url.split(","))),
+        source=OverpassAreaSource(
+            OverpassClient(url=s.overpass_url.split(",")),
+            local=LocalOsmIndex(s.osm_index_path) if s.osm_index_path else None,
+        ),
         advisor=get_study_area_advisor(),
         boundary=get_chile_boundary(),
         ttl_days=s.area_cache_ttl_days,

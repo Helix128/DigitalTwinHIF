@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 import random
 from typing import Any
@@ -28,6 +29,9 @@ from digital_twin.domain.models import (
 )
 
 
+_CASE_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")  # sin rutas: evita leer JSON fuera de cases/
+
+
 class JsonCaseRepository:
     def __init__(self, cases_dir: Path) -> None:
         self._cases_dir = cases_dir
@@ -41,7 +45,7 @@ class JsonCaseRepository:
 
     def get_case(self, case_id: str) -> CaseStudy:
         path = self._cases_dir / f"{case_id}.json"
-        if not path.exists():
+        if not _CASE_ID.fullmatch(case_id) or not path.exists():
             raise CaseNotFoundError(f"Caso '{case_id}' no encontrado en {self._cases_dir}")
         raw = json.loads(path.read_text(encoding="utf-8"))
         return self._parse_case(raw)

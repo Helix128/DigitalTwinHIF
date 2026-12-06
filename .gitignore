@@ -33,3 +33,6 @@ projects/
 
 # Caché compartida de zonas (OSM)
 backend/data/area_cache/
+
+# Extracto OSM de Chile (Geofabrik, ~400 MB) e índice local derivado
+backend/data/osm/

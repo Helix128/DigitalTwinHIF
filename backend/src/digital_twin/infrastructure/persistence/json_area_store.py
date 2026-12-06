@@ -12,7 +12,7 @@ from typing import Any
 from digital_twin.domain.area import AreaMeta
 from digital_twin.domain.errors import AreaNotFoundError
 
-_ID = re.compile(r"^[a-z0-9_-]{3,40}$")
+_ID = re.compile(r"^[a-z0-9_-]{3,40}\Z")
 
 
 def _meta_to_dict(m: AreaMeta) -> dict[str, Any]:

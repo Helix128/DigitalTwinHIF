@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 import asyncio
 from typing import Any
 
@@ -78,3 +80,17 @@ def test_route_and_rate_limit(monkeypatch):
     routes_intent._hits.clear()
     codes = [c.post("/api/ai/intent", json={"texto": "una rotonda complicada"}).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
+
+
+def test_ai_quota_blocks_after_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi.testclient import TestClient
+
+    from digital_twin.infrastructure.config.settings import Settings
+    from digital_twin.interfaces.http import dependencies as deps
+    from digital_twin.interfaces.http.app import create_app
+
+    s = Settings(ai_rate_limit_per_min=2)
+    monkeypatch.setattr(deps, "get_settings", lambda: s)
+    c = TestClient(create_app())
+    codes = [c.post("/api/ai/explain", json={"comparison": {}}).status_code for _ in range(3)]
+    assert codes[:2] == [422, 422] and codes[2] == 429

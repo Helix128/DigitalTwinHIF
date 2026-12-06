@@ -188,7 +188,8 @@ def test_url_and_osm_citations(case) -> None:  # noqa: ANN001
                citas=[{"osm_tag": "maxspeed=50"}])
     ok, _ = validate_suggestions({"suggestions": [s, osm]}, case, lambda i: None, ("maxspeed=50",))
     by = {x.parametro: x for x in ok}
-    assert by["links.lk_ab_east_out.free_flow_speed_kmh"].status == "publicado"
+    # La etiqueta OSM llega del cliente: se conserva la cita pero no basta para `publicado`.
+    assert by["links.lk_ab_east_out.free_flow_speed_kmh"].status == "supuesto"
     ok2, _ = validate_suggestions({"suggestions": [osm]}, case, lambda i: None, ())
     assert ok2[0].status == "supuesto"  # tag no presente en el contexto
 
@@ -412,9 +413,16 @@ def test_explain_template_short_simple() -> None:
     t = template_explanation(COMPARISON)
     assert "Mejora" in t["titular"] and numbers_in(t["resumen"]) <= allowed_numbers(COMPARISON)
     rej = template_explanation({**COMPARISON, "proposal_rejected_for_spillover": True,
-                                "spillover_alerts": [{"link_name": "Nueva Tajamar"}]})
+                                "spillover_alerts": [{"link_name": "Nueva Tajamar", "spillback_worsened": True}]})
     assert "esquina anterior" in rej["titular"] and any("Nueva Tajamar" in p for p in rej["puntos"])
     assert validate_explanation(rej, allowed_numbers(COMPARISON))[0] is not None
+    # Descartada solo porque sube la demora (sin alertas): no debe hablar de la esquina anterior.
+    worse = {**COMPARISON, "delta_delay_pct": 10.0, "proposal_rejected_for_spillover": True, "spillover_alerts": []}
+    w = template_explanation(worse)
+    assert "Empeora" in w["titular"] and "esquina" not in w["titular"]
+    # El titular no puede contradecir el signo.
+    bad = {**t, "titular": "Mejora: baja la fila."}
+    assert validate_explanation(bad, allowed_numbers(worse), worse)[0] is None
     assert "suficientes" in template_explanation({"x": 1})["titular"]
 
 

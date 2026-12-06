@@ -230,7 +230,7 @@ def test_custom_advisor_is_used_and_clamped(tmp_path: Path) -> None:
 # --- repo compuesto + HTTP ---
 @pytest.fixture
 def api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    s = Settings(areas_dir=str(tmp_path / "areas"), projects_dir=str(tmp_path / "pr"))
+    s = Settings(areas_dir=str(tmp_path / "areas"), projects_dir=str(tmp_path / "pr"), osm_index_path="")
     monkeypatch.setattr(deps, "get_settings", lambda: s)
     monkeypatch.setattr(
         deps, "OverpassClient", lambda url="": _client()
@@ -314,3 +314,12 @@ def test_http_errors(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     deps.get_build_area_use_case.cache_clear()
     r = api.post("/api/areas/build", json={"lat": -33.0, "lon": -71.0, "radius_m": 500})
     assert r.status_code == 422 and "radio mayor" in r.json()["detail"]
+
+
+def test_refresh_unknown_area_is_404(api: TestClient) -> None:
+    assert api.post("/api/areas/zzz_no_existe/refresh").status_code == 404
+
+
+def test_case_id_cannot_escape_cases_dir(api: TestClient) -> None:
+    r = api.post("/api/simulate/compare", json={"case_id": "../backend/pyproject"})
+    assert r.status_code in (404, 422)

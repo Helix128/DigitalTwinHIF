@@ -245,7 +245,10 @@ def _coerce(name: str, kind: str, value: Any) -> Any:
         if kind == "int":
             if isinstance(value, bool) or int(float(value)) != float(value):
                 raise ValueError
-            return max(1, min(int(float(value)), 100000))
+            n = int(float(value))
+            if not 0 <= n <= 10_000_000:
+                raise ValueError
+            return n
         if kind == "num":
             if isinstance(value, bool):
                 raise ValueError
@@ -533,7 +536,7 @@ def build_items(raw_items: Any, state: RunState) -> tuple[list[EvidenceItem], in
         doc_id = r.get("doc_id") if isinstance(r.get("doc_id"), str) and r.get("doc_id") in state.docs else None
         if doc_id:
             url = state.docs[doc_id].url
-        status = r.get("status") if r.get("status") in PACK_STATUSES else "publicado"
+        status = r.get("status") if r.get("status") in PACK_STATUSES else "supuesto"  # sin estado explícito no se presume publicado
         if url and url in state.seen_urls:
             if status == "observado" and url not in state.observed_urls:
                 status, degraded = "publicado", degraded + 1

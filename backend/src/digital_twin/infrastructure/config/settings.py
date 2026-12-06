@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     croma_cache_dir: str = str(REPO_ROOT / "cases" / "cache")
     projects_dir: str = str(REPO_ROOT / "projects")
     areas_dir: str = str(REPO_ROOT / "backend" / "data" / "area_cache")
+    # Consultas por minuto e IP a endpoints que gastan IA/APIs externas (0 = sin límite).
+    ai_rate_limit_per_min: int = 40
+    # Orígenes CORS extra separados por coma; siempre se permite localhost/127.0.0.1 en cualquier puerto.
+    cors_origins: str = ""
+    # Índice OSM local (Geofabrik Chile); vacío o inexistente = solo Overpass.
+    osm_index_path: str = str(REPO_ROOT / "backend" / "data" / "osm" / "chile.sqlite")
     croma_agent_cache_dir: str = str(REPO_ROOT / "backend" / "data" / "croma_cache")
     evidence_packs_dir: str = str(REPO_ROOT / "backend" / "data" / "evidence_packs")
     organismos_path: str = str(REPO_ROOT / "backend" / "data" / "organismos.json")

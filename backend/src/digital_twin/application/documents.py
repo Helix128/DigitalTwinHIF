@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from typing import Any, Protocol
@@ -218,7 +219,38 @@ def _digits(token: str) -> str:
 
 
 def numbers_in(text: str) -> set[str]:
+    """Cifras sin separadores (laxo: 1,5 y 15 coinciden). Sirve para frenar cifras inventadas."""
     return {_digits(m) for m in _NUM.findall(text)}
+
+
+_THOUSANDS = re.compile(r"^\d{1,3}([.,]\d{3})+$")
+
+
+def _exact(token: str) -> str:
+    if _THOUSANDS.match(token) and len(set(re.sub(r"\d", "", token))) == 1:
+        return _digits(token)  # 1.500 / 1,500 → 1500
+    if "." in token and "," in token:  # 2.300,8 (es-CL) o 2,300.8 (en)
+        dec = "," if token.rfind(",") > token.rfind(".") else "."
+        t = token.replace("." if dec == "," else ",", "").replace(",", ".")
+    else:
+        t = token.replace(",", ".")
+    if t.count(".") > 1:
+        return _digits(token)
+    return t.rstrip("0").rstrip(".") if "." in t else t
+
+
+def exact_numbers_in(text: str) -> set[str]:
+    """Cifras con su parte decimal (1,5 → 1.5 ≠ 15). Para verificar citas que dan estado `publicado`."""
+    return {_exact(m) for m in _NUM.findall(text)}
+
+
+def _norm_text(text: str) -> str:
+    t = unicodedata.normalize("NFKD", text.casefold())
+    return " ".join("".join(ch for ch in t if not unicodedata.combining(ch)).split())
+
+
+def text_in_page(value: str, page_text: str) -> bool:
+    return _norm_text(value) in _norm_text(page_text)
 
 
 def _verify_cited(
@@ -240,8 +272,10 @@ def _verify_cited(
     if citation is None:
         return CitedValue(value=value, citation=None, status=STATUS_SUPUESTO)
     page_text = extracts[citation.doc_id].pages[citation.page - 1]
-    present = numbers_in(page_text)
-    if not numbers_in(value) <= present:
+    wanted = exact_numbers_in(value)
+    # Con cifras: deben estar en la página. Sin cifras: el texto mismo debe estar en la página.
+    found = wanted <= exact_numbers_in(page_text) if wanted else text_in_page(value, page_text)
+    if not found:
         return CitedValue(value=value, citation=citation, status=STATUS_SUPUESTO)
     status = STATUS_PUBLICADO if docs[citation.doc_id].status == STATUS_PUBLICADO else STATUS_SUPUESTO
     return CitedValue(value=value, citation=citation, status=status)

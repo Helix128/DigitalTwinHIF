@@ -135,7 +135,8 @@ def test_invalid_citations_discarded_and_numbers_checked(tmp_path: Path) -> None
     }
     uc = DraftProjectFromDocumentsUseCase(ReadDocumentUseCase(store, FakeOcr(pages)), FakeText(raw))
     d, _ = asyncio.run(uc.execute([doc.id]))
-    assert d.nombre.status == "publicado" and d.nombre.citation.page == 1
+    # "Costanera" no aparece en la página 1: texto sin cifras también debe estar en la página.
+    assert d.nombre.status == "supuesto" and d.nombre.citation.page == 1
     assert d.ubicacion.citation is None and d.ubicacion.status == "supuesto"
     assert d.accesos[0].status == "publicado"
     assert d.accesos[1].citation is None and d.accesos[1].status == "supuesto"
@@ -209,3 +210,12 @@ def test_whitelist_conchali_y_aulavirtual_mop() -> None:
     assert _source_for_host("conchali.cl") == ("municipal", "Municipalidad de Conchalí")
     with pytest.raises(DomainValidationError):
         validate_document_url("https://falsoconchali.cl/x.pdf")
+
+
+def test_exact_numbers_keep_decimals() -> None:
+    from digital_twin.application.documents import exact_numbers_in, text_in_page
+
+    assert exact_numbers_in("1,5") == {"1.5"} != exact_numbers_in("15")
+    assert exact_numbers_in("1.200 veh/h") == {"1200"} == exact_numbers_in("1200")
+    assert exact_numbers_in("2.300,8") == {"2300.8"}
+    assert text_in_page("andres  bello", "Acceso Andrés Bello con 3 pistas.")

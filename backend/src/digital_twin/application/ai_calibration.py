@@ -28,6 +28,7 @@ from digital_twin.application.documents import (
     MAX_CHARS_PER_DOC,
     ReadDocumentUseCase,
     TextModelPort,
+    exact_numbers_in,
     numbers_in,
 )
 from digital_twin.application.ports import CaseRepositoryPort
@@ -74,7 +75,7 @@ def verify_citations(
     """Devuelve (citas verificadas, status). `publicado` solo si alguna cita verificada lo respalda."""
     if not isinstance(raw, list):
         return [], STATUS_SUPUESTO
-    wanted = numbers_in(_fmt(value))
+    wanted = exact_numbers_in(_fmt(value))
     ok: list[dict[str, Any]] = []
     publicado = False
     for c in raw:
@@ -85,17 +86,16 @@ def verify_citations(
             found = lookup(doc_id)
             if found is None or not 1 <= page <= len(found[1].pages):
                 continue
-            if not wanted <= numbers_in(found[1].pages[page - 1]):
+            if not wanted <= exact_numbers_in(found[1].pages[page - 1]):
                 continue
             ok.append({"doc_id": doc_id, "page": page})
             publicado = publicado or found[0].status == STATUS_PUBLICADO
         elif isinstance(c.get("osm_tag"), str) and c["osm_tag"] in osm_tags:
-            if wanted <= numbers_in(c["osm_tag"]):
-                ok.append({"osm_tag": c["osm_tag"]})
-                publicado = True
+            if wanted <= exact_numbers_in(c["osm_tag"]):
+                ok.append({"osm_tag": c["osm_tag"]})  # etiqueta enviada por el cliente: no basta para `publicado`
         elif isinstance(c.get("url"), str):
             ev = next((e for e in case.evidence if e.source_url == c["url"]), None)
-            if ev is None or not wanted <= numbers_in(f"{ev.value} {ev.notes}"):
+            if ev is None or not wanted <= exact_numbers_in(f"{ev.value} {ev.notes}"):
                 continue
             ok.append({"url": c["url"]})
             publicado = publicado or ev.status.value in ("publicado", "observado")
@@ -536,10 +536,11 @@ def _briefing(comparison: Any) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, src in (("demanda", _find(first, "demand_label")),
                      ("cambio_en_minutos_perdidos_pct", _find(first, "delta_delay_pct")),
-                     ("propuesta_rechazada_porque_la_fila_llega_a_la_esquina_anterior",
-                      _find(first, "proposal_rejected_for_spillover"))):
+                     ("propuesta_descartada", _find(first, "proposal_rejected_for_spillover"))):
         if src is not None:
             out[key] = src
+    if isinstance(_find(first, "spillover_alerts"), list):
+        out["la_fila_llega_a_la_esquina_anterior"] = _severe_spill(first)
     for label, run in (("sin_cambio", base), ("con_propuesta", prop)):
         if isinstance(run, dict):
             r = {k: run.get(k) for k in ("total_delay_veh_min", "completed_trips", "requested_trips",
@@ -576,11 +577,21 @@ def _briefing(comparison: Any) -> dict[str, Any]:
     return out
 
 
+def _severe_spill(first: Any) -> bool:
+    """Igual que el simulador: fila que empeora o se devuelve por una calle lateral."""
+    alerts = _find(first, "spillover_alerts")
+    return isinstance(alerts, list) and any(
+        isinstance(a, dict) and (a.get("spillback_worsened") is True or a.get("is_transversal") is True)
+        for a in alerts)
+
+
 def template_explanation(comparison: Any) -> dict[str, Any]:
     """Respaldo determinista, corto y simple: solo valores presentes en la entrada."""
     first = _first(comparison)
     delta = _num(_find(first, "delta_delay_pct"))
-    rejected = bool(first) and _find(first, "proposal_rejected_for_spillover") is True
+    # `proposal_rejected_for_spillover` del simulador también es True si solo sube la demora;
+    # decir "la fila llega a la esquina anterior" exige una alerta real.
+    rejected = bool(first) and _severe_spill(first)
     base, prop = _find(first, "base"), _find(first, "proposal")
     b_d, p_d = _num(_find(base, "total_delay_veh_min")), _num(_find(prop, "total_delay_veh_min"))
     b_ok, p_ok, req = (_num(_find(base, "completed_trips")), _num(_find(prop, "completed_trips")),
@@ -633,7 +644,25 @@ def _text_list(x: Any) -> list[str]:
     return [" ".join(str(p).split()) for p in x if str(p).strip()] if isinstance(x, list) else []
 
 
-def validate_explanation(raw: Any, allowed: set[str]) -> tuple[dict[str, Any] | None, list[str]]:
+_GOOD = re.compile(r"^\W*(mejora|conviene|ayuda|baja)", re.I)
+_BAD = re.compile(r"^\W*(empeora|no conviene|sube)", re.I)
+
+
+def direction_errors(titular: str, comparison: Any) -> list[str]:
+    """El titular no puede contradecir el signo de la comparación ni una fila que bloquea."""
+    first = _first(comparison)
+    delta = _num(_find(first, "delta_delay_pct"))
+    spill = _severe_spill(first)
+    if _GOOD.match(titular) and ((delta is not None and delta > 0) or spill):
+        return ["el titular dice que mejora, pero la propuesta empeora o bloquea la esquina anterior"]
+    if _BAD.match(titular) and delta is not None and delta < 0 and not spill:
+        return ["el titular dice que empeora, pero los minutos perdidos bajan"]
+    return []
+
+
+def validate_explanation(
+    raw: Any, allowed: set[str], comparison: Any = None
+) -> tuple[dict[str, Any] | None, list[str]]:
     """Devuelve (explicación limpia, errores). Cualquier error rechaza: no se recorta nada."""
     if not isinstance(raw, dict):
         return None, ["la respuesta no es un objeto JSON con titular, resumen, puntos, que_hacer, advertencias"]
@@ -669,6 +698,8 @@ def validate_explanation(raw: Any, allowed: set[str]) -> tuple[dict[str, Any] | 
         errs.append("usaste términos técnicos prohibidos: " + ", ".join(bad))
     if extra := numbers_in(todo) - allowed:
         errs.append("cifras que no están en la entrada: " + ", ".join(sorted(extra)))
+    if comparison is not None:
+        errs += direction_errors(titular, comparison)
     if errs:
         return None, errs
     return {"titular": titular, "resumen": resumen, "puntos": puntos, "que_hacer": que_hacer,
@@ -709,7 +740,7 @@ class ExplainResultUseCase:
                 raw = await asyncio.wait_for(self._model.complete_json(system, user), self._timeout)
             except Exception:  # noqa: BLE001 - sin key, red o JSON inválido: plantilla
                 break
-            clean, errs = validate_explanation(raw, allowed)
+            clean, errs = validate_explanation(raw, allowed, comparison)
             if clean is not None:
                 return ExplainResult(clean["titular"], clean["resumen"], clean["puntos"], clean["que_hacer"],
                                      clean["advertencias"], "modelo", attempts)

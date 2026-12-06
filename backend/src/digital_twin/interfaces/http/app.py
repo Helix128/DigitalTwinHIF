@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from digital_twin.domain.errors import (
@@ -22,6 +22,7 @@ from digital_twin.domain.models import (
     ProposalPatch,
     SignalPhaseOverride,
 )
+from digital_twin.interfaces.http.rate_limit import ai_quota
 from digital_twin.interfaces.http.dependencies import (
     get_organism_registry,
     get_area_store,
@@ -87,6 +88,9 @@ def _resolve_layer_path(cases_dir: Path, layer_name: str) -> Path | None:
     return target
 
 
+MAX_PDF_BYTES = 25 * 1024 * 1024
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Remus API (motor Karp)",
@@ -96,7 +100,8 @@ def create_app() -> FastAPI:
     get_organism_registry()  # configura la lista blanca de organismos antes de servir
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
+        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -300,14 +305,16 @@ def create_app() -> FastAPI:
     def _draft_use_case():  # resuelto en runtime para permitir monkeypatch
         return get_ai_draft_use_case()
 
-    @app.post("/api/ai/draft-proposal")
-    @app.post("/api/mistral/draft-proposal")
+    @app.post("/api/ai/draft-proposal", dependencies=[Depends(ai_quota)])
+    @app.post("/api/mistral/draft-proposal", dependencies=[Depends(ai_quota)])
     async def draft_proposal(
         case_id: str = Form(...),
-        user_prompt: str = Form(...),
+        user_prompt: str = Form(..., max_length=4000),
         pdf: UploadFile | None = File(default=None),
     ) -> dict:
-        pdf_bytes = await pdf.read() if pdf is not None else None
+        pdf_bytes = await pdf.read(MAX_PDF_BYTES + 1) if pdf is not None else None
+        if pdf_bytes is not None and len(pdf_bytes) > MAX_PDF_BYTES:
+            raise HTTPException(status_code=413, detail="El PDF supera el límite de 25 MB.")
         pdf_name = pdf.filename if pdf is not None else None
         try:
             draft = await _draft_use_case().execute(
@@ -326,15 +333,15 @@ def create_app() -> FastAPI:
 
     from digital_twin.interfaces.http.routes_documents import router as documents_router
 
-    app.include_router(documents_router)
+    app.include_router(documents_router, dependencies=[Depends(ai_quota)])
 
     from digital_twin.interfaces.http.routes_ai import router as ai_router
 
-    app.include_router(ai_router)
+    app.include_router(ai_router, dependencies=[Depends(ai_quota)])
 
     from digital_twin.interfaces.http.routes_calibration import router as calibration_router
 
-    app.include_router(calibration_router)
+    app.include_router(calibration_router, dependencies=[Depends(ai_quota)])
 
     from digital_twin.interfaces.http.routes_intent import router as intent_router
 
@@ -342,7 +349,7 @@ def create_app() -> FastAPI:
 
     from digital_twin.interfaces.http.routes_evidence import router as evidence_router
 
-    app.include_router(evidence_router)
+    app.include_router(evidence_router, dependencies=[Depends(ai_quota)])
 
     from digital_twin.interfaces.http.routes_geo import router as geo_router
 

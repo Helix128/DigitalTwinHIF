@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+
+from digital_twin.interfaces.http.rate_limit import ai_quota
 
 from digital_twin.application.areas import BuildAreaRequest
 from digital_twin.domain.errors import (
@@ -67,7 +69,7 @@ def chile_boundary() -> JSONResponse:
     )
 
 
-@router.post("/areas/build")
+@router.post("/areas/build", dependencies=[Depends(ai_quota)])
 async def build_area(body: BuildAreaDTO):
     try:
         res = await get_build_area_use_case().execute(BuildAreaRequest(**body.model_dump()))
@@ -96,6 +98,8 @@ def get_area(area_id: str) -> dict:
 async def refresh_area(area_id: str):
     try:
         res = await get_build_area_use_case().refresh(area_id)
+    except AreaNotFoundError as exc:
+        raise _fail(exc) from exc
     except (DomainValidationError, ExternalIntegrationError) as exc:
         out = _fail(exc)
         if isinstance(out, HTTPException):

@@ -57,13 +57,15 @@ export function useAreaZone(pt: Pt | null, tipo: AreaTipo, address: string, desc
     return () => { live = false; ctl.current?.abort(); window.clearInterval(timer.current); window.clearTimeout(debounce.current); };
   }, []);
 
-  const match = pt ? areas.filter((a) => metersBetween(pt, a.center[0], a.center[1]) <= a.radius_m).sort((a, b) => metersBetween(pt, a.center[0], a.center[1]) - metersBetween(pt, b.center[0], b.center[1]))[0] ?? null : null;
+  // mismo criterio que la caché del backend: centro a menos de medio radio y zona vigente
+  const match = pt ? areas.filter((a) => !a.stale && metersBetween(pt, a.center[0], a.center[1]) < a.radius_m / 2).sort((a, b) => metersBetween(pt, a.center[0], a.center[1]) - metersBetween(pt, b.center[0], b.center[1]))[0] ?? null : null;
   const matchRef = useRef(match); matchRef.current = match;
   const upsert = (a: AreaMeta) => setAreas((x) => [...x.filter((y) => y.id !== a.id), a]);
   const stop = () => window.clearInterval(timer.current);
 
   const prepare = useCallback(async () => {
     if (!pt) return;
+    ctl.current?.abort();
     const c = new AbortController(); ctl.current = c;
     setDone(null); setSkip(false); setBuild({ phase: "building", stage: 0, msg: "" });
     stop(); const t0 = Date.now();
@@ -73,8 +75,8 @@ export function useAreaZone(pt: Pt | null, tipo: AreaTipo, address: string, desc
       const r = await api.buildArea({ lat: pt.lat, lon: pt.lon, tipo, tamano, ...(desc.current ? { descripcion_proyecto: desc.current } : {}), ...(name ? { name } : {}) }, c.signal);
       stop(); force.current = false; upsert(r.area); setDone({ area: r.area, cacheHit: !!r.cache_hit }); setBuild({ phase: "idle", stage: 0, msg: "" });
     } catch (e) {
+      if (c.signal.aborted) return; // el intervalo ya pertenece al build nuevo
       stop();
-      if (c.signal.aborted) return;
       const x = explain(e);
       if (x.unavailable) setUnavailable(true);
       setBuild({ phase: "error", stage: 0, kind: x.unavailable ? "unavailable" : "error", msg: x.msg });

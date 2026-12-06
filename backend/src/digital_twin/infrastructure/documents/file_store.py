@@ -9,7 +9,7 @@ from pathlib import Path
 
 from digital_twin.domain.documents import DocumentExtract, SourceDocument
 
-_ID = re.compile(r"^[0-9a-f]{16}$")
+_ID = re.compile(r"^[0-9a-f]{16}\Z")
 
 
 class FileDocumentStore:

@@ -111,6 +111,9 @@ Reemplaza "mostrar zonas soportadas precalculadas" (inviable: obligaría a barre
 - Zona generada = caso `area:<id>` legible por el simulador y por proyectos.
 - Fuera de Chile bloqueado (polígono de Chile, front y back).
 - Onboarding a pantalla casi completa, mapa grande, buscador sobre el mapa.
+- **Índice OSM local (2026-12-06, aprobado por usuario):** los espejos públicos de Overpass fallan seguido (overpass-api.de solo IPv6 aquí, mail.ru 504, private.coffee HTML 200). Se descarga el extracto Geofabrik de Chile (`backend/data/osm/chile-latest.osm.pbf`, verificado con md5) y se construye un índice SQLite + R*Tree (`chile.sqlite`) con solo vías vehiculares, semáforos, paraderos y equipamientos grandes. `OverpassAreaSource` usa el índice si existe y cubre el punto; si no, Overpass. La fecha de los datos de la zona pasa a ser la del extracto (timestamp de replicación OSM), no la de la consulta. Ambos archivos quedan fuera de git.
+  - Construir/actualizar: `cd backend && uv sync --extra osm && uv run python -m digital_twin.infrastructure.areas.osm_index_builder data/osm/chile-latest.osm.pbf data/osm/chile.sqlite`.
+  - Igual que la consulta Overpass actual, los equipamientos mapeados como relación (multipolígono) no entran.
 
 ### Fase H — Inkling como agente de datos con herramientas seguras (usuario, 2026-12-06)
 - Verificado: Inkling 2 Mini soporta tool calling (prueba real HTTP 200, finish_reason tool_calls). json_schema no probado.
@@ -137,6 +140,15 @@ Reemplaza "mostrar zonas soportadas precalculadas" (inviable: obligaría a barre
 - D: Sonnet 5.5 backend IA + tests.
 - Revisor Opus 5.5 independiente (impeccable critique + smoke) → ronda de arreglos.
 - Documentador: actualiza DESIGN.md / PRODUCT.md.
+
+### Resultado revisión independiente (Sonnet 5.5, solo lectura, 2026-12-06)
+13 hallazgos (9 medios, 4 bajos/menores). Corregidos:
+- Citas: texto sin cifras ya no sale `publicado` si no aparece en la página; cifras comparadas con su decimal (`1,5` ≠ `15`, `exact_numbers_in`); etiqueta OSM enviada por el cliente ya no basta para `publicado`.
+- Agente de datos: ítem sin `status` explícito queda `supuesto` (antes `publicado`); enteros 0 aceptados y sin truncado silencioso.
+- Explicación: "la fila llega a la esquina anterior" solo con alerta real (`spillback_worsened`/`is_transversal`), no cuando el simulador descarta por subir la demora; el validador rechaza titulares que contradicen el signo.
+- HTTP: `refresh` de zona inexistente → 404; `case_id` con rutas (`../`) rechazado; cupo común por IP (40/min, `AI_RATE_LIMIT_PER_MIN`) en endpoints de IA, documentos, evidencia y construcción de zonas; `max_length` en textos y listas; PDF de borrador con tope 25 MB; CORS limitado a localhost + `CORS_ORIGINS`; regex de ids con `\Z`; `/suggestions` devuelve 502 (no 500) ante fallo externo.
+- Frontend: zona en caché solo si el punto está a menos de medio radio y no vencida (mismo criterio que backend); build anterior abortado sin congelar el progreso del nuevo.
+No corregidos (anotados): cupo Croma no atómico entre corridas concurrentes (margen 90/100); `save_run`/`save_proposal` guardan métricas enviadas por el cliente sin recalcular; flag `busy` con corridas concurrentes de la misma clave; el extracto/título de ítems del agente no se verifica contra la salida de la herramienta. Descartado: `source:"manual"` en calibración (la UI no permite editar el valor sugerido).
 
 ## 9. Verificación
 - `pnpm tsc --noEmit`, `pnpm build` (origen API por defecto), `sh .../impeccable detect`, `node scripts/smoke_browser.mjs` (3 casos, 0 errores), `cd backend && uv run pytest`.

@@ -41,7 +41,7 @@ def get_prompts() -> PromptLibrary:
 
 
 class ContextoDTO(BaseModel):
-    descripcion: str = ""
+    descripcion: str = Field(default="", max_length=2000)
     documentos_ids: list[str] = Field(default_factory=list)
     hora: Literal["punta_manana", "punta_tarde", "valle"] | None = None
     dia: str | None = None

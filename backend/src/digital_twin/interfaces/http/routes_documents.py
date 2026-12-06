@@ -68,18 +68,18 @@ def _pipeline(ocr: OcrPort | None, text: TextModelPort | None) -> dict[str, str 
 
 
 class FetchRequest(BaseModel):
-    url: str
+    url: str = Field(max_length=2000)
 
 
 class ProjectDraftRequest(BaseModel):
-    document_ids: list[str] = Field(default_factory=list)
-    instrucciones: str = ""
+    document_ids: list[str] = Field(default_factory=list, max_length=10)
+    instrucciones: str = Field(default="", max_length=2000)
 
 
 class RefineRequest(BaseModel):
     case_id: str
     proposal: dict[str, Any]
-    instruccion: str
+    instruccion: str = Field(max_length=2000)
 
 
 def _http(exc: Exception) -> HTTPException:

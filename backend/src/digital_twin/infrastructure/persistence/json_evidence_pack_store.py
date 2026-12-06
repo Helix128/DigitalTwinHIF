@@ -12,7 +12,7 @@ from typing import Any
 
 from digital_twin.domain.evidence_pack import EvidenceItem, EvidencePack
 
-_ID = re.compile(r"^pack-[0-9a-f]{12}$")
+_ID = re.compile(r"^pack-[0-9a-f]{12}\Z")
 
 
 def pack_from_dict(d: dict[str, Any]) -> EvidencePack:

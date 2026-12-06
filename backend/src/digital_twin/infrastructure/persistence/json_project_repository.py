@@ -18,7 +18,7 @@ from digital_twin.domain.models import LaneOverride, ProposalPatch, SignalPhaseO
 from digital_twin.infrastructure.persistence.json_area_store import JsonAreaStore
 from digital_twin.domain.project import AssumptionOverride, DocumentRef, Location, Project, RunSummary, SavedProposal
 
-_USER_ID = re.compile(r"^p-[0-9a-f]{12}$")
+_USER_ID = re.compile(r"^p-[0-9a-f]{12}\Z")
 _EPOCH = "2026-01-01T00:00:00+00:00"
 DEFAULT_TEMPLATES = Path(__file__).resolve().parents[4] / "data" / "templates.json"
 

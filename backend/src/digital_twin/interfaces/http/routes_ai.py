@@ -36,7 +36,7 @@ class SuggestionsRequest(BaseModel):
 class PlanDraftRequest(BaseModel):
     location: LocationDTO
     tipo: Literal["acceso_comercial", "interseccion", "corredor"]
-    objetivo: str = Field(min_length=1)
+    objetivo: str = Field(min_length=1, max_length=2000)
 
 
 def _provider() -> str:
@@ -62,6 +62,8 @@ async def suggestions(req: SuggestionsRequest) -> dict:
         raise HTTPException(404, str(exc)) from exc
     except DomainValidationError as exc:
         raise HTTPException(404 if "no encontrado" in str(exc) else 422, str(exc)) from exc
+    except ExternalIntegrationError as exc:
+        raise HTTPException(502, str(exc)) from exc
     return {
         "suggestions": [
             {"text": s.text, "kind": s.kind, "refs": list(s.refs)} for s in items
