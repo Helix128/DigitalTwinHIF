@@ -54,11 +54,15 @@ class CreateProjectDTO(BaseModel):
     location: LocationDTO | None = None
     mode: Literal["existente", "planificar"] | None = None
     documents: list[DocumentRefDTO] = Field(default_factory=list)
+    tipo: str | None = Field(default=None, max_length=60)
+    base_tipo: Literal["cruce", "acceso", "corredor", "barrio"] | None = None
 
 
 class UpdateProjectDTO(BaseModel):
     name: str | None = None
     notes: str | None = None
+    tipo: str | None = Field(default=None, max_length=60)
+    base_tipo: Literal["cruce", "acceso", "corredor", "barrio"] | None = None
 
 
 class SignalOverrideDTO(BaseModel):
@@ -120,6 +124,8 @@ def _summary(p: Project) -> dict[str, Any]:
         "editable": p.editable,
         "location": asdict(p.location) if p.location else None,
         "mode": p.mode,
+        "tipo": p.tipo,
+        "base_tipo": p.base_tipo,
         "proposals_count": len(p.saved_proposals),
         "runs_count": len(p.runs),
     }
@@ -178,6 +184,7 @@ def create_project(body: CreateProjectDTO) -> dict:
             or body.template_id
             or (f"area:{body.area_id}" if body.area_id else None),
             body.name, location=loc, mode=body.mode, documents=docs,
+            tipo=body.tipo, base_tipo=body.base_tipo,
         )
         out = _dump(project)
         try:
@@ -198,7 +205,7 @@ def update_project(project_id: str, body: UpdateProjectDTO) -> dict:
     try:
         return _dump(
             RenameProjectUseCase(get_project_repository()).execute(
-                project_id, name=body.name, notes=body.notes
+                project_id, name=body.name, notes=body.notes, tipo=body.tipo, base_tipo=body.base_tipo,
             )
         )
     except DomainValidationError as exc:

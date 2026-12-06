@@ -93,6 +93,8 @@ export type ProjectKind = "template" | "demo" | "user";
 export interface ProjectSummary {
   id: string; name: string; kind: ProjectKind; base_case_id: string; description: string;
   created_at: string; updated_at: string; editable: boolean; proposals_count: number; runs_count: number;
+  /** Tipo declarado (id de catálogo o etiqueta libre) y su familia; vacíos si no se declaró. */
+  tipo?: string; base_tipo?: BaseTipo | "";
 }
 export interface SavedProposal { label: string; created_at: string; origin: "manual" | "ia" | "caso" | "optimizador"; patch: ProposalPatch }
 export interface RunSummary { id: string; created_at: string; proposal_ref: string; metrics: Record<string, number>; label: string }

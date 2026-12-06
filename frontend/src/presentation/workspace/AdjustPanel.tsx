@@ -3,8 +3,9 @@ import {
   buildAdjustModel, deriveAssumptionsFromDetail, describeManualParam, focusForLink, focusForParam, GROUP_ORDER, hasSignalPlans,
   overrideChips, parseDrafts, type AdjustElement, type ElementGroup,
 } from "../../application/adjustModel";
+import { orderTabs, showEmptyIntersections } from "../../application/adjustFocus";
 import { linkCodes } from "../../application/labels";
-import type { AssumptionSpec, CaseDetail, OptimizeOptions, OptimizeResult, ProjectDetail } from "../../domain/types";
+import type { AssumptionSpec, BaseTipo, CaseDetail, OptimizeOptions, OptimizeResult, ProjectDetail } from "../../domain/types";
 import { api, type Accepted } from "../../infrastructure/api/client";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { copy } from "../copy/workspace";
@@ -38,7 +39,7 @@ const MAX_CHIPS = 3;
  */
 export function AdjustPanel(p: AdjustProps) {
   const [mode, setMode] = useState<"manual" | "ia">("manual");
-  const [group, setGroup] = useState<ElementGroup>("intersections");
+  const [group, setGroup] = useState<ElementGroup | null>(null);
   const [openKey, setOpenKey] = useState<Record<string, string | null>>({});
   const [catalog, setCatalog] = useState<AssumptionSpec[] | null>(null);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
@@ -68,8 +69,9 @@ export function AdjustPanel(p: AdjustProps) {
   }, [p.projectId, p.caseId, overrides.length]);
 
   // Pestañas: los tipos con parámetros; Intersecciones siempre que haya caso (estado vacío honesto si no hay planes).
-  const tabs = GROUP_ORDER.filter((g) => model.groups.some((x) => x.group === g) || (g === "intersections" && !!p.detail));
-  const active: ElementGroup = tabs.includes(group) ? group : tabs[0];
+  const baseTipo: BaseTipo | "" = p.project?.base_tipo ?? "";
+  const tabs = orderTabs(baseTipo, GROUP_ORDER.filter((g) => model.groups.some((x) => x.group === g) || (g === "intersections" && !!p.detail && showEmptyIntersections(baseTipo))));
+  const active: ElementGroup = group && tabs.includes(group) ? group : tabs[0];
 
   // Selección coordinada: un tramo elegido en el mapa abre su editor en «Calles y pistas».
   const focus = focusForLink(model, p.selectedLinkId);

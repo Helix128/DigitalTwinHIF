@@ -603,6 +603,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       name: name.trim(),
       location: { ...pt, address: address.trim(), comuna: comuna.trim() },
       mode: mode ?? "existente",
+      ...(chosen ? { tipo: chosen.catalogId ?? chosen.label, base_tipo: chosen.base } : {}),
     }, notes);
     if (ok) onClose();
   };

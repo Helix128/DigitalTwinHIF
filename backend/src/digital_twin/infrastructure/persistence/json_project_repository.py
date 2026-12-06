@@ -65,6 +65,8 @@ def project_from_dict(d: dict[str, Any]) -> Project:
         notes=d.get("notes", ""),
         location=Location(**d["location"]) if d.get("location") else None,
         mode=d.get("mode", "existente"),
+        tipo=d.get("tipo", ""),
+        base_tipo=d.get("base_tipo", ""),
         assumption_overrides=tuple(
             AssumptionOverride(**{**o, "citas": tuple(o.get("citas", ()))})
             for o in d.get("assumption_overrides", [])
