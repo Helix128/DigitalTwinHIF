@@ -164,6 +164,16 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
       return [CONTEXT_LAYER_LABEL[k], st.layer.name, fmt(st.layer.fc.features.length, 0), m.status ?? "no informado",
         m.source_url ? `${m.source_name ?? ""} — ${m.source_url}` : (m.source_name ?? "no informada"), m.fetched_at ?? "no informado"];
     }) });
+  const stopSt = i.layers?.stops;
+  const card = stopSt?.status === "ready" ? stopSt.layer.stop : null;
+  if (stopSt?.status === "ready" && card) {
+    const m = stopSt.layer.meta;
+    const asOf = typeof m.as_of === "string" ? ` · al ${m.as_of.slice(0, 10)}` : "";
+    b.push({ k: "p", text: `Paradero ${card.code} · ${card.name} (${m.status ?? "estado no informado"}${asOf}): ` +
+      `${card.routes.length} recorridos — ${card.routes.map((r) => (r.longName ? `${r.code} (${r.longName})` : r.code)).join(", ")}.` +
+      (card.nearby ? ` ${card.nearby.count} paraderos en ${card.nearby.radiusM ?? "?"} m de ${card.nearby.reference ?? "la referencia"}.` : "") +
+      ` Fuente: ${m.source_name ?? "no informada"}${m.source_url ? ` — ${m.source_url}` : ""}. Oferta publicada de recorridos; no es aforo de pasajeros.` });
+  }
 
   // 5. VPN
   b.push({ k: "h", level: 2, text: "5. Riesgo regulatorio · rango VPN B2B" });

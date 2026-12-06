@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import type { ComparisonResult, Network } from "../../domain/types";
 import { buildFrame, spilloverLinkIds } from "./mapData";
-import type { ContextLayers, ContextLayerState } from "../../application/contextLayers";
+import type { ContextLayers, ContextLayerState, StopCard } from "../../application/contextLayers";
+import type { LayerMetadata } from "../../domain/types";
 import { CONTEXT_LAYERS, ScenarioMap, type ContextGeoJson, type ContextLayerKey, type ContextVisibility } from "./ScenarioMap";
 
 type Mode = "side" | "toggle";
@@ -10,15 +11,22 @@ interface Props {
   network: Network; comparison: ComparisonResult | null; defaultMode?: Mode;
   /** Capas Pass 1: null/undefined ⇒ toggle deshabilitado (motivo según `layerStatus`). */
   buildingsGeoJson?: ContextGeoJson; censoGeoJson?: ContextGeoJson; busRoutesGeoJson?: ContextGeoJson; waysGeoJson?: ContextGeoJson;
+  stopsGeoJson?: ContextGeoJson;
+  /** Visibilidad controlada desde el estado de la app (el botón "Preparar Demo" enciende capas). */
+  contextVisible: ContextVisibility; onContextVisibleChange: Dispatch<SetStateAction<ContextVisibility>>;
   /** Estado de carga y procedencia por capa (etiqueta del toggle y leyenda de fuentes). */
   layerStatus?: ContextLayers;
 }
 
 export function ComparisonMap(props: Props) {
-  const { network, comparison, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, layerStatus } = props;
+  const { network, comparison, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, layerStatus } = props;
   const [mode, setMode] = useState<Mode>(props.defaultMode ?? "side");
-  const [ctxVisible, setCtxVisible] = useState<ContextVisibility>({});
-  const ctxData: Record<ContextLayerKey, ContextGeoJson> = { buildings: buildingsGeoJson, censo: censoGeoJson, bus: busRoutesGeoJson, ways: waysGeoJson };
+  const { contextVisible: ctxVisible, onContextVisibleChange: setCtxVisible } = props;
+  const ctxData: Record<ContextLayerKey, ContextGeoJson> = {
+    buildings: buildingsGeoJson, censo: censoGeoJson, bus: busRoutesGeoJson, ways: waysGeoJson, stops: stopsGeoJson,
+  };
+  const stopsSt = layerStatus?.stops;
+  const stop = stopsSt?.status === "ready" && ctxVisible.stops ? { card: stopsSt.layer.stop ?? null, meta: stopsSt.layer.meta } : null;
   const [idx, setIdx] = useState(0);
   const [show, setShow] = useState<"base" | "proposal">("base");
   const maps = useRef<{ base?: MlMap; proposal?: MlMap }>({});
@@ -56,7 +64,7 @@ export function ComparisonMap(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [mode, show]);
 
-  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, contextVisible: ctxVisible };
+  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, contextVisible: ctxVisible };
   const visibleSources = CONTEXT_LAYERS.filter(({ key }) => ctxData[key] && ctxVisible[key])
     .map(({ key, label }) => ({ key, label, st: layerStatus?.[key] }));
   const t = hasTl ? timeline[safeIdx].time_s : 0;
@@ -115,6 +123,7 @@ export function ComparisonMap(props: Props) {
         <div key="b" className={mode === "toggle" && show !== "base" ? "hidden" : "h-full min-w-0"}>{mapBase}</div>
         <div key="p" className={mode === "toggle" && show !== "proposal" ? "hidden" : "h-full min-w-0"}>{mapProp}</div>
       </div>
+      {stop?.card && <StopCardView card={stop.card} meta={stop.meta} />}
       <div className="text-xs text-slate-300">
         {hasTl ? (
           <label className="flex items-center gap-3">
@@ -124,7 +133,9 @@ export function ComparisonMap(props: Props) {
         ) : (
           <p className="text-amber-300">Sin línea de tiempo en esta carga (solo se graba en carga media): se muestran colas máximas por tramo.</p>
         )}
-        <p className="mt-1 text-slate-400">Color/ancho = cola ÷ capacidad de almacenamiento (verde→rojo). Círculos violeta = cola exterior. Halo rojo = derrame.</p>
+        <p className="mt-1 text-slate-400">Color/ancho = cola ÷ capacidad de almacenamiento (verde→rojo). Círculos violeta = cola exterior. Halo rojo = derrame.
+          {ctxVisible.bus && ctxData.bus && <> Línea <b>discontinua</b> = recorrido Red con su color oficial (no indica congestión).</>}
+          {ctxVisible.stops && ctxData.stops && <> Círculo naranjo = PC207; azules = paraderos cercanos (clic para ficha).</>}</p>
         {visibleSources.length > 0 && (
           <ul className="mt-1 space-y-0.5 text-slate-400" aria-label="Fuentes de capas contextuales">
             {visibleSources.map(({ key, label, st }) => {
@@ -149,4 +160,32 @@ function unavailableReason(st: ContextLayerState | undefined): string {
   if (st.status === "unavailable") return "No disponible en este caso";
   if (st.status === "error") return `Error al cargar: ${st.message}`;
   return "Sin datos";
+}
+
+/** Ficha compacta del paradero (dato publicado por Red Movilidad vía Croma; no es aforo). */
+function StopCardView({ card, meta }: { card: StopCard; meta: LayerMetadata }) {
+  const asOf = typeof meta.as_of === "string" ? meta.as_of.slice(0, 10) : null;
+  return (
+    <div aria-label={`Ficha paradero ${card.code}`}
+      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md border border-orange-500/60 bg-slate-950/60 px-3 py-2 text-xs text-slate-200">
+      <span className="flex items-center gap-1.5 font-semibold text-orange-300">
+        <span aria-hidden className="inline-block h-3 w-3 rounded-full border-2 border-slate-900 bg-orange-500" />
+        {card.code} · {card.name}
+      </span>
+      <span className="flex flex-wrap gap-1" aria-label={`${card.routes.length} recorridos`}>
+        {card.routes.map((r) => (
+          <span key={r.code} title={r.longName ?? undefined} className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-slate-100">{r.code}</span>
+        ))}
+      </span>
+      {card.nearby && (
+        <span className="text-slate-400">
+          <span className="inline-block h-2 w-2 rounded-full bg-blue-600 ring-1 ring-white" /> {card.nearby.count} paraderos
+          {card.nearby.radiusM !== null && <> en {card.nearby.radiusM} m</>}{card.nearby.reference && <> de {card.nearby.reference}</>}
+        </span>
+      )}
+      <span className="text-slate-500">
+        <em>{meta.status ?? "estado no informado"}</em> · {meta.source_name ?? "fuente no informada"}{asOf && <> · al {asOf}</>} · no es aforo
+      </span>
+    </div>
+  );
 }

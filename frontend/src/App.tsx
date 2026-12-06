@@ -27,6 +27,10 @@ export function App() {
           </button>
           <span className="mx-2 text-slate-600">|</span>
           <span className="text-xs text-slate-400">Presets:</span>
+          <button className={`${btn} bg-sky-600 text-white hover:bg-sky-500`} onClick={s.presetDemo} disabled={!s.caseId || s.busy.simulate}
+            title="Simula la propuesta por defecto, selecciona la carga media, enciende capas (edificios, recorridos, PC207), consulta Croma y calcula VPN">
+            Preparar Demo (Carga media + Capas)
+          </button>
           <button className={`${btn} bg-slate-700 hover:bg-slate-600`} onClick={s.presetQuick} disabled={!s.caseId || s.busy.simulate}>Demo rápida (simulación + VPN)</button>
           <button className={`${btn} bg-slate-700 hover:bg-slate-600`} onClick={s.presetCase2} disabled={s.busy.simulate}>Caso 2 + Croma</button>
           <span className="mx-2 text-slate-600">|</span>
@@ -59,6 +63,8 @@ export function App() {
                 censoGeoJson={readyLayer(s.layers.censo)?.fc ?? null}
                 busRoutesGeoJson={readyLayer(s.layers.bus)?.fc ?? null}
                 waysGeoJson={readyLayer(s.layers.ways)?.fc ?? null}
+                stopsGeoJson={readyLayer(s.layers.stops)?.fc ?? null}
+                contextVisible={s.ctxVisible} onContextVisibleChange={s.setCtxVisible}
                 layerStatus={s.layers} />
             </section>
           )}

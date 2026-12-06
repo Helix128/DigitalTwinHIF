@@ -1,0 +1,160 @@
+// Requiere frontend/dist, el entorno uv del backend y Playwright 1.65.2.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const require = createRequire(import.meta.url);
+const { chromium } = require(require.resolve("playwright", {
+  paths: [root, join(homedir(), ".local/share/hackathon-tools")],
+}));
+const host = "127.0.0.1";
+const processes = [];
+
+async function freePort() {
+  const socket = createServer().listen(0, host);
+  await once(socket, "listening");
+  const { port } = socket.address();
+  await new Promise((resolve, reject) => socket.close(error => error ? reject(error) : resolve()));
+  return port;
+}
+
+async function start(command, args, cwd, url, env = process.env) {
+  const child = spawn(command, args, { cwd, env, detached: true, stdio: "inherit" });
+  const exited = new Promise(resolve => {
+    child.once("exit", (code, signal) => resolve({ code, signal }));
+    child.once("error", error => resolve({ error }));
+  });
+  processes.push({ child, exited });
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const result = await Promise.race([exited, delay(100)]);
+    assert(!result, `${command} terminó antes de responder: ${JSON.stringify(result)}`);
+    const response = await fetch(url, { signal: AbortSignal.timeout(500) }).catch(() => null);
+    if (response?.ok) return;
+  }
+  throw new Error(`${command} no respondió en ${url}`);
+}
+
+async function stop({ child, exited }) {
+  if (!child.pid) return;
+  function signalGroup(signal) {
+    try {
+      process.kill(-child.pid, signal);
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  }
+  signalGroup("SIGTERM");
+  if (!(await Promise.race([exited, delay(2000, null, { ref: false })]))) {
+    signalGroup("SIGKILL");
+    await exited;
+  }
+}
+
+let browser;
+try {
+  const apiPort = await freePort();
+  const api = `http://${host}:${apiPort}`;
+  await start("uv", ["run", "--no-sync", "uvicorn",
+    "digital_twin.interfaces.http.app:create_app", "--factory", "--host", host,
+    "--port", String(apiPort), "--no-access-log",
+  ], join(root, "backend"), `${api}/health`, {
+    ...process.env,
+    CASES_DIR: join(root, "cases"),
+    CROMA_CACHE_DIR: join(root, "cases/cache"),
+    CROMA_API_KEY: "",
+  });
+
+  const previewPort = await freePort();
+  const preview = `http://${host}:${previewPort}`;
+  await start(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host",
+    host, "--port", String(previewPort), "--strictPort", "--bypass-lock"], join(root, "frontend"), preview);
+
+  browser = await chromium.launch({
+    executablePath: "/usr/bin/chromium",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.setDefaultTimeout(15_000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  // El bundle fija localhost:8000. Enviar esas peticiones a la API temporal real.
+  await page.route(url => url.origin === (process.env.SMOKE_BUILD_API_ORIGIN ?? "http://localhost:8000"),
+    async route => {
+      const url = new URL(route.request().url());
+      const response = await route.fetch({ url: `${api}${url.pathname}${url.search}` });
+      await route.fulfill({ response });
+    });
+  await page.goto(preview);
+
+  for (const id of ["costanera_nueva_tajamar", "costanera_holanda_hospital", "el_cortijo_patagonica"]) {
+    const detail = await fetch(`${api}/api/cases/${id}`).then(response => response.json());
+    await page.getByRole("combobox").selectOption(id);
+    await page.getByText(detail.name, { exact: true }).waitFor();
+    const [response] = await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === "/api/simulate/compare" &&
+        response.request().method() === "POST" && response.request().postDataJSON().case_id === id),
+      page.getByRole("button", { name: "Simular propuesta por defecto" }).click(),
+    ]);
+    assert.equal(response.status(), 200, `${id}: comparación HTTP`);
+    const { comparisons } = await response.json();
+    assert.equal(comparisons.length, 3, `${id}: cargas`);
+
+    const maps = page.locator("canvas.maplibregl-canvas");
+    await maps.first().waitFor({ state: "visible" });
+    const dimensions = await maps.evaluateAll(nodes => nodes.map(canvas => ({
+      width: canvas.clientWidth, height: canvas.clientHeight,
+    })));
+    assert(dimensions.every(({ width, height }) => width > 0 && height > 0), `${id}: tamaño del mapa`);
+
+    const personHours = page.locator('[aria-label="Demora en horas-persona"]');
+    await personHours.waitFor({ state: "visible" });
+    const hoursText = await personHours.innerText();
+    assert.match(hoursText, /Supuesto de ocupación/);
+    const { base, proposal, delta_person_delay_hours } = comparisons[1];
+    for (const hours of [base.total_person_delay_hours, proposal.total_person_delay_hours, delta_person_delay_hours]) {
+      assert(Number.isFinite(hours), `${id}: horas-persona numéricas`);
+      assert(hoursText.includes(hours.toLocaleString("es-CL", { maximumFractionDigits: 1 })),
+        `${id}: falta el valor ${hours} en el KPI`);
+    }
+    const balances = page.getByRole("status").filter({ hasText: "solicitados" });
+    await balances.nth(1).waitFor({ state: "visible" });
+    assert.equal(await balances.count(), 2);
+    for (const balance of await balances.all()) assert.match(await balance.innerText(), /✓ cuadra/);
+
+    for (const [format, button] of [["html", "Exportar Executive Brief"], ["md", ".md"]]) {
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name: button, exact: true }).click(),
+      ]);
+      const filename = download.suggestedFilename();
+      assert(filename.startsWith(`executive-brief_${id}_`) && filename.endsWith(`.${format}`), filename);
+      const content = await readFile(await download.path(), "utf8");
+      assert.match(content, format === "html" ? /^<!doctype html>/i : /^# Executive Brief/m);
+      for (const section of [detail.name, "KPIs Base vs Propuesta", "horas-persona"]) {
+        assert(content.includes(section), `${filename}: falta ${section}`);
+      }
+    }
+    console.log(`${id}: mapa ${dimensions.map(({ width, height }) => `${width}×${height}`).join(" / ")}, horas-persona, 2 balances, Brief HTML y MD OK`);
+  }
+
+  assert.deepEqual(errors, [], "Errores de Chromium");
+  console.log("0 pageerror / console.error");
+} finally {
+  try {
+    await browser?.close();
+  } finally {
+    await Promise.all(processes.map(stop));
+    console.log("Procesos temporales cerrados");
+  }
+}

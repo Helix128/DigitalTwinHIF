@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../infrastructure/api/client";
-import { allLayers, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayers } from "./contextLayers";
+import { allLayers, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayerKey, type ContextLayers } from "./contextLayers";
 import type {
   CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, EvidenceRecord, ProposalPatch,
 } from "../domain/types";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Request VPN por defecto del caso (sin `data_status`, que no es parámetro del endpoint). */
+const vpnReqFrom = (d: CaseDetail): DelayVpnRequest => {
+  const { data_status: _ds, ...req } = d.financial_defaults;
+  void _ds;
+  return req;
+};
 
 export function useAppState() {
   const [caseIds, setCaseIds] = useState<string[]>([]);
@@ -24,8 +30,16 @@ export function useAppState() {
   const [draft, setDraft] = useState<ProposalPatch | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [layers, setLayers] = useState<ContextLayers>(() => allLayers("loading"));
+  /** Capas encendidas en el mapa. PC207 visible por defecto (ficha publicada, dato clave de la demo). */
+  const [ctxVisible, setCtxVisible] = useState<Partial<Record<ContextLayerKey, boolean>>>({ stops: true });
   const [busy, setBusy] = useState<Record<string, boolean>>({});
-  const [error, setError] = useState<string | null>(null);
+  /** Error global con la acción que lo produjo: una acción solo limpia su propio error, no el de otra. */
+  const [err, setErr] = useState<{ key: string; message: string } | null>(null);
+  const detailRef = useRef<{ id: string; p: Promise<CaseDetail> } | null>(null);
+  const vpnReqRef = useRef<DelayVpnRequest | null>(null);
+  vpnReqRef.current = vpnReq;
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
   const seq = useRef(0);
   /** Caso vigente: toda respuesta asíncrona de otro caso se descarta (evita mezclar casos). */
   const caseRef = useRef<string | null>(null);
@@ -50,9 +64,9 @@ export function useAppState() {
   };
 
   const run = useCallback(async <T,>(key: string, fn: () => Promise<T>): Promise<T | undefined> => {
-    setBusy((b) => ({ ...b, [key]: true })); setError(null);
+    setBusy((b) => ({ ...b, [key]: true })); setErr((x) => (x?.key === key ? null : x));
     try { return await fn(); }
-    catch (e) { setError(msg(e)); return undefined; }
+    catch (e) { setErr({ key, message: msg(e) }); return undefined; }
     finally { setBusy((b) => ({ ...b, [key]: false })); }
   }, []);
 
@@ -72,13 +86,14 @@ export function useAppState() {
     setLayers(allLayers("loading"));
     loadLayers(caseId);
     setComparisons([]); setEvidence([]); setDraft(null); setConfirmed(false); setVpn(null); setVpnUsedReq(null); setUsedPatch(null); setUsedProposal("default_proposal");
+    setVpnReq(null); // evita calcular VPN con los supuestos del caso anterior
+    const p = api.getCase(caseId);
+    detailRef.current = { id: caseId, p };
     run("case", async () => {
-      const d = await api.getCase(caseId);
+      const d = await p;
       if (my !== seq.current) return;
       setDetail(d);
-      const { data_status: _ds, ...req } = d.financial_defaults;
-      void _ds;
-      setVpnReq(req);
+      setVpnReq(vpnReqFrom(d));
     });
   }, [caseId, run]);
 
@@ -86,7 +101,9 @@ export function useAppState() {
     if (!id) return;
     const r = await run("simulate", () =>
       api.compare({ case_id: id, demand_id: null, dt_s: 5, record_timeline: true, proposal }));
-    if (r && isCurrent(id)) { setComparisons(r); setSelected(r.length > 1 ? 1 : 0); setUsedPatch(proposal); setUsedProposal(proposal ? `${proposal.name} (confirmada por humano)` : "default_proposal"); }
+    if (!r || !isCurrent(id)) return undefined;
+    setComparisons(r); setSelected(r.length > 1 ? 1 : 0); setUsedPatch(proposal); setUsedProposal(proposal ? `${proposal.name} (confirmada por humano)` : "default_proposal");
+    return r;
   }, [caseId, run]);
 
   const loadCroma = useCallback(async (id = caseId) => {
@@ -115,11 +132,41 @@ export function useAppState() {
     await simulate({ ...draft, confirmed_by_human: true });
   }, [draft, confirmed, simulate]);
 
+  /** Detalle del caso `id` (espera la carga en curso); null si falló o el caso ya cambió. */
+  const waitDetail = async (id: string): Promise<CaseDetail | null> => {
+    const cur = detailRef.current;
+    if (!cur || cur.id !== id) return null;
+    try { const d = await cur.p; return isCurrent(id) ? d : null; } catch { return null; }
+  };
+  /** VPN tras esperar el detalle: antes se saltaba en silencio si el caso aún no había cargado. */
+  const vpnAfterDetail = async (id: string) => {
+    const d = await waitDetail(id);
+    if (!d || !isCurrent(id)) return;
+    await computeVpn(vpnReqRef.current ?? vpnReqFrom(d));
+  };
+
   /** Presets 1-clic */
   const presetQuick = useCallback(async () => {
-    await simulate(null);
-    await computeVpn();
+    const id = caseRef.current;
+    if (!id) return;
+    await simulate(null, id);
+    await vpnAfterDetail(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [simulate, computeVpn]);
+
+  /** "Preparar Demo": simula, deja seleccionada la carga media, enciende capas disponibles, Croma y VPN. */
+  const presetDemo = useCallback(async () => {
+    const id = caseRef.current;
+    if (!id) return;
+    // Vías OSM solo donde no hay edificios (El Cortijo): en Costanera el fondo Positron ya dibuja las calles.
+    setCtxVisible({ buildings: true, bus: true, stops: true, ways: layersRef.current.buildings.status === "unavailable" });
+    const [r] = await Promise.all([simulate(null, id), loadCroma(id)]);
+    if (!r || !isCurrent(id)) return;
+    const media = r.findIndex((c) => /media/i.test(c.demand_label));
+    if (media >= 0) setSelected(media);
+    await vpnAfterDetail(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [simulate, loadCroma, computeVpn]);
   const presetCase2 = useCallback(async () => {
     const id = "costanera_holanda_hospital";
     setCaseId(id);
@@ -128,8 +175,9 @@ export function useAppState() {
 
   return {
     caseIds, caseId, setCaseId, detail, comparisons, selected, setSelected, usedProposal, evidence,
-    vpnReq, setVpnReq, vpn, vpnUsedReq, usedPatch, layers, draft, confirmed, setConfirmed, busy, error, clearError: () => setError(null),
-    simulate, loadCroma, computeVpn, requestDraft, simulateConfirmedDraft, presetQuick, presetCase2,
+    vpnReq, setVpnReq, vpn, vpnUsedReq, usedPatch, layers, ctxVisible, setCtxVisible, draft, confirmed, setConfirmed, busy,
+    error: err?.message ?? null, clearError: () => setErr(null),
+    simulate, loadCroma, computeVpn, requestDraft, simulateConfirmedDraft, presetQuick, presetCase2, presetDemo,
   };
 }
 export type AppState = ReturnType<typeof useAppState>;

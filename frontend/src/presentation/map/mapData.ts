@@ -6,8 +6,9 @@ export const LOCAL_STYLE = {
   sources: {},
   layers: [{ id: "bg", type: "background" as const, paint: { "background-color": "#0f172a" } }],
 };
+/** Fondo con calles reales (OpenFreeMap Positron, datos OSM). Si `style.load` no llega, ScenarioMap cae a LOCAL_STYLE. */
 export const REMOTE_STYLE: string =
-  import.meta.env.VITE_MAPLIBRE_STYLE_URL || "https://demotiles.maplibre.org/style.json";
+  import.meta.env.VITE_MAPLIBRE_STYLE_URL || "https://tiles.openfreemap.org/styles/positron";
 
 export interface MapFrame { links: FeatureCollection<LineString>; nodes: FeatureCollection<Point>; ext: FeatureCollection<Point> }
 
