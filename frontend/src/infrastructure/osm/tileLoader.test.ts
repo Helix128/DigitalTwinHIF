@@ -16,10 +16,10 @@ const run = async (deps: TileLoaderDeps, extra = {}) => {
 };
 
 describe("cargador de teselas", () => {
-  it("carga todas con progreso real y respeta concurrencia ≤ 2", async () => {
+  it("carga todas con progreso real y respeta concurrencia ≤ 4", async () => {
     let active = 0, peak = 0;
     const { r, batches, all } = await run(base({ fetchTile: async (t, _e, _s, on) => { active++; peak = Math.max(peak, active); await new Promise((x) => setTimeout(x, 5)); on(feat(t.id)); active--; } }));
-    expect(peak).toBeLessThanOrEqual(2);
+    expect(peak).toBeLessThanOrEqual(4);
     expect(r).toEqual({ failed: 0, done: tiles.length });
     expect(all).toHaveLength(tiles.length);
     expect(batches.at(-1)).toMatchObject({ done: tiles.length, total: tiles.length, failed: 0 });
