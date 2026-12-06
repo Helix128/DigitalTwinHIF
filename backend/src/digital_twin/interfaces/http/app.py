@@ -113,6 +113,9 @@ def create_app() -> FastAPI:
     app.include_router(variables_router)
     app.include_router(areas_router)
     app.include_router(options_router)
+    from digital_twin.interfaces.http.routes_developer import router as developer_router
+
+    app.include_router(developer_router)
     from digital_twin.interfaces.http.routes_admin import router as admin_router
 
     app.include_router(admin_router)
