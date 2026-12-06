@@ -443,16 +443,32 @@ export function ScenarioMap(props: Props) {
     map.on("mouseleave", "ctx-stops-circle", () => { map.getCanvas().style.cursor = ""; });
     map.on("move", (e: { originalEvent?: unknown }) => { if (e.originalEvent) cb.current.onUserMove?.(map); });
     // El contenedor cambia de tamaño al alternar lado-a-lado ↔ alternar (o al pasar de display:none a visible):
-    // sin resize() MapLibre queda con canvas 0×0 o estirado.
-    let raf = 0;
+    // sin resize() MapLibre queda con canvas 0×0 o estirado. Debounce de 240 ms evita limpiar WebGL en cada rAF durante el barrido de 200 ms del panel lateral.
+    let lastW = el.clientWidth, lastH = el.clientHeight, resizeTimer = 0;
     const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => { if (el.clientWidth > 0 && el.clientHeight > 0) { map.resize(); } });
+      if (el.clientWidth === 0 || el.clientHeight === 0) return;
+      if (lastW === 0 || lastH === 0) {
+        window.clearTimeout(resizeTimer);
+        lastW = el.clientWidth;
+        lastH = el.clientHeight;
+        map.resize();
+        map.triggerRepaint();
+        return;
+      }
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (el.clientWidth > 0 && el.clientHeight > 0) {
+          lastW = el.clientWidth;
+          lastH = el.clientHeight;
+          map.resize();
+          map.triggerRepaint();
+        }
+      }, 240);
     });
     ro.observe(el);
     cb.current.onReady?.(map);
     return () => {
-      ro.disconnect(); cancelAnimationFrame(raf);
+      ro.disconnect(); window.clearTimeout(resizeTimer);
       window.clearTimeout(timer); city.dispose(); cityRef.current = null; map.remove(); mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -526,7 +542,7 @@ export function ScenarioMap(props: Props) {
       <div className="relative min-h-0 flex-1 overflow-hidden border border-ink/70 bg-surface-sunken">
         {/* Inline a propósito: maplibre-gl.css (sin @layer) fija `.maplibregl-map{position:relative}` y vence a las
             utilidades de Tailwind 4 (en @layer) → `absolute inset-0` quedaba anulado y el mapa medía 0 px de alto. */}
-        <div ref={box} style={{ position: "absolute", inset: 0 }} />
+        <div ref={box} style={{ position: "absolute", inset: 0, backgroundColor: view3d ? ASTRA_PALETTE.fog : "var(--surface-sunken)" }} />
         {view3d && (
           <p className="pointer-events-none absolute bottom-1 left-1 z-10 rounded-control bg-surface/85 px-1.5 py-0.5 text-micro text-ink-muted">
             © colaboradores de OpenStreetMap (ODbL)
