@@ -330,18 +330,18 @@ S = list(prs.slides)
 assert prs.slide_width == Inches(W) or abs(prs.slide_width / 914400 - W) < 0.01
 
 # ===== 1 · Portada antigua (v2 intacta) =====
-set_notes(S[0], "Telón inicial: esperar 2 s con REMUS en pantalla. Pasar a lámina 2 y partir con Camila.")
+set_notes(S[0], "Telón inicial: esperar 2 s en silencio mirando al jurado o a la sala. Pasar a lámina 2.")
 
-# ===== 2 · Hook con QUIÉN (Camila + gráfico 3D puntual) =====
+# ===== 2 · Hook con QUIÉN (Camila vecina del barrio + gráfico 3D puntual · CERO mención a REMUS) =====
 s = S[1]; clear(s); set_bg(s, BG)
 header(s, "01 · CONOZCAN A CAMILA")
 text(
     s,
     M,
     0.82,
-    4.6,
+    4.3,
     0.38,
-    "CAMILA · LEVANTA UN EDIFICIO NUEVO",
+    "CAMILA · VECINA DEL BARRIO",
     size=13,
     font=MONO,
     bold=True,
@@ -356,8 +356,8 @@ text(
     radius=0.35,
     name="Badge Camila",
 )
-set_title(s, None, ["Tiene todo listo para construir.", "Lleva meses esperando un permiso."], M, 1.4, 5.75, 2.35, size=36, anchor="t")
-text(s, M, 3.98, 5.65, 1.25, "Nadie puede asegurarle que su salida no va a tapar el barrio.", size=20, color=BODY, line=1.25, name="Bajada")
+set_title(s, None, ["Abren un edificio nuevo.", "Su calle queda tapada."], M, 1.4, 5.75, 2.25, size=36, anchor="t")
+text(s, M, 3.88, 5.65, 1.35, "Toma la micro ahí todos los días. A dos cuadras hay un hospital y las ambulancias también se frenan.", size=20, color=BODY, line=1.25, name="Bajada")
 hline(s, M, 5.45, 2.2, ACC, 2.0)
 
 gx, gy, gw, gh = 6.65, 0.7, 5.98, 5.85
@@ -369,16 +369,16 @@ callout(s, gx + 3.25, gy + 0.28, 2.45, 1.22, ACC, BG, MUTED, INK, ACC, "CALLE DE
 mx, my = anchor_xy("hook", "mid", gx, gy, gw, gh, gcrop)
 callout(s, gx + 0.25, gy + 4.35, 2.55, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SPILL, "CUADRA LLENA", "32 / 32 autos", "HORA PUNTA · ESTIMADO", (mx, my), side="r")
 footer(s, 2, "SIMULACIÓN ESTIMADA · DEMANDA SUPUESTA")
-set_notes(s, "Punteo: Conozcan a Camila, levanta un edificio nuevo. Hicimos REMUS para que Camila pueda probar cómo su obra cambia el tráfico y los permisos antes de construir, sin gastar millones en arreglos ni colapsar la calle de al lado.")
+set_notes(s, "Punteo: Presentar a Camila como vecina del barrio. Toma la micro ahí todos los días y a dos cuadras hay un hospital. NO nombrar el producto todavía.")
 
-# ===== 3 · Problema conectado a Camila =====
+# ===== 3 · Problema conectado a barrios enteros (CERO mención a REMUS) =====
 s = S[2]; clear(s); set_bg(s, BG)
-header(s, "02 · POR QUÉ LE FRENAN EL PERMISO")
-set_title(s, None, "Ya pasó en Costanera Center y costó millones", M, 0.62, 11.9, 0.8, size=36)
+header(s, "02 · LE PASA A BARRIOS ENTEROS")
+set_title(s, None, "Ya pasó en Costanera Center y costó caro", M, 0.62, 11.9, 0.8, size=36)
 
 cards_p = [
+    (tag(SKY, "PUBLICADO"), "58.000 UF", "Salida junto al hospital y 5 líneas de buses desviadas"),
     (tag(AMBER, "EST. PUBLICADO"), "US$ 35M", "Arreglar calles después de construir"),
-    (tag(SKY, "PUBLICADO"), "58.000 UF", "Salida junto al hospital y 5 buses desviados"),
     (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "Permisos que salen a tiempo, ~85 días de espera"),
 ]
 cw = (W - 2 * M - 0.5) / 3
@@ -396,19 +396,19 @@ text(
     5.4,
     W - 2 * M - 0.7,
     1.2,
-    [[("Camila paga un método viejo: ", {"bold": True, "color": INK}), ("mirar solo promedios esconde cuando el taco se pasa a la calle vecina.", {"color": SPILL_INK})]],
+    [[("Hoy se evalúa mirando promedios, ", {"bold": True, "color": INK}), ("y eso esconde cuando el taco se corre a la calle de Camila.", {"color": SPILL_INK})]],
     size=19,
     line=1.18,
     anchor="m",
     name="Texto alerta problema",
 )
 footer(s, 3, "FUENTES: MTT · PROVIDENCIA · RED MOVILIDAD")
-set_notes(s, "Punteo: En Costanera Center costó US$35M en arreglos después, 58.000 UF frente al Hospital Metropolitano y 5 buses desviados. Solo el 49,9% de los permisos sale a tiempo (~85 días). Camila paga ese método viejo basado en promedios.")
+set_notes(s, "Punteo: En Costanera Center desvió 5 líneas de buses junto al Hospital Metropolitano (58.000 UF), costó US$35M en arreglos después y solo 49,9% de los permisos sale a tiempo (~85 días). NO nombrar el producto todavía.")
 
-# ===== 4 · Cómo la ayuda REMUS =====
+# ===== 4 · La solución: AQUÍ aparece REMUS por primera vez =====
 s = S[3]; clear(s); set_bg(s, BG)
-header(s, "03 · CÓMO LA AYUDA REMUS")
-set_title(s, None, "Prueba su esquina antes de construir", M, 0.62, 6.8, 1.15, size=38)
+header(s, "03 · LA SOLUCIÓN: REMUS")
+set_title(s, None, "Probar el barrio antes de construir", M, 0.62, 6.8, 1.15, size=38)
 
 steps = [
     ("01", "Los mismos autos", "Ningún auto desaparece al comparar.", False),
@@ -431,13 +431,13 @@ callout(s, px + 0.2, py + 0.2, 2.75, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SPIL
 
 round_card(s, M, 5.82, W - 2 * M, 0.92, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name="Banner valor solución")
 text(s, M + 0.28, 5.82, 3.6, 0.92, "US$ 37M a 102M", size=30, font=DISPLAY, bold=True, color=ACC, anchor="m", name="Valor cifra")
-text(s, M + 3.95, 5.82, 8.0, 0.92, "Lo que un proyecto así puede perder si se atrasa (estimado)", size=17, color=BODY, anchor="m", name="Valor etiqueta")
+text(s, M + 3.95, 5.82, 8.0, 0.92, "Lo que se pierde en atrasos si no se prueba antes (estimado)", size=17, color=BODY, anchor="m", name="Valor etiqueta")
 footer(s, 4, "RESULTADOS EN MENOS DE 1 SEGUNDO")
-set_notes(s, "Punteo: Otras herramientas promedian o hacen desaparecer autos cuando se llena la calle. Con REMUS, Camila mantiene los mismos autos, respeta lo que cabe en cada cuadra y recibe un ajuste en <1 s (o aviso si la calle no da).")
+set_notes(s, "AQUÍ aparece REMUS por primera vez: hicimos REMUS para que quien construye un proyecto nuevo pueda probar cómo su obra cambia el tráfico del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después.")
 
-# ===== 5 · Lo que ve Camila en su esquina =====
+# ===== 5 · Así cambia la esquina de Camila =====
 s = S[4]; clear(s); set_bg(s, BG)
-header(s, "04 · LO QUE VE CAMILA EN SU ESQUINA")
+header(s, "04 · ASÍ CAMBIA LA ESQUINA DE CAMILA")
 set_title(s, None, f"{pct[:2]} % menos espera, sin mover el taco", M, 0.62, 11.5, 0.8, size=40)
 
 pw, ph, py = 5.9, 3.72, 1.5
@@ -467,12 +467,12 @@ round_card(s, rx, ym, pw, 1.12, fill=PANEL, border=ACC, bw=1.25, radius=0.06, na
 text(s, rx + 0.25, ym + 0.14, pw - 0.5, 0.46, f"{fx(k_ok)} autos pasan", size=24, font=DISPLAY, bold=True, color=ACC, name="Completados REMUS")
 text(s, rx + 0.25, ym + 0.62, pw - 0.5, 0.36, f"Calle de al lado igual: {taj_karp_t['max_queue_veh']}/{taj_karp_t['capacity_veh']}", size=16, color=BODY, name="Pendientes REMUS")
 footer(s, 5, f"MISMOS {fx(req)} VIAJES · SIN MOVER EL TACO")
-set_notes(s, "Punteo: Lo que ve Camila (o en vivo en la app): mismos 1.680 viajes, 46,3% menos espera, pasan más autos y la calle de al lado queda igual (20/22). Si falla en vivo, seguir aquí sin pedir perdón.")
+set_notes(s, "Punteo: En mesa mostrar app en vivo o esta lámina. Mismos 1.680 viajes: 46,3% menos espera, pasan más autos y la calle de al lado queda igual (20/22). Si falla en vivo, seguir aquí sin pedir perdón.")
 
-# ===== 6 · Cuántos casos como el de Camila hay =====
+# ===== 6 · Cuántos barrios cambian al año y quién paga =====
 s = S[5]; clear(s); set_bg(s, BG)
-header(s, "05 · CUÁNTOS CASOS COMO EL DE CAMILA HAY")
-set_title(s, None, "1.780 proyectos al año piden este permiso en Chile", M, 0.62, 11.9, 0.75, size=34)
+header(s, "05 · CUÁNTOS BARRIOS CAMBIAN AL AÑO")
+set_title(s, None, "1.780 obras nuevas al año en Chile", M, 0.62, 11.9, 0.75, size=34)
 
 picture(s, MEDIA / "image-6-1.png", M, 1.75, 3.9, 3.9, alt="Círculos de tamaño de mercado en Chile")
 text(s, M + 0.5, 1.95, 2.9, 0.6, [[("TODO CHILE", {"font": MONO, "size": 13, "color": MUTED, "bold": True, "spc": 40})], [("US$ 5,3M a 8,9M", {"font": DISPLAY, "size": 18, "bold": True, "color": INK})]], align="c", line=0.95, name="Todo Chile círculo")
@@ -481,7 +481,7 @@ text(s, M + 0.5, 4.42, 2.9, 0.58, [[("PRIMER AÑO", {"font": MONO, "size": 13, "
 
 rows = [
     ("CHILE", "1.780 / año", "Proyectos que piden permiso de tránsito"),
-    ("GRANDES", "730 / año", "Obras con mayor impacto en la calle"),
+    ("GRANDES", "730 / año", "Obras con mayor impacto en el barrio"),
     ("AÑO 1", "10 a 15 pilotos", "Santiago y Concepción"),
 ]
 rx0 = 5.2
@@ -494,14 +494,14 @@ for i, (k, big, desc) in enumerate(rows):
 
 for i, (ttl, desc) in enumerate([
     ("QUIÉN PAGA", "Inmobiliarias y consultoras. Piloto pagado y luego plan mensual."),
-    ("AUTORIDAD", "Recibe datos claros y toma la decisión final."),
+    ("AUTORIDAD", "Cuida al barrio con datos claros y toma la decisión final."),
 ]):
     bx = rx0 + i * 3.85
     round_card(s, bx, 5.05, 3.6, 1.55, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name=f"Tarjeta {ttl}")
     text(s, bx + 0.24, 5.25, 3.12, 0.3, ttl, size=13, font=MONO, bold=True, color=ACC, spc=60, name=f"{ttl} etiqueta")
     text(s, bx + 0.24, 5.65, 3.12, 0.8, desc, size=15, color=BODY, line=1.2, name=f"{ttl} detalle")
 footer(s, 6, "FUENTES: MTT 2025 · SEA CHILE 2025 · TICKETS SUPUESTOS")
-set_notes(s, "Punteo: Quién paga = inmobiliarias, dueños de malls y consultoras (piloto pagado y luego plan mensual). La autoridad recibe datos claros y decide. 1.780 proyectos al año en Chile, 730 grandes, meta 10 a 15 pilotos Año 1.")
+set_notes(s, "Punteo: Quién paga = inmobiliarias, malls y consultoras (piloto pagado y luego plan mensual). La autoridad cuida al barrio con datos claros y decide. 1.780 obras al año en Chile, 730 grandes, meta 10 a 15 pilotos Año 1.")
 
 # ===== 7 · Hoy y qué sigue =====
 s = S[6]; clear(s); set_bg(s, BG)
@@ -564,31 +564,31 @@ for i, (img, name, role) in enumerate(team):
     text(s, x + 0.35, 4.12, cw - 0.7, 0.48, name, size=21, font=DISPLAY, bold=True, color=INK, name=f"{name}")
     text(s, x + 0.35, 4.72, cw - 0.7, 0.45, role, size=15, font=MONO, bold=True, color=ACC, line=1.05, name=f"{name} rol")
 footer(s, 8, "UDD SANTIAGO · HACK INFRA FUTURO")
-set_notes(s, "Punteo rápido (7 s): Juan Ignacio en números y costos, Diego en simulación de tráfico, y yo en producto y clientes.")
+set_notes(s, "Punteo rápido (7 s): Juan Ignacio ve números y costos, Diego hace la simulación de tráfico, y yo veo producto y clientes.")
 
-# ===== 9 · Cierre en eco con Camila =====
+# ===== 9 · Cierre en eco con el barrio de Camila =====
 s = S[8]; clear(s); set_bg(s, BG)
 header(s, "08 · CIERRE")
 text(
     s,
     M,
-    2.15,
+    2.1,
     W - 2 * M,
-    1.55,
-    "Camila ya puede probar su esquina antes de construir.",
-    size=42,
+    1.65,
+    "Hoy podemos probar cómo una obra cambia el barrio de Camila antes de construir.",
+    size=38,
     font=DISPLAY,
     bold=True,
     color=INK,
     align="c",
     anchor="m",
-    line=1.1,
+    line=1.12,
     name="Cierre eco",
 )
 text(
     s,
     M,
-    3.95,
+    4.0,
     W - 2 * M,
     1.05,
     "¿Por qué seguir decidiendo a ciegas?",
