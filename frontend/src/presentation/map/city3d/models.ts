@@ -13,8 +13,21 @@
  * - Sin semántica de estado: las luces del semáforo son neutras porque la timeline del modelo no
  *   informa fases. Nunca colorear la cabeza del semáforo como si se conociera la fase.
  */
-import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  CircleGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  IcosahedronGeometry,
+  PlaneGeometry,
+  Shape,
+} from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { CAR_ATLAS_REGIONS, type UvRect } from "./textures";
 
 type RGB = readonly [number, number, number];
 
@@ -34,41 +47,98 @@ export const MODEL_PALETTE = {
   roof: [0.78, 0.8, 0.82] as RGB,
 } as const;
 
-function paint(g: BufferGeometry, c: RGB): BufferGeometry {
+function paint(g: BufferGeometry, c: RGB, preserveUv = false): BufferGeometry {
   const geo = g.index ? g.toNonIndexed() : g;
-  geo.deleteAttribute("uv");
   const n = geo.getAttribute("position").count;
+  if (!preserveUv) geo.deleteAttribute("uv");
+  else if (!geo.getAttribute("uv")) geo.setAttribute("uv", new Float32BufferAttribute(new Float32Array(n * 2), 2));
   const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2]; }
   geo.setAttribute("color", new BufferAttribute(col, 3));
   return geo;
 }
 
+function remapUv(g: BufferGeometry, rect: UvRect): BufferGeometry {
+  const uv = g.getAttribute("uv");
+  if (!uv) return g;
+  const du = rect.u1 - rect.u0, dv = rect.v1 - rect.v0;
+  for (let i = 0; i < uv.count; i++) {
+    const u = Math.max(0, Math.min(1, uv.getX(i)));
+    const v = Math.max(0, Math.min(1, uv.getY(i)));
+    uv.setXY(i, rect.u0 + u * du, rect.v0 + v * dv);
+  }
+  uv.needsUpdate = true;
+  return g;
+}
+
 /** Caja con centro (x,y,z) y tamaño (largo X, alto Y, ancho Z). */
-function box(lx: number, ly: number, lz: number, x: number, y: number, z: number, c: RGB): BufferGeometry {
+function box(lx: number, ly: number, lz: number, x: number, y: number, z: number, c: RGB, uvRect?: UvRect): BufferGeometry {
   const g = new BoxGeometry(lx, ly, lz);
   g.translate(x, y, z);
-  return paint(g, c);
+  const painted = paint(g, c, Boolean(uvRect));
+  return uvRect ? remapUv(painted, uvRect) : painted;
 }
 
-/** Prisma trapezoidal (cabina con parabrisas inclinados): base lx0, techo lx1, centrado en x. */
-function cabin(lx0: number, lx1: number, ly: number, lz: number, x: number, y: number, c: RGB): BufferGeometry {
-  const g = new BoxGeometry(1, ly, lz);
-  const p = g.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const top = p.getY(i) > 0;
-    p.setX(i, Math.sign(p.getX(i)) * (top ? lx1 : lx0) * 0.5);
+/** Tira de foco sin caras ocultas (trasera contra parachoques e inferior): 4 caras = 8 tris. */
+function lampStrip(lx: number, ly: number, lz: number, x: number, y: number, z: number, front: boolean, c: RGB, uvRect: UvRect): BufferGeometry {
+  const boxSrc = new BoxGeometry(lx, ly, lz);
+  const src = boxSrc.index ? boxSrc.toNonIndexed() : boxSrc;
+  const pos = src.getAttribute("position");
+  const norm = src.getAttribute("normal");
+  const uv = src.getAttribute("uv");
+  const pOut: number[] = [], nOut: number[] = [], uOut: number[] = [];
+  const inward = front ? -1 : 1;
+  for (let i = 0; i < pos.count; i += 3) {
+    const nx = norm.getX(i), ny = norm.getY(i);
+    if (nx * inward > 0.5 || ny < -0.5) continue;
+    for (let k = 0; k < 3; k++) {
+      const idx = i + k;
+      pOut.push(pos.getX(idx) + x, pos.getY(idx) + y, pos.getZ(idx) + z);
+      nOut.push(norm.getX(idx), norm.getY(idx), norm.getZ(idx));
+      uOut.push(uv.getX(idx), uv.getY(idx));
+    }
   }
-  g.translate(x, y, 0);
-  g.computeVertexNormals();
-  return paint(g, c);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pOut, 3));
+  g.setAttribute("normal", new Float32BufferAttribute(nOut, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(uOut, 2));
+  return remapUv(paint(g, c, true), uvRect);
 }
 
-function wheel(x: number, z: number, r: number, w: number): BufferGeometry {
-  const g = new CylinderGeometry(r, r, w, 8, 1);
+function carCabin(depth: number, x: number, y: number, c: RGB, uvRect: UvRect): BufferGeometry {
+  const cabinShape = new Shape();
+  cabinShape.moveTo(-1.35, 0);
+  cabinShape.lineTo(-0.86, 0.56);
+  cabinShape.lineTo(0.58, 0.56);
+  cabinShape.lineTo(1.37, 0);
+  cabinShape.closePath();
+  const raw = new ExtrudeGeometry(cabinShape, { depth, bevelEnabled: false, curveSegments: 1 });
+  const g = raw.index ? raw.toNonIndexed() : raw;
+  const pos = g.getAttribute("position");
+  const uvs = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    // Gradiente vertical [0..1] desde zócalo hasta techo y U a lo largo del perfil X.
+    uvs[i * 2] = (pos.getX(i) + 1.35) / 2.72;
+    uvs[i * 2 + 1] = pos.getY(i) / 0.56;
+  }
+  g.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  g.translate(x, y, -depth / 2);
+  return remapUv(paint(g, c, true), uvRect);
+}
+
+function wheel(x: number, z: number, r: number, w: number, radialSegments = 8, uvRect?: UvRect, c: RGB = MODEL_PALETTE.tyre): BufferGeometry {
+  const g = new CylinderGeometry(r, r, w, radialSegments, 1);
   g.rotateX(Math.PI / 2);
   g.translate(x, r, z);
-  return paint(g, MODEL_PALETTE.tyre);
+  const painted = paint(g, c, Boolean(uvRect));
+  return uvRect ? remapUv(painted, uvRect) : painted;
+}
+
+function hubcap(x: number, y: number, z: number, r: number, facePositiveZ: boolean): BufferGeometry {
+  const g = new CircleGeometry(r, 6);
+  if (!facePositiveZ) g.rotateY(Math.PI);
+  g.translate(x, y, z);
+  return remapUv(paint(g, [0.92, 0.94, 0.96], true), CAR_ATLAS_REGIONS.hubcap);
 }
 
 function merge(parts: BufferGeometry[], name: string): BufferGeometry {
@@ -80,18 +150,38 @@ function merge(parts: BufferGeometry[], name: string): BufferGeometry {
   return g;
 }
 
-/** Turismo compacto, 4,3 × 1,8 × 1,45 m. Carrocería tintable. */
+/** Turismo Astra low-poly texturizado, ~4,32 × 1,80 × 1,39 m, suelo en y=0, ≤200 tris. */
 export function carGeometry(): BufferGeometry {
-  const P = MODEL_PALETTE, L = 4.3, W = 1.8, r = 0.32;
-  return merge([
-    box(L, 0.62, W, 0, r + 0.28, 0, P.tint), // carrocería baja
-    cabin(2.5, 1.7, 0.5, W * 0.92, -0.2, r + 0.84, P.tint), // cabina
-    cabin(2.52, 1.72, 0.36, W * 0.94, -0.2, r + 0.86, P.glass), // franja de vidrios (envuelve la cabina)
-    box(0.05, 0.14, W * 0.7, L / 2 + 0.01, r + 0.42, 0, P.lampFront),
-    box(0.05, 0.14, W * 0.7, -L / 2 - 0.01, r + 0.42, 0, P.lampRear),
-    wheel(1.35, W / 2 - 0.12, r, 0.24), wheel(1.35, -W / 2 + 0.12, r, 0.24),
-    wheel(-1.35, W / 2 - 0.12, r, 0.24), wheel(-1.35, -W / 2 + 0.12, r, 0.24),
-  ], "car");
+  const P = MODEL_PALETTE;
+  const R = CAR_ATLAS_REGIONS;
+  const r = 0.31;
+  const parts: BufferGeometry[] = [
+    box(4.26, 0.56, 1.76, 0, 0.48, 0, P.tint, R.paint), // carrocería baja
+    carCabin(1.48, -0.1, 0.75, [0.82, 0.88, 0.92], R.glass), // invernadero trapezoidal
+    box(1.48, 0.085, 1.52, -0.24, 1.345, 0, P.tint, R.paint), // tapa de techo independiente
+  ];
+  for (const dx of [-1.32, 1.32]) {
+    for (const dz of [-0.78, 0.78]) {
+      parts.push(wheel(dx, dz, r, 0.22, 6, R.tire, [0.78, 0.78, 0.8]));
+      parts.push(hubcap(dx, r, dz + Math.sign(dz) * 0.115, 0.18, dz > 0));
+    }
+  }
+  for (const dz of [-0.58, 0.58]) {
+    parts.push(lampStrip(0.03, 0.13, 0.36, 2.145, 0.52, dz, true, P.lampFront, R.headlight));
+    parts.push(lampStrip(0.03, 0.13, 0.36, -2.145, 0.52, dz, false, [0.95, 0.35, 0.35], R.taillight));
+  }
+  return merge(parts, "car");
+}
+
+/** Quad de sombra de contacto bajo cada vehículo (2 tris, UV [0,1]x[0,1], y=0.04, 5,0 × 2,35 m). */
+export function blobShadowGeometry(): BufferGeometry {
+  const g = new PlaneGeometry(5.0, 2.35);
+  g.rotateX(-Math.PI / 2);
+  const geo = g.index ? g.toNonIndexed() : g;
+  geo.translate(0, 0.04, 0);
+  geo.computeBoundingBox();
+  geo.name = "car-blob-shadow";
+  return geo;
 }
 
 /** Bus urbano rígido, 12 × 2,55 × 3,1 m. Carrocería tintable, banda de ventanas continua. */

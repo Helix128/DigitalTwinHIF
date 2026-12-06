@@ -159,3 +159,52 @@ def test_http_flow(client: TestClient) -> None:
     assert client.get(f"/api/projects/{pid}").json()["notes"] == "n"
     assert client.delete(f"/api/projects/{pid}").status_code == 204
     assert client.get(f"/api/projects/{pid}").status_code == 404
+
+
+# --- tipo de proyecto (paso 1 de docs/decisiones/variables-por-tipo.md) ---------------------------
+
+def _user_project(repo: JsonProjectRepository, **kw: str) -> str:
+    return CreateProjectFromUseCase(repo).execute("demo:costanera_nueva_tajamar", "Mi proyecto", **kw).id
+
+
+def test_tipo_catalogo_deriva_familia_y_persiste(repo: JsonProjectRepository) -> None:
+    pid = _user_project(repo, tipo="mall")
+    p = repo.get(pid)
+    assert (p.tipo, p.base_tipo) == ("mall", "acceso")
+    assert repo.get(pid).base_tipo == "acceso"  # sobrevive a releer del disco
+
+
+def test_tipo_libre_exige_familia(repo: JsonProjectRepository) -> None:
+    with pytest.raises(DomainValidationError):
+        _user_project(repo, tipo="Aeropuerto")
+    p = repo.get(_user_project(repo, tipo="Aeropuerto", base_tipo="barrio"))
+    assert (p.tipo, p.base_tipo) == ("Aeropuerto", "barrio")
+
+
+def test_tipo_rechaza_familia_invalida(repo: JsonProjectRepository) -> None:
+    with pytest.raises(DomainValidationError):
+        _user_project(repo, tipo="mall", base_tipo="rotonda")
+
+
+def test_proyecto_sin_tipo_queda_vacio_y_se_puede_fijar(repo: JsonProjectRepository) -> None:
+    pid = _user_project(repo)
+    assert (repo.get(pid).tipo, repo.get(pid).base_tipo) == ("", "")
+    p = RenameProjectUseCase(repo).execute(pid, tipo="cruce_semaforizado")
+    assert (p.tipo, p.base_tipo) == ("cruce_semaforizado", "cruce")
+
+
+def test_tipo_no_editable_en_demo(repo: JsonProjectRepository) -> None:
+    with pytest.raises(DomainValidationError):
+        RenameProjectUseCase(repo).execute("demo:costanera_nueva_tajamar", tipo="mall")
+
+
+def test_http_tipo_en_alta_resumen_y_patch(client: TestClient) -> None:
+    r = client.post("/api/projects", json={"from_id": "demo:costanera_nueva_tajamar", "name": "X", "tipo": "hospital"})
+    assert r.status_code == 201 and (r.json()["tipo"], r.json()["base_tipo"]) == ("hospital", "acceso")
+    pid = r.json()["id"]
+    listed = {p["id"]: p for p in client.get("/api/projects").json()["projects"]}
+    assert listed[pid]["base_tipo"] == "acceso"
+    r2 = client.patch(f"/api/projects/{pid}", json={"tipo": "ciclovia"})
+    assert r2.status_code == 200 and r2.json()["base_tipo"] == "corredor"
+    assert client.patch(f"/api/projects/{pid}", json={"tipo": "x", "base_tipo": "zzz"}).status_code == 422
+    assert client.post("/api/projects", json={"from_id": "demo:costanera_nueva_tajamar", "name": "Y", "tipo": "Raro"}).status_code == 422

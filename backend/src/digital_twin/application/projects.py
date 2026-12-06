@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 from typing import Callable, Protocol
 
 from digital_twin.domain.errors import DomainValidationError
-from digital_twin.domain.project import DocumentRef, Location, Project, RunSummary, SavedProposal
+from digital_twin.application.intent import base_tipo_of
+from digital_twin.domain.project import BASE_TIPOS, DocumentRef, Location, Project, RunSummary, SavedProposal
 
 
 class ProjectNotFoundError(DomainValidationError):
@@ -93,6 +94,17 @@ class NearestBaseUseCase(_Base):
         }
 
 
+def resolve_tipo(tipo: str | None, base_tipo: str | None) -> tuple[str, str]:
+    """(tipo, familia). La familia explícita manda; si no, sale del catálogo. Sin ninguna, ("", "")."""
+    t = (tipo or "").strip()
+    if base_tipo is not None and base_tipo != "" and base_tipo not in BASE_TIPOS:
+        raise DomainValidationError(f"base_tipo inválido: {base_tipo!r}")
+    base = base_tipo or base_tipo_of(t) or ""
+    if t and not base:
+        raise DomainValidationError("Un tipo fuera del catálogo necesita su familia (base_tipo)")
+    return t[:60], base
+
+
 class CreateProjectFromUseCase(_Base):
     def execute(
         self,
@@ -101,7 +113,10 @@ class CreateProjectFromUseCase(_Base):
         location: Location | None = None,
         mode: str | None = None,
         documents: tuple[DocumentRef, ...] = (),
+        tipo: str | None = None,
+        base_tipo: str | None = None,
     ) -> Project:
+        tipo_c, base_c = resolve_tipo(tipo, base_tipo)
         if from_id is None:
             if location is None:
                 raise DomainValidationError("Indica from_id/template_id o una ubicación")
@@ -124,6 +139,8 @@ class CreateProjectFromUseCase(_Base):
             location=location or src.location,
             mode=mode or src.mode,
             documents=(*src.documents, *documents),
+            tipo=tipo_c or src.tipo,
+            base_tipo=base_c or src.base_tipo,
         )
         self._repo.save(project)
         return project
@@ -157,12 +174,18 @@ class SaveRunUseCase(_Base):
 
 class RenameProjectUseCase(_Base):
     def execute(
-        self, project_id: str, name: str | None = None, notes: str | None = None
+        self, project_id: str, name: str | None = None, notes: str | None = None,
+        tipo: str | None = None, base_tipo: str | None = None,
     ) -> Project:
         project = self._repo.get(project_id)
         now = self._clock()
-        if name is None and notes is None:
+        if name is None and notes is None and tipo is None and base_tipo is None:
             raise DomainValidationError("Nada que actualizar")
+        if tipo is not None or base_tipo is not None:
+            t, b = resolve_tipo(tipo if tipo is not None else project.tipo, base_tipo)
+            if not b:
+                raise DomainValidationError("Indica el tipo o su familia")
+            project = project.with_tipo(t, b, now)
         if name is not None:
             project = project.renamed(name, now)
         if notes is not None:

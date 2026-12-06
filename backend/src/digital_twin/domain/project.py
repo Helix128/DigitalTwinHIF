@@ -15,6 +15,8 @@ ProjectMode = Literal["existente", "planificar"]
 
 PROJECT_KINDS = ("template", "demo", "user")
 PROJECT_MODES = ("existente", "planificar")
+# Familias de proyecto según el mecanismo vial dominante (cruce con semáforo, acceso a un recinto, tramo, barrio).
+BASE_TIPOS = ("cruce", "acceso", "corredor", "barrio")
 PROPOSAL_ORIGINS = ("manual", "ia", "caso", "optimizador")
 
 
@@ -93,8 +95,13 @@ class Project:
     location: Location | None = None
     mode: ProjectMode = "existente"
     assumption_overrides: tuple[AssumptionOverride, ...] = ()
+    # Tipo de proyecto: id del catálogo (o etiqueta libre) y su familia. Vacío = sin tipo declarado.
+    tipo: str = ""
+    base_tipo: str = ""
 
     def __post_init__(self) -> None:
+        if self.base_tipo and self.base_tipo not in BASE_TIPOS:
+            raise DomainValidationError(f"base_tipo inválido: {self.base_tipo!r}")
         if self.mode not in PROJECT_MODES:
             raise DomainValidationError(f"mode inválido: {self.mode!r}")
         if self.kind not in PROJECT_KINDS:
@@ -123,6 +130,12 @@ class Project:
     def with_notes(self, notes: str, now: str) -> Project:
         self._require_editable()
         return replace(self, notes=notes, updated_at=now)
+
+    def with_tipo(self, tipo: str, base_tipo: str, now: str) -> Project:
+        self._require_editable()
+        if base_tipo not in BASE_TIPOS:
+            raise DomainValidationError(f"base_tipo inválido: {base_tipo!r}")
+        return replace(self, tipo=tipo.strip()[:60], base_tipo=base_tipo, updated_at=now)
 
     def with_proposal(self, proposal: SavedProposal, now: str) -> Project:
         self._require_editable()

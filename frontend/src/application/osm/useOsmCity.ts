@@ -2,8 +2,17 @@ import { createContext, createElement, useContext, useEffect, useMemo, useRef, u
 import type { FeatureCollection } from "geojson";
 import type { Network } from "../../domain/types";
 import { featuresFromGeoJson } from "../../domain/osm";
-import type { OsmSource } from "./ports";
-import { CityAccumulator, EMPTY_SCENE, tilesForNetwork, type CityScene } from "./osmCity";
+import type { GeodataSourceId, OsmSource, VectorTileQueryLike } from "./ports";
+import { CityAccumulator, EMPTY_SCENE, type CityScene } from "./osmCity";
+import {
+  IDLE_PROGRESS,
+  OsmCitySession,
+  type OsmPhase,
+  type OsmProgress,
+  type OsmViewport,
+} from "./osmSession";
+
+export type { OsmPhase, OsmProgress, OsmViewport };
 
 const Ctx = createContext<OsmSource | null>(null);
 /** Inyección del puerto OSM: se compone en main.tsx con la implementación de infrastructure. */
@@ -11,59 +20,92 @@ export function OsmProvider({ source, children }: { source: OsmSource | null; ch
   return createElement(Ctx.Provider, { value: source }, children);
 }
 
-export type OsmPhase = "idle" | "loading" | "done" | "partial" | "fallback" | "unavailable";
-export interface OsmProgress {
-  phase: OsmPhase; done: number; failed: number; total: number; cached: number;
-  buildings: number; trees: number; signals: number; message: string;
-}
-const IDLE: OsmProgress = { phase: "idle", done: 0, failed: 0, total: 0, cached: 0, buildings: 0, trees: 0, signals: 0, message: "" };
+export const GEODATA_SOURCE_LABELS: Record<GeodataSourceId, string> = {
+  overpass: "OSM (Overpass)",
+  vector_tiles: "teselas vectoriales",
+  chile_open_data: "datos públicos Chile",
+  case_layer: "capa del caso",
+};
 
-/** Texto de progreso REAL (cifras de lotes recibidos, nada temporizado). */
+/** Texto de progreso REAL (cifras de lotes recibidos y fuentes activas, nada temporizado). */
 export function progressLabel(p: OsmProgress): string {
   if (p.phase === "idle") return "";
-  const counts = `${p.buildings.toLocaleString("es-CL")} edificios · ${p.trees.toLocaleString("es-CL")} árboles`;
-  if (p.phase === "fallback") return `OSM sin red: edificios de la capa del caso (${p.buildings.toLocaleString("es-CL")})`;
+  const roadsTxt = p.vectorRoads && p.vectorRoads > 0 ? ` · ${p.vectorRoads.toLocaleString("es-CL")} vías` : "";
+  const counts = `${p.buildings.toLocaleString("es-CL")} edificios · ${p.trees.toLocaleString("es-CL")} árboles${roadsTxt}`;
+  const active = p.sources ?? [];
+
+  if (p.phase === "fallback") {
+    const nonCase = active.filter((s) => s !== "case_layer");
+    if (nonCase.length > 0) {
+      const names = active.map((s) => GEODATA_SOURCE_LABELS[s] ?? s).join(" + ");
+      return `Respaldo (${names}): ${counts}`;
+    }
+    return `OSM sin red: edificios de la capa del caso (${p.buildings.toLocaleString("es-CL")})`;
+  }
   if (p.phase === "unavailable") return "OSM no disponible: vista 2D";
-  return `OSM: ${p.done}/${p.total} teselas${p.failed ? ` (${p.failed} sin datos)` : ""} · ${counts}${p.cached ? ` · ${p.cached} de caché` : ""}`;
+
+  const extra = active.filter((s) => s !== "overpass").map((s) => GEODATA_SOURCE_LABELS[s] ?? s);
+  const suffix = extra.length > 0 ? ` · + ${extra.join(" + ")}` : "";
+  return `OSM: ${p.done}/${p.total} teselas${p.failed ? ` (${p.failed} sin datos)` : ""} · ${counts}${p.cached ? ` · ${p.cached} de caché` : ""}${suffix}`;
+}
+
+export interface UseOsmCityOptions {
+  network: Network;
+  enabled: boolean;
+  fallbackBuildings?: FeatureCollection | null;
+  viewport?: OsmViewport | null;
+  getVectorMap?: () => VectorTileQueryLike | null | undefined;
 }
 
 /**
- * Descarga OSM en streaming solo si `enabled` (vista 2.5D). Se cancela al cambiar de caso, al desactivar o al desmontar.
- * Si Overpass falla por completo, usa la capa de edificios del backend (`fallbackBuildings`) y lo indica.
+ * Descarga OSM en streaming solo si `enabled` (vista 2.5D).
+ * - Si `viewport` se provee (`zoom >= 13.5`), transmite dinámicamente las teselas faltantes y desaloja
+ *   las teselas fuera de la zona + 1 anillo de histéresis (tope 48 teselas).
+ * - Si `viewport` es nulo/omitido, siembra con `tilesForNetwork(network)`.
+ * - Si Overpass devuelve pocos edificios (< 8) o falla, activa fuentes de respaldo (teselas vectoriales
+ *   y datos públicos de Chile) y, como último respaldo, `fallbackBuildings`.
  */
-export function useOsmCity(opts: { network: Network; enabled: boolean; fallbackBuildings?: FeatureCollection | null }): { scene: CityScene; progress: OsmProgress } {
+export function useOsmCity(opts: UseOsmCityOptions): { scene: CityScene; progress: OsmProgress } {
   const source = useContext(Ctx);
-  const { network, enabled, fallbackBuildings } = opts;
+  const { network, enabled, fallbackBuildings, viewport, getVectorMap } = opts;
+  const vectorMapRef = useRef(getVectorMap);
+  vectorMapRef.current = getVectorMap;
+
   const [scene, setScene] = useState<CityScene>(EMPTY_SCENE);
-  const [progress, setProgress] = useState<OsmProgress>(IDLE);
-  const failedAll = useRef(false);
+  const [progress, setProgress] = useState<OsmProgress>(IDLE_PROGRESS);
+  const sessionRef = useRef<OsmCitySession | null>(null);
 
   useEffect(() => {
-    failedAll.current = false;
-    setScene(EMPTY_SCENE);
-    if (!enabled) { setProgress(IDLE); return; }
-    const tiles = tilesForNetwork(network);
-    if (!source || !tiles.length) { setProgress({ ...IDLE, phase: "unavailable", message: "sin fuente OSM" }); return; }
-    const ac = new AbortController();
-    const acc = new CityAccumulator();
-    setProgress({ ...IDLE, phase: "loading", total: tiles.length });
-    const apply = (done: number, failed: number, total: number, cached: number, final?: boolean) => {
-      const c = acc.counts;
-      setScene(acc.scene());
-      const phase: OsmPhase = !final ? "loading" : failed >= total ? "unavailable" : failed > 0 ? "partial" : "done";
-      setProgress({ phase, done, failed, total, cached, buildings: c.buildings, trees: c.trees, signals: c.signals, message: "" });
+    const session = new OsmCitySession(
+      source,
+      (nextScene, nextProgress) => {
+        setScene(nextScene);
+        setProgress(nextProgress);
+      },
+      () => vectorMapRef.current?.(),
+    );
+    sessionRef.current = session;
+    session.reset(true);
+    if (enabled && viewport == null) {
+      void session.loadStatic(network);
+    }
+    return () => {
+      session.dispose();
+      if (sessionRef.current === session) sessionRef.current = null;
     };
-    source.load(tiles, (b) => { acc.add(b.features); apply(b.done, b.failed, b.total, b.cached); }, ac.signal)
-      .then((r) => { if (ac.signal.aborted) return; failedAll.current = r.failed >= tiles.length; apply(r.done, r.failed, tiles.length, 0, true); })
-      .catch((e: unknown) => {
-        if (ac.signal.aborted) return;
-        failedAll.current = true;
-        setProgress({ ...IDLE, phase: "unavailable", failed: tiles.length, total: tiles.length, message: e instanceof Error ? e.message : String(e) });
-      });
-    return () => ac.abort();
     // `network` por id: una red nueva del mismo caso (tras simular) no reinicia la descarga.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [network.id, enabled, source]);
+
+  const vpKey = viewport
+    ? `${viewport.bbox.map((n) => (Number.isFinite(n) ? n.toFixed(5) : "nan")).join(",")}:${viewport.zoom.toFixed(2)}`
+    : "";
+
+  useEffect(() => {
+    if (!enabled || viewport == null) return;
+    void sessionRef.current?.updateViewport(viewport);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [network.id, enabled, source, vpKey]);
 
   const fallback = useMemo<CityScene | null>(() => {
     if (progress.phase !== "unavailable" || !fallbackBuildings) return null;
@@ -72,6 +114,19 @@ export function useOsmCity(opts: { network: Network; enabled: boolean; fallbackB
     return acc.counts.buildings > 0 ? acc.scene() : null;
   }, [progress.phase, fallbackBuildings]);
 
-  if (fallback) return { scene: fallback, progress: { ...progress, phase: "fallback", buildings: fallback.counts.buildings, trees: 0, signals: 0 } };
+  if (fallback) {
+    return {
+      scene: fallback,
+      progress: {
+        ...progress,
+        phase: "fallback",
+        buildings: fallback.counts.buildings,
+        trees: 0,
+        signals: 0,
+        sources: ["case_layer"],
+        vectorRoads: 0,
+      },
+    };
+  }
   return { scene, progress };
 }

@@ -15,8 +15,8 @@ from typing import Any
 
 from digital_twin.application.documents import TextModelPort
 from digital_twin.domain.errors import DomainValidationError
+from digital_twin.domain.project import BASE_TIPOS
 
-BASE_TIPOS = ("cruce", "acceso", "corredor", "barrio")
 MAX_TEXT = 300
 MIN_TEXT = 3
 
@@ -59,6 +59,12 @@ CATALOG: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("autopista", "Autopista o concesión vial", "corredor", ("autopista", "concesion", "peaje", "ruta")),
 )
 _BY_ID = {c[0]: c for c in CATALOG}
+
+
+def base_tipo_of(tipo_id: str | None) -> str | None:
+    """Familia del tipo de catálogo, o None si el id no es del catálogo."""
+    c = _BY_ID.get((tipo_id or "").strip())
+    return c[2] if c else None
 
 
 def normalize(text: str) -> str:
