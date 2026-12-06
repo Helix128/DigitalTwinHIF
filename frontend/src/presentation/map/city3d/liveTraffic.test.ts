@@ -117,4 +117,37 @@ describe("liveTraffic: createCityLayer buses, semáforos, stats y limpieza", () 
     handle.setMotion?.(true);
     handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
   });
+
+  it("setDetailVisible(false) oculta brakeGlow/sombras y setDetailVisible(true) los restaura", () => {
+    const handle = createCityLayer({ lon: -70.606, lat: -33.418 });
+    handle.setDynamic(
+      {
+        queue: [{ e: 0, n: 0, heading: 0, seed: 1 }],
+        moving: [{ e: 10, n: 5, heading: 0.5, seed: 2 }],
+        buses: [{ e: 30, n: 5, heading: 0.5, seed: 11 }],
+        ext: [],
+      },
+      false,
+    );
+
+    const before = handle.stats();
+    expect(before.shadows).toBe(3);
+    expect(before.brakeGlow).toBe(1);
+    expect(before.drawCalls).toBe(3); // carShadow + car + bus
+
+    handle.setDetailVisible?.(false);
+    const hidden = handle.stats();
+    expect(hidden.shadows).toBe(0);
+    expect(hidden.brakeGlow).toBe(0);
+    expect(hidden.drawCalls).toBe(2); // car + bus (sin carShadow)
+
+    handle.setDetailVisible?.(true);
+    const restored = handle.stats();
+    expect(restored.shadows).toBe(3);
+    expect(restored.brakeGlow).toBe(1);
+    expect(restored.drawCalls).toBe(3);
+    expect(restored.triangles).toBe(before.triangles);
+
+    handle.layer.onRemove?.({} as MlMap, {} as WebGL2RenderingContext);
+  });
 });
