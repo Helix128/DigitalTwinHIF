@@ -1,4 +1,3 @@
-import type { ComparisonResult } from "../../domain/types";
 export type { MapFrame } from "./flow/model";
 
 /** Fallback offline (sin teselas): fondo Grafito D5; los tramos y capas propias se dibujan igual. */
@@ -11,7 +10,4 @@ export const LOCAL_STYLE = {
 export const REMOTE_STYLE: string =
   import.meta.env.VITE_MAPLIBRE_STYLE_URL || "https://tiles.openfreemap.org/styles/positron";
 
-export function spilloverLinkIds(c: ComparisonResult | null): Set<string> {
-  return new Set(c ? c.spillover_alerts.map((a) => a.link_id) : []);
-}
 // Los GeoJSON por instante los construye FlowModel (./flow/model.ts): interpolación, filas y partículas.

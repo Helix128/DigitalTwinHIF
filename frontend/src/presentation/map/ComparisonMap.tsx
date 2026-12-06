@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import type { ComparisonResult, Network } from "../../domain/types";
-import { spilloverLinkIds } from "./mapData";
-import { FlowModel } from "./flow/model";
+import { FlowModel, type HorizonAlerts } from "./flow/model";
+import type { MapFrame } from "./mapData";
+import { pointAt } from "../../application/timeline/events";
 import { useFlowPlayback } from "./flow/useFlowPlayback";
-import { FlowPlayer } from "./flow/FlowPlayer";
+import { FlowPlayer, LinkPicker, LinkSheetView } from "./flow/FlowPlayer";
 import { buildRedCoverageGeoJson, readyLayer, RED_COVERAGE_RADIUS_M, type ContextLayers, type ContextLayerState, type StopCard } from "../../application/contextLayers";
 import type { LayerMetadata } from "../../domain/types";
 import { cleanSource, host } from "../../application/labels";
@@ -27,6 +28,11 @@ interface Props {
   footer?: ReactNode;
   /** Controles de paneles laterales (solo desktop) inyectados en la barra del mapa. */
   panelControls?: ReactNode;
+  /** Tramo seleccionado (controlado). Si se omite, el estado es interno. Resalta el tramo en ambos mapas y abre su ficha del instante. */
+  selectedLinkId?: string | null;
+  onSelectLink?: (id: string | null) => void;
+  /** Se invoca al cambiar la muestra vigente del reloj (no a cada cuadro): `tS` = reloj (s), `horizonS` = horizonte de la corrida (s). */
+  onClockChange?: (tS: number, horizonS: number) => void;
 }
 
 export function ComparisonMap(props: Props) {
@@ -55,13 +61,36 @@ export function ComparisonMap(props: Props) {
   const hasTl = baseModel.hasTimeline;
   const gridRef = useRef<HTMLDivElement>(null);
   const playback = useFlowPlayback(baseModel.duration, comparison, gridRef);
-  const alertIds = useMemo(() => spilloverLinkIds(comparison), [comparison]);
+  // Alertas de horizonte (máximos de la corrida): se dibujan aparte del estado del instante, en ambos mapas.
+  const alerts = useMemo<HorizonAlerts>(() => new Map((comparison?.spillover_alerts ?? []).map((a) => [a.link_id, a])), [comparison]);
+  const [eventSel, setEventSel] = useState<string | null>(null);
+  const [linkSel, setLinkSel] = useState<string | null>(null);
+  const selectedLink = props.selectedLinkId !== undefined ? props.selectedLinkId : linkSel;
+  const selectLink = (id: string | null) => { setLinkSel(id); props.onSelectLink?.(id); };
+  const link = selectedLink ? network.links.find((l) => l.id === selectedLink) : undefined;
 
   // Mismo t en ambos mapas (misma demanda ⇒ mismos instantes de timeline).
-  const noAlerts = useMemo(() => new Set<string>(), []);
   const particles = hasTl && !playback.reducedMotion;
-  const baseFrame = useMemo(() => baseModel.frame(playback.t, noAlerts, particles), [baseModel, playback.t, noAlerts, particles]);
-  const propFrame = useMemo(() => propModel.frame(playback.t, alertIds, particles), [propModel, playback.t, alertIds, particles]);
+  const hideBase = mode === "toggle" && show !== "base";
+  const hideProp = mode === "toggle" && show !== "proposal";
+  // El mapa oculto (modo Alternar) no recalcula ni empuja geometrías: conserva su último cuadro.
+  const lastFrames = useRef<{ base?: MapFrame; proposal?: MapFrame }>({});
+  const frameFor = (key: "base" | "proposal", model: FlowModel, hidden: boolean): MapFrame => {
+    const prev = lastFrames.current[key];
+    if (hidden && prev) return prev;
+    return (lastFrames.current[key] = model.frame(playback.t, alerts, particles));
+  };
+  const baseFrame = frameFor("base", baseModel, hideBase);
+  const propFrame = frameFor("proposal", propModel, hideProp);
+
+  // Notifica solo cuando cambia la muestra vigente (las métricas del instante son de muestra, no de cuadro).
+  const clockCb = useRef(props.onClockChange);
+  clockCb.current = props.onClockChange;
+  const sampleT = comparison ? pointAt(comparison.base.timeline, playback.t)?.time_s : undefined;
+  const horizonS = comparison?.base.horizon_s ?? 0;
+  useEffect(() => { if (sampleT !== undefined) clockCb.current?.(playback.t, horizonS); },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sampleT, horizonS, comparison]);
 
   const sync = (from: "base" | "proposal") => (m: MlMap) => {
     if (syncing.current) return;
@@ -86,11 +115,9 @@ export function ComparisonMap(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [mode, show]);
 
-  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson: effectiveRedCoverageGeoJson, contextVisible: ctxVisible, highlightId, onHoverLink };
+  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson: effectiveRedCoverageGeoJson, contextVisible: ctxVisible, highlightId: highlightId ?? selectedLink ?? null, onHoverLink, onSelectLink: (id: string) => selectLink(id === selectedLink ? null : id) };
   const visibleSources = CONTEXT_LAYERS.filter(({ key }) => ctxData[key] && ctxVisible[key])
     .map(({ key, label }) => ({ key, label, st: layerStatus?.[key] }));
-  const hideBase = mode === "toggle" && show !== "base";
-  const hideProp = mode === "toggle" && show !== "proposal";
   const mapCell = "min-h-0 min-w-0";
 
   return (
@@ -132,7 +159,15 @@ export function ComparisonMap(props: Props) {
 
       {/* Reproductor inferior del escenario; sincronizado a ambos mapas. */}
       <div className="shrink-0 border-t border-line px-3 py-2">
-        <FlowPlayer comparison={comparison} network={network} playback={playback} status={!comparison ? "idle" : hasTl ? "ready" : "static"} />
+        <FlowPlayer comparison={comparison} network={network} playback={playback} status={!comparison ? "idle" : hasTl ? "ready" : "static"}
+          selectedEventId={eventSel} onSelectEvent={setEventSel} />
+        {comparison && hasTl && (
+          <div className="mt-2 space-y-2 border-t border-line pt-2">
+            <LinkPicker network={network} value={selectedLink ?? null} onChange={selectLink} />
+            {link ? <LinkSheetView comparison={comparison} link={link} t={playback.t} />
+              : <p className="min-h-[7rem] text-[0.8125rem] text-ink-subtle">Elige un tramo (o haz clic en el mapa) para ver su estado en el instante del reloj, su alerta de horizonte y sus máximos.</p>}
+          </div>
+        )}
       </div>
 
       <div className="shrink-0 space-y-1.5 border-t border-line px-3 py-2">
@@ -213,7 +248,7 @@ function StopCardView({ card, meta }: { card: StopCard; meta: LayerMetadata }) {
       </span>
       <span className="flex flex-wrap gap-1" aria-label={`${card.routes.length} recorridos`}>
         {card.routes.map((r) => (
-          <span key={r.code} title={r.longName ?? undefined} className="label rounded-[3px] border border-line-strong bg-surface-elevated px-1.5 text-ink">{r.code}</span>
+          <span key={r.code} title={r.longName ?? undefined} className="label rounded-control border border-line-strong bg-surface-elevated px-1.5 text-ink">{r.code}</span>
         ))}
       </span>
       {card.nearby && (
@@ -270,7 +305,11 @@ function MapLegend() {
           </div>
           <div className="flex items-center gap-2">
             <Swatch className="legend-pulse h-2.5 w-7 rounded-full bg-negative/75 blur-[1px]" />
-            <span>Derrame (fila se devuelve)</span>
+            <span>Derrame en este instante (fila se devuelve)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="h-2.5 w-7 rounded-full border-2 border-dashed border-ink" />
+            <span>Alerta en el horizonte (máximos de la corrida, no es el instante)</span>
           </div>
           <div className="flex items-center gap-2">
             <Swatch className="h-3 w-3 rounded-full border-[1.5px] border-[#7e22ce] bg-[#a855f7]/50" />

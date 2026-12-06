@@ -5,6 +5,7 @@
 import type {
   CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, EvidenceRecord, ProposalPatch, SimulationRunResult,
 } from "../domain/types";
+import { assessAll, type IntegrityIssue } from "../domain/comparisonIntegrity";
 import { fmt } from "./labels";
 import { CONTEXT_LAYER_KEYS, CONTEXT_LAYER_LABEL, type ContextLayers } from "./contextLayers";
 
@@ -28,6 +29,23 @@ type Block =
   | { k: "p"; text: string; tone?: "alert" | "ok" | "note" }
   | { k: "list"; items: string[] }
   | { k: "table"; head: Cell[]; rows: Cell[][] };
+
+export type ExportState =
+  | { allowed: true }
+  | { allowed: false; reason: string; issues: IntegrityIssue[] };
+
+/** Única puerta de exportación: sin comparación íntegra (misma demanda y balance) no hay informe, veredicto ni deltas. */
+export function exportState(detail: CaseDetail | null, comparisons: ComparisonResult[]): ExportState {
+  if (!detail) return { allowed: false, reason: "Elige un caso o proyecto para poder exportar el informe.", issues: [] };
+  if (comparisons.length === 0) return { allowed: false, reason: "Ejecuta una simulación para poder exportar el informe.", issues: [] };
+  const foreign = comparisons.filter((c) => c.case_id !== detail.id);
+  if (foreign.length) return { allowed: false, reason: "Los resultados mostrados son de otro caso: vuelve a simular este caso para exportar.", issues: [] };
+  const integrity = assessAll(comparisons);
+  if (!integrity.valid) {
+    return { allowed: false, reason: `La comparación no es válida, así que no se puede exportar: ${integrity.issues[0]?.message ?? "revisa los datos"}${integrity.issues.length > 1 ? ` (y ${integrity.issues.length - 1} problema(s) más)` : ""} Vuelve a simular.`, issues: integrity.issues };
+  }
+  return { allowed: true };
+}
 
 const num = (n: number, d = 1) => (Number.isFinite(n) ? fmt(n, d) : "n/d");
 const sign = (n: number, d = 1) => (Number.isFinite(n) ? `${n > 0 ? "+" : ""}${fmt(n, d)}` : "n/d");
@@ -54,9 +72,11 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
   const b: Block[] = [];
   // Red de seguridad: nunca mezclar resultados de otro caso en el brief.
   const foreign = i.comparisons.filter((c) => c.case_id !== d.id);
-  const comparisons = foreign.length ? [] : i.comparisons;
+  const gate = exportState(d, i.comparisons);
+  // Defensa en profundidad: con integridad inválida no se muestran KPIs, deltas, alertas ni recomendación.
+  const comparisons = foreign.length || !gate.allowed ? [] : i.comparisons;
   const patch = i.usedPatch ?? d.default_proposal;
-  b.push({ k: "h", level: 1, text: `Executive Brief · ${d.name}` });
+  b.push({ k: "h", level: 1, text: `Informe de la simulación · ${d.name}` });
   b.push({ k: "list", items: [
     `Caso: ${d.id} (${d.scenario_role})`,
     `Generado: ${i.generatedAt.toISOString()} desde Remus, impulsado por Karp (estado actual de la sesión)`,
@@ -65,7 +85,7 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
   b.push({ k: "p", text: d.summary });
   const statuses = [...new Set(d.demand_profiles.map((p) => p.data_status))].join("/") || "no informado";
   b.push({ k: "p", tone: "note", text:
-    `Las cifras de simulación son proyecciones de un modelo (demanda: ${statuses}), no resultados observados. ` +
+    `Las cifras de simulación son estimadas (salida de un modelo; demanda: ${statuses}), no resultados observados. ` +
     "La propuesta es un escenario en evaluación, no una medida aprobada." });
   if (foreign.length) b.push({ k: "p", tone: "alert", text:
     `⚠ Se descartaron resultados de simulación de otro caso (${[...new Set(foreign.map((c) => c.case_id))].join(", ")}): vuelve a simular este caso.` });
@@ -73,7 +93,10 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
   // 1. KPIs
   b.push({ k: "h", level: 2, text: "1. KPIs Base vs Propuesta" });
   if (comparisons.length === 0) {
-    b.push({ k: "p", tone: "alert", text: "Sin simulación ejecutada en esta sesión: no hay KPIs que informar." });
+    b.push({ k: "p", tone: "alert", text: !gate.allowed && i.comparisons.length > 0
+      ? `Comparación no válida: no se informan KPIs, deltas ni recomendación. ${gate.reason}`
+      : "Sin simulación ejecutada en esta sesión: no hay KPIs que informar." });
+    if (!gate.allowed) for (const x of gate.issues) b.push({ k: "p", tone: "alert", text: x.message });
   } else {
     const c = comparisons[Math.min(i.selected, comparisons.length - 1)];
     const prof = d.demand_profiles.find((p) => p.label === c.demand_label);
@@ -99,7 +122,7 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
     b.push({ k: "list", items: [`Base: ${balanceText(c.base)}`, `Propuesta: ${balanceText(c.proposal)}`] });
     if (!balance(c.base).ok || !balance(c.proposal).ok) b.push({ k: "p", tone: "alert", text: "⚠ El balance no cuadra: los resultados no son comparables hasta resolverlo." });
 
-    b.push({ k: "h", level: 3, text: "Cola máxima por acceso (veh · supuesto)" });
+    b.push({ k: "h", level: 3, text: "Cola máxima por acceso (veh · estimado)" });
     const prop = new Map(c.proposal.link_metrics.map((m) => [m.link_id, m]));
     const al = new Map(c.spillover_alerts.map((a) => [a.link_id, a]));
     b.push({ k: "table", head: ["Acceso", "Base red/cap.", "Base externa", "Prop. red/cap.", "Prop. externa", "Estado"],

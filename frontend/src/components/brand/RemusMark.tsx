@@ -52,7 +52,7 @@ export function RemusLockup({ height = 26, tone = "dark" as Tone }) {
       <RemusMark size={height} tone={tone} />
       <span
         style={{
-          fontFamily: '"Outfit", system-ui, sans-serif',
+          fontFamily: "var(--font-display)",
           fontWeight: 700,
           fontSize: height * 0.86,
           lineHeight: 0.76,
