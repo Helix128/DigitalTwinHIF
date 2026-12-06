@@ -153,3 +153,123 @@ def test_assumptions_traen_variable_id(client: TestClient) -> None:
     items = client.get(f"/api/projects/{pid}/assumptions").json()["assumptions"]
     assert items and all(i["variable_id"] for i in items)
     json.dumps(items)
+
+
+# --- razonamiento con herramientas (paso 5) -----------------------------------------------------------
+
+from digital_twin.application.bounded_agent import AssistantTurn, ToolCall  # noqa: E402
+from digital_twin.application.variable_selection import (  # noqa: E402
+    ReasonedSelectVariablesUseCase,
+    needs_reasoning,
+    selection_errors,
+)
+from dataclasses import replace  # noqa: E402
+from digital_twin.domain.project import DocumentRef  # noqa: E402
+
+OFICIAL = "https://www.mop.gob.cl/estudio-accesos.pdf"
+
+
+class ToolModel:
+    model_name = "fake-tools"
+
+    def __init__(self, turns: list[AssistantTurn]) -> None:
+        self.turns, self.calls, self.tools_offered = turns, 0, []
+
+    async def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> AssistantTurn:
+        self.tools_offered.append([t["function"]["name"] for t in tools] if tools else None)
+        self.calls += 1
+        return self.turns[min(self.calls - 1, len(self.turns) - 1)]
+
+
+class FakeToolbox:
+    def __init__(self, urls: tuple[str, ...] = (OFICIAL,)) -> None:
+        self.urls, self.ran = urls, []
+
+    async def run(self, call: ToolCall, budget: Any, state: Any) -> str:
+        self.ran.append(call.name)
+        state.seen_urls |= set(self.urls)
+        return json.dumps({"organismos": [{"id": "mop"}]})
+
+
+def _agent(model: ToolModel, tb: FakeToolbox | None = None) -> ReasonedSelectVariablesUseCase:
+    return ReasonedSelectVariablesUseCase(model, tb or FakeToolbox(), "sys", timeout_s=60.0)
+
+
+def _final(*items: dict[str, Any]) -> AssistantTurn:
+    return AssistantTurn(json.dumps({"variables": list(items)}))
+
+
+def test_enrutador_solo_razona_con_tipo_fuera_de_catalogo_o_documentos(project, case) -> None:  # type: ignore[no-untyped-def]
+    assert not needs_reasoning(project)  # mall del catálogo, sin documentos
+    assert needs_reasoning(replace(project, tipo="Aeropuerto", base_tipo="barrio"))
+    doc = DocumentRef("Estudio", OFICIAL, "organismo", "2026-01-01")
+    assert needs_reasoning(replace(project, documents=(doc,)))
+    assert not needs_reasoning(replace(project, tipo="", base_tipo=""))
+
+
+def test_agente_consulta_cita_solo_urls_vistas_y_revisa_una_vez(project, case) -> None:  # type: ignore[no-untyped-def]
+    project = replace(project, tipo="Aeropuerto", base_tipo="barrio")
+    model = ToolModel([
+        AssistantTurn("", (ToolCall("c1", "list_organismos", {"tema": "aeropuerto"}),)),
+        _final({"id": "link.service_rate", "activar": True, "motivo": "Control de acceso.", "citas": [OFICIAL, "https://inventada.cl/x"]},
+               {"id": "demand.flow", "activar": True, "motivo": "Punta."},
+               {"id": "no.existe", "activar": True, "motivo": "x"}),
+        _final({"id": "link.service_rate", "activar": True, "motivo": "Control de acceso.", "citas": [OFICIAL, "https://inventada.cl/x"]},
+               {"id": "demand.flow", "activar": True, "motivo": "Punta."}),
+    ])
+    tb = FakeToolbox()
+    out = asyncio.run(_agent(model, tb).execute(project, case))
+    assert out is not None and out.used_model and out.reasoning["reviews"] == 1 and out.reasoning["tool_calls"] == 1
+    by = {a.id: a for a in out.selection.active}
+    assert by["link.service_rate"].citas == (f"url:{OFICIAL}",)  # la inventada se descarta
+    assert by["demand.flow"].citas == ()
+    assert tb.ran == ["list_organismos"] and "env.noise" not in by
+
+
+def test_agente_solo_ofrece_herramientas_de_lectura_acotadas(project, case) -> None:  # type: ignore[no-untyped-def]
+    model = ToolModel([_final({"id": "link.service_rate", "activar": True, "motivo": "m"}, {"id": "demand.flow", "activar": True})])
+    asyncio.run(_agent(model).execute(replace(project, tipo="Puerto", base_tipo="acceso"), case))
+    assert set(model.tools_offered[0] or []) == {"croma_call", "list_organismos"}
+
+
+def test_agente_que_no_para_nunca_devuelve_none_sin_colgarse(project, case) -> None:  # type: ignore[no-untyped-def]
+    forever = ToolModel([AssistantTurn("", (ToolCall("c", "list_organismos", {"tema": "x"}),))])
+    tb = FakeToolbox(urls=())  # nunca trae nada nuevo
+    out = asyncio.run(_agent(forever, tb).execute(replace(project, tipo="Puerto", base_tipo="acceso"), case))
+    assert out is None and forever.calls <= 6 and len(tb.ran) <= 1
+
+
+def test_herramienta_fuera_de_la_lista_blanca_no_se_ejecuta(project, case) -> None:  # type: ignore[no-untyped-def]
+    model = ToolModel([
+        AssistantTurn("", (ToolCall("c1", "fetch_document", {"url": "https://x.cl/a.pdf"}),)),
+        _final({"id": "link.service_rate", "activar": True, "motivo": "m"}, {"id": "demand.flow", "activar": True}),
+    ])
+    tb = FakeToolbox()
+    out = asyncio.run(_agent(model, tb).execute(replace(project, tipo="Puerto", base_tipo="acceso"), case))
+    assert out is not None and tb.ran == []
+
+
+def test_errores_de_autorrevision_nombran_el_problema(case) -> None:  # type: ignore[no-untyped-def]
+    cands = candidates("acceso", "mall", case)
+    errs = selection_errors({"variables": [{"id": "x", "activar": True}]}, cands)
+    assert any("no existen" in e for e in errs) and any("faltan" in e for e in errs) and any("palanca" in e for e in errs)
+    assert selection_errors({}, cands) == ["falta la lista `variables`"]
+
+
+def test_http_usa_el_razonamiento_si_responde_y_cae_a_la_seleccion_simple_si_no(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from digital_twin.interfaces.http import routes_variables as rv
+
+    simple = FakeModel({"variables": [{"id": "link.service_rate", "activar": True, "motivo": "Barrera."},
+                                      {"id": "demand.flow", "activar": True}]})
+    monkeypatch.setattr(routes_documents, "get_text_model", lambda: simple)
+
+    async def no_reasoning(project, case):  # type: ignore[no-untyped-def]
+        return None
+
+    monkeypatch.setattr(rv, "_reasoned", no_reasoning)
+    pid = _new(client, tipo="Aeropuerto", base_tipo="barrio")
+    r = client.post(f"/api/projects/{pid}/variables/select")
+    assert r.status_code == 200 and r.json()["pipeline"]["source"] == "inkling" and r.json()["pipeline"]["razonamiento"] is None
+    assert simple.calls == 1

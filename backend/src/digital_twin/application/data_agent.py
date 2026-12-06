@@ -18,6 +18,9 @@ from datetime import datetime, timezone
 from typing import Any, Protocol
 from urllib.parse import urlparse
 
+from digital_twin.application.bounded_agent import (
+    AgentLimits, AssistantTurn, BoundedAgent, ChatModelPort, ToolCall, ToolResult,
+)
 from digital_twin.application.documents import (
     FetchDocumentUseCase,
     ReadDocumentUseCase,
@@ -43,6 +46,7 @@ CROMA_FREE_HOURLY_RESEARCH = 9
 CROMA_PAID_DAILY_DEFAULT = 300  # tope de seguridad por endpoint en 24 h (0 = sin tope)
 CROMA_TTL_S = 7 * 24 * 3600
 MAX_TOOL_CALLS_PER_TURN = 4
+NO_PROGRESS_TURNS = 3
 MAX_TOOL_RESULT_CHARS = 6000
 MAX_ITEMS = 30
 EXTRACT_CHARS = 400
@@ -76,23 +80,7 @@ class ToolError(DomainError):
 
 # --- puertos ----------------------------------------------------------------------------------
 
-@dataclass(frozen=True)
-class ToolCall:
-    id: str
-    name: str
-    arguments: dict[str, Any]
-
-
-@dataclass(frozen=True)
-class AssistantTurn:
-    content: str = ""
-    tool_calls: tuple[ToolCall, ...] = ()
-
-
-class ToolChatModelPort(Protocol):
-    model_name: str
-
-    async def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> AssistantTurn: ...
+ToolChatModelPort = ChatModelPort
 
 
 @dataclass(frozen=True)
@@ -656,49 +644,26 @@ class GatherEvidenceUseCase:
             {"role": "system", "content": self._prompts.get("data_agent")},
             {"role": "user", "content": json.dumps(ctx, ensure_ascii=False)},
         ]
-        schemas = tool_schemas()
-        final: dict[str, Any] | None = None
-        nudged = False
-        while budget.steps_left > 0 and budget.remaining_s() > 0:
-            force_final = budget.steps_left <= 1 or budget.remaining_s() < FINALIZE_MARGIN_S
-            budget.take_step()
-            try:
-                turn = await asyncio.wait_for(
-                    self._model.chat(messages, None if force_final else schemas), budget.remaining_s()
-                )
-            except asyncio.TimeoutError:
-                warnings.append("Tiempo total agotado (90 s) esperando al modelo.")
-                break
-            except DomainError as exc:
-                warnings.append(f"Modelo no disponible: {redact(str(exc))}")
-                break
-            if not turn.tool_calls or force_final:
-                parsed = parse_final_json(turn.content)
-                if parsed is not None and "items" in parsed:
-                    final = parsed
-                    break
-                if not nudged and budget.steps_left > 0:
-                    nudged = True
-                    messages.append({"role": "assistant", "content": turn.content or ""})
-                    messages.append({"role": "user", "content": "Entrega ahora SOLO el JSON final con items, no_encontrado y resumen."})
-                    continue
-                warnings.append("La IA no entregó un informe estructurado válido.")
-                break
-            messages.append({
-                "role": "assistant", "content": turn.content or None,
-                "tool_calls": [{"id": c.id, "type": "function",
-                                "function": {"name": c.name, "arguments": json.dumps(c.arguments, ensure_ascii=False)}}
-                               for c in turn.tool_calls],
-            })
-            for i, call in enumerate(turn.tool_calls):
-                if i >= MAX_TOOL_CALLS_PER_TURN:
-                    body = json.dumps({"error": f"Máximo {MAX_TOOL_CALLS_PER_TURN} herramientas por turno."})
-                else:
-                    body = await self._tools.run(call, budget, state)
-                messages.append({"role": "tool", "tool_call_id": call.id, "content": body})
-        else:
-            if final is None:
-                warnings.append("Presupuesto de pasos o tiempo agotado antes del informe final.")
+        async def run_tool(call: ToolCall) -> ToolResult:
+            before = (len(state.seen_urls), len(state.docs))
+            body = await self._tools.run(call, budget, state)
+            return ToolResult(body, progress=(len(state.seen_urls), len(state.docs)) != before)
+
+        def parse(text: str) -> dict[str, Any] | None:
+            parsed = parse_final_json(text)
+            return parsed if parsed is not None and "items" in parsed else None
+
+        agent = BoundedAgent(self._model, AgentLimits(
+            max_tool_calls_per_turn=MAX_TOOL_CALLS_PER_TURN, finalize_margin_s=FINALIZE_MARGIN_S,
+            max_no_progress_turns=NO_PROGRESS_TURNS, max_reviews=0,
+        ))
+        outcome = await agent.run(
+            messages=messages, schemas=tool_schemas(), budget=budget, run_tool=run_tool, parse_final=parse,
+            timeout_label="Tiempo total agotado (90 s) esperando al modelo.",
+            nudge="Entrega ahora SOLO el JSON final con items, no_encontrado y resumen.",
+        )
+        warnings.extend(outcome.warnings)
+        final = outcome.final
         items: list[EvidenceItem] = []
         no_enc: list[str] = []
         resumen = ""

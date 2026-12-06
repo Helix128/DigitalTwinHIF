@@ -167,7 +167,7 @@ export interface AssumptionSpec {
 /** Variable del registro por familia de proyecto; las de nivel B se muestran como «no simulado». */
 export interface VariableItem {
   id: string; label: string; role: "palanca" | "calibracion"; mechanism: string; unit: string; level: "A" | "B";
-  note: string; proposable?: boolean; applicable: boolean; active: boolean; reason: string;
+  note: string; proposable?: boolean; applicable: boolean; active: boolean; reason: string; citas?: string[];
 }
 export interface VariablesPayload {
   project_id: string; tipo: string; family: BaseTipo; items: VariableItem[];

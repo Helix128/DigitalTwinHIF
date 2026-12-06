@@ -9,9 +9,11 @@ from pydantic import BaseModel, Field
 
 from digital_twin.application.projects import GetProjectUseCase, ProjectNotFoundError
 from digital_twin.application.variable_selection import (
+    ReasonedSelectVariablesUseCase,
     SaveVariableSelectionUseCase,
     SelectVariablesUseCase,
     effective_family,
+    needs_reasoning,
     panel_items,
 )
 from digital_twin.domain.errors import CaseNotFoundError, DomainValidationError
@@ -70,8 +72,10 @@ async def select_variables(project_id: str) -> dict:
         project, case = _load(project_id)
         if not project.editable:
             raise DomainValidationError(f"Proyecto '{project_id}' es de solo lectura; duplícalo para editar")
-        text = routes_documents.get_text_model()
-        outcome = await SelectVariablesUseCase(text, default_library().get("select_variables")).execute(project, case)
+        outcome = await _reasoned(project, case)
+        if outcome is None:  # sin razonamiento o sin resultado válido: selección simple con JSON
+            text = routes_documents.get_text_model()
+            outcome = await SelectVariablesUseCase(text, default_library().get("select_variables")).execute(project, case)
         saved = SaveVariableSelectionUseCase(dependencies.get_project_repository(), _clock).save(project_id, outcome.selection)
     except (CaseNotFoundError, DomainValidationError) as exc:
         raise _http(exc) from exc
@@ -79,8 +83,26 @@ async def select_variables(project_id: str) -> dict:
     out["pipeline"] = {
         "source": "inkling" if outcome.used_model else "heuristica", "model": outcome.selection.model or None,
         "descartadas": outcome.dropped, "motivo_respaldo": outcome.reason or None,
+        "razonamiento": outcome.reasoning,
     }
     return out
+
+
+async def _reasoned(project: Project, case: Any):  # type: ignore[no-untyped-def]
+    """Razonamiento con herramientas solo si el enrutador lo pide y hay modelo con herramientas; cualquier falla devuelve None."""
+    if not needs_reasoning(project):
+        return None
+    model = routes_documents.get_draft_tool_model()
+    if model is None:
+        return None
+    try:
+        from digital_twin.interfaces.http.routes_evidence import build_toolbox
+
+        return await ReasonedSelectVariablesUseCase(
+            model, build_toolbox(), default_library().get("select_variables_agent"),
+        ).execute(project, case)
+    except Exception:  # noqa: BLE001 - el razonamiento es un extra: nunca debe impedir la selección
+        return None
 
 
 @router.put("")

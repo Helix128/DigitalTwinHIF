@@ -8,7 +8,7 @@ Estado: **en implementación** (rama `diego`).
 | 2. Registro (`domain/variables.py`), compuerta de admisión y de regresión | Hecho |
 | 3. Selector Inkling con heurística de respaldo (`application/variable_selection.py`, `/api/projects/{id}/variables`) | Hecho |
 | 4. Mecanismos de motor M4 a M7 | Hecho (M7 solo como supuesto de entrada) |
-| 5. Ejecutor acotado con razonamiento y herramientas | Pendiente |
+| 5. Ejecutor acotado con razonamiento y herramientas (`application/bounded_agent.py`) | Hecho |
 | 6. Candidatos del optimizador sin semáforo | Pendiente |
 
 ## Problema
@@ -181,3 +181,21 @@ No se implementó como palanca. Dos razones del código: `DemandSet.fingerprint(
 ### Qué puede cambiar hoy una propuesta (`proposable`)
 
 Verdes, desfases, pistas y capacidad de servicio del tramo (vía `LaneOverride` con la misma cantidad de pistas). El resto de las variables simuladas se ajusta como supuesto del caso y afecta por igual a Base y Propuesta.
+
+## Razonamiento acotado (paso 5)
+
+`application/bounded_agent.py` es el bucle reutilizable. `data_agent.py` ya lo usa (sus 27 tests siguen verdes) y la selección de variables también. Límites que aplica:
+
+| Límite | Valor en la selección de variables |
+|---|---|
+| Pasos y tiempo total | 6 pasos y 45 s (presupuesto compartido con las herramientas) |
+| Herramientas por turno / por corrida | 2 / 6 |
+| Llamadas repetidas (herramienta + hash de argumentos) | Rechazadas sin ejecutarse |
+| Falta de progreso | Tras 2 turnos sin URLs ni documentos nuevos se fuerza el cierre sin herramientas |
+| Autorrevisión | Una sola, con la lista de errores de validación (ids inexistentes, ids sin responder, sin palanca) |
+| Herramientas ofrecidas | Solo `croma_call` y `list_organismos`; cualquier otra se rechaza |
+| Cupo de Croma | El de `CromaGateway` (caché, tope diario y por hora) más 2 llamadas por endpoint |
+
+Un enrutador (`needs_reasoning`) decide cuándo se razona: tipo fuera del catálogo o proyecto con documentos. Un tipo del catálogo, o sin tipo, usa la selección simple con JSON, sin gastar herramientas. Si el agente no entrega una selección válida, se cae a la selección simple y luego a la heurística. Las citas solo se conservan si la URL apareció en un resultado de herramienta de esa corrida. `tests/test_bounded_agent.py` incluye un modelo falso que pide herramientas sin parar y demuestra que el bucle termina.
+
+`data_agent` conserva sus propios topes (12 pasos, 90 s, 3 llamadas por endpoint de Croma) y ahora también rechaza repeticiones y se corta tras 3 turnos sin progreso.
