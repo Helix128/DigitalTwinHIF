@@ -38,6 +38,7 @@ from digital_twin.interfaces.http.dependencies import (
 from digital_twin.interfaces.http.routes_areas import router as areas_router
 from digital_twin.interfaces.http.routes_options import router as options_router
 from digital_twin.interfaces.http.routes_projects import router as projects_router
+from digital_twin.interfaces.http.routes_variables import router as variables_router
 from digital_twin.interfaces.http.schemas import (
     CompareRequestDTO,
     CromaEnrichRequestDTO,
@@ -109,6 +110,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(projects_router)
+    app.include_router(variables_router)
     app.include_router(areas_router)
     app.include_router(options_router)
     from digital_twin.interfaces.http.routes_admin import router as admin_router

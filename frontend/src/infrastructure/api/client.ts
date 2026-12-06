@@ -1,5 +1,5 @@
 import type {
-  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, BaseTipo, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, HitEnrichment, PublicDocumentPreview, PublicProjectHit, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
+  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, BaseTipo, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, HitEnrichment, PublicDocumentPreview, PublicProjectHit, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument, VariablesPayload,
 } from "../../domain/types";
 
 import { NETWORK_ERROR_MESSAGE, mapHttpError } from "./errorMessages";
@@ -56,6 +56,9 @@ export const api = {
     request<{ assumptions?: AssumptionSpec[]; params?: AssumptionSpec[]; items?: AssumptionSpec[] } | AssumptionSpec[]>(
       `/api/projects/${encodeURIComponent(projectId)}/assumptions`,
     ).then((r) => (Array.isArray(r) ? r : r.assumptions ?? r.params ?? r.items ?? [])),
+  getVariables: (projectId: string) => request<VariablesPayload>(`/api/projects/${encodeURIComponent(projectId)}/variables`),
+  selectVariables: (projectId: string) => request<VariablesPayload>(`/api/projects/${encodeURIComponent(projectId)}/variables/select`, { method: "POST" }),
+  setVariables: (projectId: string, active: string[]) => request<VariablesPayload>(`/api/projects/${encodeURIComponent(projectId)}/variables`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active }) }),
   chileGeo: () => request<GeoJSON.Geometry | GeoJSON.Feature | GeoJSON.FeatureCollection>("/api/geo/chile"),
   listAreas: () => request<{ areas: AreaMeta[] }>("/api/areas").then((r) => r.areas.map(normArea)),
   buildArea: (body: { lat: number; lon: number; tipo?: string; tamano?: string; descripcion_proyecto?: string; radius_m?: number; name?: string }, signal?: AbortSignal) =>

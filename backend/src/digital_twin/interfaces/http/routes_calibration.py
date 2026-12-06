@@ -27,6 +27,7 @@ from digital_twin.application.projects import (
     RemoveAssumptionOverrideUseCase,
 )
 from digital_twin.application.use_cases import CompareScenariosUseCase, OptimizeSignalPlanUseCase
+from digital_twin.domain.variables import spec_for_param
 from digital_twin.domain.errors import (
     AssumptionOverrideNotFoundError,
     CaseNotFoundError,
@@ -256,6 +257,7 @@ def project_assumptions(project_id: str) -> dict:
         "assumptions": [
             {
                 **spec.to_dict(),
+                "variable_id": (v.id if (v := spec_for_param(spec.parametro)) else None),
                 "etiqueta": spec.descripcion,
                 "entero": spec.entero,
             }

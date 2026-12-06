@@ -5,7 +5,8 @@ import {
 } from "../../application/adjustModel";
 import { orderTabs, showEmptyIntersections } from "../../application/adjustFocus";
 import { linkCodes } from "../../application/labels";
-import type { AssumptionSpec, BaseTipo, CaseDetail, OptimizeOptions, OptimizeResult, ProjectDetail } from "../../domain/types";
+import { visibleSpecs } from "../../application/variablesModel";
+import type { AssumptionSpec, BaseTipo, CaseDetail, OptimizeOptions, OptimizeResult, ProjectDetail, VariablesPayload } from "../../domain/types";
 import { api, type Accepted } from "../../infrastructure/api/client";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { copy } from "../copy/workspace";
@@ -18,6 +19,7 @@ import { AdjustAi } from "./AdjustAi";
 import { AdjustElements } from "./AdjustElements";
 import { AdjustOptimizer } from "./AdjustOptimizer";
 import { AdjustOptions } from "./AdjustOptions";
+import { AdjustVariables } from "./AdjustVariables";
 import { TabList, TabPanel } from "./Tabs";
 
 export interface AdjustProps {
@@ -50,7 +52,10 @@ export function AdjustPanel(p: AdjustProps) {
   const [removing, setRemoving] = useState<string | null>(null);
 
   const overrides = p.project?.assumption_overrides ?? [];
-  const specs = useMemo(() => catalog ?? deriveAssumptionsFromDetail(p.detail), [catalog, p.detail]);
+  const [vars, setVars] = useState<VariablesPayload | null>(null);
+  const allSpecs = useMemo(() => catalog ?? deriveAssumptionsFromDetail(p.detail), [catalog, p.detail]);
+  const overridden = useMemo(() => new Set(overrides.map((o) => o.parametro)), [overrides]);
+  const specs = useMemo(() => visibleSpecs(allSpecs, vars?.items ?? null, overridden), [allSpecs, vars, overridden]);
   const model = useMemo(() => buildAdjustModel(specs, p.detail), [specs, p.detail]);
   const codes = useMemo(() => linkCodes(p.detail?.network.links.map((l) => l.id) ?? []), [p.detail]);
   const plans = hasSignalPlans(p.detail);
@@ -67,6 +72,14 @@ export function AdjustPanel(p: AdjustProps) {
       .finally(() => { if (live) setLoadingCatalog(false); });
     return () => { live = false; };
   }, [p.projectId, p.caseId, overrides.length]);
+
+  // Variables activas del proyecto (registro por familia). Sin proyecto o si falla, se muestra todo como antes.
+  useEffect(() => {
+    if (!p.projectId) { setVars(null); return; }
+    let live = true;
+    api.getVariables(p.projectId).then((r) => { if (live) setVars(r); }).catch(() => { if (live) setVars(null); });
+    return () => { live = false; };
+  }, [p.projectId, p.caseId]);
 
   // Pestañas: los tipos con parámetros; Intersecciones siempre que haya caso (estado vacío honesto si no hay planes).
   const baseTipo: BaseTipo | "" = p.project?.base_tipo ?? "";
@@ -140,6 +153,10 @@ export function AdjustPanel(p: AdjustProps) {
             </ul>
             {chips.length > MAX_CHIPS && <Button variant="ghost" size="sm" className="mt-1" aria-expanded={allChips} onClick={() => setAllChips((v) => !v)}>{allChips ? t.adjustedShowLess : t.adjustedShowAll(chips.length)}</Button>}
           </div>
+        )}
+
+        {mode === "manual" && p.projectId && vars && (
+          <AdjustVariables projectId={p.projectId} editable={!!p.project?.editable} payload={vars} onChange={setVars} disabled={p.applying || p.simulating} />
         )}
 
         {mode === "ia" ? (

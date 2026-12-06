@@ -161,6 +161,18 @@ export interface IntentResult { opciones: IntentOption[]; source: "inkling" | "m
 
 export interface AssumptionSpec {
   parametro: string; valor_actual: number; unidad: string; limites: [number, number]; descripcion: string; entero?: boolean;
+  /** Variable del registro a la que pertenece (null si el servidor no la registra). */
+  variable_id?: string | null;
+}
+/** Variable del registro por familia de proyecto; las de nivel B se muestran como «no simulado». */
+export interface VariableItem {
+  id: string; label: string; role: "palanca" | "calibracion"; mechanism: string; unit: string; level: "A" | "B";
+  note: string; applicable: boolean; active: boolean; reason: string;
+}
+export interface VariablesPayload {
+  project_id: string; tipo: string; family: BaseTipo; items: VariableItem[];
+  selection: { source: "heuristica" | "inkling" | "manual"; model: string; selected_at: string } | null;
+  pipeline?: { source: "inkling" | "heuristica"; model: string | null; descartadas: number; motivo_respaldo: string | null };
 }
 export interface AssumptionOverride { parametro: string; valor: number; unidad: string; status: "publicado" | "supuesto"; razonamiento: string; citas: string[]; confianza: string; source?: "ia" | "manual" }
 export interface CalibSuggestion {

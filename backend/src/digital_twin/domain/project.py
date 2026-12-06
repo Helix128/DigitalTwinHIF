@@ -80,6 +80,29 @@ class AssumptionOverride:
 
 
 @dataclass(frozen=True)
+class ActiveVariable:
+    """Variable del registro (`domain.variables`) activa en el proyecto, con el porqué."""
+
+    id: str
+    reason: str = ""
+    citas: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class VariableSelection:
+    """Conjunto de variables activas, guardado en el proyecto: base y propuesta usan el mismo y no se re-pregunta a la IA."""
+
+    active: tuple[ActiveVariable, ...]
+    source: str = "heuristica"  # heuristica | inkling | manual
+    model: str = ""
+    selected_at: str = ""
+
+    @property
+    def ids(self) -> frozenset[str]:
+        return frozenset(a.id for a in self.active)
+
+
+@dataclass(frozen=True)
 class Project:
     id: str
     name: str
@@ -98,6 +121,8 @@ class Project:
     # Tipo de proyecto: id del catálogo (o etiqueta libre) y su familia. Vacío = sin tipo declarado.
     tipo: str = ""
     base_tipo: str = ""
+    # None = sin selección guardada: el panel muestra todas las variables aplicables (comportamiento previo).
+    variable_selection: VariableSelection | None = None
 
     def __post_init__(self) -> None:
         if self.base_tipo and self.base_tipo not in BASE_TIPOS:
@@ -136,6 +161,10 @@ class Project:
         if base_tipo not in BASE_TIPOS:
             raise DomainValidationError(f"base_tipo inválido: {base_tipo!r}")
         return replace(self, tipo=tipo.strip()[:60], base_tipo=base_tipo, updated_at=now)
+
+    def with_variable_selection(self, selection: VariableSelection, now: str) -> Project:
+        self._require_editable()
+        return replace(self, variable_selection=selection, updated_at=now)
 
     def with_proposal(self, proposal: SavedProposal, now: str) -> Project:
         self._require_editable()
