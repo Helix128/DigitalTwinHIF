@@ -104,7 +104,7 @@ try {
     const [response] = await Promise.all([
       page.waitForResponse(response => new URL(response.url()).pathname === "/api/simulate/compare" &&
         response.request().method() === "POST" && response.request().postDataJSON().case_id === id),
-      page.getByRole("button", { name: "Simular propuesta por defecto" }).click(),
+      page.getByRole("button", { name: "Simular propuesta del estudio" }).click(),
     ]);
     assert.equal(response.status(), 200, `${id}: comparación HTTP`);
     const { comparisons } = await response.json();

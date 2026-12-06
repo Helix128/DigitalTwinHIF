@@ -281,14 +281,14 @@ def _verify_cited(
     return CitedValue(value=value, citation=citation, status=status)
 
 
-_LIST_FIELDS = ("accesos", "pistas", "fases_semaforo", "demanda", "mitigaciones")
+_LIST_FIELDS = ("accesos", "pistas", "fases_semaforo", "demanda", "mitigaciones", "supuestos_clave")
 
 _DRAFT_SYSTEM = (
     "Eres un asistente de ingeniería de tránsito. Extrae SOLO información presente en los documentos "
     "(texto OCR por página). No inventes ni calcules métricas. Responde SOLO JSON con claves: "
-    "nombre, ubicacion (dirección), comuna (objetos {valor, doc_id, page}); accesos, pistas, fases_semaforo, demanda, "
-    "mitigaciones (listas de {valor, doc_id, page}). 'page' es el número de página (desde 1) donde "
-    "aparece el dato literalmente. Omite lo que no esté en los documentos."
+    "nombre, ubicacion (dirección), comuna, rango_horario, horizonte (objetos {valor, doc_id, page}); "
+    "accesos, pistas, fases_semaforo, demanda, mitigaciones, supuestos_clave (listas de {valor, doc_id, page}). "
+    "'page' es el número de página (desde 1) donde aparece el dato literalmente. Omite lo que no esté en los documentos."
 )
 
 
@@ -322,6 +322,8 @@ class DraftProjectFromDocumentsUseCase:
             nombre=_verify_cited(raw.get("nombre"), extracts, docs),
             ubicacion=_verify_cited(raw.get("ubicacion"), extracts, docs),
             comuna=_verify_cited(raw.get("comuna"), extracts, docs),
+            rango_horario=_verify_cited(raw.get("rango_horario"), extracts, docs),
+            horizonte=_verify_cited(raw.get("horizonte"), extracts, docs),
             **{
                 f: tuple(
                     v for v in (

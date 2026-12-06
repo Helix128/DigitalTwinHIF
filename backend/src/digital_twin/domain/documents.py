@@ -50,9 +50,12 @@ class ProjectDraft:
     nombre: CitedValue | None = None
     ubicacion: CitedValue | None = None
     comuna: CitedValue | None = None
+    rango_horario: CitedValue | None = None
+    horizonte: CitedValue | None = None
     accesos: tuple[CitedValue, ...] = ()  # accesos/intersecciones mencionadas
     pistas: tuple[CitedValue, ...] = ()
     fases_semaforo: tuple[CitedValue, ...] = ()
     demanda: tuple[CitedValue, ...] = ()
     mitigaciones: tuple[CitedValue, ...] = ()
+    supuestos_clave: tuple[CitedValue, ...] = ()
     confirmed_by_human: bool = False

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { CitedValue, DraftPipeline, NearestBase, PlanDraft, ProjectDraft, ProjectSummary, SourceDocument, Tipo } from "../../domain/types";
+import type { CitedValue, DraftPipeline, NearestBase, PlanDraft, ProjectDraft, ProjectSummary, PublicProjectHit, SourceDocument, Tipo } from "../../domain/types";
 import { api } from "../../infrastructure/api/client";
 import { SUGGESTED_SOURCES } from "../../application/suggestedSources";
 import { StatusBadge } from "../dashboard/StatusBadge";
@@ -17,7 +17,14 @@ const provenance = (p?: DraftPipeline | null) => {
   return o && t ? `Leído por ${o} → redactado por ${t}` : `Redactado por ${t ?? o ?? "el asistente IA"}`;
 };
 const asList = (v: unknown): CitedValue[] => (Array.isArray(v) ? (v as CitedValue[]) : v ? [v as CitedValue] : []);
-const EDIT_GROUPS: [keyof ProjectDraft, string][] = [["accesos", "Accesos"], ["pistas", "Pistas"], ["fases_semaforo", "Fases de semáforo"], ["demanda", "Demanda"], ["mitigaciones", "Mitigaciones exigidas"]];
+const EDIT_GROUPS: [keyof ProjectDraft, string][] = [
+  ["supuestos_clave", "Supuestos clave"],
+  ["accesos", "Accesos"],
+  ["pistas", "Pistas"],
+  ["fases_semaforo", "Fases de semáforo"],
+  ["demanda", "Demanda"],
+  ["mitigaciones", "Mitigaciones exigidas"],
+];
 /** El plan con IA solo conoce 3 tipos: "barrio" se pide como corredor. */
 const PLAN_TIPO: Record<AreaTipo, Tipo> = { cruce: "interseccion", acceso: "acceso_comercial", corredor: "corredor", barrio: "corredor" };
 const detectType = (txt: string, fallbackLabel: string): Chosen => {
@@ -27,8 +34,15 @@ const detectType = (txt: string, fallbackLabel: string): Chosen => {
   return best ? fromType(best.p) : { key: "libre", label: fallbackLabel || "Proyecto", base: "acceso", catalogId: null };
 };
 const NEAR_LIMIT_M = 1500;
+const ONBOARDING_STEPS = [
+  ["1. Buscar o subir", "Consulta proyectos MOP / Croma o sube tus PDFs."],
+  ["2. Extraer datos", "Mistral + Inkling leen rango, ubicación y supuestos con citas."],
+  ["3. Confirmar red", "Ubica el punto y arma la red real desde OpenStreetMap."],
+  ["4. Simular", "Compara Base vs Propuesta con los mismos viajes."],
+] as const;
 
 type Mode = "existente" | "planificar";
+type DocTab = "buscar" | "subir" | "catalogo";
 type Edit = Record<string, CitedValue[]>;
 
 interface Props {
@@ -40,11 +54,17 @@ const Field = ({ id, label, children }: { id: string; label: string; children: R
   <div className="mt-3"><label htmlFor={id} className="label block text-[0.8125rem] font-semibold text-ink">{label}</label><div className="mt-1">{children}</div></div>
 );
 
-/** Onboarding de "Nuevo proyecto": 2 caminos (ya tengo un proyecto / quiero planificar), una pantalla por paso. */
+/** Onboarding de "Nuevo proyecto": búsqueda pública (MOP/Croma), subida de PDFs con extracción Mistral+Inkling o planificación desde cero. */
 export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [mode, setMode] = useState<Mode | null>(null);
-  const [i, setI] = useState(0); // índice dentro de los pasos del camino
+  const [docTab, setDocTab] = useState<DocTab>("buscar");
+  const [i, setI] = useState(0);
   const [err, setErr] = useState<string | null>(null);
+  // búsqueda pública Croma / MOP
+  const [searchQ, setSearchQ] = useState("Decreto 318 Costanera Tajamar");
+  const [searchOrg, setSearchOrg] = useState("mop");
+  const [searching, setSearching] = useState(false);
+  const [searchRes, setSearchRes] = useState<{ mode: string; note: string; hits: PublicProjectHit[] } | null>(null);
   // documentos + borrador (existente)
   const [docs, setDocs] = useState<SourceDocument[]>([]);
   const [url, setUrl] = useState("");
@@ -54,6 +74,8 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [pipeline, setPipeline] = useState<DraftPipeline | null>(null);
   const [draftDocs, setDraftDocs] = useState<SourceDocument[]>([]);
   const [edit, setEdit] = useState<Edit | null>(null);
+  const [rangoHorario, setRangoHorario] = useState("");
+  const [horizonte, setHorizonte] = useState("");
   // ubicación
   const [pt, setPt] = useState<{ lat: number; lon: number } | null>(null);
   const [address, setAddress] = useState("");
@@ -73,7 +95,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const steps = mode === "existente" ? ["docs", "ubicacion", "revisar", "crear"] : mode === "planificar" ? ["tipo", "ubicacion", "plan", "revisar", "crear"] : [];
   const z = useAreaZone(pt, tipo ?? "acceso", address, descripcion);
   const step = mode ? steps[i] : "inicio";
-  useEffect(() => { // el foco vuelve a quien abrió el diálogo
+  useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     return () => prev?.focus?.();
   }, []);
@@ -88,7 +110,6 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   };
   useEffect(() => { box.current?.querySelector<HTMLElement>("main input:not([type=file]),main button:not([disabled]),main textarea")?.focus(); }, [step]);
 
-  // base simulable más cercana cuando cambia el punto
   useEffect(() => {
     if (!pt) { setNear(null); return; }
     let live = true;
@@ -108,6 +129,17 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const baseName = () => z.chosen ? `${z.chosen.name} (red armada desde OpenStreetMap)` : near?.base?.name ?? projects.find((p) => p.id === baseId())?.name ?? "una red de plantilla";
   const far = !z.chosen && (!near?.base || (near.base.distancia_m ?? 0) > NEAR_LIMIT_M || !!near.base.aviso);
 
+  const runSearch = async () => {
+    if (searchQ.trim().length < 2) return;
+    setSearching(true); setErr(null);
+    try {
+      const r = await api.searchPublicProjects(searchQ.trim(), searchOrg, 8);
+      setSearchRes({ mode: r.mode, note: r.note, hits: r.hits });
+    } catch (e) {
+      setErr(is404(e) ? "La búsqueda pública no está disponible en el servidor." : `No se pudo buscar: ${msg(e)}`);
+    } finally { setSearching(false); }
+  };
+
   const addDoc = async (key: string, fn: () => Promise<SourceDocument>) => {
     setLoadingDoc(key); setErr(null);
     try { const d = await fn(); setDocs((x) => (x.some((y) => y.id === d.id) ? x : [...x, d])); }
@@ -121,8 +153,13 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       const e: Edit = {};
       for (const [k] of EDIT_GROUPS) e[k] = asList(r.draft[k]);
       e.nombre = asList(r.draft.nombre); e.ubicacion = asList(r.draft.ubicacion);
+      e.rango_horario = asList(r.draft.rango_horario); e.horizonte = asList(r.draft.horizonte);
       setEdit(e); setPipeline(r.pipeline); setDraftDocs(r.documents.length ? r.documents : docs);
-      setName(e.nombre[0]?.value ?? ""); setAddress((a) => a || r.draft.location?.address?.value || e.ubicacion[0]?.value || ""); setComuna((c) => c || r.draft.location?.comuna?.value || "");
+      setName(e.nombre[0]?.value ?? "");
+      setAddress((a) => a || r.draft.location?.address?.value || e.ubicacion[0]?.value || "");
+      setComuna((c) => c || r.draft.location?.comuna?.value || "");
+      setRangoHorario(e.rango_horario[0]?.value ?? "");
+      setHorizonte(e.horizonte[0]?.value ?? "");
       setChosen(detectType([e.nombre[0]?.value, e.ubicacion[0]?.value, ...(e.accesos ?? []).map((c) => c.value)].filter(Boolean).join(" "), e.nombre[0]?.value ?? ""));
       const where = r.draft.location?.address?.value || e.ubicacion[0]?.value;
       if (where && !pt) api.geocode(where).then((g) => { if (g[0]) setPt({ lat: +g[0].lat.toFixed(6), lon: +g[0].lon.toFixed(6) }); }).catch(() => { /* se elige a mano */ });
@@ -147,8 +184,13 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
 
   const notes = (() => {
     if (mode === "existente" && edit) {
+      const meta = [
+        rangoHorario.trim() ? `Rango horario: ${rangoHorario.trim()} [${edit.rango_horario?.[0]?.status ?? "supuesto"}]` : "",
+        horizonte.trim() ? `Horizonte: ${horizonte.trim()} [${edit.horizonte?.[0]?.status ?? "supuesto"}]` : "",
+      ].filter(Boolean);
       const lines = EDIT_GROUPS.flatMap(([k, label]) => (edit[k] ?? []).map((c) => `${label}: ${c.value} [${c.status}${c.citation ? `; ${docTitle(c.citation.doc_id)}, p. ${c.citation.page}` : "; sin cita"}]`));
-      return lines.length ? `Borrador leído con IA, no verificado:\n${lines.join("\n")}` : "";
+      const all = [...meta, ...lines];
+      return all.length ? `Borrador leído con Mistral + Inkling, no verificado:\n${all.join("\n")}` : "";
     }
     if (mode === "planificar" && plan) {
       const l = (t: string, xs?: string[]) => (xs?.length ? `${t}:\n- ${xs.join("\n- ")}` : "");
@@ -174,13 +216,12 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     if (ok) onClose();
   };
 
-  // validación por paso
   const zoneOk = z.unavailable || z.skip || !!z.chosen;
   const locOk = !!pt && address.trim().length > 0 && zoneOk;
   const hasAi = (mode === "existente" && !!edit) || (mode === "planificar" && !!plan && !!pipeline?.text_model);
   const nextDisabled = step === "docs" ? docs.length === 0 : step === "tipo" ? !tipo : step === "ubicacion" ? !locOk : step === "plan" ? !objetivo.trim() : false;
   const total = steps.length || 4;
-  const pick = (m: Mode) => { setMode(m); setI(0); setErr(null); };
+  const pick = (m: Mode, tab: DocTab = "buscar") => { setMode(m); setDocTab(tab); setI(0); setErr(null); };
 
   const renderList = (k: string, label: string) => (
     <div key={k} className="mt-2.5">
@@ -212,7 +253,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
         {step === "docs" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(1); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
         {step === "plan" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(3); }}>Escribir mi plan</button>}
         {mode && step !== "crear" && step !== "docs" && step !== "plan" && <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} disabled={nextDisabled}>Siguiente</button>}
-        {step === "docs" && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working ? "Leyendo…" : "Leer con IA"}</button>}
+        {step === "docs" && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || nextDisabled} aria-busy={working}>{working ? "Extrayendo…" : "Leer y extraer con Mistral + Inkling"}</button>}
         {step === "plan" && <button type="button" className="btn btn-primary" onClick={draftPlan} disabled={working || nextDisabled} aria-busy={working}>{working ? "Redactando…" : "Proponer plan con IA"}</button>}
         {step === "crear" && <button type="button" className="btn btn-primary" onClick={create} disabled={busy || !name.trim() || !locOk || (hasAi && !reviewed)} aria-busy={busy}>{busy ? "Creando…" : "Crear proyecto"}</button>}
       </div>
@@ -237,73 +278,163 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               <LocationPicker value={pt} zone={z.zone} areas={z.areas} onChange={setPt} onPlace={(x) => { setAddress(x.address); if (x.comuna) setComuna(x.comuna); }} />
             </div>
           )}
-          <div className={`flex flex-col lg:min-h-0 ${isMap ? "lg:w-[24rem] lg:shrink-0 lg:border-l lg:border-line" : "mx-auto w-full max-w-[44rem] flex-1"}`}>
+          <div className={`flex flex-col lg:min-h-0 ${isMap ? "lg:w-[24rem] lg:shrink-0 lg:border-l lg:border-line" : "mx-auto w-full max-w-[46rem] flex-1"}`}>
         <main className="px-4 py-3 text-sm lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {step === "inicio" && (
-            <div>
-              <p className="label font-semibold text-ink">¿Cómo partimos?</p>
-              {([["existente", "Ya tengo un proyecto", "Subo documentos o una URL oficial. La IA prellena tipo de lugar, ubicación y accesos, con la página de donde sale cada dato. Yo reviso y corrijo."],
-                ["planificar", "Quiero planificar", "Elijo qué quiero estudiar y dónde en el mapa. La zona se prepara sola y la IA propone un plan inicial que puedo editar."]] as const).map(([m, t, d]) => (
-                <button key={m} type="button" onClick={() => pick(m)} className="mt-2.5 block w-full border border-line-strong p-3 text-left hover:bg-surface-hover">
-                  <span className="label block text-[0.9375rem] font-semibold text-ink">{t}</span><span className="mt-0.5 block text-[0.8125rem] text-ink-muted">{d}</span>
-                </button>
-              ))}
+            <div className="space-y-4">
+              <section aria-label="Recorrido de trabajo" className="rounded-[6px] border border-line bg-surface p-3">
+                <p className="label text-[0.75rem] font-semibold uppercase tracking-wide text-ink-muted">Cómo funciona REMUS</p>
+                <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {ONBOARDING_STEPS.map(([t, d]) => (
+                    <li key={t} className="rounded-[4px] border border-line bg-surface-elevated px-2.5 py-2">
+                      <p className="label text-[0.8125rem] font-semibold text-ink">{t}</p>
+                      <p className="mt-0.5 text-[0.75rem] text-ink-muted">{d}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <div>
+                <p className="label font-semibold text-ink">¿Cómo quieres partir?</p>
+                {([
+                  ["existente", "buscar", "Buscar un proyecto existente (MOP / Croma)", "Consulta proyectos publicados en MOP, SEA o LeyChile, trae sus PDFs y extrae ubicación, rango y supuestos con Mistral + Inkling."],
+                  ["existente", "subir", "Subir documentos o pegar URL oficial", "Carga un EISTU/IMIV, decreto o resolución propia para extraer accesos, pistas, semáforos y mitigaciones con citas por página."],
+                  ["planificar", "buscar", "Planificar desde cero en el mapa", "Elige tipo de intervención y punto en Chile. REMUS arma la red real desde OpenStreetMap y propone un plan inicial."],
+                ] as const).map(([m, tab, t, d]) => (
+                  <button key={t} type="button" onClick={() => pick(m, tab)} className="mt-2.5 block w-full rounded-[6px] border border-line-strong bg-surface p-3 text-left hover:bg-surface-hover">
+                    <span className="label block text-[0.9375rem] font-semibold text-ink">{t}</span>
+                    <span className="mt-0.5 block text-[0.8125rem] text-ink-muted">{d}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
           {step === "tipo" && <TypePicker value={chosen} onChange={setChosen} />}
 
           {step === "docs" && (
-            <div>
-              <p className="label font-semibold text-ink">Documentos del proyecto</p>
-              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Trae al menos uno: un PDF o una URL oficial (MOP, SEA, Diario Oficial).</p>
-              <div className="mt-2 flex gap-2">
-                <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Pegar URL oficial" aria-label="URL oficial" className="field min-w-0 flex-1 px-2 py-1.5 text-[0.8125rem]" />
-                <button type="button" className="btn btn-secondary btn-sm" disabled={!url.trim() || loadingDoc !== null} onClick={() => addDoc("url", () => api.fetchDocument(url.trim())).then(() => setUrl(""))}>Traer</button>
+            <div className="space-y-3">
+              <div>
+                <p className="label font-semibold text-ink">Antecedentes del proyecto</p>
+                <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Busca un proyecto existente en MOP / Croma, sube un PDF o pega una URL oficial.</p>
               </div>
-              <label className="btn btn-ghost btn-sm mt-1 cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]">
-                <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void addDoc("file", () => api.uploadDocument(f)); e.target.value = ""; }} />
-                Subir PDF o imagen <span className="sr-only">desde tu equipo</span>
-              </label>
-              <details className="mt-2">
-                <summary className="label cursor-pointer text-[0.8125rem] font-semibold">Fuentes oficiales sugeridas ({SUGGESTED_SOURCES.length})</summary>
-                <ul className="mt-1 border-t border-line">
-                  {SUGGESTED_SOURCES.map((s) => {
-                    const added = docs.some((d) => d.url === s.url);
-                    return (
-                      <li key={s.url} className="flex items-center gap-2 border-b border-line py-1.5">
-                        <span className="min-w-0 flex-1 text-[0.8125rem]"><span className="text-ink">{s.title}</span> <span className="text-ink-subtle">· {s.organismo} · {s.note}</span></span>
-                        <button type="button" className="btn btn-secondary btn-sm" disabled={added || loadingDoc !== null} aria-busy={loadingDoc === s.url} onClick={() => addDoc(s.url, () => api.fetchDocument(s.url))}>{added ? "Agregado" : loadingDoc === s.url ? "Trayendo…" : "Traer"}</button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p className="mt-1 text-[0.75rem] text-ink-subtle">La URL responde y es PDF (verificado 2026-12-05); no garantiza que el contenido sirva para tu caso.</p>
-              </details>
+
+              <div role="tablist" aria-label="Origen de documentos" className="grid grid-cols-3 border-b border-line">
+                {([["buscar", "Buscar MOP / Croma"], ["subir", "Subir PDF / URL"], ["catalogo", `Catálogo (${SUGGESTED_SOURCES.length})`]] as const).map(([k, label]) => (
+                  <button key={k} type="button" role="tab" aria-selected={docTab === k} onClick={() => setDocTab(k)}
+                    className={`label -mb-px border-b-2 py-2 text-[0.8125rem] ${docTab === k ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {docTab === "buscar" && (
+                <div className="space-y-2.5 rounded-[6px] border border-line bg-surface p-3">
+                  <div className="flex flex-wrap gap-2">
+                    <input type="search" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void runSearch(); } }}
+                      placeholder="Ej.: Decreto 318 Costanera, Ruta 43, Autopista Central" aria-label="Buscar proyecto público"
+                      className="field min-w-[12rem] flex-1 px-2.5 py-1.5 text-[0.8125rem]" />
+                    <select value={searchOrg} onChange={(e) => setSearchOrg(e.target.value)} aria-label="Organismo" className="field px-2 py-1.5 text-[0.8125rem]">
+                      <option value="mop">MOP</option>
+                      <option value="sea">SEA</option>
+                      <option value="todos">Todos verificados</option>
+                    </select>
+                    <button type="button" className="btn btn-secondary btn-sm" disabled={searching || searchQ.trim().length < 2} aria-busy={searching} onClick={() => void runSearch()}>
+                      {searching ? "Buscando…" : "Buscar"}
+                    </button>
+                  </div>
+                  {searchRes && (
+                    <div className="space-y-2">
+                      <p className="text-[0.75rem] text-ink-subtle">Modo: {searchRes.mode === "croma" ? "Croma en vivo" : "Catálogo oficial verificado"} · {searchRes.note}</p>
+                      {searchRes.hits.length === 0 ? (
+                        <p className="text-[0.8125rem] text-ink-muted">Sin coincidencias en dominios verificados. Prueba otro término o cambia a «Todos verificados».</p>
+                      ) : (
+                        <ul className="border-t border-line">
+                          {searchRes.hits.map((h) => {
+                            const added = docs.some((d) => d.url === h.url);
+                            return (
+                              <li key={h.url} className="flex items-start gap-2 border-b border-line py-2">
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[0.8125rem] font-medium text-ink">{h.title}</p>
+                                  {h.snippet && <p className="mt-0.5 text-[0.75rem] text-ink-muted">{h.snippet}</p>}
+                                  <p className="mt-0.5 text-[0.6875rem] text-ink-subtle">{h.organismo} · {h.is_pdf ? "PDF oficial" : "Página oficial"}</p>
+                                </div>
+                                <button type="button" className="btn btn-secondary btn-sm shrink-0" disabled={added || loadingDoc !== null || !h.is_pdf}
+                                  aria-busy={loadingDoc === h.url}
+                                  title={h.is_pdf ? "Descargar PDF oficial al proyecto" : "Solo se extraen PDFs verificados"}
+                                  onClick={() => addDoc(h.url, () => api.fetchDocument(h.url))}>
+                                  {added ? "Agregado" : loadingDoc === h.url ? "Trayendo…" : h.is_pdf ? "Agregar PDF" : "Solo web"}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {docTab === "subir" && (
+                <div className="space-y-2.5 rounded-[6px] border border-line bg-surface p-3">
+                  <div className="flex gap-2">
+                    <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Pegar URL oficial (MOP, SEA, Diario Oficial)" aria-label="URL oficial" className="field min-w-0 flex-1 px-2 py-1.5 text-[0.8125rem]" />
+                    <button type="button" className="btn btn-secondary btn-sm" disabled={!url.trim() || loadingDoc !== null} onClick={() => addDoc("url", () => api.fetchDocument(url.trim())).then(() => setUrl(""))}>Traer</button>
+                  </div>
+                  <label className="btn btn-ghost btn-sm cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]">
+                    <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void addDoc("file", () => api.uploadDocument(f)); e.target.value = ""; }} />
+                    Subir PDF o imagen <span className="sr-only">desde tu equipo</span>
+                  </label>
+                </div>
+              )}
+
+              {docTab === "catalogo" && (
+                <div className="rounded-[6px] border border-line bg-surface p-3">
+                  <ul className="border-t border-line">
+                    {SUGGESTED_SOURCES.map((s) => {
+                      const added = docs.some((d) => d.url === s.url);
+                      return (
+                        <li key={s.url} className="flex items-center gap-2 border-b border-line py-1.5">
+                          <span className="min-w-0 flex-1 text-[0.8125rem]"><span className="text-ink">{s.title}</span> <span className="text-ink-subtle">· {s.organismo} · {s.note}</span></span>
+                          <button type="button" className="btn btn-secondary btn-sm" disabled={added || loadingDoc !== null} aria-busy={loadingDoc === s.url} onClick={() => addDoc(s.url, () => api.fetchDocument(s.url))}>{added ? "Agregado" : loadingDoc === s.url ? "Trayendo…" : "Traer"}</button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="mt-1.5 text-[0.75rem] text-ink-subtle">URLs verificadas (PDF oficial).</p>
+                </div>
+              )}
+
               {docs.length > 0 && (
-                <div className="mt-3">
-                  <p className="label text-[0.8125rem] font-semibold">En este proyecto ({docs.length})</p>
-                  <ul>{docs.map((d) => (
+                <div className="rounded-[6px] border border-line bg-surface p-3">
+                  <p className="label text-[0.8125rem] font-semibold">Documentos listos para extraer ({docs.length})</p>
+                  <ul className="mt-1">{docs.map((d) => (
                     <li key={d.id} className="flex items-center gap-2 border-t border-line py-1.5 text-[0.8125rem]">
                       <span className="min-w-0 flex-1 truncate" title={d.title}>{d.title}</span><StatusBadge status={d.status} />
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDocs((x) => x.filter((y) => y.id !== d.id))} aria-label={`Quitar ${d.title}`}>Quitar</button>
                     </li>))}</ul>
-                  <Field id="np-instr" label="Indicaciones para la IA (opcional)">
-                    <textarea id="np-instr" value={instr} onChange={(e) => setInstr(e.target.value)} rows={2} className="field w-full p-2 text-[0.8125rem]" placeholder="p. ej.: céntrate en las mitigaciones de Holanda" />
+                  <Field id="np-instr" label="Indicaciones de extracción (opcional)">
+                    <textarea id="np-instr" value={instr} onChange={(e) => setInstr(e.target.value)} rows={2} className="field w-full p-2 text-[0.8125rem]" placeholder="p. ej.: extrae rango horario, horizonte, supuestos de ocupación y mitigaciones en Holanda" />
                   </Field>
                 </div>
               )}
-              {working && <p aria-live="polite" className="mt-2 flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />Leyendo documentos con Mistral y redactando con Inkling 2 Mini…</p>}
+              {working && <p aria-live="polite" className="mt-2 flex items-center gap-2 text-[0.8125rem] text-ink-muted"><span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-accent" />Leyendo páginas con Mistral OCR y extrayendo supuestos con Inkling 2 Mini…</p>}
             </div>
           )}
 
           {step === "revisar" && mode === "existente" && edit && (
             <div>
-              <p className="label font-semibold text-ink">Revisa y corrige lo que leyó la IA</p>
+              <p className="label font-semibold text-ink">Revisa y corrige lo extraído</p>
               <p className="mt-0.5 text-[0.8125rem] text-ink-muted">{provenance(pipeline)}. La IA no calcula cifras. Todo es un supuesto hasta que lo verifiques.</p>
               <Field id="np-name-e" label="Nombre del proyecto"><input id="np-name-e" value={name} onChange={(e) => setName(e.target.value)} className="field w-full px-2 py-1.5" /></Field>
               <Field id="np-addr-e" label="Ubicación (se confirma en el mapa)"><input id="np-addr-e" value={address} onChange={(e) => setAddress(e.target.value)} className="field w-full px-2 py-1.5" />
                 {edit.ubicacion?.[0] && <p className="mt-0.5 text-[0.75rem] text-ink-subtle">{edit.ubicacion[0].citation ? `${docTitle(edit.ubicacion[0].citation.doc_id)}, p. ${edit.ubicacion[0].citation.page}` : "sin cita"} · {edit.ubicacion[0].status}</p>}</Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field id="np-rango-e" label="Rango horario"><input id="np-rango-e" value={rangoHorario} onChange={(e) => setRangoHorario(e.target.value)} placeholder="p. ej.: punta mañana 07:30-09:30" className="field w-full px-2 py-1.5" />
+                  {edit.rango_horario?.[0] && <p className="mt-0.5 text-[0.75rem] text-ink-subtle">{edit.rango_horario[0].citation ? `${docTitle(edit.rango_horario[0].citation.doc_id)}, p. ${edit.rango_horario[0].citation.page}` : "sin cita"} · {edit.rango_horario[0].status}</p>}</Field>
+                <Field id="np-horizonte-e" label="Horizonte del estudio"><input id="np-horizonte-e" value={horizonte} onChange={(e) => setHorizonte(e.target.value)} placeholder="p. ej.: 2030 / 10 años" className="field w-full px-2 py-1.5" />
+                  {edit.horizonte?.[0] && <p className="mt-0.5 text-[0.75rem] text-ink-subtle">{edit.horizonte[0].citation ? `${docTitle(edit.horizonte[0].citation.doc_id)}, p. ${edit.horizonte[0].citation.page}` : "sin cita"} · {edit.horizonte[0].status}</p>}</Field>
+              </div>
               {EDIT_GROUPS.map(([k, label]) => renderList(k, label))}
             </div>
           )}
@@ -359,6 +490,8 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               <Field id="np-name" label="Nombre del proyecto"><input id="np-name" value={name} onChange={(e) => setName(e.target.value)} className="field w-full px-2 py-1.5" placeholder="p. ej.: Acceso mall, mitigación Holanda" /></Field>
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.8125rem]">
                 <dt className="text-ink-subtle">Ubicación</dt><dd>{address}{comuna ? `, ${comuna}` : ""}</dd>
+                {rangoHorario.trim() && <><dt className="text-ink-subtle">Rango</dt><dd>{rangoHorario}</dd></>}
+                {horizonte.trim() && <><dt className="text-ink-subtle">Horizonte</dt><dd>{horizonte}</dd></>}
                 <dt className="text-ink-subtle">Red para simular</dt><dd>{baseName()}{far && <span className="text-warning"> · red de plantilla, supuesto</span>}</dd>
                 {(draftDocs.length || docs.length) > 0 && (
                   <><dt className="text-ink-subtle">Documentos</dt><dd>{(draftDocs.length || docs.length)} adjunto(s) persistidos en el proyecto</dd></>

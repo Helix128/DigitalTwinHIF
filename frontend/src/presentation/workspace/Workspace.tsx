@@ -25,6 +25,7 @@ export function Workspace() {
   const [sheet, setSheet] = useState<"probar" | "resultado">("probar");
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
+  const [taskTab, setTaskTab] = useState<"probar" | "ajustar" | "proyecto">("probar");
   const codes = useMemo(() => linkCodes(s.detail?.network.links.map((l) => l.id) ?? []), [s.detail]);
   const mine = (s.projects ?? []).filter((p) => p.kind === "user");
   const curProj = s.projects?.find((p) => p.id === s.projectId) ?? null;
@@ -69,9 +70,9 @@ export function Workspace() {
   const panelControls = (
     <div role="group" aria-label="Paneles laterales" className="hidden items-center gap-1 lg:inline-flex">
       <button type="button" onClick={() => setLeftOpen((v) => !v)} aria-pressed={leftOpen}
-        title={leftOpen ? "Ocultar panel de tarea ([)" : "Mostrar panel de tarea ([)"}
+        title={leftOpen ? "Ocultar panel de intervención ([)" : "Mostrar panel de intervención ([)"}
         className={`btn btn-sm ${leftOpen ? "btn-secondary" : "btn-ghost"}`}>
-        <IconPanelLeft /><span>Tarea</span>
+        <IconPanelLeft /><span>Intervención</span>
       </button>
       <button type="button" onClick={toggleFocus} aria-pressed={mapOnly}
         title={mapOnly ? "Restaurar paneles (F)" : "Solo mapa (F)"}
@@ -79,9 +80,9 @@ export function Workspace() {
         {mapOnly ? <IconColumns /> : <IconMaximize />}<span className="hidden xl:inline">{mapOnly ? "Paneles" : "Solo mapa"}</span>
       </button>
       <button type="button" onClick={() => setRightOpen((v) => !v)} aria-pressed={rightOpen}
-        title={rightOpen ? "Ocultar panel de respuesta (])" : "Mostrar panel de respuesta (])"}
+        title={rightOpen ? "Ocultar panel de resultados (])" : "Mostrar panel de resultados (])"}
         className={`btn btn-sm ${rightOpen ? "btn-secondary" : "btn-ghost"}`}>
-        <IconPanelRight /><span>Respuesta</span>
+        <IconPanelRight /><span>Resultados</span>
       </button>
     </div>
   );
@@ -99,7 +100,7 @@ export function Workspace() {
             {s.projects ? (
               <>
                 {/* Las demos usan `label` (sin texto interno) para que el nombre del caso exista una sola vez como texto de página: el del título del escenario. */}
-                <optgroup label="Demos">
+                <optgroup label="Estudios base">
                   {s.projects.filter((p) => p.kind === "demo").map((p) => <option key={p.id} value={p.base_case_id} label={p.name} />)}
                 </optgroup>
                 {mine.length > 0 && <optgroup label="Mis proyectos">{mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
@@ -134,7 +135,7 @@ export function Workspace() {
             {s.detail ? (
               <p className="truncate text-[0.9375rem]"><b className="font-semibold text-ink">{s.detail.name}</b>
                 {(s.projectDetail?.assumption_overrides?.length ?? 0) > 0 && (
-                  <button type="button" className="ml-2 rounded-[3px] bg-accent-soft px-1.5 text-[0.75rem] font-semibold text-ink underline" onClick={() => { setLeftOpen(true); requestAnimationFrame(() => { const d = document.getElementById("calib") as HTMLDetailsElement | null; if (d) { d.open = true; setSheet("probar"); d.scrollIntoView({ block: "start" }); } }); }}>
+                  <button type="button" className="ml-2 rounded-[3px] bg-accent-soft px-1.5 text-[0.75rem] font-semibold text-ink underline" onClick={() => { setLeftOpen(true); setTaskTab("ajustar"); setSheet("probar"); requestAnimationFrame(() => { document.getElementById("calib")?.scrollIntoView({ block: "start" }); }); }}>
                     {s.projectDetail!.assumption_overrides!.length} supuestos ajustados
                   </button>
                 )}</p>
@@ -162,43 +163,44 @@ export function Workspace() {
           ))}
         </div>
 
-        <aside aria-label="Tarea" className={`order-3 min-h-0 overscroll-contain bg-surface-elevated lg:order-1 lg:block ${leftOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "probar" ? "block" : "hidden"}`}>
+        <aside aria-label="Intervención" className={`order-3 min-h-0 overscroll-contain bg-surface-elevated lg:order-1 lg:block ${leftOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "probar" ? "block" : "hidden"}`}>
           {!leftOpen && (
             <div className="hidden h-full flex-col items-center gap-3 py-2 lg:flex">
-              <button type="button" onClick={() => setLeftOpen(true)} aria-label="Mostrar panel de tarea" aria-expanded={false} title="Mostrar panel de tarea ([)" className="btn btn-ghost btn-sm px-1.5">
+              <button type="button" onClick={() => setLeftOpen(true)} aria-label="Mostrar panel de intervención" aria-expanded={false} title="Mostrar panel de intervención ([)" className="btn btn-ghost btn-sm px-1.5">
                 <IconPanelLeft />
               </button>
-              <span aria-hidden className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl] rotate-180">TAREA</span>
+              <span aria-hidden className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl] rotate-180">INTERVENCIÓN</span>
             </div>
           )}
           <div className={leftOpen ? "" : "lg:hidden"}>
             <div className="sticky top-0 z-10 hidden items-center justify-between border-b border-line bg-surface-elevated/95 px-3 py-1.5 backdrop-blur-xs lg:flex">
-              <span className="label text-2xs font-semibold tracking-wide text-ink-muted">TAREA</span>
-              <button type="button" onClick={() => setLeftOpen(false)} aria-label="Ocultar panel de tarea" aria-expanded={true} title="Ocultar panel ([)" className="btn btn-ghost btn-sm">
+              <span className="label text-2xs font-semibold tracking-wide text-ink-muted">INTERVENCIÓN</span>
+              <button type="button" onClick={() => setLeftOpen(false)} aria-label="Ocultar panel de intervención" aria-expanded={true} title="Ocultar panel ([)" className="btn btn-ghost btn-sm">
                 <IconPanelLeft />
               </button>
             </div>
             <TaskPanel caseReady={!!s.detail} caseSummary={s.detail?.summary ?? null} suggestions={suggestions} defaultProposal={s.detail?.default_proposal ?? null} usedProposal={s.usedProposal} hasResult={hasResult}
               draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
+              activeTab={taskTab} onTabChange={setTaskTab}
               onDraft={s.requestDraft} onConfirm={s.setConfirmed} onSimulateDraft={s.simulateConfirmedDraft}
               onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} extra={<><OptimizerPanel detail={s.detail} running={!!s.busy.optimize} simulating={busySim} result={s.optResult} onRun={s.optimize} /><CalibrationPanel caseId={s.caseId} projectId={s.projectId} detail={s.detail} project={s.projectDetail} applying={!!s.busy.calib} simulating={busySim} onApply={s.applyCalibration} /></>} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
           </div>
         </aside>
 
-        <aside aria-label="Respuesta" className={`order-4 min-h-0 overscroll-contain bg-surface-elevated lg:order-3 lg:block ${rightOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "resultado" ? "block" : "hidden"}`}>
+        <aside aria-label="Resultados" className={`order-4 min-h-0 overscroll-contain bg-surface-elevated lg:order-3 lg:block ${rightOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "resultado" ? "block" : "hidden"}`}>
           {!rightOpen && (
             <div className="hidden h-full flex-col items-center gap-3 py-2 lg:flex">
-              <button type="button" onClick={() => setRightOpen(true)} aria-label="Mostrar panel de respuesta" aria-expanded={false} title="Mostrar panel de respuesta (])" className="btn btn-ghost btn-sm px-1.5">
+              <button type="button" onClick={() => setRightOpen(true)} aria-label="Mostrar panel de resultados" aria-expanded={false} title="Mostrar panel de resultados (])" className="btn btn-ghost btn-sm px-1.5">
                 <IconPanelRight />
               </button>
               {hasResult && <span aria-hidden className="h-2 w-2 rounded-full bg-accent" title="Resultado disponible" />}
-              <span aria-hidden className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl]">RESPUESTA</span>
+              <span aria-hidden className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl]">RESULTADOS</span>
             </div>
           )}
           <div className={rightOpen ? "" : "lg:hidden"}>
             <div className="sticky top-0 z-10 hidden items-center justify-between border-b border-line bg-surface-elevated/95 px-3 py-1.5 backdrop-blur-xs lg:flex">
-              <span className="label text-2xs font-semibold tracking-wide text-ink-muted">RESPUESTA</span>
-              <button type="button" onClick={() => setRightOpen(false)} aria-label="Ocultar panel de respuesta" aria-expanded={true} title="Ocultar panel (])" className="btn btn-ghost btn-sm">
+              <span className="label text-2xs font-semibold tracking-wide text-ink-muted">RESULTADOS</span>
+              <button type="button" onClick={() => setRightOpen(false)} aria-label="Ocultar panel de resultados" aria-expanded={true} title="Ocultar panel (])" className="btn btn-ghost btn-sm">
                 <IconPanelRight />
               </button>
             </div>

@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
+from digital_twin.application.data_agent import CromaGateway
 from digital_twin.application.documents import (
     MAX_DOCUMENT_BYTES,
     DocumentFetcherPort,
@@ -20,12 +21,15 @@ from digital_twin.application.documents import (
     RefineProposalUseCase,
     TextModelPort,
 )
+from digital_twin.application.project_search import SearchPublicProjectsUseCase
 from digital_twin.domain.errors import (
     CaseNotFoundError,
     DomainValidationError,
     ExternalIntegrationError,
 )
 from digital_twin.domain.models import LaneOverride, ProposalPatch, SignalPhaseOverride
+from digital_twin.infrastructure.ai.tools.croma_cache import FileCromaCache
+from digital_twin.infrastructure.ai.tools.croma_transport import HttpCromaTransport
 from digital_twin.infrastructure.documents.file_store import FileDocumentStore
 from digital_twin.infrastructure.documents.http_fetcher import HttpDocumentFetcher
 from digital_twin.infrastructure.documents.models import (
@@ -71,6 +75,12 @@ class FetchRequest(BaseModel):
     url: str = Field(max_length=2000)
 
 
+class PublicSearchRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=200)
+    organismo: str = Field(default="mop", max_length=40)
+    limit: int = Field(default=8, ge=1, le=12)
+
+
 class ProjectDraftRequest(BaseModel):
     document_ids: list[str] = Field(default_factory=list, max_length=10)
     instrucciones: str = Field(default="", max_length=2000)
@@ -91,6 +101,33 @@ def _http(exc: Exception) -> HTTPException:
 
 
 _ERRORS = (CaseNotFoundError, DomainValidationError, ExternalIntegrationError)
+
+
+def _optional_croma() -> CromaGateway | None:
+    s = dependencies.get_settings()
+    if not s.croma_api_key:
+        return None
+    from pathlib import Path
+
+    cache = FileCromaCache(Path(s.croma_agent_cache_dir))
+    return CromaGateway(
+        HttpCromaTransport(api_key=s.croma_api_key, base_url=s.croma_base_url, on_headers=cache.record_credits),
+        cache,
+        dependencies.get_organism_registry(),
+        plan=s.croma_plan,
+        paid_daily=s.croma_daily_budget_per_endpoint,
+    )
+
+
+@router.post("/api/documents/search-public")
+async def search_public_projects(req: PublicSearchRequest) -> dict:
+    try:
+        res = await SearchPublicProjectsUseCase(_optional_croma()).execute(
+            req.query, organismo=req.organismo, limit=req.limit
+        )
+    except _ERRORS as exc:
+        raise _http(exc) from exc
+    return asdict(res)
 
 
 @router.post("/api/documents/fetch")

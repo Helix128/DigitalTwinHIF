@@ -107,9 +107,18 @@ export interface SourceDocument {
 export interface CitedValue { value: string; citation: { doc_id: string; page: number } | null; status: "publicado" | "supuesto" }
 export interface ProjectDraft {
   nombre: CitedValue | null; ubicacion: CitedValue | null;
+  rango_horario?: CitedValue | null; horizonte?: CitedValue | null;
   accesos: CitedValue[]; pistas: CitedValue[]; fases_semaforo: CitedValue[]; demanda: CitedValue[]; mitigaciones: CitedValue[];
+  supuestos_clave?: CitedValue[];
   confirmed_by_human: boolean;
   location?: { address: CitedValue | null; comuna: CitedValue | null } | null;
+}
+
+export interface PublicProjectHit {
+  title: string; url: string; organismo: string; snippet: string; is_pdf: boolean; source: string; status: string;
+}
+export interface PublicProjectSearchResult {
+  query: string; organismo: string; mode: string; hits: PublicProjectHit[]; note: string;
 }
 
 export interface ProjectLocation { lat: number; lon: number; address: string; comuna: string }
