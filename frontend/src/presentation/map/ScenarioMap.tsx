@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { usePrefersReducedMotion } from "./flow/useFlowPlayback";
 import { Map as MapLibreMap, Popup, setWorkerUrl } from "maplibre-gl";
 // MapLibre 6 deriva la URL del worker de import.meta.url (./maplibre-gl-worker.mjs), que no existe tras el bundle:
 // sin esto el worker falla ("Worker failed to load") y no se dibuja NINGUNA fuente GeoJSON. Vite copia el worker y da su URL.
@@ -28,6 +29,8 @@ interface Props {
   /** Tramo resaltado en ambos mapas y en la tabla de colas (tramo gemelo). */
   highlightId: string | null;
   onHoverLink?: (id: string | null) => void;
+  /** Clic/toque en un tramo: selección (la ficha del instante la muestra ComparisonMap). */
+  onSelectLink?: (id: string) => void;
   onReady?: (m: MlMap) => void; onUserMove?: (m: MlMap) => void;
   buildingsGeoJson?: ContextGeoJson; censoGeoJson?: ContextGeoJson; busRoutesGeoJson?: ContextGeoJson; waysGeoJson?: ContextGeoJson;
   stopsGeoJson?: ContextGeoJson; redCoverageGeoJson?: ContextGeoJson;
@@ -86,18 +89,31 @@ function featureTipNode(layer: "links" | "nodes", p: Record<string, unknown>): H
     line("Cruce semaforizado modelado", "color:var(--ink-muted)");
     return el;
   }
-  const q = num(p.q), cap = num(p.cap), e = num(p.e), ratio = cap > 0 ? q / cap : num(p.ratio);
-  const spill = p.spill === true || p.spill === "true";
+  const q = num(p.qSample ?? p.q), cap = num(p.cap), e = num(p.e);
+  const ratio = cap > 0 ? q / cap : num(p.ratio);
+  const instant = p.instant === true || p.instant === "true";
+  const horizon = p.horizon === true || p.horizon === "true";
   const bidir = p.bidirectional === true || p.bidirectional === "true";
   const dir = typeof p.dirLabel === "string" && p.dirLabel ? ` · ${p.dirLabel}` : "";
   const lanes = num(p.lanes);
   const laneTxt = lanes > 0 ? ` · ${lanes} ${lanes === 1 ? "pista" : "pistas"}` : "";
-  const [state, color] = spill ? ["Derrame / Alerta", "var(--negative)"] : ratio >= 0.5 ? ["En congestión", "var(--warning)"] : ["Fluido", "var(--positive)"];
+  const nf = (x: number) => x.toLocaleString("es-CL", { maximumFractionDigits: 0 });
   line(`${p.code ? `${p.code} · ` : ""}${p.name ?? p.id ?? "Tramo"}`, "font-weight:600");
   line(`${bidir ? "Doble sentido (esta calzada)" : "Sentido único"}${dir}${laneTxt}`, "color:var(--ink-muted);font-size:12px");
-  line(`Cola: ${q.toLocaleString("es-CL", { maximumFractionDigits: 0 })} / ${cap.toLocaleString("es-CL", { maximumFractionDigits: 0 })} veh (${Math.round(ratio * 100)} %)`);
-  if (e > 0) line(`Cola exterior: ${e.toLocaleString("es-CL", { maximumFractionDigits: 0 })} veh`);
-  line(state, `font-weight:600;color:${color}`);
+  if (instant) {
+    const level = String(p.level);
+    const [state, color] = level === "derrame" ? ["Derrame", "var(--negative)"] : level === "medio" ? ["Congestión", "var(--warning)"] : ["Libre", "var(--positive)"];
+    line(`Cola en la muestra t=${nf(num(p.sampleT))} s: ${nf(q)} / ${nf(cap)} veh (${Math.round(ratio * 100)} %)`);
+    if (e > 0) line(`Cola exterior: ${nf(e)} veh`);
+    line(`Estado en t=${nf(num(p.tS))} s: ${state}`, `font-weight:600;color:${color}`);
+  } else {
+    line(`Cola máxima del horizonte: ${nf(q)} / ${nf(cap)} veh (${Math.round(ratio * 100)} %)`);
+    line("Sin línea de tiempo: no hay estado en un instante.", "color:var(--ink-muted)");
+  }
+  if (horizon) {
+    line("Alerta en el horizonte (máximos de la corrida)", "font-weight:600;margin-top:4px");
+    line(String(p.horizonText ?? ""), "color:var(--ink-muted);font-size:12px");
+  }
   line("Proyección del modelo (supuesto)", "color:var(--ink-muted);font-style:italic");
   return el;
 }
@@ -206,6 +222,11 @@ function ensureLayers(map: MlMap, offline: boolean) {
       "line-width": ["case", ["get", "bidirectional"], ["+", 4.5, ["*", 4.5, ["get", "ratio"]]], ["+", 6, ["*", 7, ["get", "ratio"]]]],
       "line-color": t.casing, "line-opacity": 0.85,
     } });
+  // Alerta de horizonte (máximos de la corrida): contorno punteado neutro. Nunca usa el rojo/halo del derrame instantáneo.
+  map.addLayer({ id: "links-horizon", type: "line", source: "links", filter: ["==", ["get", "horizon"], true],
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: { "line-color": pal.ink, "line-width": 13, "line-opacity": 0.9, "line-dasharray": [1.2, 1.4] } });
+  // Derrame del instante (spillback_links de la muestra). Forma (halo ancho) + color; el pulso es solo un refuerzo opcional.
   map.addLayer({ id: "links-alert", type: "line", source: "links", filter: ["==", ["get", "spill"], true],
     paint: { "line-color": pal.bad, "line-width": 16, "line-opacity": 0.55, "line-blur": 2 } });
   map.addLayer({ id: "links", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
@@ -325,8 +346,9 @@ export function ScenarioMap(props: Props) {
   };
   const ctxRef = useRef({ data: ctx, visible: contextVisible ?? {} });
   ctxRef.current = { data: ctx, visible: contextVisible ?? {} };
-  const cb = useRef({ onReady: props.onReady, onUserMove: props.onUserMove, onHoverLink: props.onHoverLink });
-  cb.current = { onReady: props.onReady, onUserMove: props.onUserMove, onHoverLink: props.onHoverLink };
+  const cb = useRef({ onReady: props.onReady, onUserMove: props.onUserMove, onHoverLink: props.onHoverLink, onSelectLink: props.onSelectLink });
+  cb.current = { onReady: props.onReady, onUserMove: props.onUserMove, onHoverLink: props.onHoverLink, onSelectLink: props.onSelectLink };
+  const reduced = usePrefersReducedMotion();
 
   const push = (map: MlMap) => {
     if (!map.getSource("links")) return;
@@ -390,6 +412,7 @@ export function ScenarioMap(props: Props) {
         owner = layer;
         map.getCanvas().style.cursor = "pointer";
         if (layer === "links") setHovered(String(f.properties?.id ?? ""));
+        if (layer === "links" && e.type === "click") cb.current.onSelectLink?.(String(f.properties?.id ?? ""));
         tip.setLngLat(e.lngLat).setDOMContent(featureTipNode(layer, f.properties ?? {})).addTo(map);
       };
       map.on("mousemove", layer, show);
@@ -416,21 +439,29 @@ export function ScenarioMap(props: Props) {
       raf = requestAnimationFrame(() => { if (el.clientWidth > 0 && el.clientHeight > 0) { map.resize(); retick(); } });
     });
     ro.observe(el);
-    const blink = window.setInterval(() => {
-      if (map.getLayer("links-alert")) {
-        const on = Math.floor(Date.now() / 500) % 2 === 0;
-        map.setPaintProperty("links-alert", "line-opacity", on ? 0.7 : 0.15);
-      }
-    }, 500);
     cb.current.onReady?.(map);
     return () => {
       ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(tickRaf);
-      window.clearTimeout(timer); window.clearInterval(blink); map.remove(); mapRef.current = null;
+      window.clearTimeout(timer); map.remove(); mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [network.id]);
 
-  useEffect(() => { if (mapRef.current) push(mapRef.current); }, [frame]);
+  // Un solo setData por cuadro de animación: varios cambios de `frame` entre dos rAF se funden en el último.
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => { if (mapRef.current) push(mapRef.current); });
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frame]);
+  // Pulso del halo de derrame: solo con movimiento permitido (reacciona a cambios de prefers-reduced-motion).
+  // La información del derrame no depende del pulso: halo ancho + color + ficha textual.
+  useEffect(() => {
+    const setOpacity = (v: number) => { const m = mapRef.current; if (m?.getLayer("links-alert")) m.setPaintProperty("links-alert", "line-opacity", v); };
+    setOpacity(0.55);
+    if (reduced) return;
+    const blink = window.setInterval(() => setOpacity(Math.floor(Date.now() / 500) % 2 === 0 ? 0.7 : 0.15), 500);
+    return () => { window.clearInterval(blink); setOpacity(0.55); };
+  }, [reduced]);
   useEffect(() => { if (mapRef.current) applyHighlight(mapRef.current, highlightId); }, [highlightId]);
   useEffect(() => { if (mapRef.current) pushContext(mapRef.current); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
