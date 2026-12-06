@@ -24,16 +24,14 @@ export function ExecutiveBriefButton({ s }: { s: AppState }) {
     if (fmt === "html") download(briefToHtml(blocks, `Executive Brief · ${s.detail.name}`), `${base}.html`, "text/html");
     else download(briefToMarkdown(blocks), `${base}.md`, "text/markdown");
   };
-  const btn = "rounded px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
   const hint = ready ? "Incluye solo datos de esta sesión (lo no consultado se declara como brecha)" : "Ejecuta una simulación primero";
   return (
     <div className="flex items-center gap-1" role="group" aria-label="Exportar Executive Brief">
-      <button className={`${btn} bg-amber-600 text-slate-950 hover:bg-amber-500`} disabled={!ready} title={hint} onClick={() => exportAs("html")}>
+      <button className="btn btn-secondary" disabled={!ready} title={hint} onClick={() => exportAs("html")}>
         Exportar Executive Brief
       </button>
-      <button className={`${btn} bg-slate-700 hover:bg-slate-600`} disabled={!ready} title={`${hint} · formato Markdown`} onClick={() => exportAs("md")}>
+      <button className="btn btn-ghost" disabled={!ready} title={`${hint} · formato Markdown`} aria-label=".md" onClick={() => exportAs("md")}>
         .md
       </button>
     </div>
-  );
-}
+  );}

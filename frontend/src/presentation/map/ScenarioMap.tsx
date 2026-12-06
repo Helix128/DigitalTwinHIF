@@ -55,6 +55,28 @@ function stopPopupNode(p: Record<string, unknown>, fallbackStatus: string): HTML
   return el;
 }
 
+/** Ficha del tramo o cruce bajo el cursor (DOM + textContent; cifras del modelo, supuesto). */
+function featureTipNode(layer: "links" | "nodes", p: Record<string, unknown>): HTMLElement {
+  const el = document.createElement("div");
+  el.style.cssText = "color:#0f172a;font:12px/1.4 system-ui,sans-serif;max-width:240px;font-variant-numeric:tabular-nums";
+  const line = (text: string, css = "") => { const d = document.createElement("div"); d.textContent = text; d.style.cssText = css; el.appendChild(d); };
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : Number(x) || 0);
+  if (layer === "nodes") {
+    line(String(p.name ?? "Cruce"), "font-weight:700");
+    line("Cruce semaforizado modelado", "color:#475569");
+    return el;
+  }
+  const q = num(p.q), cap = num(p.cap), e = num(p.e), ratio = cap > 0 ? q / cap : num(p.ratio);
+  const spill = p.spill === true || p.spill === "true";
+  const [state, color] = spill ? ["Derrame / Alerta", "#b91c1c"] : ratio >= 0.5 ? ["En congestión", "#b45309"] : ["Fluido", "#15803d"];
+  line(String(p.name ?? p.id ?? "Tramo"), "font-weight:700");
+  line(`Cola: ${q.toLocaleString("es-CL", { maximumFractionDigits: 0 })} / ${cap.toLocaleString("es-CL", { maximumFractionDigits: 0 })} veh (${Math.round(ratio * 100)} %)`);
+  if (e > 0) line(`Cola exterior: ${e.toLocaleString("es-CL", { maximumFractionDigits: 0 })} veh`);
+  line(state, `font-weight:600;color:${color}`);
+  line("Proyección del modelo (supuesto)", "color:#475569;font-style:italic");
+  return el;
+}
+
 function ensureLayers(map: MlMap, dark: boolean) {
   const t = dark ? THEME.dark : THEME.light;
   for (const s of SRC) if (!map.getSource(s)) map.addSource(s, { type: "geojson", data: EMPTY });
@@ -75,9 +97,12 @@ function ensureLayers(map: MlMap, dark: boolean) {
   map.addLayer({ id: "ctx-bus-line", type: "line", source: CTX_SRC.bus, layout: { visibility: "none", "line-cap": "round" },
     // Color oficial del recorrido si viene en la capa (Red Movilidad); si no, amarillo.
     paint: { "line-color": ["coalesce", ["get", "color"], "#ca8a04"], "line-width": 3, "line-dasharray": [2, 1.5], "line-opacity": 0.95 } });
+  // Casing bajo los tramos: integra verde/ámbar/rojo a la calzada de Positron (ancho = tramo + 3).
+  map.addLayer({ id: "links-casing", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-width": ["+", 6, ["*", 7, ["get", "ratio"]]], "line-color": t.casing, "line-opacity": 0.7 } });
   map.addLayer({ id: "links-alert", type: "line", source: "links", filter: ["==", ["get", "spill"], true],
     paint: { "line-color": "#ef4444", "line-width": 16, "line-opacity": 0.55, "line-blur": 2 } });
-  map.addLayer({ id: "links", type: "line", source: "links", layout: { "line-cap": "round" },
+  map.addLayer({ id: "links", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-width": ["+", 3, ["*", 7, ["get", "ratio"]]],
       "line-color": ["interpolate", ["linear"], ["get", "ratio"], 0, "#22c55e", 0.5, "#f59e0b", 1, "#dc2626"],
@@ -153,6 +178,25 @@ export function ScenarioMap(props: Props) {
         .setDOMContent(stopPopupNode(f.properties ?? {}, "publicado"))
         .addTo(map);
     });
+    // Tooltip de tramos y cruces: hover (mousemove) y clic/toque. Un solo popup por mapa, sin innerHTML.
+    const tip = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "260px", offset: 10 });
+    // Dueño del popup: salir de un cruce hacia un tramo no debe cerrar la ficha que el tramo acaba de abrir.
+    let owner: "links" | "nodes" | null = null;
+    for (const layer of ["links", "nodes"] as const) {
+      const show = (e: MapLayerMouseEvent) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        owner = layer;
+        map.getCanvas().style.cursor = "pointer";
+        tip.setLngLat(e.lngLat).setDOMContent(featureTipNode(layer, f.properties ?? {})).addTo(map);
+      };
+      map.on("mousemove", layer, show);
+      map.on("click", layer, show);
+      map.on("mouseleave", layer, () => {
+        if (owner !== layer) return;
+        owner = null; map.getCanvas().style.cursor = ""; tip.remove();
+      });
+    }
     map.on("mouseenter", "ctx-stops-circle", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "ctx-stops-circle", () => { map.getCanvas().style.cursor = ""; });
     map.on("move", (e: { originalEvent?: unknown }) => { if (e.originalEvent) cb.current.onUserMove?.(map); });
@@ -185,11 +229,11 @@ export function ScenarioMap(props: Props) {
       contextVisible?.buildings, contextVisible?.censo, contextVisible?.bus, contextVisible?.ways, contextVisible?.stops]);
 
   return (
-    <div className="relative h-full min-h-[320px] w-full overflow-hidden rounded-lg border border-slate-700">
+    <div className="relative h-full min-h-[320px] w-full overflow-hidden rounded-control border border-line bg-surface-sunken">
       {/* Inline a propósito: maplibre-gl.css (sin @layer) fija `.maplibregl-map{position:relative}` y vence a las
           utilidades de Tailwind 4 (en @layer) → `absolute inset-0` quedaba anulado y el mapa medía 0 px de alto. */}
       <div ref={box} style={{ position: "absolute", inset: 0 }} />
-      <span className="absolute left-2 top-2 z-10 rounded bg-slate-900/80 px-2 py-1 text-xs font-semibold text-slate-100">{title}</span>
+      <span className="absolute left-2 top-2 z-10 rounded-control bg-surface-sunken/85 px-2 py-1 text-xs font-semibold text-ink shadow-[0_2px_8px_rgb(0_0_0/0.3)]">{title}</span>
     </div>
   );
 }

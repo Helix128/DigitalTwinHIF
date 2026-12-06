@@ -1,1 +1,169 @@
 @import "tailwindcss";
+
+/*
+ * Tokens semánticos de marca.
+ * Para cambiar la marca basta con editar este bloque :root (o el preset claro de abajo);
+ * los componentes solo usan estas variables vía utilidades (bg-surface, text-ink, border-line, …).
+ * Contrastes verificados sobre --surface-elevated: ink ≈ 15:1, ink-muted ≈ 8:1, ink-subtle ≈ 5,2:1 (AA).
+ */
+:root {
+  color-scheme: dark;
+
+  --surface: #0d131d;          /* fondo de página */
+  --surface-elevated: #151d2a; /* paneles */
+  --surface-sunken: #0a0f17;   /* inputs, filas, bloques secundarios */
+  --surface-hover: #1d2738;
+
+  --ink: #e9eef6;              /* texto principal */
+  --ink-muted: #a9b6c9;        /* texto secundario */
+  --ink-subtle: #8494ab;       /* metadatos, unidades */
+
+  --border: #263247;
+  --border-strong: #3a4862;
+
+  --accent: #5ba8e8;           /* acción primaria, selección, foco */
+  --accent-hover: #7bbbef;
+  --accent-ink: #061320;       /* texto sobre --accent */
+  --accent-soft: #15304a;
+
+  --positive: #5cc794;
+  --positive-soft: #10301f;
+  --negative: #f3766f;
+  --negative-soft: #3a1414;
+  --warning: #eeb553;
+  --warning-soft: #33250b;
+
+  /* Etiquetas de procedencia del dato (no cambiar su significado, solo su color). */
+  --status-observado: #5cc794;
+  --status-publicado: #6cb8f0;
+  --status-estimado: #eeb553;
+  --status-supuesto: #d79bf0;
+
+  /* Series de gráficos */
+  --chart-base: #8494ab;
+  --chart-proposal: #5ba8e8;
+  --chart-delta: #f3766f;
+  --chart-grid: #263247;
+  --chart-reference: #eeb553;
+
+  --radius: 12px;
+  --radius-sm: 6px;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  --focus: var(--accent);
+}
+
+/* Preset claro de ejemplo para marca: activar con <html data-theme="light">. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface: #f3f5f8;
+  --surface-elevated: #ffffff;
+  --surface-sunken: #e9edf2;
+  --surface-hover: #e2e8f0;
+  --ink: #111a27;
+  --ink-muted: #3f4c60;
+  --ink-subtle: #5b6779;
+  --border: #d3dae4;
+  --border-strong: #b4bfcd;
+  --accent: #1f6fb5;
+  --accent-hover: #185d99;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcebf8;
+  --positive: #18794e;
+  --positive-soft: #e3f4ea;
+  --negative: #c4322b;
+  --negative-soft: #fbe7e5;
+  --warning: #875600;
+  --warning-soft: #fbf0d9;
+  --status-observado: #18794e;
+  --status-publicado: #1f6fb5;
+  --status-estimado: #875600;
+  --status-supuesto: #8a3fb0;
+  --chart-base: #8291a6;
+  --chart-proposal: #1f6fb5;
+  --chart-delta: #c4322b;
+  --chart-grid: #d3dae4;
+  --chart-reference: #875600;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-hover: var(--surface-hover);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-st-observado: var(--status-observado);
+  --color-st-publicado: var(--status-publicado);
+  --color-st-estimado: var(--status-estimado);
+  --color-st-supuesto: var(--status-supuesto);
+  --radius-panel: var(--radius);
+  --radius-control: var(--radius-sm);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+@layer base {
+  html { background: var(--surface); }
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums; /* métricas, tablas y deltas alinean sus cifras */
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    accent-color: var(--accent);
+    scrollbar-color: var(--border-strong) var(--surface);
+  }
+  ::selection { background: var(--accent-soft); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+  a { text-underline-offset: 3px; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.015em; }
+  input[type="range"] { accent-color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  /* Muestra de leyenda que imita el halo pulsante de derrame del mapa (desactivada con reduced-motion). */
+  .legend-pulse { animation: legend-pulse 1s steps(2, jump-none) infinite; }
+  @keyframes legend-pulse { from { opacity: 1; } to { opacity: 0.3; } }
+  /* Vocabulario de controles: un solo botón primario y uno secundario en toda la app. */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    border-radius: var(--radius-sm); padding: 0.4rem 0.8rem;
+    font-size: 0.875rem; font-weight: 600; line-height: 1.25;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  }
+  .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:not(:disabled):hover { background: var(--accent-hover); }
+  .btn-secondary { background: var(--surface-sunken); color: var(--ink); border-color: var(--border-strong); }
+  .btn-secondary:not(:disabled):hover { background: var(--surface-hover); }
+  .btn-ghost { background: transparent; color: var(--ink-muted); }
+  .btn-ghost:not(:disabled):hover { background: var(--surface-hover); color: var(--ink); }
+  .panel {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .field {
+    background: var(--surface-sunken); color: var(--ink);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  }
+}

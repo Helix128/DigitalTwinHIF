@@ -5,7 +5,7 @@
     "as_of": "2026-11-16T14:01:47.000Z",
     "status": "publicado",
     "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/stop/v1 y /cl/red-movilidad/stops-search/v1)",
-    "source_url": "https://www.red.cl/",
+    "source_url": "https://www.red.cl/planifica-tu-viaje/cuando-llega/?codsimt=PC207",
     "endpoints": [
       "POST https://api.croma.run/cl/red-movilidad/stop/v1",
       "POST https://api.croma.run/cl/red-movilidad/stops-search/v1"
