@@ -18,6 +18,7 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 | Saber qué datos existen y cuáles faltan, incluido Croma | [Fuentes y límites](evidencia/fuentes.md) |
 | Identificar actores y oportunidades con Patagónica o Ñuñoa | [Actores](evidencia/actores.md) |
 | Consultar el alcance cerrado y la contingencia de datos | [Decisión de alcance](decisiones/alcance.md) |
+| Consultar la marca y el nombre del motor | [Remus y Karp](decisiones/nombre-marca.md) |
 | Consultar requisitos y preparar el próximo sprint | [Acta de requisitos](proyecto/acta-requisitos.md) · [Product backlog](proyecto/product-backlog.md) |
 | Acordar responsables y revisión por sprint | [Repartición de trabajo](proyecto/reparticion-trabajo.md) |
 | Ver la propuesta de consulta nacional con Croma, Mistral y simulación local | [Consulta y simulación](diseno/consulta-y-simulacion.md) |

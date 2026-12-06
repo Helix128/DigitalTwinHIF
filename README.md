@@ -1,4 +1,6 @@
-# DigitalTwinHIF
+# Remus
+
+**Remus, powered by Karp** · Marca del producto y nombre del motor de simulación. [Decisión de nombre](docs/decisiones/nombre-marca.md).
 
 Proyecto para el Track 02 de Hack Infra Futuro: gemelo digital reproducible para comparar intervenciones de movilidad con la misma demanda, comprobar si la congestión baja o se traslada a otra calle, y vincular el riesgo territorial con decisiones B2B/B2B2G de inversión y atraso regulatorio.
 
