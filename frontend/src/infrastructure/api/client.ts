@@ -1,5 +1,5 @@
 import type {
-  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, HitEnrichment, PublicDocumentPreview, PublicProjectHit, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
+  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, BaseTipo, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, HitEnrichment, PublicDocumentPreview, PublicProjectHit, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
 } from "../../domain/types";
 
 import { NETWORK_ERROR_MESSAGE, mapHttpError } from "./errorMessages";
@@ -48,7 +48,7 @@ const normArea = (a: AreaMeta): AreaMeta => {
 export const api = {
   listProjects: () => request<{ projects: ProjectSummary[] }>("/api/projects").then((r) => r.projects),
   getProject: (id: string) => request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}`),
-  createProject: (body: { from_id: string; name: string; location?: ProjectLocation; mode?: "existente" | "planificar"; template_id?: string; area_id?: string; documents?: ProjectDocument[] }) =>
+  createProject: (body: { from_id: string; name: string; tipo?: string; base_tipo?: BaseTipo; location?: ProjectLocation; mode?: "existente" | "planificar"; template_id?: string; area_id?: string; documents?: ProjectDocument[] }) =>
     request<ProjectDetail>("/api/projects", json(body)),
   getEffectiveCase: (projectId: string) =>
     request<CaseDetail>(`/api/projects/${encodeURIComponent(projectId)}/effective-case`),

@@ -23,6 +23,7 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 | Consultar la marca y el nombre del motor | [Remus y Karp](decisiones/nombre-marca.md) |
 | Aplicar la identidad visual, voz y uso del isotipo | [Manual de marca Remus](decisiones/manual-marca.md) |
 | Diseñar o revisar cualquier pantalla («No me hagas pensar») | [Principios de UX/UI](decisiones/principios-ux.md) |
+| Ampliar variables de «Ajustar» por tipo de proyecto y su selección con Inkling | [Variables por tipo](decisiones/variables-por-tipo.md) |
 | Consultar requisitos y preparar el próximo sprint | [Acta de requisitos](proyecto/acta-requisitos.md) · [Product backlog](proyecto/product-backlog.md) |
 | Acordar responsables y revisión por sprint | [Repartición de trabajo](proyecto/reparticion-trabajo.md) |
 | Ver la propuesta de consulta nacional con Croma, Mistral y simulación local | [Consulta y simulación](diseno/consulta-y-simulacion.md) |
