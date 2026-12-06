@@ -89,12 +89,14 @@ export function ensureCityLayers(map: MlMap): void {
   if (!map.getLayer("city-buildings-ao-halo")) {
     map.addLayer({
       id: "city-buildings-ao-halo", type: "line", source: CITY_SOURCES.buildings,
+      filter: ["<", ["coalesce", ["get", "lod_tier"], 0], 3],
       paint: { "line-color": "#050709", "line-blur": 9, "line-width": 11, "line-opacity": 0.34 },
     }, before);
   }
   if (!map.getLayer("city-buildings-blob-shadow")) {
     map.addLayer({
       id: "city-buildings-blob-shadow", type: "fill", source: CITY_SOURCES.buildings,
+      filter: ["<", ["coalesce", ["get", "lod_tier"], 0], 3],
       paint: {
         "fill-color": "#050709",
         "fill-translate": [0, 0],

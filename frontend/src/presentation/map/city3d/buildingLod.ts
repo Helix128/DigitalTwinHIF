@@ -74,8 +74,7 @@ function horizontalDistanceM(lon: number, lat: number, center: { lon: number; la
   return Math.hypot(dx, dy);
 }
 
-function simplifyToBoundingPolygon(geometry: Geometry, bounds: readonly [number, number, number, number]): Geometry {
-  if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") return geometry;
+function boundingPolygon(bounds: readonly [number, number, number, number]): Geometry {
   const [minLon, minLat, maxLon, maxLat] = bounds;
   return {
     type: "Polygon",
@@ -91,9 +90,20 @@ function simplifyToBoundingPolygon(geometry: Geometry, bounds: readonly [number,
   };
 }
 
+const CLUSTER_CELL_LON = 0.00052;
+const CLUSTER_CELL_LAT = 0.00044;
+
+interface FarCluster {
+  tier: 2 | 3;
+  clusterId: string;
+  bounds: [number, number, number, number];
+  maxHeight: number;
+  tallestFeature: Feature;
+}
+
 /**
  * Aplica 4 niveles de LoD horizontales con ajuste agresivo por zoom en los anillos internos
- * (manteniendo fijo el horizonte de 2300 m para no encoger la distancia de renderizado).
+ * (manteniendo fijo el horizonte de 2300 m) y agrupación espacial (~48x48 m) en Tiers 2 y 3.
  */
 export function applyBuildingLod(
   features: readonly Feature[],
@@ -116,6 +126,8 @@ export function applyBuildingLod(
   const farM = LOD_FAR_M * zoomScale;
 
   const result: Feature[] = [];
+  const clusters = new Map<string, FarCluster>();
+
   for (const feature of features) {
     const bounds = collectBounds(feature.geometry);
     if (!bounds) continue;
@@ -150,26 +162,45 @@ export function applyBuildingLod(
       continue;
     }
 
-    if (distM <= farM) {
-      if (height < 10) continue;
-      result.push({
-        ...feature,
-        geometry: simplifyToBoundingPolygon(feature.geometry, bounds),
-        properties: {
-          ...(feature.properties ?? {}),
-          lod_tier: 2 satisfies BuildingLodTier,
-        },
-      });
-      continue;
-    }
+    const tier: 2 | 3 = distM <= farM ? 2 : 3;
+    if (tier === 2 && height < 10) continue;
+    if (tier === 3 && height < 18) continue;
 
-    if (height < 18) continue;
+    const cellLon = Math.floor(cLon / CLUSTER_CELL_LON);
+    const cellLat = Math.floor(cLat / CLUSTER_CELL_LAT);
+    const clusterId = `cluster:${tier}:${cellLon}:${cellLat}`;
+    const existing = clusters.get(clusterId);
+
+    if (!existing) {
+      clusters.set(clusterId, {
+        tier,
+        clusterId,
+        bounds: [bounds[0], bounds[1], bounds[2], bounds[3]],
+        maxHeight: height,
+        tallestFeature: feature,
+      });
+    } else {
+      if (bounds[0] < existing.bounds[0]) existing.bounds[0] = bounds[0];
+      if (bounds[1] < existing.bounds[1]) existing.bounds[1] = bounds[1];
+      if (bounds[2] > existing.bounds[2]) existing.bounds[2] = bounds[2];
+      if (bounds[3] > existing.bounds[3]) existing.bounds[3] = bounds[3];
+      if (height > existing.maxHeight) {
+        existing.maxHeight = height;
+        existing.tallestFeature = feature;
+      }
+    }
+  }
+
+  for (const cluster of clusters.values()) {
+    const baseProps = cluster.tallestFeature.properties ?? {};
     result.push({
-      ...feature,
-      geometry: simplifyToBoundingPolygon(feature.geometry, bounds),
+      type: "Feature",
+      id: cluster.clusterId,
+      geometry: boundingPolygon(cluster.bounds),
       properties: {
-        ...(feature.properties ?? {}),
-        lod_tier: 3 satisfies BuildingLodTier,
+        ...baseProps,
+        height: cluster.maxHeight,
+        lod_tier: cluster.tier,
       },
     });
   }

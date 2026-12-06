@@ -92,15 +92,17 @@ describe("applyBuildingLod", () => {
     expect((byId.get("mid-med")?.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(7);
 
     expect(byId.has("far-low")).toBe(false);
-    const farBld = byId.get("far-skyline");
-    expect(farBld?.properties?.lod_tier).toBe(2);
+    const farBld = lod.find((f) => f.properties?.lod_tier === 2);
+    expect(farBld).toBeDefined();
+    expect(String(farBld?.id)).toMatch(/^cluster:2:-?\d+:-?\d+$/);
     const simplifiedFar = (farBld?.geometry as GeoJSON.Polygon).coordinates[0];
     expect(simplifiedFar).toHaveLength(5);
     expect(simplifiedFar[0]).toEqual(simplifiedFar[4]);
 
     expect(byId.has("horizon-low")).toBe(false);
-    const tower = byId.get("horizon-tower");
-    expect(tower?.properties?.lod_tier).toBe(3);
+    const tower = lod.find((f) => f.properties?.lod_tier === 3);
+    expect(tower).toBeDefined();
+    expect(String(tower?.id)).toMatch(/^cluster:3:-?\d+:-?\d+$/);
     const simplifiedTower = (tower?.geometry as GeoJSON.Polygon).coordinates[0];
     expect(simplifiedTower).toHaveLength(5);
     expect(simplifiedTower[0]).toEqual(simplifiedTower[4]);
@@ -119,9 +121,50 @@ describe("applyBuildingLod", () => {
     const byId = new Map(lod14.map((f) => [String(f.id), f]));
 
     expect(byId.get("b150")?.properties?.lod_tier).toBe(1);
-    expect(byId.get("b300")?.properties?.lod_tier).toBe(2);
-    expect(byId.get("b500")?.properties?.lod_tier).toBe(3);
-    expect(byId.get("b2100")?.properties?.lod_tier).toBe(3);
+    const tier2 = lod14.filter((f) => f.properties?.lod_tier === 2);
+    const tier3 = lod14.filter((f) => f.properties?.lod_tier === 3);
+    expect(tier2).toHaveLength(1);
+    expect(tier3).toHaveLength(2);
+  });
+
+  it("agrupa edificios cercanos en Tiers 2 y 3 en celdas ~48m conservando altura máxima y fachada del más alto", () => {
+    const cosLat = Math.cos((CENTER.lat * Math.PI) / 180);
+    const cellLonFor = (eastM: number) => Math.floor((CENTER.lon + eastM / (111320 * cosLat)) / 0.00052);
+    const lonFromCell = (cellLon: number, frac: number) => (cellLon + frac) * 0.00052;
+    const makeInCell = (id: string, eastM: number, frac: number, height: number, facade_variant: string): Feature => {
+      const lon = lonFromCell(cellLonFor(eastM), frac);
+      const lat = CENTER.lat;
+      const d = 0.00004;
+      return {
+        type: "Feature",
+        id,
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]],
+        },
+        properties: { height, facade_variant },
+      };
+    };
+
+    const f1 = makeInCell("far-a", 1000, 0.25, 14, "stone-a");
+    const f2 = makeInCell("far-b", 1000, 0.75, 28, "stone-c");
+    const h1 = makeInCell("hor-a", 1800, 0.25, 22, "stone-b");
+    const h2 = makeInCell("hor-b", 1800, 0.75, 42, "tower");
+
+    const lod = applyBuildingLod([f1, f2, h1, h2], CENTER, 16);
+    expect(lod).toHaveLength(2);
+
+    const c2 = lod.find((f) => f.properties?.lod_tier === 2)!;
+    const c3 = lod.find((f) => f.properties?.lod_tier === 3)!;
+    expect(String(c2.id)).toMatch(/^cluster:2:-?\d+:-?\d+$/);
+    expect(c2.properties?.height).toBe(28);
+    expect(c2.properties?.facade_variant).toBe("stone-c");
+    expect((c2.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(5);
+
+    expect(String(c3.id)).toMatch(/^cluster:3:-?\d+:-?\d+$/);
+    expect(c3.properties?.height).toBe(42);
+    expect(c3.properties?.facade_variant).toBe("tower");
+    expect((c3.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(5);
   });
 });
 
