@@ -30,6 +30,14 @@ describe("criterionView", () => {
   it("otros criterios nulos: dato no disponible", () => {
     expect(criterionView(crit("hospital_access", { value: null }))).toMatchObject({ kind: "none", reason: "dato no disponible" });
   });
+  it("capex 0 supuesto de reprogramación conserva insignia supuesto y nota", () => {
+    const note = "Reprogramar no requiere obra; sin licitaciones comparables";
+    const v = criterionView(crit("capex", { value: 0, unit: "UF", status: "supuesto", range: { low: 0, mid: 0, high: 0 }, notes: [note], detail: { no_works_assumed: true } }));
+    expect(v).toMatchObject({ kind: "value", status: "supuesto", value: "0 UF", range: null, noWorks: true, notes: [note] });
+  });
+  it("capex con obra no marca noWorks", () => {
+    expect(criterionView(crit("capex", { value: 10, unit: "UF", notes: ["x"] }))).toMatchObject({ noWorks: false, notes: [] });
+  });
   it("capex 0 real (sin intervención) sigue siendo valor", () => {
     expect(criterionView(crit("capex", { value: 0, unit: "UF" }))).toMatchObject({ kind: "value", value: "0 UF" });
   });

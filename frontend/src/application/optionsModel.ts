@@ -27,10 +27,10 @@ export function orderOptions(r: OptionsEvaluation): OrderedOptions {
 
 export type CriterionView =
   | { kind: "none"; label: string; status: OptionCriterion["status"]; reason: string }
-  | { kind: "value"; label: string; status: OptionCriterion["status"]; value: string; range: string | null }
+  | { kind: "value"; label: string; status: OptionCriterion["status"]; value: string; range: string | null; notes: string[]; noWorks: boolean }
   | { kind: "counts"; label: string; status: OptionCriterion["status"]; rows: { kind: string; events: number; declared: number }[]; total: number };
 
-/** Valor + unidad (+ rango P25–P75). capex nulo es «sin comparables», jamás 0; el riesgo regulatorio son conteos, jamás un índice. */
+/** Valor + unidad (+ rango P25–P75). capex nulo es «sin comparables», jamás 0 (solo la reprogramación sin obra trae 0 como `supuesto`, con su nota en `notes`); el riesgo regulatorio son conteos, jamás un índice. */
 export function criterionView(c: OptionCriterion, noneText = c.key === "capex" ? "sin comparables" : "dato no disponible"): CriterionView {
   if (c.key === "social_regulatory_risk") {
     const rows = riskCounts(c);
@@ -38,7 +38,8 @@ export function criterionView(c: OptionCriterion, noneText = c.key === "capex" ?
   }
   if (c.value === null || c.value === undefined) return { kind: "none", label: c.label, status: c.status, reason: noneText };
   const range = c.range && !(c.range.low === c.range.high) ? `${nf(c.range.low)} – ${nf(c.range.high)} ${c.unit}` : null;
-  return { kind: "value", label: c.label, status: c.status, value: `${nf(c.value)} ${c.unit}`, range };
+  const noWorks = c.key === "capex" && c.detail?.no_works_assumed === true;
+  return { kind: "value", label: c.label, status: c.status, value: `${nf(c.value)} ${c.unit}`, range, notes: noWorks ? (c.notes ?? []) : [], noWorks };
 }
 
 /** Conteos por tipo de evento publicado, de mayor a menor. */

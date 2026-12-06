@@ -27,6 +27,7 @@ from digital_twin.domain.references import (
 )
 
 MIN_COMPARABLES = 3
+NO_WORKS_NOTE = "Reprogramar no requiere obra; sin licitaciones comparables"
 
 
 def norm(text: str) -> str:
@@ -239,14 +240,26 @@ def capex_criterion(
     sources: list[str] = []
     notes: list[str] = []
     missing = False
+    zero_assumed = False
     for iv in interventions:
         spec = CATALOG[iv.type]
+        if not spec.requires_works:
+            # Reprogramación semafórica: sin obra → CAPEX de obra ≈ 0 (supuesto, sin inventar costo de gestión).
+            zero_assumed = True
+            items.append({
+                "type": iv.type.value, "typology": spec.cost_typology, "unit": spec.cost_unit,
+                "quantity": 1.0 if per_unit else iv.quantity, "n": 0, "urls": [], "excluded": {},
+                "status": EvidenceStatus.SUPUESTO.value, "requires_works": False,
+                "unit_cost_uf": {"low": 0.0, "mid": 0.0, "high": 0.0},
+            })
+            continue
         values, used, excluded = unit_costs_uf(spec.cost_typology, spec.cost_unit, comparables, uf)
         qty = 1.0 if per_unit else iv.quantity
         urls = _uniq([c.url for c in used])
         item: dict[str, Any] = {
             "type": iv.type.value, "typology": spec.cost_typology, "unit": spec.cost_unit,
             "quantity": qty, "n": len(values), "urls": list(urls), "excluded": excluded,
+            "requires_works": True,
         }
         n_min = len(values) if n_min is None else min(n_min, len(values))
         if not values:
@@ -265,8 +278,11 @@ def capex_criterion(
             notes.extend(f"{iv.type.value}: {w}" for w in warn)
         items.append(item)
     unit = "UF/" + CATALOG[interventions[0].type].cost_unit if per_unit else "UF"
+    if zero_assumed:
+        notes.append(NO_WORKS_NOTE)
     detail: dict[str, Any] = {
-        "n": n_min or 0, "items": items, "reference_date": reference_date,
+        "n": n_min or 0, "no_works_assumed": zero_assumed, "items": items,
+        "reference_date": reference_date,
         "uf_clp_at_reference": ref_uf.clp if ref_uf else None,
     }
     if ref_uf and not missing:
@@ -283,8 +299,10 @@ def capex_criterion(
             key="capex", label="CAPEX", value=None, unit=unit, status=EvidenceStatus.SUPUESTO,
             method=method, sources=_uniq(sources), notes=tuple(notes), detail=detail,
         )
+    only_zero = zero_assumed and all(not CATALOG[i.type].requires_works for i in interventions)
     return Criterion(
-        key="capex", label="CAPEX", value=round(mid, 2), unit=unit, status=EvidenceStatus.ESTIMADO,
+        key="capex", label="CAPEX", value=round(mid, 2), unit=unit,
+        status=EvidenceStatus.SUPUESTO if only_zero else EvidenceStatus.ESTIMADO,
         method=method, range=RangeValue(round(lo, 2), round(mid, 2), round(hi, 2)),
         sources=_uniq(sources), notes=tuple(notes), detail=detail,
     )

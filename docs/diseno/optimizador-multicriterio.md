@@ -44,7 +44,11 @@ casos cercanos, y `road_metrics: null`.
 4. **`capex`** (estimado; `supuesto` si N=0). P25/P50/P75 del costo unitario de comparables de la misma tipología y unidad,
    normalizado a UF de la fecha del monto (`UfSeriesPort`), × cantidad de la intervención; ítems se suman (cota amplia, no
    el percentil de la suma). Muestra `n`, URLs, exclusiones (sin cantidad, unidad distinta, moneda sin serie) y equivalente en CLP a la
-   `reference_date`. N<3: rango ampliado ×0.5–×2.0 con aviso. N=0: `value=null`, `supuesto`, y el eje CAPEX sale del Pareto.
+   `reference_date`. N<3: rango ampliado ×0.5–×2.0 con aviso. N=0 **con obra**: `value=null`, `supuesto` (jamás 0).
+   **Reprogramación semafórica** (`requires_works=false` en el catálogo: reparto de verdes, coordinación de desfases, prioridad de
+   acceso asistencial): no requiere obra, CAPEX de obra ≈ 0 UF con rango 0–0, estado `supuesto`, nota «Reprogramar no requiere obra; sin
+   licitaciones comparables» y `detail.no_works_assumed=true`. No incluye costo de gestión (el catálogo no tiene dato; no se inventa).
+   Si un candidato mezcla reprogramación y obra, el cero suma y el resto sale de comparables (`estimado`).
 5. **`social_time_cost`** (estimado). Horas-persona de demora simuladas (horizonte de la demanda, sin anualizar) × valor social
    del tiempo (MDSF, publicado). El VST oficial rige para transporte público; usarlo para todos los viajes es un supuesto (declarado en el método).
 6. **`social_regulatory_risk`** (publicado, **sin valor escalar**). Ver definición abajo.
@@ -52,7 +56,10 @@ casos cercanos, y `road_metrics: null`.
 ## Pareto
 
 Ejes (minimizar): demora de movilidad, viajes pendientes, acceso hospitalario, población expuesta, CAPEX mediano.
-Se descartan (y se informan en `axes_dropped`) los ejes con algún valor ausente. `social_time_cost` queda fuera del
+Se descartan (y se informan en `axes_dropped`) los ejes con algún valor ausente, salvo CAPEX: solo se descarta si falta en
+**todos** los candidatos. Si falta solo en algunos (obra sin licitaciones comparables), esos candidatos son **incomparables en CAPEX**:
+no dominan ni son dominados por quienes sí lo tienen, compiten solo entre sí con los otros cuatro ejes, y `notes` los lista. Con
+pesos, el peso de CAPEX no se aplica al orden mientras exista algún candidato sin CAPEX (se avisa en `notes`). `social_time_cost` queda fuera del
 Pareto por ser una monetización de la movilidad; `social_regulatory_risk` por no ser numérico. Dominancia estricta,
 determinista, con empate de vectores idénticos sin dominancia. La opción «sin intervención» (`baseline`) participa.
 

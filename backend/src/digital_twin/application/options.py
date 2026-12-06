@@ -274,18 +274,40 @@ class EvaluateOptionsUseCase:
             notes.append(f"Tope max_candidates={req.max_candidates}: {total_pool - len(cands)} "
                          "candidatos del pool no se probaron.")
 
-        # Pareto: se descartan ejes con algún valor ausente (no se inventan)
+        # Pareto: eje sin dato en TODOS los candidatos se descarta (no se inventa). Si el CAPEX
+        # falta solo en algunos (obra sin licitaciones comparables), esos quedan INCOMPARABLES en
+        # ese eje: no dominan ni son dominados por los que sí lo tienen; compiten solo entre sí
+        # con los demás ejes y se informan en `notes` (nunca se les asigna 0).
         axis_names = ("mobility", "mobility_pending", "hospital_access",
                       "exposed_population", "capex")
         dropped = {a: "valor ausente en al menos un candidato (dato no disponible)"
-                   for a in axis_names if any(e.axes[a] is None for e in evaluated)}
+                   for a in axis_names if a != "capex"
+                   and any(e.axes[a] is None for e in evaluated)}
+        no_capex = [e for e in evaluated if e.axes["capex"] is None]
+        if len(no_capex) == len(evaluated):
+            dropped["capex"] = "valor ausente en todos los candidatos (dato no disponible)"
         used = tuple(a for a in axis_names if a not in dropped)
-        vectors = {e.id: [float(e.axes[a]) for a in used] for e in evaluated}  # type: ignore[arg-type]
-        front, dominated = pareto_partition(vectors)
+        base_axes = tuple(a for a in used if a != "capex")
+        known = [e for e in evaluated if e.axes["capex"] is not None or "capex" not in used]
+        unknown = [e for e in evaluated if e not in known]
+        front_k, dom_k = pareto_partition(
+            {e.id: [float(e.axes[a]) for a in used] for e in known})  # type: ignore[arg-type]
+        front_u, dom_u = pareto_partition(
+            {e.id: [float(e.axes[a]) for a in base_axes] for e in unknown})  # type: ignore[arg-type]
+        front = [e.id for e in evaluated if e.id in front_k or e.id in front_u]
+        dominated = {**dom_k, **dom_u}
+        if unknown:
+            notes.append(
+                "CAPEX sin licitaciones comparables y con obra (no se supone 0): "
+                f"{', '.join(e.id for e in unknown)}. Quedan fuera de la dominancia por CAPEX "
+                "(incomparables con las opciones que sí tienen CAPEX)."
+            )
 
         ranking = None
         if req.weights:
             ranking = self._rank(evaluated, req.weights, dropped)
+            if unknown and req.weights.get("capex"):
+                notes.append("Peso de CAPEX no aplicado al orden: hay opciones sin CAPEX estimable.")
             order = {cid: k for k, cid in enumerate(ranking)}
             front = sorted(front, key=lambda c: order[c])
 

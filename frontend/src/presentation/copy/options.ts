@@ -47,6 +47,7 @@ export const optionsCopy = {
   complementsLabel: "no simulable: sin métricas viales",
   complementsHelp: "Medidas que el simulador no modela. Solo se muestran su costo y su contexto publicado.",
   capexPerUnit: "CAPEX por unidad",
+  capexNoWorks: "Reprogramar no requiere obra; sin licitaciones comparables",
   discardedTitle: (n: number) => `Descartadas (${n})`,
   weights: {
     title: "Pesos de prioridad",

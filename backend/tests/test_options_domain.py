@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from options_support import FIX
 
-from digital_twin.application.option_criteria import capex_criterion, unit_costs_uf
+from digital_twin.application.option_criteria import NO_WORKS_NOTE, capex_criterion, unit_costs_uf
 from digital_twin.domain.criteria import dominates, pareto_partition, percentile, quartile_range
 from digital_twin.domain.exposure import exposed_population
 from digital_twin.domain.geometry import point_polygon_distance_m, point_segment_distance_m
@@ -85,12 +85,19 @@ def test_uf_normalization_and_n_rules() -> None:
     assert sorted(round(v, 2) for v in vals) == [150.0, 250.0, 740.74]
     assert excluded == {"sin cantidad": 1}
     ref = "2026-01-15"
+    # Reprogramar no requiere obra: ≈ 0, supuesto, con nota (aunque existan comparables)
     ivs = (Intervention(InterventionType.SIGNAL_TIMING, "t", quantity=2),)
     c = capex_criterion(ivs, comps, uf, ref)
-    assert c.status.value == "estimado" and c.range is not None
-    assert c.range.mid == pytest.approx(500.0)  # mediana 250 × 2
-    assert len(c.sources) >= 3 and c.detail["n"] == 3
-    assert c.detail["clp_equivalent"]["mid"] == round(500.0 * 42000.0)
+    assert c.value == 0.0 and c.status.value == "supuesto" and c.range is not None
+    assert c.range.low == c.range.mid == c.range.high == 0.0
+    assert "Reprogramar no requiere obra; sin licitaciones comparables" in c.notes
+    assert c.detail["no_works_assumed"] is True
+    # Con obra y comparables: estimado desde licitaciones (semaforizacion tipifica la unidad, test directo)
+    mixed = capex_criterion(
+        (Intervention(InterventionType.SIGNAL_TIMING, "t"),
+         Intervention(InterventionType.ADD_LANE, "l", quantity=1.0)), comps, uf, ref)
+    assert mixed.status.value == "estimado" and mixed.value is not None and mixed.value > 0
+    assert NO_WORKS_NOTE in mixed.notes
     # N<3 → rango ampliado con aviso
     lane = capex_criterion((Intervention(InterventionType.ADD_LANE, "l", quantity=1.0),), comps, uf, ref)
     assert lane.detail["n"] == 1 and any("Solo 1 comparable" in n for n in lane.notes)

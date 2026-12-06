@@ -34,16 +34,18 @@ class InterventionSpec:
     cost_unit: str  # unidad en la que se normaliza el costo unitario
     risk_typologies: tuple[str, ...] = ()
     not_simulable_reason: str = ""
+    # False: solo reprograma (semáforos); no requiere obra, su CAPEX de obra se supone ≈ 0.
+    requires_works: bool = True
 
 
 _S = InterventionType
 _SPECS: tuple[InterventionSpec, ...] = (
     InterventionSpec(_S.SIGNAL_TIMING, "Reparto de verdes", "vial", True,
                      "signal_overrides (verdes por fase, ciclo preservado)",
-                     "semaforizacion", "interseccion", ("semaforizacion",)),
+                     "semaforizacion", "interseccion", ("semaforizacion",), requires_works=False),
     InterventionSpec(_S.SIGNAL_COORDINATION, "Coordinación de desfases", "vial", True,
                      "offset_overrides (desfase por cruce)",
-                     "semaforizacion", "interseccion", ("semaforizacion",)),
+                     "semaforizacion", "interseccion", ("semaforizacion",), requires_works=False),
     InterventionSpec(_S.ADD_LANE, "Pista adicional", "vial", True,
                      "lane_overrides (lanes +1 en un tramo)",
                      "ampliacion_vial", "km_pista", ("ampliacion_vial",)),
@@ -67,7 +69,8 @@ _SPECS: tuple[InterventionSpec, ...] = (
                      "El motor no modela vehículos de reparto ni su ocupación de calzada."),
     InterventionSpec(_S.EMERGENCY_ACCESS_PRIORITY, "Prioridad de acceso asistencial", "operativa",
                      True, "signal_overrides (verde extra a la fase que sirve el acceso sensible)",
-                     "semaforizacion", "interseccion", ("semaforizacion", "gestion_obra")),
+                     "semaforizacion", "interseccion", ("semaforizacion", "gestion_obra"),
+                     requires_works=False),
     InterventionSpec(_S.STAGGERED_HOURS, "Escalonar horarios del polo atractor", "operativa",
                      False, "", "gestion_demanda", "mes", ("gestion_demanda",),
                      "Cambia la demanda; la comparación exige los mismos viajes."),

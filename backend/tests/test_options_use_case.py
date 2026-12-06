@@ -9,7 +9,7 @@ from options_support import CASE_ID, build_use_case
 
 from digital_twin.application.options import OptionsRequest
 from digital_twin.domain.errors import DomainValidationError
-from digital_twin.domain.interventions import CATALOG
+from digital_twin.domain.interventions import CATALOG, InterventionType
 from digital_twin.infrastructure.simulation.discrete_queue_engine import (
     DiscreteQueueTrafficSimulator,
 )
@@ -28,15 +28,33 @@ def test_front_dominated_partition_is_complete_and_consistent() -> None:
     assert {"mobility", "mobility_pending", "hospital_access", "exposed_population"} <= set(r.axes_used)
 
 
-def test_capex_axis_dropped_when_no_comparables() -> None:
+def test_capex_without_comparables_retiming_is_assumed_zero_works_stay_out() -> None:
     class Empty:
         def list_comparables(self):  # type: ignore[no-untyped-def]
             return ()
 
-    r = run(build_use_case(comparables=Empty()), max_candidates=4)
-    assert "capex" in r.axes_dropped and "capex" not in r.axes_used  # eje no inventado
-    cap = r.evaluated[0].criteria["capex"]
-    assert cap.value is None and cap.status.value == "supuesto" and cap.detail["n"] == 0
+    r = run(build_use_case(comparables=Empty()), max_candidates=40)
+    retime, works = [], []
+    for e in r.evaluated:
+        cap = e.criteria["capex"]
+        no_works = all(not CATALOG[InterventionType(i["type"])].requires_works
+                       for i in e.interventions)
+        (retime if no_works else works).append((e, cap))
+    assert retime and works, "el pool debe tener reprogramaciones y obras"
+    for e, cap in retime:  # supuesto 0, nunca inventa otra cifra
+        assert cap.value == 0.0 and cap.status.value == "supuesto" and e.axes["capex"] == 0.0
+        assert "Reprogramar no requiere obra; sin licitaciones comparables" in cap.notes
+    for e, cap in works:  # obra sin comparables: nunca 0
+        assert cap.value is None and cap.status.value == "supuesto" and e.axes["capex"] is None
+    assert "capex" in r.axes_used and "capex" not in r.axes_dropped
+    # Obra sin CAPEX es incomparable por CAPEX: ni domina ni es dominada por candidatos con CAPEX
+    unknown = {e.id for e, _ in works}
+    for k, doms in r.dominated.items():
+        if k in unknown:
+            assert set(doms) <= unknown
+        else:
+            assert not (set(doms) & unknown)
+    assert any("sin licitaciones comparables y con obra" in n for n in r.notes)
 
 
 def test_same_demand_and_trip_invariant_for_every_candidate() -> None:
