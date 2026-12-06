@@ -8,6 +8,7 @@ import { IconAlert, IconCheck } from "../ui/icons";
 import { DetailTab } from "./DetailTab";
 import { CostTab } from "./CostTab";
 import { SourcesTab } from "./SourcesTab";
+import type { EvidencePack } from "../../domain/types";
 import { ExplainBox } from "./ExplainBox";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   vpnReq: DelayVpnRequest | null; vpnUsedReq: DelayVpnRequest | null; vpn: DelayVpnResponse | null; vpnLoading: boolean;
   onVpnChange: (r: DelayVpnRequest) => void; onVpnCompute: () => void;
   evidence: EvidenceRecord[]; evidenceLoading: boolean; onLoadEvidence: () => void;
+  pack: EvidencePack | null; gathering: boolean; onGather: () => void;
 }
 
 /** Veredicto en una frase, solo con cifras del modelo. */
@@ -175,7 +177,7 @@ export function AnswerPanel(p: Props) {
         <div role="tabpanel" className="px-4 py-3">
           {tab === "detalle" && <DetailTab comparisons={p.comparisons} selected={p.selected} codes={p.codes} highlightId={p.highlightId} onHoverLink={p.onHoverLink} />}
           {tab === "costo" && <CostTab req={p.vpnReq} usedReq={p.vpnUsedReq} vpn={p.vpn} loading={p.vpnLoading} onChange={p.onVpnChange} onCompute={p.onVpnCompute} />}
-          {tab === "fuentes" && <SourcesTab records={p.evidence} loading={p.evidenceLoading} onLoad={p.onLoadEvidence} />}
+          {tab === "fuentes" && <SourcesTab records={p.evidence} loading={p.evidenceLoading} onLoad={p.onLoadEvidence} pack={p.pack} gathering={p.gathering} onGather={p.onGather} />}
         </div>
       </div>
     </div>

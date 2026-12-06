@@ -3,10 +3,10 @@ import { shortLoad } from "./labels";
 import { api, type Accepted } from "../infrastructure/api/client";
 import { allLayers, CONTEXT_LAYER_KEYS, normalizeLayer, pickLayerName, type ContextLayerKey, type ContextLayers } from "./contextLayers";
 import type {
-  CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, ProjectDetail, ProjectSummary, ProposalPatch, SavedProposal,
+  CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidencePack, EvidenceRecord, OptimizeOptions, OptimizeResult, ProjectDetail, ProjectSummary, ProposalPatch, SavedProposal,
 } from "../domain/types";
 
-interface SimMeta { origin?: "manual" | "ia" | "caso"; fromHistory?: boolean }
+interface SimMeta { origin?: "manual" | "ia" | "caso" | "optimizador"; fromHistory?: boolean }
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Request VPN por defecto del caso (sin `data_status`, que no es parámetro del endpoint). */
 const vpnReqFrom = (d: CaseDetail): DelayVpnRequest => {
@@ -44,6 +44,8 @@ export function useAppState() {
   const [draft, setDraft] = useState<ProposalPatch | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [pipeline, setPipeline] = useState<DraftPipeline | null>(null);
+  const [optResult, setOptResult] = useState<OptimizeResult | null>(null);
+  const [pack, setPack] = useState<EvidencePack | null>(null);
   const [layers, setLayers] = useState<ContextLayers>(() => allLayers("loading"));
   /** Capas encendidas en el mapa. PC207 visible por defecto (ficha publicada, dato clave de la demo). */
   const [ctxVisible, setCtxVisible] = useState<Partial<Record<ContextLayerKey, boolean>>>({ stops: true });
@@ -58,6 +60,10 @@ export function useAppState() {
   const layersRef = useRef(layers);
   layersRef.current = layers;
   const seq = useRef(0);
+  const comparisonsLen = useRef(0);
+  comparisonsLen.current = comparisons.length;
+  const selectedRef = useRef(1);
+  selectedRef.current = selected;
   /** Caso vigente: toda respuesta asíncrona de otro caso se descarta (evita mezclar casos). */
   const caseRef = useRef<string | null>(null);
   const isCurrent = (id: string) => id === caseRef.current;
@@ -108,11 +114,14 @@ export function useAppState() {
     setDetail(null);
     setLayers(allLayers("loading"));
     loadLayers(caseId);
-    setComparisons([]); setEvidence([]); setDraft(null); setPipeline(null); setConfirmed(false); setVpn(null); setVpnUsedReq(null); setUsedPatch(null); setUsedProposal("default_proposal");
+    setComparisons([]); setEvidence([]); setOptResult(null); setPack(null); setDraft(null); setPipeline(null); setConfirmed(false); setVpn(null); setVpnUsedReq(null); setUsedPatch(null); setUsedProposal("default_proposal");
     setVpnReq(null); // evita calcular VPN con los supuestos del caso anterior
     setProjectDetail(null);
     const proj = projectId ? projects?.find((x) => x.id === projectId) : null;
-    if (proj?.kind === "user") api.getProject(proj.id).then((d) => { if (my === seq.current) setProjectDetail(d); }).catch(() => undefined);
+    if (proj?.kind === "user") {
+      api.getProject(proj.id).then((d) => { if (my === seq.current) setProjectDetail(d); }).catch(() => undefined);
+      api.latestEvidencePack(proj.id).then((pk) => { if (my === seq.current && pk) setPack(pk); }).catch(() => undefined);
+    }
     const p = api.getCase(caseId);
     detailRef.current = { id: caseId, p };
     run("case", async () => {
@@ -154,10 +163,36 @@ export function useAppState() {
     const r = await run("simulate", () =>
       api.compare({ case_id: id, ...userProject(id), demand_id: null, dt_s: 5, record_timeline: true, proposal }));
     if (!r || !isCurrent(id)) return undefined;
+    setOptResult(null);
     setComparisons(r); setSelected(r.length > 1 ? 1 : 0); setUsedPatch(proposal); setUsedProposal(proposal ? `${proposal.name} (confirmada por humano)` : "default_proposal");
     void persist(id, r, proposal, meta);
     return r;
   }, [caseId, run]);
+
+  /** Optimizador semafórico: carga la comparación del plan encontrado como cualquier simulación (estado + mapas). */
+  const optimize = useCallback(async (opts: OptimizeOptions) => {
+    const id = caseRef.current;
+    if (!id) return;
+    const profiles = detailRef.current ? (await detailRef.current.p.catch(() => null))?.demand_profiles ?? [] : [];
+    // Misma carga que se está mirando (el orden de comparaciones sigue al de perfiles); si no, la carga media.
+    const demand = profiles.length ? profiles[profiles.length === comparisonsLen.current ? Math.min(selectedRef.current, profiles.length - 1) : Math.floor(profiles.length / 2)].id : null;
+    setOptResult(null);
+    const r = await run("optimize", () => api.optimize({ case_id: id, ...userProject(id), demand_id: demand, ...opts }));
+    if (!r || !isCurrent(id)) return;
+    setOptResult(r);
+    setComparisons([r.comparison]); setSelected(0); setUsedPatch(r.best_proposal);
+    setUsedProposal(`${r.best_proposal.name} (${r.feasible ? "plan del optimizador" : "mejor compromiso del optimizador"}, no aprobado)`);
+    if (r.feasible) void persist(id, [r.comparison], r.best_proposal, { origin: "optimizador" });
+  }, [run]);
+
+  /** Agente de datos (Inkling + Croma): arma un paquete de evidencia pública con trazabilidad. */
+  const gatherEvidence = useCallback(async () => {
+    const id = caseRef.current;
+    if (!id) return;
+    const pr = userProject(id);
+    const r = await run("gather", () => api.gatherEvidence(pr.project_id ? { project_id: pr.project_id } : { case_id: id }));
+    if (r && isCurrent(id)) setPack(r);
+  }, [run]);
 
   /** Aplica supuestos aceptados (con confirmación humana) y vuelve a simular; si el origen era demo, cambia al proyecto derivado. */
   const applyCalibration = useCallback(async (aceptadas: Accepted[]) => {
@@ -292,6 +327,7 @@ export function useAppState() {
     caseIds, caseId, setCaseId, projects, projectId, projectDetail, selectEntry, createProject, reloadSaved, requestRefine, refreshProjects, detail, comparisons, selected, setSelected, usedProposal, evidence,
     vpnReq, setVpnReq, vpn, vpnUsedReq, usedPatch, layers, ctxVisible, setCtxVisible, draft, pipeline, confirmed, setConfirmed, busy,
     error: err?.message ?? null, clearError: () => setErr(null),
+    optResult, optimize, pack, gatherEvidence,
     simulate, loadCroma, computeVpn, requestDraft, simulateConfirmedDraft, presetQuick, presetCase2, presetDemo,
   };
 }

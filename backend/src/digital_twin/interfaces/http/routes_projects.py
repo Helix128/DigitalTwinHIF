@@ -79,7 +79,7 @@ class ProposalPatchDTO(BaseModel):
 
 class SaveProposalDTO(BaseModel):
     label: str = Field(min_length=1)
-    origin: Literal["manual", "ia", "caso"] = "manual"
+    origin: Literal["manual", "ia", "caso", "optimizador"] = "manual"
     patch: ProposalPatchDTO
 
 

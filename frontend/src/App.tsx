@@ -9,6 +9,7 @@ import { TaskPanel } from "./presentation/workspace/TaskPanel";
 import { AnswerPanel } from "./presentation/workspace/AnswerPanel";
 import { NewProjectDialog } from "./presentation/workspace/NewProjectDialog";
 import { IconAlert, IconCheck, IconClose, Mark } from "./presentation/ui/icons";
+import { OptimizerPanel } from "./presentation/workspace/OptimizerPanel";
 import { CalibrationPanel } from "./presentation/workspace/CalibrationPanel";
 
 const caseLabel = (id: string) => id.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -106,14 +107,15 @@ export function App() {
           <TaskPanel caseReady={!!s.detail} caseSummary={s.detail?.summary ?? null} suggestions={suggestions} defaultProposal={s.detail?.default_proposal ?? null} usedProposal={s.usedProposal} hasResult={hasResult}
             draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
             onDraft={s.requestDraft} onConfirm={s.setConfirmed} onSimulateDraft={s.simulateConfirmedDraft}
-            onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} extra={<CalibrationPanel caseId={s.caseId} projectId={s.projectId} detail={s.detail} project={s.projectDetail} applying={!!s.busy.calib} simulating={busySim} onApply={s.applyCalibration} />} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
+            onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} extra={<><OptimizerPanel detail={s.detail} running={!!s.busy.optimize} simulating={busySim} result={s.optResult} onRun={s.optimize} /><CalibrationPanel caseId={s.caseId} projectId={s.projectId} detail={s.detail} project={s.projectDetail} applying={!!s.busy.calib} simulating={busySim} onApply={s.applyCalibration} /></>} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
         </aside>
 
         <aside aria-label="Respuesta" className={`order-4 min-h-0 overflow-y-auto overscroll-contain bg-surface-elevated lg:order-3 lg:block ${sheet === "resultado" ? "block" : "hidden"}`}>
           <AnswerPanel comparisons={s.comparisons} selected={s.selected} onSelect={s.setSelected} simulating={busySim}
             codes={codes} highlightId={hoverLink} onHoverLink={setHoverLink}
             vpnReq={s.vpnReq} vpnUsedReq={s.vpnUsedReq} vpn={s.vpn} vpnLoading={!!s.busy.vpn} onVpnChange={s.setVpnReq} onVpnCompute={() => s.computeVpn()}
-            evidence={s.evidence} evidenceLoading={!!s.busy.croma} onLoadEvidence={() => s.loadCroma()} />
+            evidence={s.evidence} evidenceLoading={!!s.busy.croma} onLoadEvidence={() => s.loadCroma()}
+            pack={s.pack} gathering={!!s.busy.gather} onGather={s.gatherEvidence} />
         </aside>
       </div>
       {wizard && s.projects && <NewProjectDialog projects={s.projects} busy={!!s.busy.project} onClose={() => setWizard(false)} onCreate={s.createProject} />}

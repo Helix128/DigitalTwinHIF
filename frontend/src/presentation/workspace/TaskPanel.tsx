@@ -147,7 +147,7 @@ export function TaskPanel(p: Props) {
               {[...p.project.saved_proposals].reverse().map((sp, i) => (
                 <li key={`${sp.created_at}-${i}`} className="flex items-center gap-2 border-b border-line py-1.5 text-[0.8125rem]">
                   <span className="min-w-0 flex-1"><span className="block truncate text-ink" title={sp.label}>{sp.label}</span>
-                    <span className="text-ink-subtle">{sp.origin === "ia" ? "IA" : sp.origin === "caso" ? "del caso" : "manual"} · {sp.created_at.slice(0, 10)}</span></span>
+                    <span className="text-ink-subtle">{sp.origin === "ia" ? "IA" : sp.origin === "caso" ? "del caso" : sp.origin === "optimizador" ? "optimizador" : "manual"} · {sp.created_at.slice(0, 10)}</span></span>
                   <button type="button" className="btn btn-secondary btn-sm" disabled={p.simulating} onClick={() => p.onReload(sp)}>Recargar</button>
                 </li>
               ))}

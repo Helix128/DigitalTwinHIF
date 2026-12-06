@@ -1,5 +1,5 @@
 import type {
-  AreaBuildResult, AreaMeta, ApplyResult, CalibSuggestion, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, NearestBase, PlanDraft, ProjectDetail, ProjectDraft, ProjectLocation, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
+  AreaBuildResult, AreaMeta, ApplyResult, CalibSuggestion, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDraft, ProjectLocation, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
 } from "../../domain/types";
 
 export type Accepted = Pick<CalibSuggestion, "parametro" | "razonamiento" | "citas" | "confianza"> & { valor_sugerido: number };
@@ -61,7 +61,7 @@ export const api = {
     request<{ suggestions: Suggestion[]; source: "inkling" | "mistral" | "grafo"; pipeline?: DraftPipeline | null }>("/api/ai/suggestions", json(body)),
   updateProject: (id: string, body: { name?: string; notes?: string }) =>
     request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}`, patchJson(body)),
-  saveProposal: (id: string, label: string, origin: "manual" | "ia" | "caso", patch: ProposalPatch) =>
+  saveProposal: (id: string, label: string, origin: "manual" | "ia" | "caso" | "optimizador", patch: ProposalPatch) =>
     request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}/proposals`, json({ label, origin, patch })),
   saveRun: (id: string, proposalRef: string, metrics: Record<string, number>, label: string) =>
     request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}/runs`, json({ proposal_ref: proposalRef, metrics, label })),
@@ -84,6 +84,12 @@ export const api = {
     request<Record<string, unknown>>(`/api/cases/${encodeURIComponent(id)}/layers/${encodeURIComponent(name)}`),
   compare: (req: SimulateRequest) =>
     request<{ comparisons: ComparisonResult[] }>("/api/simulate/compare", json(req)).then((r) => r.comparisons),
+  optimize: (body: { case_id: string; project_id?: string; demand_id: string | null; objective: "veh_delay" | "person_delay"; max_transversal_saturation: number; dt_s?: number }) =>
+    request<OptimizeResult>("/api/simulate/optimize", json({ dt_s: 5, ...body })),
+  gatherEvidence: (ref: { case_id?: string; project_id?: string }, signal?: AbortSignal) =>
+    request<{ pack: EvidencePack; pipeline: Record<string, unknown> }>("/api/ai/gather-evidence", { ...json(ref), signal }).then((r) => r.pack),
+  latestEvidencePack: (projectId: string) =>
+    request<{ pack: EvidencePack | null }>(`/api/ai/evidence-packs?project_id=${encodeURIComponent(projectId)}`).then((r) => r.pack),
   vpn: (req: DelayVpnRequest) => request<DelayVpnResponse>("/api/finance/vpn", json(req)),
   croma: (caseId: string, normativeQuery: string | null = null) =>
     request<{ records: EvidenceRecord[] }>("/api/croma/enrich", json({ case_id: caseId, normative_query: normativeQuery }))

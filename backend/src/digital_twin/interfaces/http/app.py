@@ -241,7 +241,15 @@ def create_app() -> FastAPI:
                 preserve_cycle=req.preserve_cycle,
                 max_evaluations=req.max_evaluations,
             )
-            result = get_optimize_use_case().execute(
+            if req.project_id:
+                from digital_twin.interfaces.http.routes_calibration import (
+                    build_project_optimize_use_case,
+                )
+
+                optimize_uc = build_project_optimize_use_case(req.project_id, req.case_id)
+            else:
+                optimize_uc = get_optimize_use_case()
+            result = optimize_uc.execute(
                 case_id=req.case_id,
                 demand_id=req.demand_id,
                 constraints=constraints,

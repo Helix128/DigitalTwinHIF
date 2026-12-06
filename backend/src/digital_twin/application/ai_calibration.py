@@ -429,14 +429,48 @@ class ApplyCalibrationUseCase:
 
 # --- explicar resultado -----------------------------------------------------------------------
 
-_EXPLAIN_DISCLAIMER = (
-    "Es una proyección de simulación, no un resultado observado; la demanda, los semáforos y la "
-    "ocupación de entrada son supuestos hasta verificarlos."
+_EXPLAIN_DISCLAIMER = "Es una simulación, no una medición en la calle: los datos de entrada son supuestos."
+
+# Límites de la explicación (persona no técnica, ~20 s de lectura).
+MAX_TITULAR_WORDS = 14
+MAX_RESUMEN_WORDS = 60
+MAX_RESUMEN_SENTENCES = 3
+MAX_PUNTOS = 3
+MAX_PUNTO_WORDS = 18
+MAX_QUE_HACER_WORDS = 25
+MAX_ADVERTENCIAS = 2
+MAX_ADVERTENCIA_WORDS = 25
+
+FORBIDDEN_TERMS = (
+    "veh-min", "veh/min", "vehmin", "veh min", "spillback", "spillover", "derrame", "transversal",
+    "transversales", "link", "links", "fase", "fases", "offset", "traslado de fila", "traslados de fila",
+    "total_delay", "delta_",
+)
+_FORBIDDEN_RE = re.compile(
+    r"(?<![\w-])(" + "|".join(re.escape(t) for t in sorted(FORBIDDEN_TERMS, key=len, reverse=True)) + r")(?![\w-])",
+    re.IGNORECASE,
 )
 
 
+def forbidden_terms_in(text: str) -> list[str]:
+    return sorted({m.group(1).lower() for m in _FORBIDDEN_RE.finditer(text)})
+
+
+def _add_rounded(out: set[str], v: float) -> None:
+    for k in range(3):  # entero, 1 y 2 decimales (mitades hacia arriba y hacia el par)
+        for r in (round(v, k), round(v + 10 ** -(k + 6), k)):
+            s = f"{r:.{k}f}"
+            out.update(numbers_in(s))
+            if "." in s:
+                out.update(numbers_in(s.rstrip("0").rstrip(".")))
+    for step in (10, 100, 1000):  # "unos 6.400": solo si el valor es al menos 10 veces el paso
+        if v >= step * 10 or (step == 10 and v >= 100):
+            out.update(numbers_in(str(int(round(v / step) * step))))
+
+
 def allowed_numbers(obj: Any) -> set[str]:
-    """Dígitos (sin separadores) de todo número de la entrada, también redondeado a 0-2 decimales."""
+    """Dígitos (sin separadores) de todo número de la entrada y sus redondeos triviales
+    (entero, 1-2 decimales, decenas/centenas/miles para cifras grandes)."""
     out: set[str] = set()
 
     def walk(x: Any) -> None:
@@ -445,13 +479,8 @@ def allowed_numbers(obj: Any) -> set[str]:
         if isinstance(x, (int, float)):
             if isinstance(x, float) and not math.isfinite(x):
                 return
-            v = abs(float(x))
             out.update(numbers_in(repr(x)))
-            for k in range(3):
-                s = f"{round(v, k):.{k}f}"
-                out.update(numbers_in(s))
-                if "." in s:
-                    out.update(numbers_in(s.rstrip("0").rstrip(".")))
+            _add_rounded(out, abs(float(x)))
         elif isinstance(x, str):
             out.update(numbers_in(x))
         elif isinstance(x, dict):
@@ -480,76 +509,185 @@ def _find(d: Any, key: str) -> Any:
     return None
 
 
-def _n(x: Any) -> str | None:
-    return _fmt(float(x)) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+def _first(comparison: Any) -> Any:
+    if isinstance(comparison, dict) and isinstance(comparison.get("comparisons"), list):
+        return comparison["comparisons"][0] if comparison["comparisons"] else {}
+    if isinstance(comparison, list):
+        return comparison[0] if comparison else {}
+    return comparison
+
+
+def _num(x: Any) -> float | None:
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
+
+
+def _say(v: float) -> str:
+    """Cifra como la diría una persona: miles con punto, sin decimales salvo cifras chicas."""
+    if abs(v) >= 100:
+        return f"{round(v):,}".replace(",", ".")
+    r = round(v, 1)
+    return str(int(r)) if r == int(r) else str(r).replace(".", ",")
+
+
+def _briefing(comparison: Any) -> dict[str, Any]:
+    """Entrada del modelo sin jerga ni datos de sobra; toda cifra viene tal cual de la comparación."""
+    first = _first(comparison)
+    base, prop = _find(first, "base"), _find(first, "proposal")
+    out: dict[str, Any] = {}
+    for key, src in (("demanda", _find(first, "demand_label")),
+                     ("cambio_en_minutos_perdidos_pct", _find(first, "delta_delay_pct")),
+                     ("propuesta_rechazada_porque_la_fila_llega_a_la_esquina_anterior",
+                      _find(first, "proposal_rejected_for_spillover"))):
+        if src is not None:
+            out[key] = src
+    for label, run in (("sin_cambio", base), ("con_propuesta", prop)):
+        if isinstance(run, dict):
+            r = {k: run.get(k) for k in ("total_delay_veh_min", "completed_trips", "requested_trips",
+                                         "pending_in_network", "pending_external") if run.get(k) is not None}
+            if "total_delay_veh_min" in r:
+                r["minutos_perdidos"] = r.pop("total_delay_veh_min")
+            if "completed_trips" in r:
+                r["viajes_completados"] = r.pop("completed_trips")
+            if "requested_trips" in r:
+                r["viajes_solicitados"] = r.pop("requested_trips")
+            if "pending_in_network" in r:
+                r["viajes_pendientes_en_la_red"] = r.pop("pending_in_network")
+            if "pending_external" in r:
+                r["viajes_pendientes_fuera_de_la_red"] = r.pop("pending_external")
+            out[label] = r
+    alerts = _find(first, "spillover_alerts")
+    if isinstance(alerts, list):
+        out["calles_donde_la_fila_llega_a_la_esquina_anterior"] = [
+            {"calle": a.get("link_name"), "es_calle_lateral": a.get("is_transversal"),
+             "fila_max_sin_cambio": a.get("base_max_queue"), "fila_max_con_propuesta": a.get("proposal_max_queue")}
+            for a in alerts[:4] if isinstance(a, dict)
+        ]
+    metrics = _find(prop, "link_metrics") if isinstance(prop, dict) else None
+    if isinstance(metrics, list):
+        top = sorted((m for m in metrics if isinstance(m, dict) and _num(m.get("max_queue_veh"))),
+                     key=lambda m: -float(m["max_queue_veh"]))[:3]
+        if top:
+            out["calles_con_mas_fila_con_propuesta"] = [
+                {"calle": m.get("link_name"), "es_calle_lateral": m.get("is_transversal"),
+                 "fila_max_vehiculos": m.get("max_queue_veh")} for m in top]
+    rec = _find(first, "recommendation")
+    if isinstance(rec, str) and rec.strip():
+        out["nota_del_simulador"] = " ".join(rec.split())[:300]
+    return out
 
 
 def template_explanation(comparison: Any) -> dict[str, Any]:
-    """Respaldo determinista: usa solo valores presentes en la entrada, sin cifras derivadas."""
-    first = comparison
-    if isinstance(comparison, dict) and isinstance(comparison.get("comparisons"), list):
-        first = comparison["comparisons"][0] if comparison["comparisons"] else {}
-    elif isinstance(comparison, list):
-        first = comparison[0] if comparison else {}
-    pct, delta = _n(_find(first, "delta_delay_pct")), _find(first, "delta_delay_pct")
-    puntos: list[str] = []
-    if first and _find(first, "proposal_rejected_for_spillover") is True:
-        veredicto = "La propuesta fue rechazada porque traslada la fila a otro tramo."
-    elif pct and isinstance(delta, (int, float)):
-        word = "baja" if delta < 0 else "sube" if delta > 0 else "no cambia"
-        veredicto = (
-            f"En la simulación la propuesta {word} la demora total en {_fmt(abs(float(delta)))} % "
-            "respecto de la base, con los mismos viajes."
-            if delta
-            else "En la simulación la propuesta no cambia la demora total respecto de la base."
-        )
-    else:
-        veredicto = "No hay cifras de comparación suficientes para resumir el resultado."
+    """Respaldo determinista, corto y simple: solo valores presentes en la entrada."""
+    first = _first(comparison)
+    delta = _num(_find(first, "delta_delay_pct"))
+    rejected = bool(first) and _find(first, "proposal_rejected_for_spillover") is True
     base, prop = _find(first, "base"), _find(first, "proposal")
-    b_delay, p_delay = _n(_find(base, "total_delay_veh_min")), _n(_find(prop, "total_delay_veh_min"))
-    if b_delay and p_delay:
-        puntos.append(f"Demora total: {b_delay} veh-min en la base y {p_delay} veh-min con la propuesta.")
-    b_ok, p_ok, req = (_n(_find(base, "completed_trips")), _n(_find(prop, "completed_trips")),
-                       _n(_find(base, "requested_trips")))
-    if b_ok and p_ok and req:
-        puntos.append(f"Viajes completados: {b_ok} en la base y {p_ok} con la propuesta, de {req} solicitados.")
+    b_d, p_d = _num(_find(base, "total_delay_veh_min")), _num(_find(prop, "total_delay_veh_min"))
+    b_ok, p_ok, req = (_num(_find(base, "completed_trips")), _num(_find(prop, "completed_trips")),
+                       _num(_find(base, "requested_trips")))
     alerts = _find(first, "spillover_alerts")
-    if isinstance(alerts, list):
-        puntos.append(
-            "El simulador detectó traslado de fila hacia otros tramos." if alerts
-            else "No se detectan traslados de fila a otros tramos."
-        )
-    rec = _find(first, "recommendation")
-    if isinstance(rec, str) and rec.strip():
-        puntos.append(" ".join(rec.split())[:200])
-    return {"veredicto": veredicto, "puntos": puntos[:5], "advertencias": [_EXPLAIN_DISCLAIMER]}
+    calles = [str(a.get("link_name")) for a in alerts if isinstance(a, dict) and a.get("link_name")] \
+        if isinstance(alerts, list) else []
+    puntos: list[str] = []
+    resumen: list[str] = []
+    if rejected:
+        titular = "Con este cambio empeora: la fila llega a la esquina anterior."
+        que_hacer = "Prueba otra versión que no bloquee la esquina anterior."
+    elif delta is None:
+        titular = "No hay cifras suficientes para saber si mejora o empeora."
+        que_hacer = "Vuelve a simular para obtener la comparación."
+    elif delta < 0:
+        titular = f"Mejora: baja un {_say(abs(delta))} % el tiempo perdido en la fila."
+        que_hacer = "Si te convence, revisa los supuestos antes de proponerlo."
+    elif delta > 0:
+        titular = f"Empeora: sube un {_say(delta)} % el tiempo perdido en la fila."
+        que_hacer = "Prueba otra versión antes de proponerlo."
+    else:
+        titular = "No hay diferencia en el tiempo perdido en la fila."
+        que_hacer = "Prueba un cambio mayor para ver si hay efecto."
+    if b_d is not None and p_d is not None:
+        resumen.append(f"Los minutos perdidos pasan de {_say(b_d)} a {_say(p_d)} con los mismos viajes.")
+    if rejected:
+        resumen.append("Se descartó porque la fila de una calle llegaría a la esquina anterior.")
+    if b_ok is not None and p_ok is not None and req is not None:
+        puntos.append(f"Completan su viaje {_say(p_ok)} de {_say(req)} (sin cambio: {_say(b_ok)}).")
+    if calles:
+        puntos.append(f"Fila hasta la esquina anterior en: {', '.join(calles[:2])}.")
+    elif isinstance(alerts, list):
+        puntos.append("Ninguna fila llega a la esquina anterior.")
+    if not resumen:
+        resumen.append("Faltan datos para comparar los minutos perdidos.")
+    return {"titular": titular, "resumen": " ".join(resumen), "puntos": puntos[:MAX_PUNTOS],
+            "que_hacer": que_hacer, "advertencias": [_EXPLAIN_DISCLAIMER]}
 
 
-def _clean_explanation(raw: Any, allowed: set[str]) -> tuple[dict[str, Any] | None, set[str]]:
+def _words(t: str) -> int:
+    return len(t.split())
+
+
+def _sentences(t: str) -> int:
+    return len([x for x in re.split(r"(?<=[.!?])\s+", t.strip()) if x.strip(" .!?")])
+
+
+def _text_list(x: Any) -> list[str]:
+    return [" ".join(str(p).split()) for p in x if str(p).strip()] if isinstance(x, list) else []
+
+
+def validate_explanation(raw: Any, allowed: set[str]) -> tuple[dict[str, Any] | None, list[str]]:
+    """Devuelve (explicación limpia, errores). Cualquier error rechaza: no se recorta nada."""
     if not isinstance(raw, dict):
-        return None, set()
-    ver = " ".join(str(raw.get("veredicto") or "").split())
-    if not ver:
-        return None, set()
-    puntos = [" ".join(str(p).split()) for p in raw.get("puntos") or [] if str(p).strip()][:5]
-    adv = [" ".join(str(p).split()) for p in raw.get("advertencias") or [] if str(p).strip()][:4]
-    extra = numbers_in(" ".join([ver, *puntos, *adv])) - allowed
-    if extra:
-        return None, extra
-    return {"veredicto": ver[:400], "puntos": puntos, "advertencias": adv or [_EXPLAIN_DISCLAIMER]}, set()
+        return None, ["la respuesta no es un objeto JSON con titular, resumen, puntos, que_hacer, advertencias"]
+    titular = " ".join(str(raw.get("titular") or "").split())
+    resumen = " ".join(str(raw.get("resumen") or "").split())
+    que_hacer = " ".join(str(raw.get("que_hacer") or "").split())
+    puntos, adv = _text_list(raw.get("puntos")), _text_list(raw.get("advertencias"))
+    errs: list[str] = []
+    if not titular:
+        errs.append("falta titular")
+    if not resumen:
+        errs.append("falta resumen")
+    if not que_hacer:
+        errs.append("falta que_hacer")
+    if _words(titular) > MAX_TITULAR_WORDS:
+        errs.append(f"titular de {_words(titular)} palabras (máx {MAX_TITULAR_WORDS})")
+    if _words(resumen) > MAX_RESUMEN_WORDS:
+        errs.append(f"resumen de {_words(resumen)} palabras (máx {MAX_RESUMEN_WORDS})")
+    if _sentences(resumen) > MAX_RESUMEN_SENTENCES:
+        errs.append(f"resumen con {_sentences(resumen)} frases (máx {MAX_RESUMEN_SENTENCES})")
+    if len(puntos) > MAX_PUNTOS:
+        errs.append(f"{len(puntos)} puntos (máx {MAX_PUNTOS})")
+    errs += [f"punto de {_words(p)} palabras (máx {MAX_PUNTO_WORDS}): «{p[:40]}»" for p in puntos
+             if _words(p) > MAX_PUNTO_WORDS]
+    if _words(que_hacer) > MAX_QUE_HACER_WORDS or _sentences(que_hacer) > 1:
+        errs.append(f"que_hacer debe ser 1 frase de máx {MAX_QUE_HACER_WORDS} palabras")
+    if len(adv) > MAX_ADVERTENCIAS:
+        errs.append(f"{len(adv)} advertencias (máx {MAX_ADVERTENCIAS})")
+    errs += [f"advertencia de {_words(a)} palabras (máx {MAX_ADVERTENCIA_WORDS})" for a in adv
+             if _words(a) > MAX_ADVERTENCIA_WORDS]
+    todo = " ".join([titular, resumen, que_hacer, *puntos, *adv])
+    if bad := forbidden_terms_in(todo):
+        errs.append("usaste términos técnicos prohibidos: " + ", ".join(bad))
+    if extra := numbers_in(todo) - allowed:
+        errs.append("cifras que no están en la entrada: " + ", ".join(sorted(extra)))
+    if errs:
+        return None, errs
+    return {"titular": titular, "resumen": resumen, "puntos": puntos, "que_hacer": que_hacer,
+            "advertencias": adv}, []
 
 
 @dataclass(frozen=True)
 class ExplainResult:
-    veredicto: str
+    titular: str
+    resumen: str
     puntos: list[str]
+    que_hacer: str
     advertencias: list[str]
     source: str  # modelo | plantilla
     intentos: int
 
     @property
     def texto(self) -> str:
-        return " ".join([self.veredicto, *self.puntos])
+        return self.resumen
 
 
 class ExplainResultUseCase:
@@ -562,7 +700,7 @@ class ExplainResultUseCase:
         if not comparison:
             raise DomainValidationError("Falta el resumen de la comparación")
         allowed = allowed_numbers(comparison)
-        base_user = json.dumps(comparison, ensure_ascii=False, default=str)[:12000]
+        base_user = json.dumps(_briefing(comparison), ensure_ascii=False, default=str)[:6000]
         system = self._prompts.get("explain_result")
         user, attempts = base_user, 0
         for _ in range(2):
@@ -571,13 +709,14 @@ class ExplainResultUseCase:
                 raw = await asyncio.wait_for(self._model.complete_json(system, user), self._timeout)
             except Exception:  # noqa: BLE001 - sin key, red o JSON inválido: plantilla
                 break
-            clean, extra = _clean_explanation(raw, allowed)
+            clean, errs = validate_explanation(raw, allowed)
             if clean is not None:
-                return ExplainResult(clean["veredicto"], clean["puntos"], clean["advertencias"], "modelo", attempts)
+                return ExplainResult(clean["titular"], clean["resumen"], clean["puntos"], clean["que_hacer"],
+                                     clean["advertencias"], "modelo", attempts)
             user = (
-                f"{base_user}\n\nTu respuesta anterior usó cifras que no están en la entrada"
-                f"{': ' + ', '.join(sorted(extra)) if extra else ' o tenía formato inválido'}. "
-                "Reescribe usando SOLO cifras de la entrada (tal cual o redondeadas) o palabras."
+                f"{base_user}\n\nTu respuesta anterior fue rechazada: {'; '.join(errs)}. "
+                "Reescríbela corta y simple, usando solo cifras de la entrada (o su redondeo) y sin jerga."
             )
         t = template_explanation(comparison)
-        return ExplainResult(t["veredicto"], t["puntos"], t["advertencias"], "plantilla", attempts)
+        return ExplainResult(t["titular"], t["resumen"], t["puntos"], t["que_hacer"], t["advertencias"],
+                             "plantilla", attempts)

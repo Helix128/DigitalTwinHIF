@@ -22,9 +22,12 @@ from digital_twin.application.ai_calibration import (
 from digital_twin.application.assumptions import OverriddenCaseRepository, apply_overrides
 from digital_twin.application.documents import ReadDocumentUseCase
 from digital_twin.application.projects import GetProjectUseCase, ProjectNotFoundError
-from digital_twin.application.use_cases import CompareScenariosUseCase
+from digital_twin.application.use_cases import CompareScenariosUseCase, OptimizeSignalPlanUseCase
 from digital_twin.domain.errors import CaseNotFoundError, DomainValidationError
 from digital_twin.infrastructure.ai.prompt_library import PromptLibrary, default_library
+from digital_twin.infrastructure.optimization.constrained_signal_optimizer import (
+    ConstrainedSignalOptimizer,
+)
 from digital_twin.infrastructure.simulation.discrete_queue_engine import (
     DiscreteQueueTrafficSimulator,
 )
@@ -115,6 +118,19 @@ def build_project_compare_use_case(project_id: str, case_id: str) -> CompareScen
             f"case_id '{case_id}' no coincide con el caso base del proyecto ('{base_id}')"
         )
     return CompareScenariosUseCase(case_repo=repo, simulator=DiscreteQueueTrafficSimulator())
+
+
+def build_project_optimize_use_case(project_id: str, case_id: str) -> OptimizeSignalPlanUseCase:
+    """Optimizador sobre el caso derivado del proyecto (base + overrides)."""
+    base_id, repo = _resolve(None, project_id)
+    if case_id != base_id:
+        raise DomainValidationError(
+            f"case_id '{case_id}' no coincide con el caso base del proyecto ('{base_id}')"
+        )
+    return OptimizeSignalPlanUseCase(
+        case_repo=repo,
+        optimizer=ConstrainedSignalOptimizer(simulator=DiscreteQueueTrafficSimulator()),
+    )
 
 
 def _pack_items(pack_id: str | None, project_id: str | None) -> tuple[dict[str, Any], ...]:
@@ -213,8 +229,10 @@ async def explain(req: ExplainRequest) -> dict:
         raise _http(exc) from exc
     return {
         "texto": r.texto,
-        "veredicto": r.veredicto,
+        "titular": r.titular,
+        "resumen": r.resumen,
         "puntos": r.puntos,
+        "que_hacer": r.que_hacer,
         "advertencias": r.advertencias,
         "source": _provider() if r.source == "modelo" else "plantilla",
         "validated": True,

@@ -9,9 +9,9 @@ const slim = (c: ComparisonResult) => {
   return { ...c, base: strip(c.base), proposal: strip(c.proposal) };
 };
 const keyOf = (c: ComparisonResult) => [c.demand_label, c.base.demand_fingerprint, c.proposal.demand_fingerprint, c.base.total_delay_veh_min, c.proposal.total_delay_veh_min, c.delta_delay_pct, c.spillover_alerts.length].join("|");
-const sourceText = (s: ExplainResult["source"]) => s === "plantilla" ? "Texto de plantilla con cifras del simulador" : `Redactado por ${s === "inkling" ? "Inkling 2 Mini" : "Mistral"} con cifras del simulador`;
+const sourceText = (s: ExplainResult["source"]) => s === "plantilla" ? "Resumen automático · cifras del simulador" : `${s === "inkling" ? "Inkling 2 Mini" : "Mistral"} · cifras del simulador`;
 
-/** "Explícamelo simple": texto, puntos y advertencias; cacheado por resultado. */
+/** "Explícamelo simple": titular, resumen, puntos, siguiente paso y advertencias plegadas; cacheado por resultado. */
 export function ExplainBox({ c }: { c: ComparisonResult }) {
   const k = keyOf(c);
   const [r, setR] = useState<ExplainResult | null>(cache.get(k) ?? null);
@@ -33,11 +33,17 @@ export function ExplainBox({ c }: { c: ComparisonResult }) {
         {err && <p role="alert" className="mt-1 border-l-2 border-negative bg-negative-soft px-2 py-1 text-[0.8125rem] text-ink">{err}</p>}
         {r && (
           <div className="border-l-2 border-accent bg-surface-sunken px-3 py-2 text-[0.8125rem]">
-            <p className="font-semibold text-ink">{r.veredicto}</p>
-            {r.texto && <p className="mt-1 text-ink-muted">{r.texto}</p>}
-            {r.puntos.length > 0 && <ul className="mt-1 list-disc pl-5 text-ink-muted">{r.puntos.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-            {r.advertencias.length > 0 && <ul className="mt-1 list-disc pl-5 text-warning">{r.advertencias.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-            <p className="mt-1 text-[0.75rem] text-ink-subtle">{sourceText(r.source)}. No es una medida aprobada.</p>
+            <p className="font-semibold text-ink">{r.titular}</p>
+            <p className="mt-1 text-ink-muted">{r.resumen}</p>
+            {r.puntos.length > 0 && <ul className="mt-1.5 list-disc pl-5 text-ink-muted">{r.puntos.slice(0, 3).map((x, i) => <li key={i}>{x}</li>)}</ul>}
+            {r.que_hacer && <p className="mt-1.5 text-ink"><span className="font-semibold">Siguiente paso: </span>{r.que_hacer}</p>}
+            {r.advertencias.length > 0 && (
+              <details className="mt-1.5 text-warning">
+                <summary className="cursor-pointer text-[0.75rem]">Ten en cuenta ({r.advertencias.length})</summary>
+                <ul className="mt-1 list-disc pl-5">{r.advertencias.slice(0, 2).map((x, i) => <li key={i}>{x}</li>)}</ul>
+              </details>
+            )}
+            <p className="mt-1.5 text-[0.6875rem] text-ink-subtle">{sourceText(r.source)}</p>
           </div>
         )}
       </div>

@@ -9,13 +9,13 @@ from digital_twin.domain.errors import DomainValidationError
 from digital_twin.domain.models import ProposalPatch
 
 ProjectKind = Literal["template", "demo", "user"]
-ProposalOrigin = Literal["manual", "ia", "caso"]
+ProposalOrigin = Literal["manual", "ia", "caso", "optimizador"]
 
 ProjectMode = Literal["existente", "planificar"]
 
 PROJECT_KINDS = ("template", "demo", "user")
 PROJECT_MODES = ("existente", "planificar")
-PROPOSAL_ORIGINS = ("manual", "ia", "caso")
+PROPOSAL_ORIGINS = ("manual", "ia", "caso", "optimizador")
 
 
 @dataclass(frozen=True)

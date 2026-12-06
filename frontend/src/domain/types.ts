@@ -94,7 +94,7 @@ export interface ProjectSummary {
   id: string; name: string; kind: ProjectKind; base_case_id: string; description: string;
   created_at: string; updated_at: string; editable: boolean; proposals_count: number; runs_count: number;
 }
-export interface SavedProposal { label: string; created_at: string; origin: "manual" | "ia" | "caso"; patch: ProposalPatch }
+export interface SavedProposal { label: string; created_at: string; origin: "manual" | "ia" | "caso" | "optimizador"; patch: ProposalPatch }
 export interface RunSummary { id: string; created_at: string; proposal_ref: string; metrics: Record<string, number>; label: string }
 export interface ProjectDetail extends ProjectSummary {
   saved_proposals: SavedProposal[]; runs: RunSummary[]; assumption_overrides?: AssumptionOverride[]; documents: { title: string; url: string; source: string; fetched_at: string; status: string }[]; notes: string;
@@ -143,4 +143,18 @@ export interface CalibResult {
   pipeline: { text_model: string | null; ocr_model: string | null; provider: string | null; prompt_version: string };
 }
 export interface ApplyResult { project: ProjectDetail; created: boolean; aplicadas: unknown[]; rechazadas: unknown[] }
-export interface ExplainResult { texto?: string; veredicto: string; puntos: string[]; advertencias: string[]; source: "inkling" | "mistral" | "plantilla"; validated: boolean }
+export interface ExplainResult { texto?: string; titular: string; resumen: string; puntos: string[]; que_hacer: string; advertencias: string[]; source: "inkling" | "mistral" | "plantilla"; validated: boolean }
+
+/** POST /api/simulate/optimize (docs/diseno/optimizador-semaforico.md §4.1). */
+export interface OptimizeOptions { objective: "veh_delay" | "person_delay"; max_transversal_saturation: number }
+export interface OptimizeResult {
+  case_id: string; demand_id: string; feasible: boolean; best_proposal: ProposalPatch; comparison: ComparisonResult;
+  iterations_evaluated: number; reason: string; objective_used: string; elapsed_ms: number;
+}
+/** Paquete de evidencia del agente de datos (POST /api/ai/gather-evidence). */
+export interface PackItem { titulo: string; organismo: string; url: string; fecha: string; tipo: string; status: DataStatus; extracto: string; doc_id?: string | null }
+export interface PackTrace { tool: string; args: Record<string, unknown>; ok: boolean; resumen: string; ms: number }
+export interface EvidencePack {
+  id: string; created_at: string; project_id: string | null; case_id: string | null;
+  items: PackItem[]; no_encontrado: string[]; traza: PackTrace[]; pipeline: Record<string, unknown>; resumen: string; advertencias: string[];
+}

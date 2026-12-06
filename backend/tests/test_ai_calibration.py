@@ -14,6 +14,7 @@ from digital_twin.application.ai_calibration import (
     ExplainResultUseCase,
     allowed_numbers,
     template_explanation,
+    validate_explanation,
     validate_suggestions,
 )
 from digital_twin.application.areas import StudyAreaContext
@@ -311,6 +312,24 @@ def test_compare_with_project_uses_overrides(client: TestClient) -> None:
     assert bad.status_code == 422
 
 
+def test_optimize_with_project_uses_overrides(client: TestClient) -> None:
+    r = client.post("/api/ai/calibrate/apply", json={
+        "case_id": CASE, "confirmed_by_human": True,
+        "aceptadas": [{"parametro": FLOW, "valor_sugerido": 800}]})
+    pid = _ids(r)
+    body = {"case_id": CASE, "demand_id": "dem_mid", "max_evaluations": 6}
+    base = client.post("/api/simulate/optimize", json=body)
+    der = client.post("/api/simulate/optimize", json={**body, "project_id": pid})
+    assert base.status_code == 200 and der.status_code == 200, der.text
+    assert (der.json()["comparison"]["base"]["requested_trips"]
+            < base.json()["comparison"]["base"]["requested_trips"])
+    assert client.post("/api/simulate/optimize", json={**body, "case_id": "otro", "project_id": pid}).status_code == 422
+    # el proyecto acepta propuestas con origen "optimizador"
+    sv = client.post(f"/api/projects/{pid}/proposals", json={
+        "label": "Plan", "origin": "optimizador", "patch": der.json()["best_proposal"]})
+    assert sv.status_code in (200, 201), sv.text
+
+
 def test_project_without_overrides_is_backward_compatible() -> None:
     p = project_from_dict({"id": "p-aaaaaaaaaaaa", "name": "x", "kind": "user", "base_case_id": CASE,
                            "created_at": "t", "updated_at": "t"})
@@ -330,29 +349,78 @@ def _explain(*outs: Any):  # noqa: ANN202
     return m, asyncio.run(ExplainResultUseCase(m, PromptLibrary()).execute(COMPARISON))
 
 
+GOOD = {"titular": "Mejora: baja un 12,5 % el tiempo perdido en la fila.",
+        "resumen": "Los minutos perdidos bajan de unos 820 a unos 718 con los mismos viajes. Más autos terminan su recorrido.",
+        "puntos": ["Completan su viaje 415 de 420, contra 410 sin el cambio."],
+        "que_hacer": "Revisa los supuestos de demanda antes de proponerlo.", "advertencias": []}
+
+
 def test_explain_accepts_only_input_numbers() -> None:
-    ok = {"veredicto": "Baja la demora total en 12,5 %.", "puntos": ["Antes 820,4 veh-min, ahora 717,9."],
-          "advertencias": ["Es una proyección."]}
-    m, r = _explain(ok)
-    assert r.source == "modelo" and m.calls == 1 and "12,5" in r.texto
-    bad = {"veredicto": "Baja la demora total en 37 %.", "puntos": [], "advertencias": []}
-    m, r = _explain(bad, ok)  # reintento 1 vez
-    assert r.source == "modelo" and m.calls == 2 and "37" in m.users[1]
+    m, r = _explain(GOOD)
+    assert r.source == "modelo" and m.calls == 1 and r.titular == GOOD["titular"] and r.que_hacer
+    assert "veh" not in m.users[0] and "minutos_perdidos" in m.users[0]
+    bad = {**GOOD, "titular": "Mejora: baja un 37 % el tiempo perdido."}
+    m, r = _explain(bad, GOOD)  # reintento 1 vez, con feedback del error
+    assert r.source == "modelo" and m.calls == 2 and "37" in m.users[1] and "rechazada" in m.users[1]
     m, r = _explain(bad, bad)  # luego plantilla
     assert r.source == "plantilla" and m.calls == 2
-    assert "12.5" in r.texto or "12,5" in r.texto
 
 
-def test_explain_fallback_template_and_exception() -> None:
-    _, r = _explain(RuntimeError("sin key"))
-    assert r.source == "plantilla"
-    allowed = allowed_numbers(COMPARISON)
+def _errs(**over: Any) -> list[str]:
+    return validate_explanation({**GOOD, **over}, allowed_numbers(COMPARISON))[1]
+
+
+def test_explain_limits_rejected() -> None:
+    assert _errs() == []
+    assert any("titular" in e for e in _errs(titular=" ".join(["palabra"] * 15)))
+    assert any("resumen" in e for e in _errs(resumen=" ".join(["palabra"] * 61)))
+    assert any("frases" in e for e in _errs(resumen="Uno. Dos. Tres. Cuatro."))
+    assert any("puntos" in e for e in _errs(puntos=["a", "b", "c", "d"]))
+    assert any("punto de" in e for e in _errs(puntos=[" ".join(["palabra"] * 19)]))
+    assert any("que_hacer" in e for e in _errs(que_hacer="Haz esto. Y luego esto otro."))
+    assert any("advertencias" in e for e in _errs(advertencias=["a", "b", "c"]))
+    assert any("falta" in e for e in _errs(titular=""))
+    assert validate_explanation("texto", set())[0] is None
+
+
+def test_explain_forbidden_terms_rejected() -> None:
+    for term in ("veh-min", "spillback", "derrame", "transversal", "link", "fase", "offset", "traslado de fila"):
+        e = _errs(resumen=f"Hay un problema de {term} en la esquina.")
+        assert any("prohibidos" in x and term in x for x in e), term
+    assert _errs(resumen="Esa calle lateral queda con la fila hasta la esquina anterior.") == []
+    assert _errs(resumen="Un blink y un phase no cuentan.") == []  # palabra completa
+
+
+def test_explain_number_rounding() -> None:
+    allowed = allowed_numbers({"a": 6412.3, "b": 1058.9, "c": -83.5, "d": 14, "e": 12.5})
     from digital_twin.application.documents import numbers_in
+    ok = ["unos 6.400", "6.412", "6.410", "1.060", "1.059", "83,5", "84", "14", "12,5", "13", "12"]
+    for t in ok:
+        assert numbers_in(t) <= allowed, t
+    for t in ["37", "5.000", "6.500", "1.200", "99", "20"]:
+        assert not numbers_in(t) <= allowed, t
+    small = allowed_numbers({"x": 7.0})
+    assert not numbers_in("100") <= small and not numbers_in("8") <= small
+
+
+def test_explain_template_short_simple() -> None:
+    from digital_twin.application.documents import numbers_in
+    for cmp in (COMPARISON, {**COMPARISON, "delta_delay_pct": 8.0}, {**COMPARISON, "delta_delay_pct": 0.0}):
+        t = template_explanation(cmp)
+        ok, errs = validate_explanation(t, allowed_numbers(cmp))
+        assert ok is not None, errs
     t = template_explanation(COMPARISON)
-    assert numbers_in(" ".join([t["veredicto"], *t["puntos"], *t["advertencias"]])) <= allowed
-    assert "no cambia" not in t["veredicto"] and "baja" in t["veredicto"]
-    assert "rechazada" in template_explanation({"proposal_rejected_for_spillover": True})["veredicto"]
-    assert "suficientes" in template_explanation({"x": 1})["veredicto"]
+    assert "Mejora" in t["titular"] and numbers_in(t["resumen"]) <= allowed_numbers(COMPARISON)
+    rej = template_explanation({**COMPARISON, "proposal_rejected_for_spillover": True,
+                                "spillover_alerts": [{"link_name": "Nueva Tajamar"}]})
+    assert "esquina anterior" in rej["titular"] and any("Nueva Tajamar" in p for p in rej["puntos"])
+    assert validate_explanation(rej, allowed_numbers(COMPARISON))[0] is not None
+    assert "suficientes" in template_explanation({"x": 1})["titular"]
+
+
+def test_explain_fallback_on_exception() -> None:
+    _, r = _explain(RuntimeError("sin key"))
+    assert r.source == "plantilla" and r.intentos == 1
 
 
 def test_http_explain(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
