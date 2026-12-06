@@ -121,6 +121,10 @@ export interface PublicProjectHit {
   simulability?: "alta" | "parcial" | "solo_referencia" | null;
   why_category?: string;
 }
+export interface PublicDocumentPreview {
+  url: string; title: string; organismo: string; source: string; is_pdf: boolean;
+  summary: string; linked_pdfs: PublicProjectHit[]; mode: string; note: string;
+}
 export interface PublicProjectSearchResult {
   query: string; organismo: string; mode: string; hits: PublicProjectHit[]; note: string;
 }

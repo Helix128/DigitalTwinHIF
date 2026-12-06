@@ -1,5 +1,5 @@
 import type {
-  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibSuggestion, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
+  AreaBuildResult, AreaMeta, ApplyResult, AssumptionSpec, CalibSuggestion, CalibResult, CaseDetail, ExplainResult, Hora, IntentResult, CaseLayerInfo, ComparisonResult, CoverageCollection, GeoResult, DelayVpnRequest, DelayVpnResponse, DraftPipeline, EvidenceRecord, EvidencePack, NearestBase, OptimizeResult, PlanDraft, ProjectDetail, ProjectDocument, ProjectDraft, ProjectLocation, PublicDocumentPreview, PublicProjectSearchResult, Suggestion, Tipo, ProjectSummary, ProposalPatch, SimulateRequest, SourceDocument,
 } from "../../domain/types";
 
 export type Accepted = Pick<CalibSuggestion, "parametro" | "razonamiento" | "citas" | "confianza"> & {
@@ -75,8 +75,9 @@ export const api = {
   saveRun: (id: string, proposalRef: string, metrics: Record<string, number>, label: string) =>
     request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}/runs`, json({ proposal_ref: proposalRef, metrics, label })),
   fetchDocument: (url: string) => request<{ document: SourceDocument }>("/api/documents/fetch", json({ url })).then((r) => r.document),
-  searchPublicProjects: (query: string, organismo = "mop", limit = 8) =>
+  searchPublicProjects: (query: string, organismo = "todos", limit = 20) =>
     request<PublicProjectSearchResult>("/api/documents/search-public", json({ query, organismo, limit })),
+  previewPublicDocument: (url: string) => request<PublicDocumentPreview>("/api/documents/preview", json({ url })),
   uploadDocument: (file: File) => {
     const fd = new FormData(); fd.append("file", file);
     return request<{ document: SourceDocument }>("/api/documents/upload", { method: "POST", body: fd }).then((r) => r.document);
