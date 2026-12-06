@@ -1,34 +1,46 @@
 # Decisión de alcance
 
-**Alcance cerrado para la hackathon:** Chacabuco, Gran Concepción. La evidencia de tránsito proviene de publicaciones oficiales localizadas o extraídas con Croma. La demo puede completarse con supuestos explícitos donde falten insumos operativos. [Fuentes y brechas](../evidencia/fuentes.md)
+**Alcance cerrado para la hackathon:** **Costanera Center, Providencia (RM)**. Reemplaza a Chacabuco como caso principal para unir en un solo expediente el gemelo vial exigido por el [Track 02](../fundamentos/track.md), la evidencia histórica de mitigaciones y recepción por etapas ([costanera-center.md](../evidencia/costanera-center.md)), la consulta en vivo a fuentes chilenas vía **Croma** y la tesis comercial B2B/B2B2G de riesgo regulatorio y costo del atraso ([mentor-2-riesgo-regulatorio.md](../evidencia/mentor-2-riesgo-regulatorio.md)).
 
-**Problema.** Determinar en qué condiciones el flujo del enlace Bicentenario–Chacabuco satura los cruces receptores y hace retroceder la cola al viaducto o la desplaza a una transversal.
+## Escenarios dentro del expediente Costanera
 
-**Experimento.** Modelar el acceso desde el viaducto hacia Concepción, Arturo Prat–Chacabuco y el siguiente cruce receptor sobre Chacabuco, incluidos sus accesos transversales. Fijar la identificación del segundo cruce en la configuración a partir de la cartografía oficial. Mantener el enlace abierto en ambas corridas y comparar un plan base explícito con una sola variante de coordinación semafórica. Usar los mismos viajes y el mismo horizonte en cada par. Evaluar demora total, colas por acceso y viajes completados o pendientes. La propuesta puede quedar descartada si traslada la cola o empeora la operación. [Acta de requisitos](../proyecto/acta-requisitos.md)
+1. **Escenario 1 (principal):** **Andrés Bello con Nueva Tajamar** y cruce receptor vecino (incluidos accesos transversales). Comparar plan base explícito contra una coordinación semafórica/peatonal o restricción de viraje con la misma demanda vehicular (y peatonal si se modela). Incorporar frecuencias programadas de recorridos de **Red Movilidad** del sector obtenidos vía Croma.
+2. **Escenario 2 (secundario, mismo motor, segundo JSON):** **Holanda frente al Hospital Metropolitano**. Comparar dos configuraciones temporales de obra para proteger el acceso asistencial y medir si la fila se desplaza a calles vecinas, junto al antecedente sanitario REM-20 documentado (sin atribuir causalidad clínica a un resultado vial).
 
-**Contingencia de datos.** Si falta demanda local o programación oficial, usar una demanda sintética y un plan base de referencia rotulados como supuestos. Explorar pares de escenarios con cargas crecientes y reportar condiciones de mejora o deterioro dentro del rango probado. El caso sigue siendo Chacabuco.
+## Tres capas integradas del producto
 
-## Ideas de Rodolfo
+1. **Gemelo vial determinista (Core Track 02):** red con capacidad y almacenamiento finitos, bloqueo aguas arriba (spillback), espera exterior, comparación Base vs Propuesta con exactamente los mismos viajes, horarios, destinos y horizonte, y sensibilidad en cargas baja, media y alta cuando falten aforos locales. Si una propuesta empeora la operación o traslada la cola, se conserva esa conclusión y se descarta la intervención.
+2. **Evidencia trazable y acelerador de propuestas (Croma + Mistral):**
+   - **Croma:** consulta en vivo endpoints chilenos cubiertos (Red Movilidad, LeyChile como Ley 20.958, CMF, SII/web) con caché *write-through* oficial y trazabilidad (`observado / publicado / estimado / supuesto`, fecha, unidad, fuente).
+   - **Mistral:** acelera el modelamiento de propuestas nuevas (desde texto o PDF con página de origen) generando un borrador estructurado validado estrictamente contra la red real antes de simular. El LLM nunca calcula métricas viales ni financieras.
+3. **Capa B2B de riesgo regulatorio y costo del atraso (Mentor 2):** historial de permisos, vigencias y condiciones pendientes cruzado con una calculadora determinista de **delta VPN en rangos** (calendario base vs atraso, rediseño o cancelación), con supuestos editables y precedentes documentados (Costanera, Vivo Santiago II, Alto Las Condes 2, Cerrillos).
 
-| Idea | Decisión |
-|---|---|
-| #1 Obras y desvíos | Extensión para un municipio, una constructora o la CChC. Avenida España es un antecedente de contingencia. |
-| #2 Interfaz autopista–ciudad | Problema base. Modelar dónde desemboca el flujo y cuánto espacio hay para almacenarlo. |
-| #3 Coordinación semafórica | Intervención principal. Comparar una regla propia contra un plan base explícito. |
-| #4 Corredor Fluido | Extensión si se consiguen datos de buses y pasajeros. Red Movilidad de Croma es útil en Santiago. |
-| #5 Curbside OS | Módulo futuro para detenciones y bahías urbanas. Patios y portones logísticos requieren otras reglas operativas. |
-| #6 IMIV y retorno social | Insumo para ficha económica y discusión técnica. No se promete automatizar ni acreditar un IMIV. |
+## Stack técnico y arquitectura (Clean Architecture)
 
-## Antecedentes de la selección
+- **Backend:** Python 3.14 (`uv`), FastAPI, Pydantic v2, `httpx`, `mistralai`, `pytest`. Motor mesoscópico discreto propio (sin dependencia de SUMO).
+- **Frontend:** React + Vite + TypeScript + Tailwind + **MapLibre GL** (con fallback offline) + Recharts.
+- **Persistencia:** archivos JSON versionados en `cases/` (sin base de datos externa) para reproducibilidad desde checkout limpio.
+- **Regla de dependencia (Clean Architecture):** `domain` (puro, sin frameworks) ← `application` (casos de uso + puertos) ← `infrastructure` (motor vial, VPN, repos JSON, adaptadores Croma/Mistral) y `interfaces` (FastAPI / UI).
 
-La matriz anterior separa [impacto social e industrial](../../MATRIZ.md). El enfoque social hace visible el beneficio a pasajeros y vecinos, pero exige demanda y ocupación defendibles. El industrial permite identificar operador, costo e incentivo, pero debe mostrar que no deja una fila exterior mayor y debe comparar contra la operación actual. La elección prioriza evidencia y factibilidad sobre el volumen de titulares.
+## Roadmap de la hackathon (12–14 h efectivas)
 
-| Comparación editorial de tres finalistas | Datos y calibración 35 % | Decisión 25 % | Demo 25 % | Croma documental 15 % | Total |
-|---|---:|---:|---:|---:|---:|
-| Chacabuco | 3,5 | 4,8 | 4,6 | 2,4 | 3,9 |
-| ASAT | 3,2 | 4,9 | 4,3 | 2,8 | 3,8 |
-| Avenida España | 3,1 | 4,5 | 3,7 | 2,2 | 3,5 |
+Prioridad estricta: **cerrar 100% el flujo técnico E2E primero; pulido visual al final.**
 
-Estos puntajes son un criterio de priorización, no mediciones. Avenida España queda como contingencia porque el derrumbe condiciona la historia principal. La redistribución de carga en Puente Industrial es otro caso, distinto de ASAT.
+| Fase | Ventana | Objetivo | Criterio de salida |
+|---|---|---|---|
+| **F1 · Contratos y arquitectura** | H 0.0–1.5 | Clean Architecture, schemas JSON, `.env`, tests de frontera y caso inicial. | Contratos congelados y tests de arquitectura en verde. |
+| **F2 · Core determinista** | H 1.5–5.0 | Motor vial (colas/spillback/sensibilidad), calculadora VPN y JSONs de Costanera. | CLI + `pytest` verifican invariantes y producen KPIs reales. |
+| **F3 · Flujo E2E + Croma/Mistral** | H 5.0–8.5 | API FastAPI, adaptadores Croma (con caché) y Mistral (borrador validado) + UI funcional básica. | Flujo técnico 100% cerrado sin mocks, reproducible en checkout limpio. |
+| **F4 · Pulido visual y UX** | H 8.5–11.5 | MapLibre GL Base vs Propuesta, alertas de derrame, dashboard ejecutivo B2B y presets 1-clic. | Demo legible en 15 s sin alterar cálculos del core. |
+| **F5 · Freeze, ficha y ensayo** | H 11.5–13.5 | Congelar código, ficha de terreno completa y ensayo del equipo. | Demo reproducida por un tercero desde checkout limpio. |
 
-**Fuera del MVP:** ASAT, El Cortijo, Rancagua–Machalí y Avenida España como casos adicionales, selección automática de cualquier calle de Chile, optimización comunal, predicción exacta de desvíos de Waze, telemetría en vivo, construcción de un editor 3D y generación automática de expedientes. Retomar si la comparación local ya funciona y existe una necesidad o datos para extenderla.
+## Contingencia de datos
+
+Faltan aforos UOCT por giro, programación semafórica vigente y plan de etapas detallado de Holanda ([fuentes.md](../evidencia/fuentes.md)). Mientras no existan mediciones oficiales, la demanda local y el plan base de referencia se rotulan explícitamente como **supuestos**, y toda conclusión se informa por rangos de sensibilidad (cargas baja, media y alta) indicando dónde cambia el resultado.
+
+## Casos y funciones fuera del MVP
+
+- **Presets futuros (reutilizan el mismo motor por JSON):** Chacabuco (Gran Concepción), El Cortijo (Conchalí, Patagónica), ASAT (San Antonio), Ñuñoa (`MOV-Dcs-04`), Avenida España.
+- **Fuera de alcance de hackathon:** simulación calibrada de cualquier calle de Chile, telemetría en vivo de tránsito, predicción de desvíos de Waze, editor 3D, certificación o emisión formal de IMIV/RCA, y atribución contable de pérdidas históricas no publicadas.
+
+Los antecedentes de evaluación previa de los 20 casos se mantienen en [MATRIZ.md](../../MATRIZ.md) y [finalistas.md](../evidencia/finalistas.md).

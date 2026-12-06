@@ -1,0 +1,106 @@
+{
+  "id": "rem20_hospital_metropolitano_2021",
+  "title": "DEIS MINSAL REM-20 · Camas UCI Adultos · Hospital Metropolitano (2021)",
+  "status": "observado",
+  "source_name": "DEIS MINSAL · Indicadores Hospitalarios REM-20 (datos.gob.cl)",
+  "source_url": "https://datos.gob.cl/dataset/indicadores-hospitalarios-rem20/resource/657cc933-eac8-4bfc-b004-c4d6dcd988a8",
+  "csv_download_url": "https://datos.gob.cl/dataset/a756323f-85ba-4759-87dc-f5d5e63868cc/resource/657cc933-eac8-4bfc-b004-c4d6dcd988a8/download/indicadores_rem20_20261125.csv",
+  "fetched_at": "2026-12-05",
+  "period": "2021-07 a 2021-10",
+  "geography": "Hospital Metropolitano (Ex Militar), Av. Holanda, Providencia, Región Metropolitana",
+  "coordinates": [-70.6025, -33.4184],
+  "establishment": {
+    "codigo_establecimiento": 114104,
+    "nombre": "Hospital Metropolitano (Ex Militar)",
+    "cod_area_funcional": 405,
+    "area_funcional": "Cuidados Intensivos Adultos (UCI adultos)"
+  },
+  "filter_spec": {
+    "format": "CSV delimitado por punto y coma (;)",
+    "delimiter": ";",
+    "PERIODO": 2021,
+    "CODIGO_ESTABLECIMIENTO": 114104,
+    "COD_AREA_FUNCIONAL": 405,
+    "MES": [7, 8, 9, 10],
+    "daily_avg_formula": "DIAS_CAMAS_DISPONIBLES / dias_del_mes"
+  },
+  "monthly_rows": [
+    {
+      "periodo": 2021,
+      "mes": 7,
+      "mes_nombre": "Julio",
+      "dias_del_mes": 31,
+      "dias_camas_disponibles": 4375,
+      "dias_camas_ocupados": 3197,
+      "camas_disponibles_promedio_diario": 141.1,
+      "ocupacion_pct": 73.1,
+      "status": "observado"
+    },
+    {
+      "periodo": 2021,
+      "mes": 8,
+      "mes_nombre": "Agosto",
+      "dias_del_mes": 31,
+      "dias_camas_disponibles": 3586,
+      "dias_camas_ocupados": 2173,
+      "camas_disponibles_promedio_diario": 115.7,
+      "ocupacion_pct": 60.6,
+      "status": "observado"
+    },
+    {
+      "periodo": 2021,
+      "mes": 9,
+      "mes_nombre": "Septiembre",
+      "dias_del_mes": 30,
+      "dias_camas_disponibles": 2330,
+      "dias_camas_ocupados": 1263,
+      "camas_disponibles_promedio_diario": 77.7,
+      "ocupacion_pct": 54.2,
+      "status": "observado"
+    },
+    {
+      "periodo": 2021,
+      "mes": 10,
+      "mes_nombre": "Octubre",
+      "dias_del_mes": 31,
+      "dias_camas_disponibles": 1874,
+      "dias_camas_ocupados": 1657,
+      "camas_disponibles_promedio_diario": 60.5,
+      "ocupacion_pct": 88.4,
+      "status": "observado"
+    }
+  ],
+  "observed_changes": {
+    "jul_to_ago_avg_beds_pct": -18.0,
+    "ago_to_sep_avg_beds_pct": -32.8,
+    "ago_to_sep_rounded_pct": -33,
+    "jul_to_oct_avg_beds_pct": -57.1
+  },
+  "public_announcement_context": {
+    "status": "publicado",
+    "note": "Proyección comunicada por el hospital antes de las obras en calle Holanda para septiembre de 2021; no corresponde a medición REM-20 ni confirma mínimo diario efectivo.",
+    "announced_total_beds_from": 240,
+    "announced_total_beds_to": 107,
+    "announced_uci_beds_from": 122,
+    "announced_uci_beds_to": 24,
+    "sources": [
+      {
+        "name": "Comunicado reproducido por Cooperativa (2021-08-31)",
+        "url": "https://cooperativa.cl/noticias/pais/salud/hospitales/hospital-metropolitano-reducira-a-la-mitad-capacidad-de-atencion-por/2021-08-31/202752.html"
+      },
+      {
+        "name": "BCN · Registro parlamentario, p. 163",
+        "url": "https://obtienearchivo.bcn.cl/obtienearchivo?id=recursoslegales%2F10221.3%2F66085%2F1%2F4520_369.pdf#page=163"
+      }
+    ]
+  },
+  "methodological_note": "Dato oficial observado a nivel mensual (DEIS MINSAL REM-20). El promedio diario de camas UCI disponibles bajó 33% entre agosto y septiembre de 2021, pero ya había disminuido 18% entre julio y agosto antes del mes para el cual se anunció la reducción progresiva. Por ello, este promedio mensual NO prueba por sí solo una atribución causal exclusiva a la obra vial en calle Holanda ni confirma el mínimo diario anunciado de 24 camas UCI. Para atribución causal siguen pendientes el cronograma efectivo de faenas, los cierres diarios por unidad clínica y el monitoreo de material particulado en fachada e interior del recinto.",
+  "metadata": {
+    "source_name": "DEIS MINSAL · Indicadores Hospitalarios REM-20",
+    "source_url": "https://datos.gob.cl/dataset/indicadores-hospitalarios-rem20/resource/657cc933-eac8-4bfc-b004-c4d6dcd988a8",
+    "fetched_at": "2026-12-05",
+    "status": "observado",
+    "via": "direct",
+    "related_case_id": "costanera_holanda_hospital"
+  }
+}

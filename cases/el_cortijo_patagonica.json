@@ -1,0 +1,351 @@
+{
+  "id": "el_cortijo_patagonica",
+  "name": "Centro de Empresas El Cortijo · Acceso Vespucio Norte y Enlace Panamericana",
+  "scenario_role": "optional",
+  "summary": "Caso piloto opcional (Track 02 · Patagónica Inmobiliaria) en Conchalí: compara ciclo base sin coordinación frente a dosificación y onda verde entre el acceso de El Cortijo en caletera Américo Vespucio Norte y el cruce receptor de enlace Panamericana Norte / transversal local, evaluando si evita retroceso de cola hacia la caletera sin trasladar filas a la transversal.",
+  "croma_routes": [],
+  "network": {
+    "id": "net_el_cortijo_conchali",
+    "name": "Entorno Centro de Empresas El Cortijo · Caletera Vespucio Norte",
+    "city": "Conchalí, Santiago",
+    "center": [-70.6968, -33.3735],
+    "intersections": [
+      {
+        "id": "int_acceso_cortijo",
+        "name": "Caletera Américo Vespucio Norte · Acceso El Cortijo",
+        "location": [-70.6968, -33.3735],
+        "incoming_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_salida_in"],
+        "outgoing_link_ids": ["lk_caletera_tramo_enlace", "lk_cortijo_ingreso_out"]
+      },
+      {
+        "id": "int_panamericana_enlace",
+        "name": "Enlace Panamericana Norte / Transversal Local Conchalí",
+        "location": [-70.6934, -33.3732],
+        "incoming_link_ids": ["lk_caletera_tramo_enlace", "lk_transversal_conchali_in"],
+        "outgoing_link_ids": ["lk_panamericana_salida_out"]
+      }
+    ],
+    "links": [
+      {
+        "id": "lk_vespucio_caletera_in",
+        "name": "Caletera Américo Vespucio Norte (poniente → Acceso El Cortijo)",
+        "from_node": "ext_vespucio_west",
+        "to_node": "int_acceso_cortijo",
+        "length_m": 260,
+        "lanes": 2,
+        "storage_capacity_veh": 30,
+        "saturation_flow_vph": 3200,
+        "free_flow_speed_kmh": 45,
+        "allowed_turns": ["straight", "right"],
+        "coordinates": [[-70.7002, -33.3737], [-70.6968, -33.3735]],
+        "is_external_entry": true,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_cortijo_salida_in",
+        "name": "Salida Centro de Empresas El Cortijo (portón carga/oficinas → Caletera)",
+        "from_node": "ext_cortijo_interno",
+        "to_node": "int_acceso_cortijo",
+        "length_m": 170,
+        "lanes": 2,
+        "storage_capacity_veh": 22,
+        "saturation_flow_vph": 2400,
+        "free_flow_speed_kmh": 25,
+        "allowed_turns": ["right", "straight"],
+        "coordinates": [[-70.6969, -33.3752], [-70.6968, -33.3735]],
+        "is_external_entry": true,
+        "is_transversal": true,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_caletera_tramo_enlace",
+        "name": "Caletera Vespucio Norte (tramo Acceso El Cortijo → Enlace Panamericana)",
+        "from_node": "int_acceso_cortijo",
+        "to_node": "int_panamericana_enlace",
+        "length_m": 280,
+        "lanes": 2,
+        "storage_capacity_veh": 28,
+        "saturation_flow_vph": 3200,
+        "free_flow_speed_kmh": 40,
+        "allowed_turns": ["straight", "right"],
+        "coordinates": [[-70.6968, -33.3735], [-70.6934, -33.3732]],
+        "is_external_entry": false,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_cortijo_ingreso_out",
+        "name": "Ingreso interno Centro de Empresas El Cortijo (Caletera → bodegas/comercio)",
+        "from_node": "int_acceso_cortijo",
+        "to_node": "ext_cortijo_ingreso",
+        "length_m": 150,
+        "lanes": 2,
+        "storage_capacity_veh": 24,
+        "saturation_flow_vph": 2400,
+        "free_flow_speed_kmh": 25,
+        "allowed_turns": ["exit"],
+        "coordinates": [[-70.6968, -33.3735], [-70.6962, -33.3750]],
+        "is_external_entry": false,
+        "is_transversal": true,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_transversal_conchali_in",
+        "name": "Transversal local Conchalí (sur → Enlace Panamericana Norte, receptora)",
+        "from_node": "ext_transversal_south",
+        "to_node": "int_panamericana_enlace",
+        "length_m": 190,
+        "lanes": 2,
+        "storage_capacity_veh": 22,
+        "saturation_flow_vph": 2800,
+        "free_flow_speed_kmh": 35,
+        "allowed_turns": ["straight", "right"],
+        "coordinates": [[-70.6932, -33.3751], [-70.6934, -33.3732]],
+        "is_external_entry": true,
+        "is_transversal": true,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_panamericana_salida_out",
+        "name": "Salida hacia Enlace Panamericana Norte / Vespucio oriente",
+        "from_node": "int_panamericana_enlace",
+        "to_node": "ext_panamericana_east",
+        "length_m": 260,
+        "lanes": 3,
+        "storage_capacity_veh": 42,
+        "saturation_flow_vph": 4500,
+        "free_flow_speed_kmh": 50,
+        "allowed_turns": ["exit"],
+        "coordinates": [[-70.6934, -33.3732], [-70.6902, -33.3728]],
+        "is_external_entry": false,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      }
+    ]
+  },
+  "base_plans": [
+    {
+      "id": "plan_base_acceso_cortijo",
+      "name": "Plan base · Acceso El Cortijo sin dosificación",
+      "intersection_id": "int_acceso_cortijo",
+      "offset_s": 0,
+      "description": "Ciclo base de 90 s sin coordinación con el enlace Panamericana Norte (supuesto explícito por ausencia de programación UOCT y tiempos de portón).",
+      "data_status": "supuesto",
+      "phases": [
+        {
+          "id": "ph_vespucio_caletera",
+          "name": "Verde Caletera Vespucio Norte",
+          "green_s": 40,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_vespucio_caletera_in"],
+          "pedestrian_phase": false
+        },
+        {
+          "id": "ph_cortijo_salida",
+          "name": "Verde Salida El Cortijo (carga y oficinas)",
+          "green_s": 40,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_cortijo_salida_in"],
+          "pedestrian_phase": false
+        }
+      ]
+    },
+    {
+      "id": "plan_base_panamericana",
+      "name": "Plan base · Enlace Panamericana Norte / Transversal",
+      "intersection_id": "int_panamericana_enlace",
+      "offset_s": 45,
+      "description": "Ciclo base de 90 s con desfase adverso respecto al acceso de El Cortijo (supuesto explícito).",
+      "data_status": "supuesto",
+      "phases": [
+        {
+          "id": "ph_caletera_recepcion",
+          "name": "Verde Caletera hacia Panamericana Norte",
+          "green_s": 42,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_caletera_tramo_enlace"],
+          "pedestrian_phase": false
+        },
+        {
+          "id": "ph_transversal_local",
+          "name": "Verde Transversal local Conchalí",
+          "green_s": 38,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_transversal_conchali_in"],
+          "pedestrian_phase": false
+        }
+      ]
+    }
+  ],
+  "default_proposal": {
+    "id": "prop_cortijo_coord_caletera",
+    "name": "Coordinación de salida El Cortijo + protección de caletera Vespucio Norte",
+    "summary": "Sincronizar desfase del enlace Panamericana Norte (offset 85 s, despeje anticipado del tramo intermedio) y ajustar reparto de verde para evitar que la cola retroceda hacia la caletera de Vespucio Norte, comprobando si traslada fila a la transversal local.",
+    "signal_overrides": [
+      { "intersection_id": "int_acceso_cortijo", "phase_id": "ph_vespucio_caletera", "green_s": 46 },
+      { "intersection_id": "int_acceso_cortijo", "phase_id": "ph_cortijo_salida", "green_s": 34 },
+      { "intersection_id": "int_panamericana_enlace", "phase_id": "ph_caletera_recepcion", "green_s": 52 },
+      { "intersection_id": "int_panamericana_enlace", "phase_id": "ph_transversal_local", "green_s": 28 }
+    ],
+    "lane_overrides": [],
+    "offset_overrides": {
+      "int_panamericana_enlace": 85
+    },
+    "assumptions": [
+      "Geometría, capacidades de almacenamiento y tiempos de ciclo son supuestos preliminares hasta contar con levantamiento en terreno y datos UOCT/MOP.",
+      "No se modela servicio de barreras/portones internos ni citas logísticas por franja horaria.",
+      "Los camiones de carga se modelan como vehículos equivalentes con ocupación 1.1; su mayor largo físico requiere calibración en campo."
+    ],
+    "data_gaps": [
+      "Conteos vehiculares clasificados (livianos vs camiones/carga) por franja horaria en accesos de El Cortijo.",
+      "Tiempos de servicio en portones y capacidad real de almacenamiento interno del recinto.",
+      "Programación semafórica real y jurisdicción operativa en caletera Vespucio Norte y enlace Panamericana Norte."
+    ],
+    "source_pages": []
+  },
+  "demand_profiles": [
+    {
+      "id": "dem_low",
+      "label": "Carga baja (supuesto 0.75x)",
+      "horizon_s": 1800,
+      "seed": 202621,
+      "scale_factor": 0.75,
+      "data_status": "supuesto",
+      "notes": "Escenario sintético fuera de punta mezclando autos y camiones de distribución.",
+      "route_flows": [
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 880, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 140, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 240, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 90, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 310, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 130, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 80, "mode": "camion", "occupancy": 1.1 }
+      ]
+    },
+    {
+      "id": "dem_mid",
+      "label": "Carga media (supuesto 1.0x)",
+      "horizon_s": 1800,
+      "seed": 202622,
+      "scale_factor": 1.0,
+      "data_status": "supuesto",
+      "notes": "Escenario sintético central de punta operativa en parque empresarial y carga.",
+      "route_flows": [
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 880, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 140, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 240, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 90, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 310, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 130, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 80, "mode": "camion", "occupancy": 1.1 }
+      ]
+    },
+    {
+      "id": "dem_high",
+      "label": "Carga alta (supuesto 1.3x)",
+      "horizon_s": 1800,
+      "seed": 202623,
+      "scale_factor": 1.3,
+      "data_status": "supuesto",
+      "notes": "Escenario sintético de pico comercial/logístico para evaluar retroceso a caletera Vespucio Norte y traslado a transversal.",
+      "route_flows": [
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 880, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 140, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 240, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_vespucio_caletera_in", "lk_cortijo_ingreso_out"], "vehicles_per_hour": 90, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 310, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_cortijo_salida_in", "lk_caletera_tramo_enlace", "lk_panamericana_salida_out"], "vehicles_per_hour": 130, "mode": "camion", "occupancy": 1.1 },
+        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_transversal_conchali_in", "lk_panamericana_salida_out"], "vehicles_per_hour": 80, "mode": "camion", "occupancy": 1.1 }
+      ]
+    }
+  ],
+  "regulatory_history": [
+    {
+      "id": "reg_cortijo_mall_abierto_prensa",
+      "project_name": "Proyecto de mall abierto en parque industrial El Cortijo",
+      "holder": "Patagónica Inmobiliaria / Holding Patagónica (Grupo Sánchez y Sánchez)",
+      "permit_type": "Iniciativa comercial reportada en prensa (permisos e IMIV por confirmar)",
+      "authority": "Por confirmar (Municipalidad de Conchalí / Seremitt RM / MOP según alcance)",
+      "resolution_ref": "Reportado en prensa (Radio Polar); sin resolución verificada en expediente público",
+      "status": "Reportado en prensa; estado actual de permisos y ejecución pendiente de confirmar",
+      "expected_date": "Por confirmar",
+      "observed_date": "Sin confirmación pública de permisos ni apertura al 2026-12-05",
+      "delay_mechanism": "Eventuales requerimientos de mitigación de accesos y capacidad en caletera Vespucio Norte y enlace Panamericana Norte (hipótesis de riesgo, no resolución vigente)",
+      "pending_condition": "Confirmar vigencia del proyecto, tramitación de permisos sectoriales y condiciones de acceso ante autoridad competente",
+      "source_url": "https://www.radiopolar.com/holding-patagonica-magallanes-proyecta-invertir-us-25-millones-construir-mall-abierto-parque-industrial-cortijo-conchali",
+      "data_status": "publicado"
+    }
+  ],
+  "financial_defaults": {
+    "currency": "MUSD",
+    "capex_musd": 25.0,
+    "annual_net_cashflow_musd": 4.2,
+    "operating_years": 15,
+    "discount_rate_annual": 0.09,
+    "delay_months": 12,
+    "monthly_holding_cost_musd": 0.08,
+    "redesign_cost_musd": 1.5,
+    "salvage_value_musd": 5.0,
+    "is_cancelled": false,
+    "data_status": "supuesto",
+    "notes": "Supuestos financieros editables a escala de la inversión proyectada de US$25M reportada en prensa para un mall abierto en El Cortijo. No corresponden a flujos auditados ni presupuestos aprobados de Patagónica Inmobiliaria."
+  },
+  "evidence": [
+    {
+      "id": "ev_el_cortijo_perfil",
+      "metric": "Perfil y ubicación del Centro de Empresas El Cortijo",
+      "value": "Bodegas, oficinas y comercio en Conchalí (cerca de Vespucio y Panamericana)",
+      "unit": "recinto empresarial",
+      "period": "Vigente al 2026-12-05",
+      "geography": "Conchalí, Santiago",
+      "source_name": "Centro de Empresas El Cortijo (Patagónica Inmobiliaria)",
+      "source_url": "https://elcortijo.cl/nosotros/",
+      "status": "publicado",
+      "via": "direct",
+      "fetched_at": "2026-12-05",
+      "notes": "Declara pertenecer a Patagónica Inmobiliaria, del Grupo Sánchez y Sánchez."
+    },
+    {
+      "id": "ev_cortijo_mall_abierto_25m",
+      "metric": "Inversión proyectada reportada para mall abierto en El Cortijo",
+      "value": "US$25 millones (estado de permisos y ejecución pendiente de confirmar)",
+      "unit": "MUSD",
+      "period": "Reportado en prensa",
+      "geography": "Parque industrial El Cortijo, Conchalí",
+      "source_name": "Radio Polar",
+      "source_url": "https://www.radiopolar.com/holding-patagonica-magallanes-proyecta-invertir-us-25-millones-construir-mall-abierto-parque-industrial-cortijo-conchali",
+      "status": "publicado",
+      "via": "direct",
+      "fetched_at": "2026-12-05",
+      "notes": "Referencia de prensa; no acredita aprobación sectorial, permisos municipales ni inicio de obras."
+    },
+    {
+      "id": "ev_patagonica_auspiciador_hif",
+      "metric": "Relación institucional con el hackathon",
+      "value": "Holding Patagónica identificado como auspiciador del evento",
+      "unit": "antecedente institucional",
+      "period": "2026",
+      "geography": "Santiago, Chile",
+      "source_name": "Hack InfraFuturo",
+      "source_url": "https://hackinfrafuturo.cl/",
+      "status": "publicado",
+      "via": "direct",
+      "fetched_at": "2026-12-05",
+      "notes": "La participación como auspiciador no implica compromiso comercial, entrega de datos ni control sobre la vía pública."
+    }
+  ],
+  "data_gaps": [
+    "Conteos vehiculares por franja horaria y clase (autos vs camiones de carga) en los accesos de El Cortijo.",
+    "Tiempos de servicio de portones y capacidad real de almacenamiento vehicular dentro del recinto.",
+    "Programación semafórica y jurisdicción operativa exacta en caletera Américo Vespucio Norte y enlace Panamericana Norte.",
+    "Estado vigente de permisos sectoriales y eventual IMIV del proyecto de mall abierto reportado en prensa."
+  ]
+}

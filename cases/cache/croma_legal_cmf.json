@@ -1,0 +1,496 @@
+{
+  "metadata": {
+    "via": "croma",
+    "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+    "status": "publicado",
+    "source_name": "Contraloría General de la República, CMF y BCN LeyChile vía Croma",
+    "source_url": "https://www.bcn.cl/leychile/navegar?idNorma=1095541",
+    "official_sources": {
+      "contraloria": "https://www.contraloria.cl/",
+      "cmf": "https://www.cmfchile.cl/",
+      "leychile": "https://www.bcn.cl/leychile/navegar?idNorma=1095541"
+    },
+    "endpoints_queried": [
+      "POST https://api.croma.run/cl/contraloria-cl/dictamenes-search/v1",
+      "POST https://api.croma.run/cl/cmf/regulations-search/v1",
+      "POST https://api.croma.run/cl/cmf/opinions-search/v1",
+      "POST https://api.croma.run/cl/cmf/sanctions-search/v1",
+      "POST https://api.croma.run/cl/leychile/norm/v1"
+    ],
+    "notes": "Todos los registros corresponden a normativa y jurisprudencia administrativa oficial publicada y consultada en vivo vía Croma. Limitación verificada de CMF en Croma: los endpoints `/cl/cmf/regulations-search/v1`, `/cl/cmf/opinions-search/v1` y `/cl/cmf/sanctions-search/v1` cubren normativa general (NCG/CIR/OFC), oficios interpretativos y resoluciones sancionatorias, pero NO contienen estados financieros ni notas de resultados ni hechos esenciales de emisores individuales como Cencosud S.A. o Cencosud Shopping S.A. (la consulta 'Cencosud' devolvió 0 resultados en los tres endpoints). Por lo tanto, Croma no acredita pérdidas contables ni ingresos de Cencosud."
+  },
+  "leychile_ley_20958": {
+    "as_of": "2026-11-04T11:01:50.650Z",
+    "norm_id": "1095541",
+    "name": "Ley 20958",
+    "type": "Ley",
+    "number": "20958",
+    "title": "ESTABLECE UN SISTEMA DE APORTES AL ESPACIO PÚBLICO",
+    "issuing_bodies": [
+      "MINISTERIO DE VIVIENDA Y URBANISMO"
+    ],
+    "publication_date": "2016-10-15",
+    "promulgation_date": "2016-10-06",
+    "current_version_date": "2020-11-12",
+    "version_kind": "Última Versión",
+    "repealed": false,
+    "subjects": [
+      "Ley General de Urbanismo y Construcción",
+      "Sistema de Aportes al Espacio Público"
+    ],
+    "summary": "La presente ley se funda en la necesidad de que todo proyecto de construcción contribuya en la conformación de ciudades equilibradas.\nEn tal sentido, se establece una serie de modificaciones en la Ley General de Urbanismo y Construcciones, y otras normas complementarias, para establecer un sistema de aportes al espacio público.\nDestaca, la redacción del texto del nuevo artículo 168 del decreto con fuerza de ley N° 458, de 1975, Ley General de   Urbanismo y Construcciones, que señala los principios relacionados con la mitigación y aportes al espacio público, frente a proyectos de construcción:\na) Universalidad: todos los proyectos inmobiliarios públicos y privados deberán mitigar y/o aportar conforme a las reglas del presente Título.\nb) Proporcionalidad: las mitigaciones deberán ser equivalentes a las externalidades efectivamente generadas por el proyecto, y no se harán cargo de los déficits históricos de infraestructura. Los aportes se ajustarán a la densidad y al destino del proyecto.\nc) Predictibilidad: las mitigaciones y aportes se calcularán según métodos objetivos y en base a procedimientos y plazos predefinidos y estandarizados. La Administración velará porque puedan conocerse en forma oportuna las obras y aportes que se exigirán.",
+    "official_url": "https://www.bcn.cl/leychile/navegar?idNorma=1095541",
+    "status": "publicado",
+    "notes": "Marco legal vigente sobre IMIV y Aportes al Espacio Público; este gemelo no sustituye un IMIV formal."
+  },
+  "contraloria_dictamenes": {
+    "as_of": "2026-12-05T11:03:38.440Z",
+    "source_url": "https://www.contraloria.cl/",
+    "status": "publicado",
+    "queries": {
+      "mitigaciones viales": {
+        "total": 103,
+        "returned": 3,
+        "results": [
+          {
+            "id": "D502N26",
+            "number": "D502",
+            "year": 2026,
+            "issued_date": "2026-11-25",
+            "subject": "No se advierten reparos que formular al rechazo de la Secretaría Regional Ministerial de Transportes y Telecomunicaciones de Los Lagos del informe de mitigación de impacto vial que indica.",
+            "descriptors": [
+              "Copropiedad inmobiliaria",
+              "construcción proyecto",
+              "rechazo informe de mitigación de impacto vial intermedio",
+              "requisitos",
+              "aplicación normativa",
+              "acceso directo a bien nacional de uso público"
+            ],
+            "legal_sources": "Ley 21442 art/primero art/59 inc/2, CCI art/589 inc/1, DTO 30/2017 mintt art/3/1/2",
+            "criterion": "generates",
+            "statuses": [
+              "new"
+            ],
+            "origin": "División de Infraestructura y Regulación",
+            "official_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D502N26/html",
+            "official_pdf_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D502N26/pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "OF216544N26",
+            "number": "OF216544",
+            "year": 2026,
+            "issued_date": "2026-11-12",
+            "subject": "Representa el decreto con fuerza de ley N° 2, de 2026, del Ministerio de Economía, Fomento y Turismo",
+            "descriptors": [
+              "Facultades CGR",
+              "toma de razón",
+              "procedimientos administrativos tramitación autorizaciones sectoriales"
+            ],
+            "legal_sources": "ley 21770 Tit/III par/2, ley 21770 art/tercero tran, pol art/64 inc/6, pol art/99 inc/2, ley 21770 art/22, cag art/171 bis, cag art/295 bis, cag art/171 num/2, cag art/295, ley 21770 art/86, ley 21770 art/vigésimo tran, ley 18168 art/15, ley 18410 art/3 num/4, ley 19657 art/19 inc/2, dfl 458/75 vivie art/116 bis F, ley 21770 art/88 num/4, dl 1939/77 art/85",
+            "criterion": "applies",
+            "statuses": [
+              "new"
+            ],
+            "origin": "División de Infraestructura y Regulación División Jurídica",
+            "official_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/OF216544N26/html",
+            "official_pdf_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/OF216544N26/pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "OF207758N26",
+            "number": "OF207758",
+            "year": 2026,
+            "issued_date": "2026-11-02",
+            "subject": "Los proyectos de construcciones provisorias se encuentran sujetos las exigencias establecidas en materia de mitigación de impactos sobre la movilidad en los términos que se indican.",
+            "descriptors": [
+              "Proyectos de construcciones provisorias",
+              "autorización de construcción",
+              "requisito",
+              "aprobación Informes de Mitigación de Impacto Vial",
+              "IMIV"
+            ],
+            "legal_sources": "DFL 458/75 vivie art/124 inc/1, DFL 458/75 vivie art/168 lt/a, DFL 458/75 vivie art/170, DFL 458/75 vivie art/171, DFL 458/75 vivie art/172, ley 21826, DTO 30/2017 mintt art/1/1/4",
+            "criterion": "generates",
+            "statuses": [
+              "new"
+            ],
+            "origin": "División de Infraestructura y Regulación",
+            "official_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/OF207758N26/html",
+            "official_pdf_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/OF207758N26/pdf",
+            "status": "publicado"
+          }
+        ]
+      },
+      "EISTU": {
+        "total": 53,
+        "returned": 3,
+        "results": [
+          {
+            "id": "D315N26",
+            "number": "D315",
+            "year": 2026,
+            "issued_date": "2026-06-05",
+            "subject": "No se advierten reparos que formular respecto del rechazo de la reclamación que indica por parte del Servicio de Evaluación Ambiental.",
+            "descriptors": [
+              "Estudio o declaración impacto ambiental",
+              "rechazo"
+            ],
+            "legal_sources": "ley 19300 art/81 lt/a, ley 19300 art/2 lt/j, ley 19300 art/24 inc/1, ley 19300 art/30 bis inc/5, dto 40/2012 minma art/79 inc/2, ley 19880 art/38",
+            "criterion": "applies",
+            "statuses": [
+              "new"
+            ],
+            "origin": "División de Infraestructura y Regulación",
+            "official_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D315N26/html",
+            "official_pdf_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D315N26/pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "E111407N25",
+            "number": "E111407",
+            "year": 2025,
+            "issued_date": "2025-07-03",
+            "subject": "Atiende denuncias sobre la actuación de la Dirección de Obras Municipales y de la Municipalidad de Macul.",
+            "descriptors": [
+              "MUN",
+              "juridicidad ordenanza",
+              "requisitos proyectos de construcción",
+              "legalidad restricciones",
+              "exigencias",
+              "atribuciones Comisión Urbana Municipal",
+              "certificado de no deuda",
+              "atención oportuna de requerimientos",
+              "incumplimientos normativos"
+            ],
+            "legal_sources": "DFL 458/75 vivie art/144, DTO 47/92 vivie art/1/4/2, DTO 47/92 vivie art/5/8/2, DTO 47/92 vivie art/5/8/7, ley 21473 art/11, DTO 47/92 vivie art/5/8/3, DTO 47/92 vivie art/3/2/11, DTO 47/92 vivie art/5/2/6, DTO 47/92 vivie art/1/5/1, ley 18695 art/24 lt/a, DFL 458/75 vivie art/28 bis, DFL 458/75 vivie art/28 ter, DTO 47/92 vivie art/2/1/10 bis, DFL 458/75 vivie art/9, ley 18695 art/21, ley 18695 art/24, ley 18695 art/26, DFL 458/75 vivie art/144, DTO 47/92 vivie art/1/4/2, ley 18695 art/5 lt/c, ley 18695 art/36, DL 3063/79 art/40, DL 3063/79 art/41 num/2, DL 3063/79 art/42 inc/1, ley 18695 art/12 inc/1, ley 18695 art/12 inc/2; DL 3063/79 art/56, DL 3063/79 art/57, DTO 47/92 vivie art/1/4/9, DTO 47/92 vivie art/1/4/10, ley 18883 art/61",
+            "criterion": "generates",
+            "statuses": [
+              "new"
+            ],
+            "origin": "División de Gobiernos Regionales y Municipalidades",
+            "official_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E111407N25/html",
+            "official_pdf_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E111407N25/pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "E370766N23",
+            "number": "E370766",
+            "year": 2023,
+            "issued_date": "2023-07-20",
+            "subject": "La posibilidad de que los municipios puedan convenir con particulares la entrega de aportes voluntarios para mitigar impactos viales, corresponde al ejercicio de una competencia de carácter general, distinta, por tanto, al régimen reglado de que trata la ley Nº 20.958.",
+            "descriptors": [
+              "MUN",
+              "sistema de aportes al espacio público",
+              "financiamiento mitigación impactos viales",
+              "convenio aporte voluntario particulares",
+              "atribuciones generales municipios",
+              "normativa aplicable",
+              "informe de mitigación de impacto vial"
+            ],
+            "legal_sources": "Ley 20958 art/primero tran inc/2, ley 2958 art/ primero tran inc/3, DFL 458/75 vivie art/170, DTO 30/2017 mintt art/3/6/3, DTO 47/92 vivie art/2/4/3 inc/4, DTO 59/2001 vivie, DTO 13/2019 vivie, ley 21284, DTO 12/2020 vivie, ley 18695 art/4 lt/f, ley 18695 art/8, ley 18695 art/63 lt/ll, ley 18695 art/65 lt/j, POL art/8, ley 18575 art/52, ley 18575 art/53",
+            "criterion": "generates",
+            "statuses": [
+              "new"
+            ],
+            "origin": "División de Infraestructura y Regulación",
+            "official_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E370766N23/html",
+            "official_pdf_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E370766N23/pdf",
+            "status": "publicado"
+          }
+        ]
+      },
+      "Costanera Center": {
+        "total": 2,
+        "returned": 2,
+        "results": [
+          {
+            "id": "022426N12",
+            "number": "22426",
+            "year": 2012,
+            "issued_date": "2012-04-19",
+            "subject": "Atiende presentación de Fundación relativa a Proyecto Costanera Center",
+            "descriptors": [
+              "Costanera Center"
+            ],
+            "legal_sources": "dfl 458/75 vivie art/15, dto 47/92 vivie art/3/1/3",
+            "criterion": "applies",
+            "statuses": [
+              "new"
+            ],
+            "origin": "División de Infraestructura y Regulación",
+            "official_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/022426N12/html",
+            "official_pdf_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/022426N12/pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "021269N09",
+            "number": "21269",
+            "year": 2009,
+            "issued_date": "2009-04-23",
+            "subject": "Se pronuncia sobre la juridicidad del permiso de edificación que modifica uno anterior de 2001 y autoriza la ejecución de obras en el proyecto Costanera Center, por parte de la Dirección de Obras de la Municipalidad de Providencia, refiriéndose a la fusión de predios, estacionamientos y Estudio de Impacto Ambiental.",
+            "descriptors": [
+              "permiso edificación proyecto Costanera Center",
+              "mun"
+            ],
+            "legal_sources": "Res 20/94 Gobierno Regional Metropolitano de Santiago art/7/1/2/9, Res 20/94 Gobierno Regional Metropolitano de Santiago art/5/2/3/4, Dto 47/92 Vivie art/3/1/3",
+            "criterion": "applies",
+            "statuses": [
+              "new"
+            ],
+            "origin": "División de Municipalidades División de Infraestructura y Regulación",
+            "official_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/021269N09/html",
+            "official_pdf_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/021269N09/pdf",
+            "status": "publicado"
+          }
+        ]
+      }
+    }
+  },
+  "cmf": {
+    "as_of": "2026-12-05T10:32:42.546Z",
+    "source_url": "https://www.cmfchile.cl/",
+    "status": "publicado",
+    "notes": "Los endpoints CMF en Croma indexan normativa general, oficios/opiniones y sanciones, no FECU ni notas a los estados financieros ni hechos esenciales de emisores específicos. Consultas por 'Cencosud' arrojaron 0 registros en los tres endpoints.",
+    "cencosud_queries": {
+      "regulations": {
+        "endpoint": "/cl/cmf/regulations-search/v1",
+        "query": "Cencosud",
+        "total": 0,
+        "results": []
+      },
+      "opinions": {
+        "endpoint": "/cl/cmf/opinions-search/v1",
+        "query": "Cencosud",
+        "total": 0,
+        "results": []
+      },
+      "sanctions": {
+        "endpoint": "/cl/cmf/sanctions-search/v1",
+        "query": "Cencosud",
+        "total": 0,
+        "results": []
+      }
+    },
+    "regulations_search": {
+      "inmobiliaria": {
+        "total": 4,
+        "results": [
+          {
+            "id": "ncg-316-2011",
+            "collection": "cmf",
+            "type": "NCG",
+            "number": "316",
+            "issued_at": "2011-08-12",
+            "year": 2011,
+            "title": "NORMAS SOBRE VALORIZACION DE INVERSIONES INMOBILIARIAS. DEROGA CIRCULAR N°1360 DE ENERO DE 1998, NORMA DE CARACTER GENERAL N°42 DE JULIO DE 1992 Y OFICIO CIRCULAR N°652 DE DICIEMBRE DE 2010.",
+            "markets": [
+              "insurance"
+            ],
+            "official_url": "https://www.cmfchile.cl/normativa/ncg_316_2011.pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "ofc-178-1998",
+            "collection": "cmf",
+            "type": "OFC",
+            "number": "178",
+            "issued_at": "1998-01-13",
+            "year": 1998,
+            "title": "AUTORIZA VALORIZACION ECONOMICA DE LA CUOTA DE FONDOS DE INVERSION INMOBILIARIOS (AFI)",
+            "markets": [
+              "securities"
+            ],
+            "official_url": "https://www.cmfchile.cl/normativa/ofc_178_1998.pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "sbif-696",
+            "collection": "sbif",
+            "type": "Circular",
+            "number": "28",
+            "issued_at": "1996-01-30",
+            "year": 1996,
+            "title": "Sociedades de leasing inmobiliario.",
+            "markets": [
+              "banking"
+            ],
+            "official_url": "https://www.sbif.cl/sbifweb3/internet/archivos/norma_628_1.pdf",
+            "status": "publicado"
+          }
+        ]
+      },
+      "información financiera": {
+        "total": 31,
+        "results": [
+          {
+            "id": "cir-2372-2026",
+            "collection": "cmf",
+            "type": "CIR",
+            "number": "2372",
+            "issued_at": "2026-06-22",
+            "year": 2026,
+            "title": "INTRODUCE MODIFICACIONES AL CAPÍTULO 18-5 DE LA RECOPILACIÓN ACTUALIZADA DE NORMAS PARA BANCOS, RESPECTO A LA INFORMACIÓN SOBRE DEUDORES DE LAS INSTITUCIONES FINANCIERAS.",
+            "markets": [
+              "banking",
+              "other"
+            ],
+            "official_url": "https://www.cmfchile.cl/normativa/cir_2372_2026.pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "cir-2357-2024",
+            "collection": "cmf",
+            "type": "CIR",
+            "number": "2357",
+            "issued_at": "2024-08-27",
+            "year": 2024,
+            "title": "MODIFICA CIRCULAR N°2275, QUE ESTABLECE REQUERIMIENTO MENSUAL DE INFORMACIÓN FINANCIERA Y DE SOLVENCIA.",
+            "markets": [
+              "insurance"
+            ],
+            "official_url": "https://www.cmfchile.cl/normativa/cir_2357_2024.pdf",
+            "status": "publicado"
+          },
+          {
+            "id": "ncg-462-2021",
+            "collection": "cmf",
+            "type": "NCG",
+            "number": "462",
+            "issued_at": "2021-12-01",
+            "year": 2021,
+            "title": "REQUIERE EL ENVÍO DE INFORMACIÓN RELATIVA A PORTABILIDAD FINANCIERA.",
+            "markets": [
+              "insurance",
+              "other"
+            ],
+            "official_url": "https://www.cmfchile.cl/normativa/ncg_462_2021.pdf",
+            "status": "publicado"
+          }
+        ]
+      }
+    },
+    "opinions_search": {
+      "inmobiliaria": {
+        "total": 25,
+        "results": [
+          {
+            "id": "2025100742645",
+            "title": "Oficio Ordinario N°199338 de 24/10/2025",
+            "letter_number": "199338",
+            "issued_at": "2025-10-24",
+            "year": 2025,
+            "effects": "particulares",
+            "summary": "El artículo 43 de la Ley N°21.442 que aprueba la nueva Ley de Copropiedad Inmobiliaria, publicada el 13 de abril de 2022 en el Diario Oficial, dispone en lo relativo a seguros que los condominios que contemplen el destino habitacional en alguna de sus unidades deberán contratar y mantener vigente un seguro colectivo contra incendio, que cubra los daños que sufran todos los bienes e instalaciones comunes y que otorgue opciones a los copropietarios para cubrir los daños que sufran sus unidades, especialmente cuando éstas formen parte de una edificación continua, pareada o colectiva.",
+            "official_url": "https://www.cmfchile.cl/institucional/inc/dictamenes_muestra_doc.php?nro_docto=2025100742645&nro_oficio=199338",
+            "status": "publicado"
+          },
+          {
+            "id": "2025070519986",
+            "title": "Oficio Ordinario N°137177 de 25/07/2025",
+            "letter_number": "137177",
+            "issued_at": "2025-07-25",
+            "year": 2025,
+            "effects": "particulares",
+            "summary": "1. De acuerdo con el numeral 3 de la Sección III de la NCG N°461, la obligación de remitir la Memoria Integrada será aplicable, a partir del 31 de diciembre de 2025, a las sociedades que, según la Norma de Carácter General N°475, deban remitir su Memoria Anual conforme a la Norma de Carácter General N°30: a) Administradoras de Fondos de Inversión Privados: no están obligadas. b) Empresas públicas: sí están obligadas, pero estarán exceptuadas de remitir los indicadores de sostenibilidad por industria del numeral 2.1.C.2.9 de la Sección II de la NCG N°30. c) Sociedades Inmobiliarias de Leasing Habitacional: no están obligadas. d) Otras entidades informantes: no están obligadas. 2. Para efectos de la aplicación de la NCG N°461, resulta indiferente que la entidad objeto de su consulta cuente con un instrumento financiero vigente no saldado, debiendo atender únicamente a las hipótesis de la NCG N°475.",
+            "official_url": "https://www.cmfchile.cl/institucional/inc/dictamenes_muestra_doc.php?nro_docto=2025070519986&nro_oficio=137177",
+            "status": "publicado"
+          },
+          {
+            "id": "2025070519963",
+            "title": "Oficio Ordinario N°137175 de 25/07/2025",
+            "letter_number": "137175",
+            "issued_at": "2025-07-25",
+            "year": 2025,
+            "effects": "particulares",
+            "summary": "De acuerdo con el numeral 3 de la Sección III de la NCG N°461, la obligación de remitir la Memoria Integrada será aplicable, a partir del 31 de diciembre de 2025, a las sociedades que, según la Norma de Carácter General N°475, deban remitir su Memoria Anual conforme a la Norma de Carácter General N°30: a) Administradoras de Fondos de Inversión Privados: no están obligadas. b) Empresas públicas: sí están obligadas, pero estarán exceptuadas de remitir los indicadores de sostenibilidad por industria del numeral 2.1.C.2.9 de la Sección II de la NCG N°30. c) Sociedades Inmobiliarias de Leasing Habitacional: no están obligadas. d) Otras entidades informantes: no están obligadas.",
+            "official_url": "https://www.cmfchile.cl/institucional/inc/dictamenes_muestra_doc.php?nro_docto=2025070519963&nro_oficio=137175",
+            "status": "publicado"
+          }
+        ]
+      },
+      "información financiera": {
+        "total": 42,
+        "results": [
+          {
+            "id": "2025110814426",
+            "title": "Oficio Ordinario N°221446 de 19/11/2025",
+            "letter_number": "221446",
+            "issued_at": "2025-11-19",
+            "year": 2025,
+            "effects": "particulares",
+            "summary": "La Norma de Carácter General Número 431 (NCG N°431), modifica la Norma de Carácter General Número 30 (NCG N°30) para los plazos de envío de información Financiera a esta Comisión. En el número 5 de la NCG N°431, se establece la obligación de envío de información para las sociedades anónimas especiales allí indicadas, que están sujetas a una autorización de existencia por parte de esta Comisión, debiendo de reportar hechos esenciales antecedentes de carácter económico y financiero y otros antecedentes que se establecen en el Título I.2 de la Sección II de la NCG N°30.",
+            "official_url": "https://www.cmfchile.cl/institucional/inc/dictamenes_muestra_doc.php?nro_docto=2025110814426&nro_oficio=221446",
+            "status": "publicado"
+          },
+          {
+            "id": "2025080541352",
+            "title": "Oficio Ordinario N°141258 de 04/08/2025",
+            "letter_number": "141258",
+            "issued_at": "2025-08-04",
+            "year": 2025,
+            "effects": "particulares",
+            "summary": "En el entendido que la entidad pretenda prestar servicios relativos a consultar, acceder, entregar y/o intercambiar información de los datos de sus clientes respecto a sus productos y/o servicios financieros, como así también, respecto a las operaciones financieras que hubiesen realizado con una institución proveedora de información y/o institución proveedora de cuentas, de acuerdo con lo establecido en el artículo 18 de la Ley Fintec y en la Norma de Carácter General N°514, la sociedad podrá tener la calidad de proveedor de servicios basado en información.",
+            "official_url": "https://www.cmfchile.cl/institucional/inc/dictamenes_muestra_doc.php?nro_docto=2025080541352&nro_oficio=141258",
+            "status": "publicado"
+          },
+          {
+            "id": "2024050264287",
+            "title": "Oficio Ordinario N°59363 de 09/05/2024",
+            "letter_number": "59363",
+            "issued_at": "2024-05-09",
+            "year": 2024,
+            "effects": "particulares",
+            "summary": "La Comisión para el Mercado Financiero solo puede pronunciarse respecto a los informes en que la Norma de Carácter General N°251 haga referencia a la Superintendencia Valores y Seguros o a la Superintendencia de Bancos e Instituciones Financieras . En lo relativo a los documentos que deba emitir la Superintendencia de Pensiones y la Superintendencia de Salud, le informamos que esta Comisión no es competente para pronunciarse respecto de aquellos y que deberá dirigirse directamente a esos Organismos para realizar sus consultas y/o solicitudes.",
+            "official_url": "https://www.cmfchile.cl/institucional/inc/dictamenes_muestra_doc.php?nro_docto=2024050264287&nro_oficio=59363",
+            "status": "publicado"
+          }
+        ]
+      }
+    },
+    "sanctions_search": {
+      "inmobiliaria": {
+        "total": 22,
+        "results": [
+          {
+            "id": "2024010061345",
+            "resolution_number": "1173",
+            "issued_at": "2024-01-29",
+            "year": 2024,
+            "subject": "RESUELVE REPOSICIÓN DE UNIÓN INMOBILIARIA S.A. EN CONTRA DE LA RESOLUCIÓN EXENTA N° 83 DE 2 DE ENERO DE 2024",
+            "kind": "appeal",
+            "party": null,
+            "official_url": "https://www.cmfchile.cl/sitio/aplic/serdoc/ver_sgd.php?s567=d6aeddc485c9aea609f0f7b3eed3314aVFdwQmVVNUVRWGhOUkVFeVRWUk5NRTVSUFQwPQ==&secuencia=-1",
+            "status": "publicado"
+          },
+          {
+            "id": "2024010003009",
+            "resolution_number": "83",
+            "issued_at": "2024-01-02",
+            "year": 2024,
+            "subject": "APLICA SANCIÓN A UNIÓN INMOBILIARIA S.A.",
+            "kind": "sanction",
+            "party": "UNIÓN INMOBILIARIA S.A.",
+            "official_url": "https://www.cmfchile.cl/sitio/aplic/serdoc/ver_sgd.php?s567=6383751e023e7f63467e7358f8646c76VFdwQmVVNUVRWGhOUkVGM1RYcEJkMDlSUFQwPQ==&secuencia=-1",
+            "status": "publicado"
+          },
+          {
+            "id": "2022030088184",
+            "resolution_number": "1567",
+            "issued_at": "2022-03-04",
+            "year": 2022,
+            "subject": "APLICA SANCIÓN DE MULTA A INMOBILIARIA LA REPÚBLICA S.A.",
+            "kind": "sanction",
+            "party": "INMOBILIARIA LA REPÚBLICA S.A.",
+            "official_url": "https://www.cmfchile.cl/sitio/aplic/serdoc/ver_sgd.php?s567=e850d9444d0095c9668e41ce53dd693dVFdwQmVVMXFRWHBOUkVFMFQwUkZORTVCUFQwPQ==&secuencia=-1",
+            "status": "publicado"
+          }
+        ]
+      },
+      "información financiera": {
+        "total": 0,
+        "results": []
+      }
+    }
+  }
+}

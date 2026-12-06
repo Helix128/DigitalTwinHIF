@@ -22,6 +22,7 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 | Acordar responsables y revisión por sprint | [Repartición de trabajo](proyecto/reparticion-trabajo.md) |
 | Ver la propuesta de consulta nacional con Croma, Mistral y simulación local | [Consulta y simulación](diseno/consulta-y-simulacion.md) |
 | Entender cómo sería la demo y el simulador | [Diseño del simulador](diseno/simulador.md) |
+| Implementar el optimizador de verdes y desfase sin traslado de colas | [Optimizador semafórico (guía para Rodolfo)](diseno/optimizador-semaforico.md) |
 | Explorar usos para MTT, municipios, constructoras, CChC y operadores | [Soluciones reutilizables](diseno/soluciones-reutilizables.md) |
 
 ## Mapa de información

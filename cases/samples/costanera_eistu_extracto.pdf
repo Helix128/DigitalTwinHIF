@@ -1,0 +1,93 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [5 0 R 7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2419 >>
+stream
+BT /B 19 Tf 48 775 Td (Extracto documental de antecedentes públicos ·) Tj ET
+BT /B 19 Tf 48 751 Td (Costanera Center \(EISTU ORD. 2732/2019 y obra) Tj ET
+BT /B 19 Tf 48 727 Td (Holanda\)) Tj ET
+BT /B 12 Tf 48 691 Td (Antecedentes publicados en Providencia, Región Metropolitana) Tj ET
+BT /R 11 Tf 48 662 Td (El ORD. 2732 del 18 de marzo de 2019 aprobó la readecuación del plan de) Tj ET
+BT /R 11 Tf 48 646 Td (mitigaciones del EISTU. La cobertura de la época reportó 54 medidas distribuidas en) Tj ET
+BT /R 11 Tf 48 630 Td (cuatro subetapas. [1, 2]) Tj ET
+BT /R 11 Tf 48 602 Td (El plan incluyó estudios de mejora de los cruces peatonales de avenida Andrés Bello) Tj ET
+BT /R 11 Tf 48 586 Td (con Nueva Tajamar y con Nueva Tobalaba. [2, 3]) Tj ET
+BT /R 11 Tf 48 558 Td (En agosto de 2021, Providencia anunció la construcción de una salida vehicular) Tj ET
+BT /R 11 Tf 48 542 Td (subterránea del centro comercial a calle Holanda, frente al Hospital Metropolitano,) Tj ET
+BT /R 11 Tf 48 526 Td (entre Providencia y Nueva Providencia. [3]) Tj ET
+BT /R 11 Tf 48 498 Td (Red Movilidad anunció desvíos hacia el oriente para los servicios 405, 405c, 445c,) Tj ET
+BT /R 11 Tf 48 482 Td (C03 y C33c desde el 11 de febrero de 2025 por obras de mitigación en Nueva) Tj ET
+BT /R 11 Tf 48 466 Td (Providencia y Holanda. [4]) Tj ET
+BT /B 12 Tf 48 438 Td (Fuentes públicas) Tj ET
+BT /B 9 Tf 48 409 Td ([1] Providencia · Readecuación del EISTU) Tj ET
+BT /R 8 Tf 48 392 Td (https://www.providencia.cl/provi/noticias/municipalidad/ministerio-de-transportes-aprueba-modificaciones-a-eis) Tj ET
+BT /R 8 Tf 48 379 Td (tu-que-permiten) Tj ET
+BT /B 9 Tf 48 363 Td ([2] Economía y Negocios · 54 medidas, 19 de marzo de 2019) Tj ET
+BT /R 8 Tf 48 346 Td (https://www.economiaynegocios.cl/noticias/noticias.asp?id=555069) Tj ET
+BT /B 9 Tf 48 330 Td ([3] Providencia · Obra de Holanda y estudios peatonales) Tj ET
+BT /R 8 Tf 48 313 Td (https://www.providencia.cl/provi/explora/noticias/municipalidad/esta-semana-parten-obras-para-descongestionar-) Tj ET
+BT /R 8 Tf 48 300 Td (el-entorno-del-costanera) Tj ET
+BT /B 9 Tf 48 284 Td ([4] Red Movilidad · Aviso del 5 de febrero de 2025) Tj ET
+BT /R 8 Tf 48 267 Td (https://www.red.cl/estado-del-servicio/desvios/providencia-recorridos-con-desvios-por-obras-viales-en-las-inme) Tj ET
+BT /R 8 Tf 48 254 Td (diaciones-del-mall-costanera-center/) Tj ET
+BT /R 10 Tf 48 40 Td (Costanera Center | 1 / 2) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1366 >>
+stream
+BT /B 18 Tf 48 775 Td (Propuesta de simulación · Andrés Bello con Nueva) Tj ET
+BT /B 18 Tf 48 752 Td (Tajamar) Tj ET
+BT /R 11 Tf 48 717 Td (Supuesto del equipo para la prueba OCR, pendiente de validación y aprobación.) Tj ET
+BT /R 11 Tf 48 689 Td (En el caso costanera_nueva_tajamar, ajustar únicamente el semáforo del cruce) Tj ET
+BT /R 11 Tf 48 673 Td (int_tajamar. Asignar 48 segundos de verde a la fase ph_ab_main de Andrés Bello y 32) Tj ET
+BT /R 11 Tf 48 657 Td (segundos a la fase ph_tajamar_cross de Nueva Tajamar. Mantener amarillos, todo) Tj ET
+BT /R 11 Tf 48 641 Td (rojo, desfases y capacidad de pistas del plan base.) Tj ET
+BT /R 11 Tf 48 613 Td (Comparar con idénticos viajes, horarios de entrada, destinos y horizonte. Medir) Tj ET
+BT /R 11 Tf 48 597 Td (demora total en vehículo-minuto, cola máxima por acceso y viajes completados y) Tj ET
+BT /R 11 Tf 48 581 Td (pendientes. Revisar si la cola crece en Nueva Tobalaba o bloquea el tramo anterior.) Tj ET
+BT /B 12 Tf 48 553 Td (Brechas de terreno) Tj ET
+BT /R 11 Tf 48 524 Td (Validar programación semafórica y tiempos mínimos de cruce peatonal, aforos por) Tj ET
+BT /R 11 Tf 48 508 Td (giro y colas observadas antes de evaluar un cambio en terreno.) Tj ET
+BT /R 11 Tf 48 480 Td (Referencia de la propuesta: costanera_eistu_extracto.pdf#p.2) Tj ET
+BT /R 10 Tf 48 40 Td (Costanera Center | 2 / 2) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Title (Extracto documental de antecedentes públicos · Costanera Center \(EISTU ORD. 2732/2019 y obra Holanda\)) >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000460 00000 n 
+0000002931 00000 n 
+0000003065 00000 n 
+0000004483 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R /Info 9 0 R >>
+startxref
+4617
+%%EOF

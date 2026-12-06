@@ -1,41 +1,52 @@
 # DigitalTwinHIF
 
-Proyecto para el Track 02 de Hack Infra Futuro: comparar intervenciones de movilidad con un gemelo digital y comprobar si la congestión baja o se desplaza a otra calle.
+Proyecto para el Track 02 de Hack Infra Futuro: gemelo digital reproducible para comparar intervenciones de movilidad con la misma demanda, comprobar si la congestión baja o se traslada a otra calle, y vincular el riesgo territorial con decisiones B2B/B2B2G de inversión y atraso regulatorio.
 
 ## Encuentra rápido
 
 | Si buscas… | Abre… |
 |---|---|
-| **¿Qué dijo el mentor?** | [Relato del equipo sobre la conversación](docs/evidencia/conversacion-mentor.md#relato-del-equipo) |
-| **¿Qué planteó el mentor 2 sobre el costo de los atrasos?** | [Riesgo regulatorio y costo del atraso](docs/evidencia/mentor-2-riesgo-regulatorio.md) · Vivo Santiago, Alto Las Condes 2 y data center de Cerrillos |
+| **¿Qué mostramos al jurado (MVP vigente)?** | [Alcance y Roadmap F1–F5: Costanera Center](docs/decisiones/alcance.md) · [Rúbrica del track](docs/fundamentos/track.md) |
 | **¿Qué se comprobó sobre el Costanera Center?** | [Cronología y fuentes](docs/evidencia/costanera-center.md#cronología-documentada) · [Hospital Metropolitano, polución y camas](docs/evidencia/costanera-center.md#hospital-metropolitano--motivo-sanitario-y-capacidad-observada) |
-| **¿Qué mostramos al jurado?** | [MVP vigente: Chacabuco](docs/decisiones/alcance.md) · [Rúbrica del track](docs/fundamentos/track.md) · [Preguntas candidatas del Costanera](docs/evidencia/costanera-center.md#preguntas-candidatas-para-el-jurado) |
-| **¿Qué sabemos de Ñuñoa y cómo se comparó?** | [Evidencia de actores](docs/evidencia/actores.md) · [Matriz de casos y puntajes](MATRIZ.md) |
+| **¿Qué dijo el mentor 1?** | [Relato del equipo sobre la conversación](docs/evidencia/conversacion-mentor.md#relato-del-equipo) |
+| **¿Qué planteó el mentor 2 sobre el costo de los atrasos?** | [Riesgo regulatorio y costo del atraso](docs/evidencia/mentor-2-riesgo-regulatorio.md) · Vivo Santiago, Alto Las Condes 2 y data center de Cerrillos |
 | **¿Qué datos podemos usar y cómo se conectan Croma y Mistral?** | [Fuentes y brechas](docs/evidencia/fuentes.md) · [Propuesta de integración](docs/diseno/consulta-y-simulacion.md) |
 | **¿Qué modelo comercial acordamos?** | [B2B2G + B2B](docs/proyecto/acta-requisitos.md#modelo-comercial-acordado) |
-| **¿Qué toca hacer y quién lo toma?** | [Product backlog](docs/proyecto/product-backlog.md) · [Repartición de trabajo](docs/proyecto/reparticion-trabajo.md) |
+| **¿Qué toca hacer ahora (paralelo F1–F5)?** | [Product backlog](docs/proyecto/product-backlog.md) · [Repartición de trabajo](docs/proyecto/reparticion-trabajo.md) |
+| **¿Cómo implementar el optimizador semafórico (Rodolfo)?** | [Guía técnica del optimizador sin traslado de colas](docs/diseno/optimizador-semaforico.md) |
+| **¿Cómo se evaluaron los 20 casos previos?** | [Matriz de casos y puntajes](MATRIZ.md) · [Evidencia de actores](docs/evidencia/actores.md) |
 
 [Índice completo de documentación](docs/README.md) · [Guía para agentes](AGENTS.md)
+
+## Configuración rápida (Fase 1 · Clean Architecture)
+
+1. Copia `.env.example` a `.env` y agrega tus credenciales (`MISTRAL_API_KEY`, `CROMA_API_KEY`).
+2. Ejecuta los tests del backend con `uv`:
+   ```bash
+   cd backend
+   uv sync --extra dev
+   uv run pytest
+   ```
+3. Levanta la API de desarrollo:
+   ```bash
+   cd backend
+   uv run uvicorn digital_twin.interfaces.http.app:create_app --factory --reload
+   ```
 
 ## Mapa del repo
 
 ```text
-AGENTS.md                         Guía breve para agentes de código
-CONTEXTO.md                       Transcripción estructurada del track y las ideas iniciales
-MATRIZ.md                         Casos, puntuaciones, rankings, visual y referencias
-impacto-esfuerzo.svg              Gráfico estático enlazado desde la matriz
-ctx/                              Imágenes originales del track y la rúbrica
-docs/
-  README.md                       Índice y reglas para mantener la documentación
-  fundamentos/                    Requisitos fuente del desafío
-  evidencia/                      Casos, datos, actores y límites de fuentes
-  decisiones/                     Alcance elegido y soluciones consideradas
-  proyecto/                       Acta y product backlog
-  diseno/                          Forma propuesta del simulador y sus usos futuros
+AGENTS.md                         Guía para agentes (evidencia + Clean Architecture)
+.env.example                      Plantilla de credenciales (Croma, Mistral)
+cases/                            Casos versionados en JSON y schema oficial
+backend/                          Python 3.14 (uv) + FastAPI con Clean Architecture
+  src/digital_twin/
+    domain/                       Entidades puras e invariantes (cero frameworks)
+    application/                  Casos de uso y puertos (Protocols)
+    infrastructure/               Motor vial, VPN, repos JSON, Croma y Mistral
+    interfaces/                   API HTTP (FastAPI) y DTOs Pydantic
+  tests/                          Tests de fronteras arquitectónicas e invariantes
+frontend/                         React + Vite + TypeScript + MapLibre GL (F3–F4)
+docs/                             Documentación, evidencia, decisiones y backlog
+MATRIZ.md                         Casos, puntuaciones, rankings y referencias
 ```
-
-Los Markdown son la referencia principal. La matriz conserva los rankings; las fichas amplían la evaluación de cada caso. No hay aplicación ni motor de simulación implementados todavía.
-
-## Arquitectura de software futura
-
-Cuando exista código, mantener una separación pequeña entre reglas de movilidad, ejecución de escenarios, interfaz y datos. Crear esas carpetas con la primera implementación y según las dependencias reales; no reservar una estructura Clean Architecture completa antes de tener módulos que la necesiten. El diseño inicial está en [simulador](docs/diseno/simulador.md).

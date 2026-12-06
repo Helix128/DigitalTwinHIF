@@ -1,0 +1,2005 @@
+{
+  "generated_at": "2026-12-06T00:45:41+00:00",
+  "label": "Respaldo offline de ensayo",
+  "notes": "Respuestas reales de la API local. Comparaciones con la propuesta por defecto, dt_s=5 y sin timeline. VPN con los supuestos de cada preset. Croma desde caché oficial con credenciales deshabilitadas.",
+  "cases": {
+    "costanera_nueva_tajamar": {
+      "compare": {
+        "comparisons": [
+          {
+            "case_id": "costanera_nueva_tajamar",
+            "demand_label": "Carga baja (supuesto 0.75x)",
+            "base": {
+              "scenario_label": "costanera_nueva_tajamar:base:dem_low",
+              "demand_fingerprint": "9d94aa12e27bbc47b76caf7732c3e9eefd1b6605ed967efa9c3596b8ad74ad20",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1260,
+              "completed_trips": 1104,
+              "pending_in_network": 64,
+              "pending_external": 92,
+              "total_delay_veh_min": 2311.93,
+              "external_wait_veh_min": 953.83,
+              "avg_delay_per_trip_min": 1.83,
+              "link_metrics": [
+                {
+                  "link_id": "lk_ab_west_in",
+                  "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 36,
+                  "max_queue_veh": 36,
+                  "max_external_queue_veh": 92,
+                  "spillback_steps": 93,
+                  "avg_queue_veh": 31.01,
+                  "throughput_veh": 517
+                },
+                {
+                  "link_id": "lk_tajamar_south_in",
+                  "link_name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 16,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 8.04,
+                  "throughput_veh": 347
+                },
+                {
+                  "link_id": "lk_ab_mid",
+                  "link_name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 32,
+                  "max_queue_veh": 32,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 17.3,
+                  "throughput_veh": 704
+                },
+                {
+                  "link_id": "lk_tajamar_north_out",
+                  "link_name": "Puente / Salida Nueva Tajamar hacia norte",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 7,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 1.72,
+                  "throughput_veh": 154
+                },
+                {
+                  "link_id": "lk_tobalaba_south_in",
+                  "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 12,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 5.84,
+                  "throughput_veh": 251
+                },
+                {
+                  "link_id": "lk_ab_east_out",
+                  "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 10.59,
+                  "throughput_veh": 950
+                }
+              ],
+              "total_person_delay_hours": 119.56,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "costanera_nueva_tajamar:prop_coord_onda_verde:dem_low",
+              "demand_fingerprint": "9d94aa12e27bbc47b76caf7732c3e9eefd1b6605ed967efa9c3596b8ad74ad20",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1260,
+              "completed_trips": 1204,
+              "pending_in_network": 56,
+              "pending_external": 0,
+              "total_delay_veh_min": 711.52,
+              "external_wait_veh_min": 0.0,
+              "avg_delay_per_trip_min": 0.56,
+              "link_metrics": [
+                {
+                  "link_id": "lk_ab_west_in",
+                  "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 36,
+                  "max_queue_veh": 23,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 36,
+                  "avg_queue_veh": 11.72,
+                  "throughput_veh": 623
+                },
+                {
+                  "link_id": "lk_tajamar_south_in",
+                  "link_name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 16,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 8.82,
+                  "throughput_veh": 347
+                },
+                {
+                  "link_id": "lk_ab_mid",
+                  "link_name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 32,
+                  "max_queue_veh": 32,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 15.47,
+                  "throughput_veh": 803
+                },
+                {
+                  "link_id": "lk_tajamar_north_out",
+                  "link_name": "Puente / Salida Nueva Tajamar hacia norte",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 7,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 1.72,
+                  "throughput_veh": 153
+                },
+                {
+                  "link_id": "lk_tobalaba_south_in",
+                  "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 12,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 6.42,
+                  "throughput_veh": 259
+                },
+                {
+                  "link_id": "lk_ab_east_out",
+                  "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.74,
+                  "throughput_veh": 1051
+                }
+              ],
+              "total_person_delay_hours": 26.66,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": -1600.41,
+            "delta_delay_pct": -69.22,
+            "delta_completed_trips": 100,
+            "spillover_alerts": [],
+            "recommendation": "Mejora neta (-69.2% demora) sin traslado crítico de colas bajo demanda 'Carga baja (supuesto 0.75x)' (supuesto).",
+            "proposal_rejected_for_spillover": false,
+            "delta_person_delay_hours": -92.9
+          },
+          {
+            "case_id": "costanera_nueva_tajamar",
+            "demand_label": "Carga media (supuesto 1.0x)",
+            "base": {
+              "scenario_label": "costanera_nueva_tajamar:base:dem_mid",
+              "demand_fingerprint": "a2e1c485f34fa0d1cfc1449757a6c943b11a8d3a273f72c657567d00b747e834",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1680,
+              "completed_trips": 1246,
+              "pending_in_network": 73,
+              "pending_external": 361,
+              "total_delay_veh_min": 6423.42,
+              "external_wait_veh_min": 4825.5,
+              "avg_delay_per_trip_min": 3.82,
+              "link_metrics": [
+                {
+                  "link_id": "lk_ab_west_in",
+                  "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 36,
+                  "max_queue_veh": 36,
+                  "max_external_queue_veh": 361,
+                  "spillback_steps": 113,
+                  "avg_queue_veh": 33.32,
+                  "throughput_veh": 463
+                },
+                {
+                  "link_id": "lk_tajamar_south_in",
+                  "link_name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 20,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.44,
+                  "throughput_veh": 464
+                },
+                {
+                  "link_id": "lk_ab_mid",
+                  "link_name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 32,
+                  "max_queue_veh": 32,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 18.64,
+                  "throughput_veh": 711
+                },
+                {
+                  "link_id": "lk_tajamar_north_out",
+                  "link_name": "Puente / Salida Nueva Tajamar hacia norte",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 8,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 2.29,
+                  "throughput_veh": 204
+                },
+                {
+                  "link_id": "lk_tobalaba_south_in",
+                  "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 16,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 8.15,
+                  "throughput_veh": 336
+                },
+                {
+                  "link_id": "lk_ab_east_out",
+                  "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.61,
+                  "throughput_veh": 1042
+                }
+              ],
+              "total_person_delay_hours": 349.72,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "costanera_nueva_tajamar:prop_coord_onda_verde:dem_mid",
+              "demand_fingerprint": "a2e1c485f34fa0d1cfc1449757a6c943b11a8d3a273f72c657567d00b747e834",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1680,
+              "completed_trips": 1605,
+              "pending_in_network": 75,
+              "pending_external": 0,
+              "total_delay_veh_min": 1057.5,
+              "external_wait_veh_min": 0.42,
+              "avg_delay_per_trip_min": 0.63,
+              "link_metrics": [
+                {
+                  "link_id": "lk_ab_west_in",
+                  "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 36,
+                  "max_queue_veh": 29,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 112,
+                  "avg_queue_veh": 18.49,
+                  "throughput_veh": 831
+                },
+                {
+                  "link_id": "lk_tajamar_south_in",
+                  "link_name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 22,
+                  "max_external_queue_veh": 1,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 12.63,
+                  "throughput_veh": 464
+                },
+                {
+                  "link_id": "lk_ab_mid",
+                  "link_name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 32,
+                  "max_queue_veh": 32,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 20.09,
+                  "throughput_veh": 1072
+                },
+                {
+                  "link_id": "lk_tajamar_north_out",
+                  "link_name": "Puente / Salida Nueva Tajamar hacia norte",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 8,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 2.29,
+                  "throughput_veh": 202
+                },
+                {
+                  "link_id": "lk_tobalaba_south_in",
+                  "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 16,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 9.02,
+                  "throughput_veh": 343
+                },
+                {
+                  "link_id": "lk_ab_east_out",
+                  "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 15.66,
+                  "throughput_veh": 1403
+                }
+              ],
+              "total_person_delay_hours": 39.06,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": -5365.92,
+            "delta_delay_pct": -83.54,
+            "delta_completed_trips": 359,
+            "spillover_alerts": [
+              {
+                "link_id": "lk_tajamar_south_in",
+                "link_name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+                "base_max_queue": 20,
+                "proposal_max_queue": 22,
+                "delta_queue": 2,
+                "is_transversal": true,
+                "spillback_worsened": false,
+                "reason": "Traslado de fila hacia acceso transversal"
+              }
+            ],
+            "recommendation": "Descartar o ajustar: reduce demora total (-83.5%), pero traslada cola o empeora derrame en 1 acceso(s).",
+            "proposal_rejected_for_spillover": true,
+            "delta_person_delay_hours": -310.66
+          },
+          {
+            "case_id": "costanera_nueva_tajamar",
+            "demand_label": "Carga alta (supuesto 1.3x)",
+            "base": {
+              "scenario_label": "costanera_nueva_tajamar:base:dem_high",
+              "demand_fingerprint": "7ae4a22beaf8f9325f5c6b0964903df6f2a7fc60339f1cc597d88330d0d4ea44",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 2184,
+              "completed_trips": 1391,
+              "pending_in_network": 99,
+              "pending_external": 694,
+              "total_delay_veh_min": 11691.43,
+              "external_wait_veh_min": 9770.67,
+              "avg_delay_per_trip_min": 5.35,
+              "link_metrics": [
+                {
+                  "link_id": "lk_ab_west_in",
+                  "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 36,
+                  "max_queue_veh": 36,
+                  "max_external_queue_veh": 678,
+                  "spillback_steps": 114,
+                  "avg_queue_veh": 34.05,
+                  "throughput_veh": 404
+                },
+                {
+                  "link_id": "lk_tajamar_south_in",
+                  "link_name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 22,
+                  "max_external_queue_veh": 32,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 19.04,
+                  "throughput_veh": 573
+                },
+                {
+                  "link_id": "lk_ab_mid",
+                  "link_name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 32,
+                  "max_queue_veh": 32,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 19.62,
+                  "throughput_veh": 709
+                },
+                {
+                  "link_id": "lk_tajamar_north_out",
+                  "link_name": "Puente / Salida Nueva Tajamar hacia norte",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 8,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 2.83,
+                  "throughput_veh": 250
+                },
+                {
+                  "link_id": "lk_tobalaba_south_in",
+                  "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 20,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.21,
+                  "throughput_veh": 436
+                },
+                {
+                  "link_id": "lk_ab_east_out",
+                  "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 12.71,
+                  "throughput_veh": 1141
+                }
+              ],
+              "total_person_delay_hours": 629.99,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "costanera_nueva_tajamar:prop_coord_onda_verde:dem_high",
+              "demand_fingerprint": "7ae4a22beaf8f9325f5c6b0964903df6f2a7fc60339f1cc597d88330d0d4ea44",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 2184,
+              "completed_trips": 1764,
+              "pending_in_network": 108,
+              "pending_external": 312,
+              "total_delay_veh_min": 6123.13,
+              "external_wait_veh_min": 4312.92,
+              "avg_delay_per_trip_min": 2.8,
+              "link_metrics": [
+                {
+                  "link_id": "lk_ab_west_in",
+                  "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 36,
+                  "max_queue_veh": 36,
+                  "max_external_queue_veh": 220,
+                  "spillback_steps": 167,
+                  "avg_queue_veh": 32.58,
+                  "throughput_veh": 862
+                },
+                {
+                  "link_id": "lk_tajamar_south_in",
+                  "link_name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 22,
+                  "max_external_queue_veh": 107,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 19.84,
+                  "throughput_veh": 497
+                },
+                {
+                  "link_id": "lk_ab_mid",
+                  "link_name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 32,
+                  "max_queue_veh": 32,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 23.14,
+                  "throughput_veh": 1117
+                },
+                {
+                  "link_id": "lk_tajamar_north_out",
+                  "link_name": "Puente / Salida Nueva Tajamar hacia norte",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 8,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 2.45,
+                  "throughput_veh": 216
+                },
+                {
+                  "link_id": "lk_tobalaba_south_in",
+                  "link_name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 21,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 12.32,
+                  "throughput_veh": 443
+                },
+                {
+                  "link_id": "lk_ab_east_out",
+                  "link_name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 17.27,
+                  "throughput_veh": 1548
+                }
+              ],
+              "total_person_delay_hours": 271.25,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": -5568.3,
+            "delta_delay_pct": -47.63,
+            "delta_completed_trips": 373,
+            "spillover_alerts": [
+              {
+                "link_id": "lk_ab_west_in",
+                "link_name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+                "base_max_queue": 36,
+                "proposal_max_queue": 36,
+                "delta_queue": 0,
+                "is_transversal": false,
+                "spillback_worsened": true,
+                "reason": "Aumenta bloqueo aguas arriba (spillback)"
+              }
+            ],
+            "recommendation": "Descartar o ajustar: reduce demora total (-47.6%), pero traslada cola o empeora derrame en 1 acceso(s).",
+            "proposal_rejected_for_spillover": true,
+            "delta_person_delay_hours": -358.74
+          }
+        ]
+      },
+      "vpn": {
+        "currency": "MUSD",
+        "base_npv_musd": 57.94,
+        "delayed_npv_low_musd": -44.27,
+        "delayed_npv_mid_musd": -13.72,
+        "delayed_npv_high_musd": 20.78,
+        "delta_npv_low_musd": -102.21,
+        "delta_npv_mid_musd": -71.66,
+        "delta_npv_high_musd": -37.16,
+        "assumptions_summary": "CAPEX=200.0 MUSD, flujo anual=32.0, tasa=9.0%, atraso=18 meses, rediseño=35.0. Rango refleja sensibilidad de supuestos (±1.5 pp tasa y ±20% costos incrementales).",
+        "data_status": "supuesto"
+      },
+      "croma": {
+        "records": [
+          {
+            "id": "croma_red_route_405",
+            "metric": "Red Movilidad 405 (Maipu - Cantagallo)",
+            "value": "284 salidas/día hábil (1872 sem.)",
+            "unit": "expediciones programadas",
+            "period": "vigencia 2026-11-16",
+            "geography": "Providencia / Santiago RM",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
+            "source_url": "https://www.red.cl/",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
+            "cached": true
+          },
+          {
+            "id": "croma_red_route_405c",
+            "metric": "Red Movilidad 405c (Plaza Italia - Cantagallo)",
+            "value": "62 salidas/día hábil (310 sem.)",
+            "unit": "expediciones programadas",
+            "period": "vigencia 2026-11-16",
+            "geography": "Providencia / Santiago RM",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
+            "source_url": "https://www.red.cl/",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
+            "cached": true
+          },
+          {
+            "id": "croma_red_route_445c",
+            "metric": "Red Movilidad 445c (Centro - Vitacura)",
+            "value": "57 salidas/día hábil (285 sem.)",
+            "unit": "expediciones programadas",
+            "period": "vigencia 2026-11-16",
+            "geography": "Providencia / Santiago RM",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
+            "source_url": "https://www.red.cl/",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
+            "cached": true
+          },
+          {
+            "id": "croma_red_stops_costanera_nueva_tajamar",
+            "metric": "Paraderos Red Movilidad en radio 350 m del cruce",
+            "value": "10 paraderos · 16 recorridos activos",
+            "unit": "paraderos / recorridos",
+            "period": "vigencia 2026-11-16",
+            "geography": "Radio 350 m (-33.4155, -70.6056)",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/stops-search/v1)",
+            "source_url": "https://www.red.cl/",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "notes": "Ejemplos: PC1227 (Nueva Tajamar / esq. Av. Andrés Bello), PC269 (Avenida Vitacura / esq. Encomenderos), PC1125 (Parada 1 / Costanera Center).",
+            "cached": true
+          },
+          {
+            "id": "croma_leychile_1095541",
+            "metric": "Marco normativo · Ley 20958",
+            "value": "ESTABLECE UN SISTEMA DE APORTES AL ESPACIO PÚBLICO",
+            "unit": "ley vigente (IMIV / Aportes al Espacio Público)",
+            "period": "última versión 2020-11-12",
+            "geography": "Chile",
+            "source_name": "BCN LeyChile vía Croma (/cl/leychile/norm/v1)",
+            "source_url": "https://www.bcn.cl/leychile/navegar?idNorma=1095541",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:29.383699+00:00",
+            "notes": "Sustenta el contexto legal de mitigaciones viales; la herramienta no acredita ni reemplaza un IMIV formal.",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_022426N12",
+            "metric": "Contraloría Dictamen 22426 (2012)",
+            "value": "Atiende presentación de Fundación relativa a Proyecto Costanera Center",
+            "unit": "dictamen CGR",
+            "period": "2012-04-19",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/022426N12/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_021269N09",
+            "metric": "Contraloría Dictamen 21269 (2009)",
+            "value": "Se pronuncia sobre la juridicidad del permiso de edificación que modifica uno anterior de 2001 y autoriza la ejecución de obras en el proyecto Costanera Center, por parte de la Dirección de Obras de la Municipalidad de Providencia, refiriéndose a la fusión de predios, estacionamientos y Estudio de Impacto Ambiental.",
+            "unit": "dictamen CGR",
+            "period": "2009-04-23",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/021269N09/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_D315N26",
+            "metric": "Contraloría Dictamen D315 (2026)",
+            "value": "No se advierten reparos que formular respecto del rechazo de la reclamación que indica por parte del Servicio de Evaluación Ambiental.",
+            "unit": "dictamen CGR",
+            "period": "2026-06-05",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D315N26/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_E111407N25",
+            "metric": "Contraloría Dictamen E111407 (2025)",
+            "value": "Atiende denuncias sobre la actuación de la Dirección de Obras Municipales y de la Municipalidad de Macul.",
+            "unit": "dictamen CGR",
+            "period": "2025-07-03",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E111407N25/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
+            "cached": true
+          },
+          {
+            "id": "croma_cmf_regulations_inmobiliaria",
+            "metric": "CMF Normativa General (búsqueda 'inmobiliaria')",
+            "value": "4 normas generales indexadas; ref: NCG 316 (2011) - NORMAS SOBRE VALORIZACION DE INVERSIONES INMOBILIARIAS. DEROGA CIRCULAR N°1360 DE ENERO DE 1998, NORMA DE CARACTER GENERAL N°42 DE JULIO DE 1992 Y OFICIO CIRCULAR N°652 DE DICIEMBRE DE 2010.",
+            "unit": "normas / circulares CMF",
+            "period": "vigencia 2026-12-05",
+            "geography": "Chile",
+            "source_name": "CMF vía Croma (/cl/cmf/regulations-search/v1)",
+            "source_url": "https://www.cmfchile.cl/normativa/ncg_316_2011.pdf",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Los endpoints CMF en Croma indexan normativa general, oficios y sanciones, NO estados financieros, notas de resultados ni hechos esenciales de emisores individuales (ej. Cencosud).",
+            "cached": true
+          }
+        ]
+      }
+    },
+    "costanera_holanda_hospital": {
+      "compare": {
+        "comparisons": [
+          {
+            "case_id": "costanera_holanda_hospital",
+            "demand_label": "Carga baja (supuesto 0.75x)",
+            "base": {
+              "scenario_label": "costanera_holanda_hospital:base:dem_low",
+              "demand_fingerprint": "1c4752f69884e627b70f229b7b8dd4f5eafd237ef6ee086d3995628eb9f0dc69",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 911,
+              "completed_trips": 878,
+              "pending_in_network": 33,
+              "pending_external": 0,
+              "total_delay_veh_min": 329.68,
+              "external_wait_veh_min": 0.0,
+              "avg_delay_per_trip_min": 0.36,
+              "link_metrics": [
+                {
+                  "link_id": "lk_holanda_south_in",
+                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 4,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 3.52,
+                  "throughput_veh": 252
+                },
+                {
+                  "link_id": "lk_holanda_workzone",
+                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 26,
+                  "max_queue_veh": 14,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 7.5,
+                  "throughput_veh": 247
+                },
+                {
+                  "link_id": "lk_ab_holanda_in",
+                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 34,
+                  "max_queue_veh": 23,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.86,
+                  "throughput_veh": 634
+                },
+                {
+                  "link_id": "lk_ab_holanda_out",
+                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 23,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 9.78,
+                  "throughput_veh": 878
+                }
+              ],
+              "total_person_delay_hours": 7.14,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "costanera_holanda_hospital:prop_holanda_obra_etapada:dem_low",
+              "demand_fingerprint": "1c4752f69884e627b70f229b7b8dd4f5eafd237ef6ee086d3995628eb9f0dc69",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 911,
+              "completed_trips": 874,
+              "pending_in_network": 37,
+              "pending_external": 0,
+              "total_delay_veh_min": 388.62,
+              "external_wait_veh_min": 0.0,
+              "avg_delay_per_trip_min": 0.43,
+              "link_metrics": [
+                {
+                  "link_id": "lk_holanda_south_in",
+                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 4,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 3.52,
+                  "throughput_veh": 252
+                },
+                {
+                  "link_id": "lk_holanda_workzone",
+                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 13,
+                  "max_queue_veh": 12,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 6.97,
+                  "throughput_veh": 247
+                },
+                {
+                  "link_id": "lk_ab_holanda_in",
+                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 34,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 14.36,
+                  "throughput_veh": 630
+                },
+                {
+                  "link_id": "lk_ab_holanda_out",
+                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 25,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 9.74,
+                  "throughput_veh": 874
+                }
+              ],
+              "total_person_delay_hours": 8.42,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": 58.94,
+            "delta_delay_pct": 17.88,
+            "delta_completed_trips": -4,
+            "spillover_alerts": [
+              {
+                "link_id": "lk_ab_holanda_in",
+                "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                "base_max_queue": 23,
+                "proposal_max_queue": 26,
+                "delta_queue": 3,
+                "is_transversal": true,
+                "spillback_worsened": false,
+                "reason": "Traslado de fila hacia acceso transversal"
+              },
+              {
+                "link_id": "lk_ab_holanda_out",
+                "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                "base_max_queue": 23,
+                "proposal_max_queue": 25,
+                "delta_queue": 2,
+                "is_transversal": false,
+                "spillback_worsened": false,
+                "reason": "Aumenta cola máxima en tramo receptor"
+              }
+            ],
+            "recommendation": "Conservar plan base: propuesta aumenta demora (+17.9%) bajo demanda 'Carga baja (supuesto 0.75x)'.",
+            "proposal_rejected_for_spillover": true,
+            "delta_person_delay_hours": 1.28
+          },
+          {
+            "case_id": "costanera_holanda_hospital",
+            "demand_label": "Carga media (supuesto 1.0x)",
+            "base": {
+              "scenario_label": "costanera_holanda_hospital:base:dem_mid",
+              "demand_fingerprint": "6a941422294b25128662dfb7f32aa10966e5cd82975cffaef5d61adc640546ff",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1215,
+              "completed_trips": 1168,
+              "pending_in_network": 47,
+              "pending_external": 0,
+              "total_delay_veh_min": 478.7,
+              "external_wait_veh_min": 0.0,
+              "avg_delay_per_trip_min": 0.39,
+              "link_metrics": [
+                {
+                  "link_id": "lk_holanda_south_in",
+                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 6,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 4.69,
+                  "throughput_veh": 335
+                },
+                {
+                  "link_id": "lk_holanda_workzone",
+                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 26,
+                  "max_queue_veh": 18,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 10.46,
+                  "throughput_veh": 329
+                },
+                {
+                  "link_id": "lk_ab_holanda_in",
+                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 34,
+                  "max_queue_veh": 30,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 16.66,
+                  "throughput_veh": 846
+                },
+                {
+                  "link_id": "lk_ab_holanda_out",
+                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 25,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 13.04,
+                  "throughput_veh": 1168
+                }
+              ],
+              "total_person_delay_hours": 10.37,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "costanera_holanda_hospital:prop_holanda_obra_etapada:dem_mid",
+              "demand_fingerprint": "6a941422294b25128662dfb7f32aa10966e5cd82975cffaef5d61adc640546ff",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1215,
+              "completed_trips": 1126,
+              "pending_in_network": 74,
+              "pending_external": 15,
+              "total_delay_veh_min": 1143.63,
+              "external_wait_veh_min": 125.33,
+              "avg_delay_per_trip_min": 0.94,
+              "link_metrics": [
+                {
+                  "link_id": "lk_holanda_south_in",
+                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 24,
+                  "max_external_queue_veh": 21,
+                  "spillback_steps": 319,
+                  "avg_queue_veh": 17.14,
+                  "throughput_veh": 303
+                },
+                {
+                  "link_id": "lk_holanda_workzone",
+                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 13,
+                  "max_queue_veh": 13,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.62,
+                  "throughput_veh": 290
+                },
+                {
+                  "link_id": "lk_ab_holanda_in",
+                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 34,
+                  "max_queue_veh": 34,
+                  "max_external_queue_veh": 3,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 20.53,
+                  "throughput_veh": 841
+                },
+                {
+                  "link_id": "lk_ab_holanda_out",
+                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 12.55,
+                  "throughput_veh": 1126
+                }
+              ],
+              "total_person_delay_hours": 24.78,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": 664.93,
+            "delta_delay_pct": 138.9,
+            "delta_completed_trips": -42,
+            "spillover_alerts": [
+              {
+                "link_id": "lk_holanda_south_in",
+                "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                "base_max_queue": 6,
+                "proposal_max_queue": 24,
+                "delta_queue": 18,
+                "is_transversal": false,
+                "spillback_worsened": true,
+                "reason": "Aumenta bloqueo aguas arriba (spillback)"
+              },
+              {
+                "link_id": "lk_ab_holanda_in",
+                "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                "base_max_queue": 30,
+                "proposal_max_queue": 34,
+                "delta_queue": 4,
+                "is_transversal": true,
+                "spillback_worsened": false,
+                "reason": "Traslado de fila hacia acceso transversal"
+              }
+            ],
+            "recommendation": "Conservar plan base: propuesta aumenta demora (+138.9%) bajo demanda 'Carga media (supuesto 1.0x)'.",
+            "proposal_rejected_for_spillover": true,
+            "delta_person_delay_hours": 14.41
+          },
+          {
+            "case_id": "costanera_holanda_hospital",
+            "demand_label": "Carga alta (supuesto 1.25x)",
+            "base": {
+              "scenario_label": "costanera_holanda_hospital:base:dem_high",
+              "demand_fingerprint": "93a050ae3661a013a9a4b832eaf14f8b6f0582cf86bd6b8d93450d7062bd647f",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1519,
+              "completed_trips": 1452,
+              "pending_in_network": 64,
+              "pending_external": 3,
+              "total_delay_veh_min": 726.2,
+              "external_wait_veh_min": 16.67,
+              "avg_delay_per_trip_min": 0.48,
+              "link_metrics": [
+                {
+                  "link_id": "lk_holanda_south_in",
+                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 7,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 3,
+                  "avg_queue_veh": 5.88,
+                  "throughput_veh": 419
+                },
+                {
+                  "link_id": "lk_holanda_workzone",
+                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 26,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 15.83,
+                  "throughput_veh": 406
+                },
+                {
+                  "link_id": "lk_ab_holanda_in",
+                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 34,
+                  "max_queue_veh": 34,
+                  "max_external_queue_veh": 6,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 21.81,
+                  "throughput_veh": 1057
+                },
+                {
+                  "link_id": "lk_ab_holanda_out",
+                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 16.23,
+                  "throughput_veh": 1452
+                }
+              ],
+              "total_person_delay_hours": 15.73,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "costanera_holanda_hospital:prop_holanda_obra_etapada:dem_high",
+              "demand_fingerprint": "93a050ae3661a013a9a4b832eaf14f8b6f0582cf86bd6b8d93450d7062bd647f",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1519,
+              "completed_trips": 1268,
+              "pending_in_network": 74,
+              "pending_external": 177,
+              "total_delay_veh_min": 3549.02,
+              "external_wait_veh_min": 2162.83,
+              "avg_delay_per_trip_min": 2.34,
+              "link_metrics": [
+                {
+                  "link_id": "lk_holanda_south_in",
+                  "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 24,
+                  "max_external_queue_veh": 103,
+                  "spillback_steps": 338,
+                  "avg_queue_veh": 20.98,
+                  "throughput_veh": 305
+                },
+                {
+                  "link_id": "lk_holanda_workzone",
+                  "link_name": "Av. Holanda · Tramo intervenido frente a Hospital",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 13,
+                  "max_queue_veh": 13,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.74,
+                  "throughput_veh": 292
+                },
+                {
+                  "link_id": "lk_ab_holanda_in",
+                  "link_name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 34,
+                  "max_queue_veh": 34,
+                  "max_external_queue_veh": 79,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 30.2,
+                  "throughput_veh": 981
+                },
+                {
+                  "link_id": "lk_ab_holanda_out",
+                  "link_name": "Av. Andrés Bello (salida oriente desde Holanda)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 45,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 14.13,
+                  "throughput_veh": 1268
+                }
+              ],
+              "total_person_delay_hours": 76.9,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": 2822.82,
+            "delta_delay_pct": 388.71,
+            "delta_completed_trips": -184,
+            "spillover_alerts": [
+              {
+                "link_id": "lk_holanda_south_in",
+                "link_name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+                "base_max_queue": 7,
+                "proposal_max_queue": 24,
+                "delta_queue": 17,
+                "is_transversal": false,
+                "spillback_worsened": true,
+                "reason": "Aumenta bloqueo aguas arriba (spillback)"
+              }
+            ],
+            "recommendation": "Conservar plan base: propuesta aumenta demora (+388.7%) bajo demanda 'Carga alta (supuesto 1.25x)'.",
+            "proposal_rejected_for_spillover": true,
+            "delta_person_delay_hours": 61.17
+          }
+        ]
+      },
+      "vpn": {
+        "currency": "MUSD",
+        "base_npv_musd": 42.01,
+        "delayed_npv_low_musd": 21.77,
+        "delayed_npv_mid_musd": 28.48,
+        "delayed_npv_high_musd": 35.84,
+        "delta_npv_low_musd": -20.24,
+        "delta_npv_mid_musd": -13.53,
+        "delta_npv_high_musd": -6.17,
+        "assumptions_summary": "CAPEX=35.0 MUSD, flujo anual=12.0, tasa=9.0%, atraso=12 meses, rediseño=4.5. Rango refleja sensibilidad de supuestos (±1.5 pp tasa y ±20% costos incrementales).",
+        "data_status": "supuesto"
+      },
+      "croma": {
+        "records": [
+          {
+            "id": "croma_red_route_405",
+            "metric": "Red Movilidad 405 (Maipu - Cantagallo)",
+            "value": "284 salidas/día hábil (1872 sem.)",
+            "unit": "expediciones programadas",
+            "period": "vigencia 2026-11-16",
+            "geography": "Providencia / Santiago RM",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
+            "source_url": "https://www.red.cl/",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
+            "cached": true
+          },
+          {
+            "id": "croma_red_route_405c",
+            "metric": "Red Movilidad 405c (Plaza Italia - Cantagallo)",
+            "value": "62 salidas/día hábil (310 sem.)",
+            "unit": "expediciones programadas",
+            "period": "vigencia 2026-11-16",
+            "geography": "Providencia / Santiago RM",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
+            "source_url": "https://www.red.cl/",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
+            "cached": true
+          },
+          {
+            "id": "croma_red_route_445c",
+            "metric": "Red Movilidad 445c (Centro - Vitacura)",
+            "value": "57 salidas/día hábil (285 sem.)",
+            "unit": "expediciones programadas",
+            "period": "vigencia 2026-11-16",
+            "geography": "Providencia / Santiago RM",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/route/v1)",
+            "source_url": "https://www.red.cl/",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "notes": "Oferta programada oficial. No equivale a ocupación observada por bus.",
+            "cached": true
+          },
+          {
+            "id": "croma_red_stops_costanera_holanda_hospital",
+            "metric": "Paraderos Red Movilidad en radio 350 m del cruce",
+            "value": "17 paraderos · 26 recorridos activos",
+            "unit": "paraderos / recorridos",
+            "period": "vigencia 2026-11-16",
+            "geography": "Radio 350 m (-33.4184, -70.6025)",
+            "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/stops-search/v1)",
+            "source_url": "https://www.red.cl/",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "notes": "Ejemplos: None (Tobalaba Dirección San Pablo), None (Tobalaba Dirección Los Domínicos), PC1331 (Parada 5 / (M) Tobalaba).",
+            "cached": true
+          },
+          {
+            "id": "croma_leychile_1095541",
+            "metric": "Marco normativo · Ley 20958",
+            "value": "ESTABLECE UN SISTEMA DE APORTES AL ESPACIO PÚBLICO",
+            "unit": "ley vigente (IMIV / Aportes al Espacio Público)",
+            "period": "última versión 2020-11-12",
+            "geography": "Chile",
+            "source_name": "BCN LeyChile vía Croma (/cl/leychile/norm/v1)",
+            "source_url": "https://www.bcn.cl/leychile/navegar?idNorma=1095541",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:37:31.828635+00:00",
+            "notes": "Sustenta el contexto legal de mitigaciones viales; la herramienta no acredita ni reemplaza un IMIV formal.",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_022426N12",
+            "metric": "Contraloría Dictamen 22426 (2012)",
+            "value": "Atiende presentación de Fundación relativa a Proyecto Costanera Center",
+            "unit": "dictamen CGR",
+            "period": "2012-04-19",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/022426N12/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_021269N09",
+            "metric": "Contraloría Dictamen 21269 (2009)",
+            "value": "Se pronuncia sobre la juridicidad del permiso de edificación que modifica uno anterior de 2001 y autoriza la ejecución de obras en el proyecto Costanera Center, por parte de la Dirección de Obras de la Municipalidad de Providencia, refiriéndose a la fusión de predios, estacionamientos y Estudio de Impacto Ambiental.",
+            "unit": "dictamen CGR",
+            "period": "2009-04-23",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/021269N09/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_D315N26",
+            "metric": "Contraloría Dictamen D315 (2026)",
+            "value": "No se advierten reparos que formular respecto del rechazo de la reclamación que indica por parte del Servicio de Evaluación Ambiental.",
+            "unit": "dictamen CGR",
+            "period": "2026-06-05",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D315N26/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_E111407N25",
+            "metric": "Contraloría Dictamen E111407 (2025)",
+            "value": "Atiende denuncias sobre la actuación de la Dirección de Obras Municipales y de la Municipalidad de Macul.",
+            "unit": "dictamen CGR",
+            "period": "2025-07-03",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E111407N25/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
+            "cached": true
+          },
+          {
+            "id": "croma_cmf_regulations_inmobiliaria",
+            "metric": "CMF Normativa General (búsqueda 'inmobiliaria')",
+            "value": "4 normas generales indexadas; ref: NCG 316 (2011) - NORMAS SOBRE VALORIZACION DE INVERSIONES INMOBILIARIAS. DEROGA CIRCULAR N°1360 DE ENERO DE 1998, NORMA DE CARACTER GENERAL N°42 DE JULIO DE 1992 Y OFICIO CIRCULAR N°652 DE DICIEMBRE DE 2010.",
+            "unit": "normas / circulares CMF",
+            "period": "vigencia 2026-12-05",
+            "geography": "Chile",
+            "source_name": "CMF vía Croma (/cl/cmf/regulations-search/v1)",
+            "source_url": "https://www.cmfchile.cl/normativa/ncg_316_2011.pdf",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Los endpoints CMF en Croma indexan normativa general, oficios y sanciones, NO estados financieros, notas de resultados ni hechos esenciales de emisores individuales (ej. Cencosud).",
+            "cached": true
+          }
+        ]
+      }
+    },
+    "el_cortijo_patagonica": {
+      "compare": {
+        "comparisons": [
+          {
+            "case_id": "el_cortijo_patagonica",
+            "demand_label": "Carga baja (supuesto 0.75x)",
+            "base": {
+              "scenario_label": "el_cortijo_patagonica:base:dem_low",
+              "demand_fingerprint": "0e028112fcdad82ca375e096a93b77503ca7090ce64dbd9017721802e72994fa",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 896,
+              "completed_trips": 855,
+              "pending_in_network": 41,
+              "pending_external": 0,
+              "total_delay_veh_min": 515.67,
+              "external_wait_veh_min": 0.0,
+              "avg_delay_per_trip_min": 0.58,
+              "link_metrics": [
+                {
+                  "link_id": "lk_vespucio_caletera_in",
+                  "link_name": "Caletera Américo Vespucio Norte (poniente → Acceso El Cortijo)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 30,
+                  "max_queue_veh": 23,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 12.75,
+                  "throughput_veh": 485
+                },
+                {
+                  "link_id": "lk_cortijo_salida_in",
+                  "link_name": "Salida Centro de Empresas El Cortijo (portón carga/oficinas → Caletera)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 8,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 3.74,
+                  "throughput_veh": 162
+                },
+                {
+                  "link_id": "lk_caletera_tramo_enlace",
+                  "link_name": "Caletera Vespucio Norte (tramo Acceso El Cortijo → Enlace Panamericana)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 22,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 11.61,
+                  "throughput_veh": 526
+                },
+                {
+                  "link_id": "lk_cortijo_ingreso_out",
+                  "link_name": "Ingreso interno Centro de Empresas El Cortijo (Caletera → bodegas/comercio)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 6,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 1.65,
+                  "throughput_veh": 119
+                },
+                {
+                  "link_id": "lk_transversal_conchali_in",
+                  "link_name": "Transversal local Conchalí (sur → Enlace Panamericana Norte, receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 11,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 4.97,
+                  "throughput_veh": 216
+                },
+                {
+                  "link_id": "lk_panamericana_salida_out",
+                  "link_name": "Salida hacia Enlace Panamericana Norte / Vespucio oriente",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 42,
+                  "max_queue_veh": 18,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 8.24,
+                  "throughput_veh": 736
+                }
+              ],
+              "total_person_delay_hours": 10.88,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "el_cortijo_patagonica:prop_cortijo_coord_caletera:dem_low",
+              "demand_fingerprint": "0e028112fcdad82ca375e096a93b77503ca7090ce64dbd9017721802e72994fa",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 896,
+              "completed_trips": 856,
+              "pending_in_network": 40,
+              "pending_external": 0,
+              "total_delay_veh_min": 440.1,
+              "external_wait_veh_min": 0.0,
+              "avg_delay_per_trip_min": 0.49,
+              "link_metrics": [
+                {
+                  "link_id": "lk_vespucio_caletera_in",
+                  "link_name": "Caletera Américo Vespucio Norte (poniente → Acceso El Cortijo)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 30,
+                  "max_queue_veh": 20,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 10.7,
+                  "throughput_veh": 488
+                },
+                {
+                  "link_id": "lk_cortijo_salida_in",
+                  "link_name": "Salida Centro de Empresas El Cortijo (portón carga/oficinas → Caletera)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 9,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 4.39,
+                  "throughput_veh": 162
+                },
+                {
+                  "link_id": "lk_caletera_tramo_enlace",
+                  "link_name": "Caletera Vespucio Norte (tramo Acceso El Cortijo → Enlace Panamericana)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 15,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 9.47,
+                  "throughput_veh": 521
+                },
+                {
+                  "link_id": "lk_cortijo_ingreso_out",
+                  "link_name": "Ingreso interno Centro de Empresas El Cortijo (Caletera → bodegas/comercio)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 5,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 1.67,
+                  "throughput_veh": 120
+                },
+                {
+                  "link_id": "lk_transversal_conchali_in",
+                  "link_name": "Transversal local Conchalí (sur → Enlace Panamericana Norte, receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 12,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 6.04,
+                  "throughput_veh": 221
+                },
+                {
+                  "link_id": "lk_panamericana_salida_out",
+                  "link_name": "Salida hacia Enlace Panamericana Norte / Vespucio oriente",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 42,
+                  "max_queue_veh": 14,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 8.21,
+                  "throughput_veh": 736
+                }
+              ],
+              "total_person_delay_hours": 9.27,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": -75.57,
+            "delta_delay_pct": -14.65,
+            "delta_completed_trips": 1,
+            "spillover_alerts": [],
+            "recommendation": "Mejora neta (-14.7% demora) sin traslado crítico de colas bajo demanda 'Carga baja (supuesto 0.75x)' (supuesto).",
+            "proposal_rejected_for_spillover": false,
+            "delta_person_delay_hours": -1.61
+          },
+          {
+            "case_id": "el_cortijo_patagonica",
+            "demand_label": "Carga media (supuesto 1.0x)",
+            "base": {
+              "scenario_label": "el_cortijo_patagonica:base:dem_mid",
+              "demand_fingerprint": "0f1401caadcf481772e0db8e817083c1b23ee4e9c02c58769bb598ebc383347f",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1195,
+              "completed_trips": 1130,
+              "pending_in_network": 63,
+              "pending_external": 2,
+              "total_delay_veh_min": 862.13,
+              "external_wait_veh_min": 12.25,
+              "avg_delay_per_trip_min": 0.72,
+              "link_metrics": [
+                {
+                  "link_id": "lk_vespucio_caletera_in",
+                  "link_name": "Caletera Américo Vespucio Norte (poniente → Acceso El Cortijo)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 30,
+                  "max_queue_veh": 30,
+                  "max_external_queue_veh": 5,
+                  "spillback_steps": 15,
+                  "avg_queue_veh": 21.49,
+                  "throughput_veh": 643
+                },
+                {
+                  "link_id": "lk_cortijo_salida_in",
+                  "link_name": "Salida Centro de Empresas El Cortijo (portón carga/oficinas → Caletera)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 11,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 41,
+                  "avg_queue_veh": 5.42,
+                  "throughput_veh": 216
+                },
+                {
+                  "link_id": "lk_caletera_tramo_enlace",
+                  "link_name": "Caletera Vespucio Norte (tramo Acceso El Cortijo → Enlace Panamericana)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 28,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 15.71,
+                  "throughput_veh": 699
+                },
+                {
+                  "link_id": "lk_cortijo_ingreso_out",
+                  "link_name": "Ingreso interno Centro de Empresas El Cortijo (Caletera → bodegas/comercio)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 7,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 2.18,
+                  "throughput_veh": 157
+                },
+                {
+                  "link_id": "lk_transversal_conchali_in",
+                  "link_name": "Transversal local Conchalí (sur → Enlace Panamericana Norte, receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 14,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 6.87,
+                  "throughput_veh": 288
+                },
+                {
+                  "link_id": "lk_panamericana_salida_out",
+                  "link_name": "Salida hacia Enlace Panamericana Norte / Vespucio oriente",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 42,
+                  "max_queue_veh": 18,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 10.92,
+                  "throughput_veh": 973
+                }
+              ],
+              "total_person_delay_hours": 18.16,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "el_cortijo_patagonica:prop_cortijo_coord_caletera:dem_mid",
+              "demand_fingerprint": "0f1401caadcf481772e0db8e817083c1b23ee4e9c02c58769bb598ebc383347f",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1195,
+              "completed_trips": 1137,
+              "pending_in_network": 58,
+              "pending_external": 0,
+              "total_delay_veh_min": 673.13,
+              "external_wait_veh_min": 0.0,
+              "avg_delay_per_trip_min": 0.56,
+              "link_metrics": [
+                {
+                  "link_id": "lk_vespucio_caletera_in",
+                  "link_name": "Caletera Américo Vespucio Norte (poniente → Acceso El Cortijo)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 30,
+                  "max_queue_veh": 26,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 15.16,
+                  "throughput_veh": 652
+                },
+                {
+                  "link_id": "lk_cortijo_salida_in",
+                  "link_name": "Salida Centro de Empresas El Cortijo (portón carga/oficinas → Caletera)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 12,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 6.08,
+                  "throughput_veh": 216
+                },
+                {
+                  "link_id": "lk_caletera_tramo_enlace",
+                  "link_name": "Caletera Vespucio Norte (tramo Acceso El Cortijo → Enlace Panamericana)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 21,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 14.0,
+                  "throughput_veh": 691
+                },
+                {
+                  "link_id": "lk_cortijo_ingreso_out",
+                  "link_name": "Ingreso interno Centro de Empresas El Cortijo (Caletera → bodegas/comercio)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 6,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 2.22,
+                  "throughput_veh": 160
+                },
+                {
+                  "link_id": "lk_transversal_conchali_in",
+                  "link_name": "Transversal local Conchalí (sur → Enlace Panamericana Norte, receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 15,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 8.42,
+                  "throughput_veh": 294
+                },
+                {
+                  "link_id": "lk_panamericana_salida_out",
+                  "link_name": "Salida hacia Enlace Panamericana Norte / Vespucio oriente",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 42,
+                  "max_queue_veh": 17,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 10.91,
+                  "throughput_veh": 977
+                }
+              ],
+              "total_person_delay_hours": 14.16,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": -189.0,
+            "delta_delay_pct": -21.92,
+            "delta_completed_trips": 7,
+            "spillover_alerts": [],
+            "recommendation": "Mejora neta (-21.9% demora) sin traslado crítico de colas bajo demanda 'Carga media (supuesto 1.0x)' (supuesto).",
+            "proposal_rejected_for_spillover": false,
+            "delta_person_delay_hours": -4.0
+          },
+          {
+            "case_id": "el_cortijo_patagonica",
+            "demand_label": "Carga alta (supuesto 1.3x)",
+            "base": {
+              "scenario_label": "el_cortijo_patagonica:base:dem_high",
+              "demand_fingerprint": "bd398d5affd100fa7f72c2da6497a104e15bc1938c910847052a22a87334e333",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1553,
+              "completed_trips": 1271,
+              "pending_in_network": 70,
+              "pending_external": 212,
+              "total_delay_veh_min": 3945.78,
+              "external_wait_veh_min": 2829.33,
+              "avg_delay_per_trip_min": 2.54,
+              "link_metrics": [
+                {
+                  "link_id": "lk_vespucio_caletera_in",
+                  "link_name": "Caletera Américo Vespucio Norte (poniente → Acceso El Cortijo)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 30,
+                  "max_queue_veh": 30,
+                  "max_external_queue_veh": 212,
+                  "spillback_steps": 17,
+                  "avg_queue_veh": 27.59,
+                  "throughput_veh": 635
+                },
+                {
+                  "link_id": "lk_cortijo_salida_in",
+                  "link_name": "Salida Centro de Empresas El Cortijo (portón carga/oficinas → Caletera)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 14,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 57,
+                  "avg_queue_veh": 7.24,
+                  "throughput_veh": 282
+                },
+                {
+                  "link_id": "lk_caletera_tramo_enlace",
+                  "link_name": "Caletera Vespucio Norte (tramo Acceso El Cortijo → Enlace Panamericana)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 28,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 16.86,
+                  "throughput_veh": 758
+                },
+                {
+                  "link_id": "lk_cortijo_ingreso_out",
+                  "link_name": "Ingreso interno Centro de Empresas El Cortijo (Caletera → bodegas/comercio)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 6,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 2.15,
+                  "throughput_veh": 155
+                },
+                {
+                  "link_id": "lk_transversal_conchali_in",
+                  "link_name": "Transversal local Conchalí (sur → Enlace Panamericana Norte, receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 17,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 9.3,
+                  "throughput_veh": 375
+                },
+                {
+                  "link_id": "lk_panamericana_salida_out",
+                  "link_name": "Salida hacia Enlace Panamericana Norte / Vespucio oriente",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 42,
+                  "max_queue_veh": 18,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 12.52,
+                  "throughput_veh": 1116
+                }
+              ],
+              "total_person_delay_hours": 83.23,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "proposal": {
+              "scenario_label": "el_cortijo_patagonica:prop_cortijo_coord_caletera:dem_high",
+              "demand_fingerprint": "bd398d5affd100fa7f72c2da6497a104e15bc1938c910847052a22a87334e333",
+              "horizon_s": 1800,
+              "dt_s": 5,
+              "requested_trips": 1553,
+              "completed_trips": 1407,
+              "pending_in_network": 105,
+              "pending_external": 41,
+              "total_delay_veh_min": 1977.3,
+              "external_wait_veh_min": 485.0,
+              "avg_delay_per_trip_min": 1.27,
+              "link_metrics": [
+                {
+                  "link_id": "lk_vespucio_caletera_in",
+                  "link_name": "Caletera Américo Vespucio Norte (poniente → Acceso El Cortijo)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 30,
+                  "max_queue_veh": 30,
+                  "max_external_queue_veh": 6,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 21.5,
+                  "throughput_veh": 844
+                },
+                {
+                  "link_id": "lk_cortijo_salida_in",
+                  "link_name": "Salida Centro de Empresas El Cortijo (portón carga/oficinas → Caletera)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 22,
+                  "max_external_queue_veh": 46,
+                  "spillback_steps": 57,
+                  "avg_queue_veh": 18.66,
+                  "throughput_veh": 226
+                },
+                {
+                  "link_id": "lk_caletera_tramo_enlace",
+                  "link_name": "Caletera Vespucio Norte (tramo Acceso El Cortijo → Enlace Panamericana)",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 28,
+                  "max_queue_veh": 28,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 20.3,
+                  "throughput_veh": 840
+                },
+                {
+                  "link_id": "lk_cortijo_ingreso_out",
+                  "link_name": "Ingreso interno Centro de Empresas El Cortijo (Caletera → bodegas/comercio)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 24,
+                  "max_queue_veh": 7,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 2.86,
+                  "throughput_veh": 206
+                },
+                {
+                  "link_id": "lk_transversal_conchali_in",
+                  "link_name": "Transversal local Conchalí (sur → Enlace Panamericana Norte, receptora)",
+                  "is_transversal": true,
+                  "storage_capacity_veh": 22,
+                  "max_queue_veh": 22,
+                  "max_external_queue_veh": 7,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 15.89,
+                  "throughput_veh": 373
+                },
+                {
+                  "link_id": "lk_panamericana_salida_out",
+                  "link_name": "Salida hacia Enlace Panamericana Norte / Vespucio oriente",
+                  "is_transversal": false,
+                  "storage_capacity_veh": 42,
+                  "max_queue_veh": 18,
+                  "max_external_queue_veh": 0,
+                  "spillback_steps": 0,
+                  "avg_queue_veh": 13.43,
+                  "throughput_veh": 1201
+                }
+              ],
+              "total_person_delay_hours": 41.36,
+              "occupancy_assumption_note": "Ocupación supuesta por modo (ej. auto 1.3, bus_red 32.0)"
+            },
+            "delta_delay_veh_min": -1968.48,
+            "delta_delay_pct": -49.89,
+            "delta_completed_trips": 136,
+            "spillover_alerts": [
+              {
+                "link_id": "lk_cortijo_salida_in",
+                "link_name": "Salida Centro de Empresas El Cortijo (portón carga/oficinas → Caletera)",
+                "base_max_queue": 14,
+                "proposal_max_queue": 22,
+                "delta_queue": 8,
+                "is_transversal": true,
+                "spillback_worsened": false,
+                "reason": "Traslado de fila hacia acceso transversal"
+              },
+              {
+                "link_id": "lk_transversal_conchali_in",
+                "link_name": "Transversal local Conchalí (sur → Enlace Panamericana Norte, receptora)",
+                "base_max_queue": 17,
+                "proposal_max_queue": 22,
+                "delta_queue": 5,
+                "is_transversal": true,
+                "spillback_worsened": false,
+                "reason": "Traslado de fila hacia acceso transversal"
+              }
+            ],
+            "recommendation": "Descartar o ajustar: reduce demora total (-49.9%), pero traslada cola o empeora derrame en 2 acceso(s).",
+            "proposal_rejected_for_spillover": true,
+            "delta_person_delay_hours": -41.87
+          }
+        ]
+      },
+      "vpn": {
+        "currency": "MUSD",
+        "base_npv_musd": 8.85,
+        "delayed_npv_low_musd": 0.3,
+        "delayed_npv_mid_musd": 3.71,
+        "delayed_npv_high_musd": 7.59,
+        "delta_npv_low_musd": -8.56,
+        "delta_npv_mid_musd": -5.15,
+        "delta_npv_high_musd": -1.26,
+        "assumptions_summary": "CAPEX=25.0 MUSD, flujo anual=4.2, tasa=9.0%, atraso=12 meses, rediseño=1.5. Rango refleja sensibilidad de supuestos (±1.5 pp tasa y ±20% costos incrementales).",
+        "data_status": "supuesto"
+      },
+      "croma": {
+        "records": [
+          {
+            "id": "croma_contraloria_022426N12",
+            "metric": "Contraloría Dictamen 22426 (2012)",
+            "value": "Atiende presentación de Fundación relativa a Proyecto Costanera Center",
+            "unit": "dictamen CGR",
+            "period": "2012-04-19",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/022426N12/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_021269N09",
+            "metric": "Contraloría Dictamen 21269 (2009)",
+            "value": "Se pronuncia sobre la juridicidad del permiso de edificación que modifica uno anterior de 2001 y autoriza la ejecución de obras en el proyecto Costanera Center, por parte de la Dirección de Obras de la Municipalidad de Providencia, refiriéndose a la fusión de predios, estacionamientos y Estudio de Impacto Ambiental.",
+            "unit": "dictamen CGR",
+            "period": "2009-04-23",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/021269N09/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'Costanera Center').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_D315N26",
+            "metric": "Contraloría Dictamen D315 (2026)",
+            "value": "No se advierten reparos que formular respecto del rechazo de la reclamación que indica por parte del Servicio de Evaluación Ambiental.",
+            "unit": "dictamen CGR",
+            "period": "2026-06-05",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/D315N26/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
+            "cached": true
+          },
+          {
+            "id": "croma_contraloria_E111407N25",
+            "metric": "Contraloría Dictamen E111407 (2025)",
+            "value": "Atiende denuncias sobre la actuación de la Dirección de Obras Municipales y de la Municipalidad de Macul.",
+            "unit": "dictamen CGR",
+            "period": "2025-07-03",
+            "geography": "Chile",
+            "source_name": "Contraloría General de la República vía Croma (/cl/contraloria-cl/dictamenes-search/v1)",
+            "source_url": "https://www.contraloria.cl/pdfbuscador/dictamenes/E111407N25/html",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Jurisprudencia administrativa CGR (búsqueda: 'EISTU').",
+            "cached": true
+          },
+          {
+            "id": "croma_cmf_regulations_inmobiliaria",
+            "metric": "CMF Normativa General (búsqueda 'inmobiliaria')",
+            "value": "4 normas generales indexadas; ref: NCG 316 (2011) - NORMAS SOBRE VALORIZACION DE INVERSIONES INMOBILIARIAS. DEROGA CIRCULAR N°1360 DE ENERO DE 1998, NORMA DE CARACTER GENERAL N°42 DE JULIO DE 1992 Y OFICIO CIRCULAR N°652 DE DICIEMBRE DE 2010.",
+            "unit": "normas / circulares CMF",
+            "period": "vigencia 2026-12-05",
+            "geography": "Chile",
+            "source_name": "CMF vía Croma (/cl/cmf/regulations-search/v1)",
+            "source_url": "https://www.cmfchile.cl/normativa/ncg_316_2011.pdf",
+            "status": "publicado",
+            "via": "croma",
+            "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+            "notes": "Los endpoints CMF en Croma indexan normativa general, oficios y sanciones, NO estados financieros, notas de resultados ni hechos esenciales de emisores individuales (ej. Cencosud).",
+            "cached": true
+          }
+        ]
+      }
+    }
+  }
+}

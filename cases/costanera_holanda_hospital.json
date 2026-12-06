@@ -1,0 +1,240 @@
+{
+  "id": "costanera_holanda_hospital",
+  "name": "Costanera Center · Obra en Holanda frente al Hospital Metropolitano",
+  "scenario_role": "secondary",
+  "summary": "Evaluación de dos secuencias temporales de obra en calle Holanda frente al Hospital Metropolitano: mantener acceso asistencial despejado vs cierre agresivo que bloquea el tramo y traslada colas a Andrés Bello.",
+  "croma_routes": ["405", "405c", "445c", "C03", "C33c"],
+  "network": {
+    "id": "net_costanera_holanda",
+    "name": "Tramo Holanda · Hospital Metropolitano",
+    "city": "Providencia, Santiago",
+    "center": [-70.6025, -33.4184],
+    "intersections": [
+      {
+        "id": "int_holanda_hosp",
+        "name": "Av. Holanda · Acceso Hospital Metropolitano",
+        "location": [-70.6025, -33.4184],
+        "incoming_link_ids": ["lk_holanda_south_in"],
+        "outgoing_link_ids": ["lk_holanda_workzone"]
+      },
+      {
+        "id": "int_holanda_ab",
+        "name": "Av. Holanda con Av. Andrés Bello",
+        "location": [-70.6033, -33.4161],
+        "incoming_link_ids": ["lk_holanda_workzone", "lk_ab_holanda_in"],
+        "outgoing_link_ids": ["lk_ab_holanda_out"]
+      }
+    ],
+    "links": [
+      {
+        "id": "lk_holanda_south_in",
+        "name": "Av. Holanda (acceso hacia Hospital Metropolitano)",
+        "from_node": "ext_holanda_south",
+        "to_node": "int_holanda_hosp",
+        "length_m": 210,
+        "lanes": 2,
+        "storage_capacity_veh": 24,
+        "saturation_flow_vph": 2800,
+        "free_flow_speed_kmh": 35,
+        "allowed_turns": ["straight"],
+        "coordinates": [[-70.6018, -33.4202], [-70.6025, -33.4184]],
+        "is_external_entry": true,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_holanda_workzone",
+        "name": "Av. Holanda · Tramo intervenido frente a Hospital",
+        "from_node": "int_holanda_hosp",
+        "to_node": "int_holanda_ab",
+        "length_m": 250,
+        "lanes": 2,
+        "storage_capacity_veh": 26,
+        "saturation_flow_vph": 2600,
+        "free_flow_speed_kmh": 30,
+        "allowed_turns": ["right", "left"],
+        "coordinates": [[-70.6025, -33.4184], [-70.6033, -33.4161]],
+        "is_external_entry": false,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_ab_holanda_in",
+        "name": "Av. Andrés Bello (transversal hacia cruce Holanda)",
+        "from_node": "ext_ab_west",
+        "to_node": "int_holanda_ab",
+        "length_m": 220,
+        "lanes": 3,
+        "storage_capacity_veh": 34,
+        "saturation_flow_vph": 4600,
+        "free_flow_speed_kmh": 45,
+        "allowed_turns": ["straight"],
+        "coordinates": [[-70.6054, -33.4169], [-70.6033, -33.4161]],
+        "is_external_entry": true,
+        "is_transversal": true,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_ab_holanda_out",
+        "name": "Av. Andrés Bello (salida oriente desde Holanda)",
+        "from_node": "int_holanda_ab",
+        "to_node": "ext_ab_east",
+        "length_m": 240,
+        "lanes": 3,
+        "storage_capacity_veh": 45,
+        "saturation_flow_vph": 4800,
+        "free_flow_speed_kmh": 45,
+        "allowed_turns": ["exit"],
+        "coordinates": [[-70.6033, -33.4161], [-70.6008, -33.4152]],
+        "is_external_entry": false,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      }
+    ]
+  },
+  "base_plans": [
+    {
+      "id": "plan_base_holanda_ab",
+      "name": "Plan base · Holanda con Andrés Bello (obra sin ajuste)",
+      "intersection_id": "int_holanda_ab",
+      "offset_s": 0,
+      "description": "Ciclo de referencia de 90 s sin priorización de descarga desde tramo hospitalario (supuesto).",
+      "data_status": "supuesto",
+      "phases": [
+        {
+          "id": "ph_ab_holanda",
+          "name": "Verde Av. Andrés Bello",
+          "green_s": 50,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_ab_holanda_in"],
+          "pedestrian_phase": false
+        },
+        {
+          "id": "ph_holanda_out",
+          "name": "Verde descarga Holanda",
+          "green_s": 30,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_holanda_workzone"],
+          "pedestrian_phase": false
+        }
+      ]
+    }
+  ],
+  "default_proposal": {
+    "id": "prop_holanda_obra_etapada",
+    "name": "Etapa con 1 pista restringida + refuerzo de descarga en Holanda",
+    "summary": "Durante reducción a 1 pista operativa frente al hospital, incrementar verde de descarga en Holanda (+10 s) para evitar bloqueo del acceso hospitalario, verificando si la fila se traslada a Andrés Bello.",
+    "signal_overrides": [
+      { "intersection_id": "int_holanda_ab", "phase_id": "ph_holanda_out", "green_s": 40 },
+      { "intersection_id": "int_holanda_ab", "phase_id": "ph_ab_holanda", "green_s": 40 }
+    ],
+    "lane_overrides": [
+      { "link_id": "lk_holanda_workzone", "lanes": 1, "saturation_flow_vph": 1450 }
+    ],
+    "offset_overrides": {},
+    "assumptions": [
+      "Un resultado vial por sí solo no estima disponibilidad de camas ni impacto sanitario directo.",
+      "Capacidad reducida a 1 pista (1.450 veh/h) es un supuesto de faena."
+    ],
+    "data_gaps": [
+      "Plan de etapas y desvíos exacto de la obra subterránea en Holanda.",
+      "Conteos horarios de ambulancias y accesos asistenciales del Hospital Metropolitano."
+    ],
+    "source_pages": []
+  },
+  "demand_profiles": [
+    {
+      "id": "dem_low",
+      "label": "Carga baja (supuesto 0.75x)",
+      "horizon_s": 1800,
+      "seed": 202611,
+      "scale_factor": 0.75,
+      "data_status": "supuesto",
+      "notes": "Demanda sintética moderada durante jornada de obra.",
+      "route_flows": [
+        { "path_link_ids": ["lk_holanda_south_in", "lk_holanda_workzone", "lk_ab_holanda_out"], "vehicles_per_hour": 680, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_ab_holanda_in", "lk_ab_holanda_out"], "vehicles_per_hour": 1750, "mode": "auto", "occupancy": 1.3 }
+      ]
+    },
+    {
+      "id": "dem_mid",
+      "label": "Carga media (supuesto 1.0x)",
+      "horizon_s": 1800,
+      "seed": 202612,
+      "scale_factor": 1.0,
+      "data_status": "supuesto",
+      "notes": "Demanda sintética central durante obra en Holanda.",
+      "route_flows": [
+        { "path_link_ids": ["lk_holanda_south_in", "lk_holanda_workzone", "lk_ab_holanda_out"], "vehicles_per_hour": 680, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_ab_holanda_in", "lk_ab_holanda_out"], "vehicles_per_hour": 1750, "mode": "auto", "occupancy": 1.3 }
+      ]
+    },
+    {
+      "id": "dem_high",
+      "label": "Carga alta (supuesto 1.25x)",
+      "horizon_s": 1800,
+      "seed": 202613,
+      "scale_factor": 1.25,
+      "data_status": "supuesto",
+      "notes": "Demanda sintética punta para estresar el acceso frente al hospital.",
+      "route_flows": [
+        { "path_link_ids": ["lk_holanda_south_in", "lk_holanda_workzone", "lk_ab_holanda_out"], "vehicles_per_hour": 680, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_ab_holanda_in", "lk_ab_holanda_out"], "vehicles_per_hour": 1750, "mode": "auto", "occupancy": 1.3 }
+      ]
+    }
+  ],
+  "regulatory_history": [
+    {
+      "id": "reg_holanda_2021",
+      "project_name": "Salida subterránea Holanda · Costanera Center",
+      "holder": "Cencosud",
+      "permit_type": "Obra de mitigación vial obligatoria",
+      "authority": "Municipalidad de Providencia / MTT / Autoridad Sanitaria",
+      "resolution_ref": "Anuncio obra sep-2021 · Registro parlamentario BCN p.163",
+      "status": "Ejecutada con controversia hospitalaria documentada",
+      "expected_date": "2021-09",
+      "observed_date": "2021-09",
+      "delay_mechanism": "Impacto en entorno asistencial (polución y acceso del Hospital Metropolitano)",
+      "pending_condition": "Coordinación de faenas con recintos críticos vecinos",
+      "source_url": "https://www.providencia.cl/provi/explora/noticias/municipalidad/esta-semana-parten-obras-para-descongestionar-el-entorno-del-costanera",
+      "data_status": "publicado"
+    }
+  ],
+  "financial_defaults": {
+    "currency": "MUSD",
+    "capex_musd": 35.0,
+    "annual_net_cashflow_musd": 12.0,
+    "operating_years": 10,
+    "discount_rate_annual": 0.09,
+    "delay_months": 12,
+    "monthly_holding_cost_musd": 0.25,
+    "redesign_cost_musd": 4.5,
+    "salvage_value_musd": 5.0,
+    "is_cancelled": false,
+    "data_status": "supuesto",
+    "notes": "Escenario ilustrativo editable para atraso o reprogramación de obra de mitigación habilitante."
+  },
+  "evidence": [
+    {
+      "id": "ev_rem20_uci_2021",
+      "metric": "Camas UCI adultos disponibles promedio diario · Hospital Metropolitano",
+      "value": "115.7 (ago-2021) → 77.7 (sep-2021, -33%) → 60.5 (oct-2021)",
+      "unit": "camas disponibles/día",
+      "period": "2021-07 a 2021-10",
+      "geography": "Establecimiento 114104, Providencia",
+      "source_name": "DEIS MINSAL · CSV oficial REM-20",
+      "source_url": "https://datos.gob.cl/dataset/indicadores-hospitalarios-rem20/resource/657cc933-eac8-4bfc-b004-c4d6dcd988a8",
+      "status": "observado",
+      "via": "direct",
+      "fetched_at": "2026-12-05",
+      "notes": "Dato observado oficial. El promedio mensual no prueba por sí solo la contribución causal exclusiva de la obra."
+    }
+  ],
+  "data_gaps": [
+    "Cronograma efectivo y cierres de pista diarios durante la obra de Holanda.",
+    "Registros de demora de ambulancias o bloqueo de acceso asistencial.",
+    "Mediciones de MP10/MP2.5 en fachada del hospital (SINCA mide estación exterior)."
+  ]
+}

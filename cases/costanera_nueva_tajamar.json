@@ -1,0 +1,340 @@
+{
+  "id": "costanera_nueva_tajamar",
+  "name": "Costanera Center · Andrés Bello con Nueva Tajamar",
+  "scenario_role": "primary",
+  "summary": "Comparación de coordinación semafórica y fase peatonal en Andrés Bello con Nueva Tajamar y el cruce receptor vecino (Nueva Tobalaba), evaluando si una mejora local reduce demora o traslada filas a transversales y accesos del complejo.",
+  "croma_routes": ["405", "405c", "445c", "C03", "C33c"],
+  "network": {
+    "id": "net_costanera_tajamar",
+    "name": "Entorno Costanera Center · Eje Andrés Bello",
+    "city": "Providencia, Santiago",
+    "center": [-70.6056, -33.4155],
+    "intersections": [
+      {
+        "id": "int_tajamar",
+        "name": "Av. Andrés Bello con Nueva Tajamar",
+        "location": [-70.6069, -33.4158],
+        "incoming_link_ids": ["lk_ab_west_in", "lk_tajamar_south_in"],
+        "outgoing_link_ids": ["lk_ab_mid", "lk_tajamar_north_out"]
+      },
+      {
+        "id": "int_tobalaba",
+        "name": "Av. Andrés Bello con Nueva Tobalaba",
+        "location": [-70.6042, -33.4148],
+        "incoming_link_ids": ["lk_ab_mid", "lk_tobalaba_south_in"],
+        "outgoing_link_ids": ["lk_ab_east_out"]
+      }
+    ],
+    "links": [
+      {
+        "id": "lk_ab_west_in",
+        "name": "Av. Andrés Bello (poniente → Nueva Tajamar)",
+        "from_node": "ext_ab_west",
+        "to_node": "int_tajamar",
+        "length_m": 240,
+        "lanes": 3,
+        "storage_capacity_veh": 36,
+        "saturation_flow_vph": 4800,
+        "free_flow_speed_kmh": 45,
+        "allowed_turns": ["straight", "right"],
+        "coordinates": [[-70.6095, -33.4167], [-70.6069, -33.4158]],
+        "is_external_entry": true,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_tajamar_south_in",
+        "name": "Nueva Tajamar / Salida Costanera (sur → Andrés Bello)",
+        "from_node": "ext_tajamar_south",
+        "to_node": "int_tajamar",
+        "length_m": 160,
+        "lanes": 2,
+        "storage_capacity_veh": 22,
+        "saturation_flow_vph": 3000,
+        "free_flow_speed_kmh": 35,
+        "allowed_turns": ["straight", "right"],
+        "coordinates": [[-70.6061, -33.4172], [-70.6069, -33.4158]],
+        "is_external_entry": true,
+        "is_transversal": true,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_ab_mid",
+        "name": "Av. Andrés Bello (tramo Nueva Tajamar → Nueva Tobalaba)",
+        "from_node": "int_tajamar",
+        "to_node": "int_tobalaba",
+        "length_m": 265,
+        "lanes": 3,
+        "storage_capacity_veh": 32,
+        "saturation_flow_vph": 4800,
+        "free_flow_speed_kmh": 45,
+        "allowed_turns": ["straight"],
+        "coordinates": [[-70.6069, -33.4158], [-70.6042, -33.4148]],
+        "is_external_entry": false,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_tajamar_north_out",
+        "name": "Puente / Salida Nueva Tajamar hacia norte",
+        "from_node": "int_tajamar",
+        "to_node": "ext_tajamar_north",
+        "length_m": 180,
+        "lanes": 2,
+        "storage_capacity_veh": 28,
+        "saturation_flow_vph": 3200,
+        "free_flow_speed_kmh": 40,
+        "allowed_turns": ["exit"],
+        "coordinates": [[-70.6069, -33.4158], [-70.6077, -33.4143]],
+        "is_external_entry": false,
+        "is_transversal": true,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_tobalaba_south_in",
+        "name": "Nueva Tobalaba (sur → Andrés Bello, transversal receptora)",
+        "from_node": "ext_tobalaba_south",
+        "to_node": "int_tobalaba",
+        "length_m": 180,
+        "lanes": 2,
+        "storage_capacity_veh": 24,
+        "saturation_flow_vph": 3000,
+        "free_flow_speed_kmh": 35,
+        "allowed_turns": ["right"],
+        "coordinates": [[-70.6033, -33.4163], [-70.6042, -33.4148]],
+        "is_external_entry": true,
+        "is_transversal": true,
+        "data_status": "supuesto"
+      },
+      {
+        "id": "lk_ab_east_out",
+        "name": "Av. Andrés Bello (salida oriente tras Nueva Tobalaba)",
+        "from_node": "int_tobalaba",
+        "to_node": "ext_ab_east",
+        "length_m": 250,
+        "lanes": 3,
+        "storage_capacity_veh": 45,
+        "saturation_flow_vph": 5000,
+        "free_flow_speed_kmh": 50,
+        "allowed_turns": ["exit"],
+        "coordinates": [[-70.6042, -33.4148], [-70.6016, -33.4139]],
+        "is_external_entry": false,
+        "is_transversal": false,
+        "data_status": "supuesto"
+      }
+    ]
+  },
+  "base_plans": [
+    {
+      "id": "plan_base_tajamar",
+      "name": "Plan base de referencia · Nueva Tajamar",
+      "intersection_id": "int_tajamar",
+      "offset_s": 0,
+      "description": "Ciclo de referencia de 90 s sin coordinación de desfase con Nueva Tobalaba (supuesto explícito por falta de programación UOCT).",
+      "data_status": "supuesto",
+      "phases": [
+        {
+          "id": "ph_ab_main",
+          "name": "Verde Av. Andrés Bello",
+          "green_s": 42,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_ab_west_in"],
+          "pedestrian_phase": false
+        },
+        {
+          "id": "ph_tajamar_cross",
+          "name": "Verde Nueva Tajamar + paso peatonal",
+          "green_s": 38,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_tajamar_south_in"],
+          "pedestrian_phase": true
+        }
+      ]
+    },
+    {
+      "id": "plan_base_tobalaba",
+      "name": "Plan base de referencia · Nueva Tobalaba",
+      "intersection_id": "int_tobalaba",
+      "offset_s": 40,
+      "description": "Ciclo de referencia de 90 s desfasado adversamente respecto a Nueva Tajamar (supuesto explícito).",
+      "data_status": "supuesto",
+      "phases": [
+        {
+          "id": "ph_ab_rec",
+          "name": "Verde Av. Andrés Bello (recepción)",
+          "green_s": 45,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_ab_mid"],
+          "pedestrian_phase": false
+        },
+        {
+          "id": "ph_tobalaba_cross",
+          "name": "Verde Nueva Tobalaba",
+          "green_s": 35,
+          "yellow_s": 3,
+          "all_red_s": 2,
+          "served_link_ids": ["lk_tobalaba_south_in"],
+          "pedestrian_phase": false
+        }
+      ]
+    }
+  ],
+  "default_proposal": {
+    "id": "prop_coord_onda_verde",
+    "name": "Coordinación de desfase + rebalanceo controlado",
+    "summary": "Sincronizar desfase en Nueva Tobalaba (offset 18 s) y reajustar verde en Andrés Bello (+6 s) protegiendo límite de cola en transversales.",
+    "signal_overrides": [
+      { "intersection_id": "int_tajamar", "phase_id": "ph_ab_main", "green_s": 48 },
+      { "intersection_id": "int_tajamar", "phase_id": "ph_tajamar_cross", "green_s": 32 },
+      { "intersection_id": "int_tobalaba", "phase_id": "ph_ab_rec", "green_s": 50 },
+      { "intersection_id": "int_tobalaba", "phase_id": "ph_tobalaba_cross", "green_s": 30 }
+    ],
+    "lane_overrides": [],
+    "offset_overrides": {
+      "int_tobalaba": 18
+    },
+    "assumptions": [
+      "Programación base y tiempos de saturación son supuestos por ausencia de plan UOCT oficial.",
+      "No se modela redireccionamiento dinámico de conductores (Waze) ni demanda inducida."
+    ],
+    "data_gaps": [
+      "Aforos por giro en hora punta de Andrés Bello con Nueva Tajamar y Nueva Tobalaba (UOCT/Seremitt).",
+      "Resultado oficial del estudio de cruce peatonal incluido en las 54 medidas del ORD. 2732/2019."
+    ],
+    "source_pages": []
+  },
+  "demand_profiles": [
+    {
+      "id": "dem_low",
+      "label": "Carga baja (supuesto 0.75x)",
+      "horizon_s": 1800,
+      "seed": 202601,
+      "scale_factor": 0.75,
+      "data_status": "supuesto",
+      "notes": "Escenario sintético de sensibilidad (fuera de punta / carga moderada).",
+      "route_flows": [
+        { "path_link_ids": ["lk_ab_west_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 1600, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_ab_west_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 120, "mode": "bus_red", "occupancy": 32.0 },
+        { "path_link_ids": ["lk_tajamar_south_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_tajamar_south_in", "lk_tajamar_north_out"], "vehicles_per_hour": 420, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_tobalaba_south_in", "lk_ab_east_out"], "vehicles_per_hour": 700, "mode": "auto", "occupancy": 1.3 }
+      ]
+    },
+    {
+      "id": "dem_mid",
+      "label": "Carga media (supuesto 1.0x)",
+      "horizon_s": 1800,
+      "seed": 202602,
+      "scale_factor": 1.0,
+      "data_status": "supuesto",
+      "notes": "Escenario sintético central de hora punta tarde en entorno Costanera.",
+      "route_flows": [
+        { "path_link_ids": ["lk_ab_west_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 1600, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_ab_west_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 120, "mode": "bus_red", "occupancy": 32.0 },
+        { "path_link_ids": ["lk_tajamar_south_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_tajamar_south_in", "lk_tajamar_north_out"], "vehicles_per_hour": 420, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_tobalaba_south_in", "lk_ab_east_out"], "vehicles_per_hour": 700, "mode": "auto", "occupancy": 1.3 }
+      ]
+    },
+    {
+      "id": "dem_high",
+      "label": "Carga alta (supuesto 1.3x)",
+      "horizon_s": 1800,
+      "seed": 202603,
+      "scale_factor": 1.3,
+      "data_status": "supuesto",
+      "notes": "Escenario sintético de saturación para probar derrame aguas arriba y traslado de cola.",
+      "route_flows": [
+        { "path_link_ids": ["lk_ab_west_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 1600, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_ab_west_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 120, "mode": "bus_red", "occupancy": 32.0 },
+        { "path_link_ids": ["lk_tajamar_south_in", "lk_ab_mid", "lk_ab_east_out"], "vehicles_per_hour": 520, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_tajamar_south_in", "lk_tajamar_north_out"], "vehicles_per_hour": 420, "mode": "auto", "occupancy": 1.3 },
+        { "path_link_ids": ["lk_tobalaba_south_in", "lk_ab_east_out"], "vehicles_per_hour": 700, "mode": "auto", "occupancy": 1.3 }
+      ]
+    }
+  ],
+  "regulatory_history": [
+    {
+      "id": "reg_rca_2009",
+      "project_name": "Costanera Center",
+      "holder": "Cencosud / Cenco Malls",
+      "permit_type": "RCA + EISTU",
+      "authority": "SEA / Seremitt RM / Municipalidad de Providencia",
+      "resolution_ref": "RCA 793/2009 · ORD. 36/2009",
+      "status": "Aprobado con mitigaciones por etapas",
+      "expected_date": "2012-06",
+      "observed_date": "2012-06 (apertura comercial parcial)",
+      "delay_mechanism": "Condicionamiento de recepción de oficinas al avance de mitigaciones viales",
+      "pending_condition": "Recepción por subetapas sujeta a verificación de obras viales",
+      "source_url": "https://infofirma.sea.gob.cl/DocumentosSEA/MostrarDocumento?docId=c0%2F1f%2F5da70a3d2e12a883d9f18535862a5200d57b",
+      "data_status": "publicado"
+    },
+    {
+      "id": "reg_ord_2732_2019",
+      "project_name": "Costanera Center (Plan readecuado)",
+      "holder": "Cencosud / Cenco Malls",
+      "permit_type": "Modificación EISTU (54 medidas en 4 subetapas)",
+      "authority": "MTT / Seremitt RM / Providencia",
+      "resolution_ref": "ORD. 2732/2019 · ORD. 5706/2020",
+      "status": "Ejecución progresiva con recepciones parciales hasta 2025–2026",
+      "expected_date": "2015-08 (oficinas iniciales)",
+      "observed_date": "2025-04 (+25.000 m2 oficinas recepcionados)",
+      "delay_mechanism": "Rediseño, valorización y reevaluación de medidas de mitigación vial",
+      "pending_condition": "Pisos pendientes de recepción y cumplimiento de subetapas",
+      "source_url": "https://www.providencia.cl/provi/noticias/municipalidad/ministerio-de-transportes-aprueba-modificaciones-a-eistu-que-permiten",
+      "data_status": "publicado"
+    }
+  ],
+  "financial_defaults": {
+    "currency": "MUSD",
+    "capex_musd": 200.0,
+    "annual_net_cashflow_musd": 32.0,
+    "operating_years": 15,
+    "discount_rate_annual": 0.09,
+    "delay_months": 18,
+    "monthly_holding_cost_musd": 0.45,
+    "redesign_cost_musd": 35.0,
+    "salvage_value_musd": 40.0,
+    "is_cancelled": false,
+    "data_status": "supuesto",
+    "notes": "Parámetros ilustrativos editables inspirados en escalas públicas (US$35M plan readecuado Costanera; US$200M inversión tipo Vivo II / Cerrillos). No representan pérdida contable auditada de Cencosud."
+  },
+  "evidence": [
+    {
+      "id": "ev_plan_readecuado",
+      "metric": "Plan readecuado de mitigaciones viales",
+      "value": "54 medidas · hasta US$35 millones estimados",
+      "unit": "medidas / MUSD",
+      "period": "2019-2020",
+      "geography": "Entorno Costanera Center, Providencia",
+      "source_name": "Municipalidad de Providencia / CPI-DF",
+      "source_url": "https://www.infraestructurapublica.cl/la-inversion-hara-cencosud-las-54-nuevas-mitigaciones-viales-del-costanera-center/",
+      "status": "estimado",
+      "via": "direct",
+      "fetched_at": "2026-12-05",
+      "notes": "Incluye estudios de cruce peatonal en Andrés Bello con Nueva Tajamar y Nueva Tobalaba."
+    },
+    {
+      "id": "ev_red_desvios_2025",
+      "metric": "Recorridos Red Movilidad afectados por obras de mitigación",
+      "value": "405, 405c, 445c, C03, C33c",
+      "unit": "recorridos",
+      "period": "2025-02 a 2025-04",
+      "geography": "Inmediaciones Costanera Center, Providencia",
+      "source_name": "Red Movilidad",
+      "source_url": "https://www.red.cl/estado-del-servicio/desvios/providencia-recorridos-con-desvios-por-obras-viales-en-las-inmediaciones-del-mall-costanera-center/",
+      "status": "publicado",
+      "via": "direct",
+      "fetched_at": "2026-12-05",
+      "notes": "Sirve para vincular consultas en vivo de frecuencias en Croma."
+    }
+  ],
+  "data_gaps": [
+    "Aforos vehiculares y peatonales por giro en hora punta (solicitud formal pendiente ante UOCT/Seremitt).",
+    "Programación semafórica vigente exacta (fases, ciclos y desfases) de ambos cruces.",
+    "Ocupación observada por bus en los recorridos Red Movilidad del tramo."
+  ]
+}

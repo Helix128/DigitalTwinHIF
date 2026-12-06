@@ -1,0 +1,997 @@
+{
+  "metadata": {
+    "via": "croma",
+    "fetched_at": "2026-12-06T00:27:43.118281+00:00",
+    "as_of": "2026-11-16T14:01:47.000Z",
+    "status": "publicado",
+    "source_name": "Red Movilidad vía Croma (/cl/red-movilidad/stop/v1 y /cl/red-movilidad/stops-search/v1)",
+    "source_url": "https://www.red.cl/",
+    "endpoints": [
+      "POST https://api.croma.run/cl/red-movilidad/stop/v1",
+      "POST https://api.croma.run/cl/red-movilidad/stops-search/v1"
+    ],
+    "nearby_query": {
+      "reference": "Costanera Center (Andrés Bello / Nueva Tajamar)",
+      "latitude": -33.4158,
+      "longitude": -70.6069,
+      "radius_m": 350
+    },
+    "notes": "Información oficial publicada de paradas y recorridos asociados de Red Movilidad. No corresponde a aforo de pasajeros ni demoras observadas en paradero."
+  },
+  "stop_pc207": {
+    "stop_id": "PC207",
+    "code": "PC207",
+    "name": "Parada 2 / (M) Tobalaba",
+    "kind": "stop",
+    "parent_station": null,
+    "latitude": -33.41761085945386,
+    "longitude": -70.6047058610297,
+    "wheelchair_boarding": null,
+    "route_ids": [
+      "405",
+      "405c",
+      "445c",
+      "C03",
+      "C33c"
+    ],
+    "route_codes": [
+      "405",
+      "405c",
+      "445c",
+      "C03",
+      "C33c"
+    ],
+    "routes": [
+      {
+        "route_id": "405",
+        "short_name": "405",
+        "long_name": "Maipu - Cantagallo",
+        "system": "bus"
+      },
+      {
+        "route_id": "405c",
+        "short_name": "405c",
+        "long_name": "Plaza Italia - Cantagallo",
+        "system": "bus"
+      },
+      {
+        "route_id": "445c",
+        "short_name": "445c",
+        "long_name": "Centro - Vitacura",
+        "system": "bus"
+      },
+      {
+        "route_id": "C03",
+        "short_name": "C03",
+        "long_name": "(M) Tobalaba - Vital Apoquindo",
+        "system": "bus"
+      },
+      {
+        "route_id": "C33c",
+        "short_name": "C33c",
+        "long_name": "Vitacura - (M) Tobalaba",
+        "system": "bus"
+      }
+    ],
+    "systems": [
+      "bus"
+    ],
+    "platforms": []
+  },
+  "pc207_search_verification": {
+    "query": "PC207",
+    "total_matches": 1,
+    "in_nearby_350m": true
+  },
+  "nearby_stops_350m": {
+    "center_latitude": -33.4158,
+    "center_longitude": -70.6069,
+    "radius_m": 350,
+    "total": 10,
+    "count": 10,
+    "unique_route_codes_count": 20,
+    "unique_route_codes": [
+      "117",
+      "117c",
+      "212",
+      "405",
+      "405c",
+      "406",
+      "407",
+      "409",
+      "411",
+      "426",
+      "429",
+      "429c",
+      "430",
+      "445c",
+      "502",
+      "542",
+      "C03",
+      "C06",
+      "C26c",
+      "C33c"
+    ],
+    "stops": [
+      {
+        "stop_id": "PC1257",
+        "code": "PC1257",
+        "name": "Parada 1 / Hard Rock Café",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.416580017229315,
+        "longitude": -70.60675500390607,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "212"
+        ],
+        "route_codes": [
+          "212"
+        ],
+        "routes": [
+          {
+            "route_id": "212",
+            "short_name": "212",
+            "long_name": "Mall Costanera Center - La Pintana",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 88
+      },
+      {
+        "stop_id": "PC1227",
+        "code": "PC1227",
+        "name": "Nueva Tajamar / esq. Av. Andrés Bello",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.41631262339036,
+        "longitude": -70.6059263261979,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "117",
+          "117c",
+          "429",
+          "429c",
+          "430",
+          "C06",
+          "C26c"
+        ],
+        "route_codes": [
+          "117",
+          "117c",
+          "429",
+          "429c",
+          "430",
+          "C06",
+          "C26c"
+        ],
+        "routes": [
+          {
+            "route_id": "117",
+            "short_name": "117",
+            "long_name": "(M) Vespucio Norte - Departamental Oriente",
+            "system": "bus"
+          },
+          {
+            "route_id": "117c",
+            "short_name": "117c",
+            "long_name": "Huechuraba - Providencia",
+            "system": "bus"
+          },
+          {
+            "route_id": "429",
+            "short_name": "429",
+            "long_name": "Lo Echevers - Lo Hermida",
+            "system": "bus"
+          },
+          {
+            "route_id": "429c",
+            "short_name": "429c",
+            "long_name": "Quilicura - (M) Tobalaba",
+            "system": "bus"
+          },
+          {
+            "route_id": "430",
+            "short_name": "430",
+            "long_name": "Quilicura - La Dehesa",
+            "system": "bus"
+          },
+          {
+            "route_id": "C06",
+            "short_name": "C06",
+            "long_name": "Vital Apoquindo - Ciudad Empresarial",
+            "system": "bus"
+          },
+          {
+            "route_id": "C26c",
+            "short_name": "C26c",
+            "long_name": "Ciudad Empresarial - (M) Tobalaba",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 107
+      },
+      {
+        "stop_id": "PC1125",
+        "code": "PC1125",
+        "name": "Parada 1 / Costanera Center",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.41678876234603,
+        "longitude": -70.60584722173664,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "429",
+          "430",
+          "C06",
+          "C26c"
+        ],
+        "route_codes": [
+          "429",
+          "430",
+          "C06",
+          "C26c"
+        ],
+        "routes": [
+          {
+            "route_id": "429",
+            "short_name": "429",
+            "long_name": "Lo Echevers - Lo Hermida",
+            "system": "bus"
+          },
+          {
+            "route_id": "430",
+            "short_name": "430",
+            "long_name": "Quilicura - La Dehesa",
+            "system": "bus"
+          },
+          {
+            "route_id": "C06",
+            "short_name": "C06",
+            "long_name": "Vital Apoquindo - Ciudad Empresarial",
+            "system": "bus"
+          },
+          {
+            "route_id": "C26c",
+            "short_name": "C26c",
+            "long_name": "Ciudad Empresarial - (M) Tobalaba",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 147
+      },
+      {
+        "stop_id": "PC269",
+        "code": "PC269",
+        "name": "Avenida Vitacura / esq. Encomenderos",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.415901999925914,
+        "longitude": -70.60429700345632,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "405",
+          "405c",
+          "445c",
+          "C03",
+          "C33c"
+        ],
+        "route_codes": [
+          "405",
+          "405c",
+          "445c",
+          "C03",
+          "C33c"
+        ],
+        "routes": [
+          {
+            "route_id": "405",
+            "short_name": "405",
+            "long_name": "Maipu - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "405c",
+            "short_name": "405c",
+            "long_name": "Plaza Italia - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "445c",
+            "short_name": "445c",
+            "long_name": "Centro - Vitacura",
+            "system": "bus"
+          },
+          {
+            "route_id": "C03",
+            "short_name": "C03",
+            "long_name": "(M) Tobalaba - Vital Apoquindo",
+            "system": "bus"
+          },
+          {
+            "route_id": "C33c",
+            "short_name": "C33c",
+            "long_name": "Vitacura - (M) Tobalaba",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 242
+      },
+      {
+        "stop_id": "PC208",
+        "code": "PC208",
+        "name": "Avenida Vitacura / esq. Zurich",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.4155169162616,
+        "longitude": -70.60403894755481,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "405",
+          "405c",
+          "445c",
+          "C03",
+          "C33c"
+        ],
+        "route_codes": [
+          "405",
+          "405c",
+          "445c",
+          "C03",
+          "C33c"
+        ],
+        "routes": [
+          {
+            "route_id": "405",
+            "short_name": "405",
+            "long_name": "Maipu - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "405c",
+            "short_name": "405c",
+            "long_name": "Plaza Italia - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "445c",
+            "short_name": "445c",
+            "long_name": "Centro - Vitacura",
+            "system": "bus"
+          },
+          {
+            "route_id": "C03",
+            "short_name": "C03",
+            "long_name": "(M) Tobalaba - Vital Apoquindo",
+            "system": "bus"
+          },
+          {
+            "route_id": "C33c",
+            "short_name": "C33c",
+            "long_name": "Vitacura - (M) Tobalaba",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 267
+      },
+      {
+        "stop_id": "PC207",
+        "code": "PC207",
+        "name": "Parada 2 / (M) Tobalaba",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.41761085945386,
+        "longitude": -70.6047058610297,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "405",
+          "405c",
+          "445c",
+          "C03",
+          "C33c"
+        ],
+        "route_codes": [
+          "405",
+          "405c",
+          "445c",
+          "C03",
+          "C33c"
+        ],
+        "routes": [
+          {
+            "route_id": "405",
+            "short_name": "405",
+            "long_name": "Maipu - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "405c",
+            "short_name": "405c",
+            "long_name": "Plaza Italia - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "445c",
+            "short_name": "445c",
+            "long_name": "Centro - Vitacura",
+            "system": "bus"
+          },
+          {
+            "route_id": "C03",
+            "short_name": "C03",
+            "long_name": "(M) Tobalaba - Vital Apoquindo",
+            "system": "bus"
+          },
+          {
+            "route_id": "C33c",
+            "short_name": "C33c",
+            "long_name": "Vitacura - (M) Tobalaba",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 286
+      },
+      {
+        "stop_id": "PC270",
+        "code": "PC270",
+        "name": "Parada 4 / Hospital Metropolitano",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.418322997821235,
+        "longitude": -70.60550699847735,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "405c",
+          "406",
+          "407",
+          "426"
+        ],
+        "route_codes": [
+          "405c",
+          "406",
+          "407",
+          "426"
+        ],
+        "routes": [
+          {
+            "route_id": "405c",
+            "short_name": "405c",
+            "long_name": "Plaza Italia - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "406",
+            "short_name": "406",
+            "long_name": "Pudahuel - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "407",
+            "short_name": "407",
+            "long_name": "Enea - Las Condes",
+            "system": "bus"
+          },
+          {
+            "route_id": "426",
+            "short_name": "426",
+            "long_name": "Pudahuel - La Dehesa",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 309
+      },
+      {
+        "stop_id": "PC1216",
+        "code": "PC1216",
+        "name": "Tajamar / esq. Avenida Vitacura",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.417129230751755,
+        "longitude": -70.60390708286953,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "117",
+          "117c",
+          "429",
+          "429c",
+          "430",
+          "C06",
+          "C26c"
+        ],
+        "route_codes": [
+          "117",
+          "117c",
+          "429",
+          "429c",
+          "430",
+          "C06",
+          "C26c"
+        ],
+        "routes": [
+          {
+            "route_id": "117",
+            "short_name": "117",
+            "long_name": "(M) Vespucio Norte - Departamental Oriente",
+            "system": "bus"
+          },
+          {
+            "route_id": "117c",
+            "short_name": "117c",
+            "long_name": "Huechuraba - Providencia",
+            "system": "bus"
+          },
+          {
+            "route_id": "429",
+            "short_name": "429",
+            "long_name": "Lo Echevers - Lo Hermida",
+            "system": "bus"
+          },
+          {
+            "route_id": "429c",
+            "short_name": "429c",
+            "long_name": "Quilicura - (M) Tobalaba",
+            "system": "bus"
+          },
+          {
+            "route_id": "430",
+            "short_name": "430",
+            "long_name": "Quilicura - La Dehesa",
+            "system": "bus"
+          },
+          {
+            "route_id": "C06",
+            "short_name": "C06",
+            "long_name": "Vital Apoquindo - Ciudad Empresarial",
+            "system": "bus"
+          },
+          {
+            "route_id": "C26c",
+            "short_name": "C26c",
+            "long_name": "Ciudad Empresarial - (M) Tobalaba",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 315
+      },
+      {
+        "stop_id": "PC338",
+        "code": "PC338",
+        "name": "Av. Los Conquistadores / esq. Los Hidalgos",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.413707542063236,
+        "longitude": -70.60943566322567,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "409",
+          "411",
+          "502",
+          "542"
+        ],
+        "route_codes": [
+          "409",
+          "411",
+          "502",
+          "542"
+        ],
+        "routes": [
+          {
+            "route_id": "409",
+            "short_name": "409",
+            "long_name": "Mapocho - Plaza San Enrique",
+            "system": "bus"
+          },
+          {
+            "route_id": "411",
+            "short_name": "411",
+            "long_name": "Providencia - Plaza San Enrique",
+            "system": "bus"
+          },
+          {
+            "route_id": "502",
+            "short_name": "502",
+            "long_name": "Cerro Navia - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "542",
+            "short_name": "542",
+            "long_name": "Cerro Navia - Cantagallo",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 331
+      },
+      {
+        "stop_id": "PC320",
+        "code": "PC320",
+        "name": "Avenida Santa María / esq. Puente Los Leones",
+        "kind": "stop",
+        "parent_station": null,
+        "latitude": -33.417722998617826,
+        "longitude": -70.60981900032944,
+        "wheelchair_boarding": null,
+        "route_ids": [
+          "409",
+          "411",
+          "502",
+          "542"
+        ],
+        "route_codes": [
+          "409",
+          "411",
+          "502",
+          "542"
+        ],
+        "routes": [
+          {
+            "route_id": "409",
+            "short_name": "409",
+            "long_name": "Mapocho - Plaza San Enrique",
+            "system": "bus"
+          },
+          {
+            "route_id": "411",
+            "short_name": "411",
+            "long_name": "Providencia - Plaza San Enrique",
+            "system": "bus"
+          },
+          {
+            "route_id": "502",
+            "short_name": "502",
+            "long_name": "Cerro Navia - Cantagallo",
+            "system": "bus"
+          },
+          {
+            "route_id": "542",
+            "short_name": "542",
+            "long_name": "Cerro Navia - Cantagallo",
+            "system": "bus"
+          }
+        ],
+        "systems": [
+          "bus"
+        ],
+        "platforms": [],
+        "distance_m": 345
+      }
+    ]
+  },
+  "geojson": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC1257",
+          "code": "PC1257",
+          "name": "Parada 1 / Hard Rock Café",
+          "kind": "stop",
+          "distance_m": 88,
+          "route_codes": [
+            "212"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.606755,
+            -33.41658
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC1227",
+          "code": "PC1227",
+          "name": "Nueva Tajamar / esq. Av. Andrés Bello",
+          "kind": "stop",
+          "distance_m": 107,
+          "route_codes": [
+            "117",
+            "117c",
+            "429",
+            "429c",
+            "430",
+            "C06",
+            "C26c"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.605926,
+            -33.416313
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC1125",
+          "code": "PC1125",
+          "name": "Parada 1 / Costanera Center",
+          "kind": "stop",
+          "distance_m": 147,
+          "route_codes": [
+            "429",
+            "430",
+            "C06",
+            "C26c"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.605847,
+            -33.416789
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC269",
+          "code": "PC269",
+          "name": "Avenida Vitacura / esq. Encomenderos",
+          "kind": "stop",
+          "distance_m": 242,
+          "route_codes": [
+            "405",
+            "405c",
+            "445c",
+            "C03",
+            "C33c"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.604297,
+            -33.415902
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC208",
+          "code": "PC208",
+          "name": "Avenida Vitacura / esq. Zurich",
+          "kind": "stop",
+          "distance_m": 267,
+          "route_codes": [
+            "405",
+            "405c",
+            "445c",
+            "C03",
+            "C33c"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.604039,
+            -33.415517
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC207",
+          "code": "PC207",
+          "name": "Parada 2 / (M) Tobalaba",
+          "kind": "stop",
+          "distance_m": 286,
+          "route_codes": [
+            "405",
+            "405c",
+            "445c",
+            "C03",
+            "C33c"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": true,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.604706,
+            -33.417611
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC270",
+          "code": "PC270",
+          "name": "Parada 4 / Hospital Metropolitano",
+          "kind": "stop",
+          "distance_m": 309,
+          "route_codes": [
+            "405c",
+            "406",
+            "407",
+            "426"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.605507,
+            -33.418323
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC1216",
+          "code": "PC1216",
+          "name": "Tajamar / esq. Avenida Vitacura",
+          "kind": "stop",
+          "distance_m": 315,
+          "route_codes": [
+            "117",
+            "117c",
+            "429",
+            "429c",
+            "430",
+            "C06",
+            "C26c"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.603907,
+            -33.417129
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC338",
+          "code": "PC338",
+          "name": "Av. Los Conquistadores / esq. Los Hidalgos",
+          "kind": "stop",
+          "distance_m": 331,
+          "route_codes": [
+            "409",
+            "411",
+            "502",
+            "542"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.609436,
+            -33.413708
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {
+          "stop_id": "PC320",
+          "code": "PC320",
+          "name": "Avenida Santa María / esq. Puente Los Leones",
+          "kind": "stop",
+          "distance_m": 345,
+          "route_codes": [
+            "409",
+            "411",
+            "502",
+            "542"
+          ],
+          "systems": [
+            "bus"
+          ],
+          "is_pc207": false,
+          "status": "publicado",
+          "via": "croma"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -70.609819,
+            -33.417723
+          ]
+        }
+      }
+    ]
+  }
+}
