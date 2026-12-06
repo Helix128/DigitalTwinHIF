@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { assessAll } from "../../domain/comparisonIntegrity";
+import { comparison } from "../../test/fixtures";
+import { invalidComparison } from "../../test/fixturesC";
+import { answerView, horizonLabel } from "./answerModel";
+
+describe("answerView", () => {
+  it("vacío sin comparaciones", () => {
+    expect(answerView([], 0, assessAll([])).kind).toBe("empty");
+  });
+  it("válido: veredicto, balance y procedencia separada", () => {
+    const cs = [comparison()];
+    const v = answerView(cs, 0, assessAll(cs));
+    expect(v.kind).toBe("valid");
+    if (v.kind !== "valid") return;
+    expect(v.verdict.text).toMatch(/baja 83,5/);
+    expect(v.provenance).toEqual([{ label: "Resultado de simulación", status: "estimado" }, { label: "Demanda y ocupación", status: "supuesto" }]);
+    expect(v.horizonLabel).toBe("Resultado del horizonte completo (1.800 s)");
+  });
+  it("inválido: sin veredicto ni deltas, con issues, balance y recuperación", () => {
+    const cs = [invalidComparison()];
+    const v = answerView(cs, 0, assessAll(cs));
+    expect(v.kind).toBe("invalid");
+    if (v.kind !== "invalid") return;
+    expect("verdict" in v).toBe(false);
+    expect("showDeltas" in v).toBe(false);
+    expect(v.issues.length).toBeGreaterThan(0);
+    expect(v.issues.some((i) => i.code === "demand_fingerprint_mismatch")).toBe(true);
+    expect(v.balances).toHaveLength(2);
+    expect(v.balances[1].balance.ok).toBe(false);
+    expect(v.recoveryLabel).toBe("Volver a simular");
+  });
+  it("selected fuera de rango se acota", () => {
+    const cs = [comparison()];
+    expect(answerView(cs, 9, assessAll(cs)).kind).toBe("valid");
+  });
+  it("horizonLabel usa horizon_s", () => {
+    expect(horizonLabel(comparison())).toContain("1.800 s");
+  });
+});
