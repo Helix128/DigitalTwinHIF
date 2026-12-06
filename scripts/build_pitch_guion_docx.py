@@ -198,7 +198,7 @@ def main() -> None:
     p_sub = doc.add_paragraph()
     p_sub.paragraph_format.space_before = Pt(0)
     p_sub.paragraph_format.space_after = Pt(10)
-    rs = p_sub.add_run("Acompaña a: Remus PITCH.pptx (10 láminas) · Problema: el microecosistema del barrio en Chile. REMUS aparece recién en la lámina 04.")
+    rs = p_sub.add_run("Acompaña a: Remus PITCH.pptx (10 láminas) · Mesa = 1:56 de slides + 1:00 de demo en vivo en lámina 05.")
     rs.font.size = Pt(10)
     rs.font.color.rgb = MUTED
 
@@ -209,7 +209,7 @@ def main() -> None:
         "TWO-SENTENCE DESCRIPTION",
         [
             "«Hicimos REMUS para que quien construye pueda ver cómo su obra afecta el microecosistema del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después.»",
-            "«En menos de un segundo probamos la esquina con los mismos autos, avisamos si el taco se corre a un hospital o a la calle de al lado y damos el ajuste que funciona.»",
+            "«Nuestro motor Karp simula cientos de combinaciones de semáforos en menos de un segundo, descarta al tiro si tapa un hospital o al vecino y elige el mejor ajuste.»",
         ],
         fill_hex="F0FDFA",
         border_hex="0D9488",
@@ -220,13 +220,13 @@ def main() -> None:
     add_heading(doc, "2. Pauteo visual por lámina", "Chuleta rápida para guiar la historia sin leer las láminas.")
     pauteo_rows = [
         ["01", "Portada", "Logo REMUS", "Esperar 2 s en silencio mirando al jurado o a la sala.", "Click a la 02 al empezar a hablar."],
-        ["02", "Conozcan a Camila", "Badge CAMILA · VECINA DEL BARRIO, «Abren un edificio nuevo. Cambia todo su barrio.», 3D 32/32 vs 20/22", "Contar el barrio de Camila como un pequeño ecosistema: paradero, almacén, colegio y hospital dependen de la misma esquina. NO nombrar el producto todavía.", "Señalar cuadra roja en la imagen."],
-        ["03", "El problema pasa en todo Chile", "Lista vertical: 58.000 UF, US$ 35M y 49,9 % (permisos frenados por falta de prueba)", "Cada fila da la frase lista para improvisar: nadie mide el microecosistema del barrio y, como nadie puede demostrar antes que no va a tapar la calle vecina, los permisos se frenan por meses. NO nombrar el producto todavía.", "Pausa corta antes de pasar."],
-        ["04", "La solución: REMUS", "01 Mismos autos, 02 Cabe lo que cabe, 03 Optimiza los semáforos (Karp), Hospital 8 → 24, US$ 37M a 102M", "Aquí aparece REMUS por primera vez + las dos frases. Cómo funciona Karp: simula cientos de combinaciones de semáforos en <1 s, descarta si tapa el hospital y elige la mejor sin empeorar al vecino.", "Señalar etiqueta roja del hospital."],
-        ["05", "La esquina de Camila", "Barra 3 pasos (Simula → Prueba semáforos → Elige el mejor <1 s) + Antes (32/32, 288 fuera) vs REMUS (10/32, 138 fuera), −46,3 % espera, 20/22", "Mesa: app en vivo o esta lámina. Escenario: esta lámina. Señalar la barra de arriba para resumir la optimización; mismos 1.680 autos y calle igual.", "Comparar izquierda vs derecha."],
-        ["06", "Cuántos barrios cambian", "Círculos US$, 1.780 / año, 730 / año, 10 a 15 pilotos, Quién paga / Autoridad", "Inmobiliarias y consultoras pagan piloto y luego plan mensual para no atrasarse; la autoridad cuida al barrio con datos claros y decide.", "Mirar a los jueces de negocio."],
-        ["07", "Hoy y qué sigue", "3 cruces reales, <1 s, Reporte listo, El Cortijo y Ñuñoa, US$ 12.000", "Ya corre en 3 cruces reales. Con el premio pagamos mediciones en terreno para cerrar 2 a 3 pilotos pagados.", "Tono directo."],
-        ["08", "Equipo", "Fotos + 3 nombres + rol corto", "Juan Ignacio ve números y costos, Diego hace la simulación de tráfico, y yo veo producto y clientes.", "Paso rápido (7 s), sin frenar."],
+        ["02", "Conozcan a Camila", "Badge CAMILA · VECINA DEL BARRIO, «Abren un edificio nuevo. Cambia todo su barrio.», 3D 32/32 vs 20/22", "Contar rápido el ecosistema de Camila (paradero, almacén, colegio, hospital) y cómo se rompe. NO nombrar el producto todavía.", "Señalar cuadra roja en la imagen."],
+        ["03", "El problema pasa en todo Chile", "Lista vertical: 58.000 UF, US$ 35M y 49,9 % (permisos frenados por falta de prueba)", "Nadie mide el microecosistema del barrio y, como nadie puede demostrar antes que no va a tapar la calle vecina, los permisos se frenan. NO nombrar el producto todavía.", "Pausa corta antes de pasar."],
+        ["04", "La solución: REMUS", "01 Mismos autos, 02 Cabe lo que cabe, 03 Optimiza los semáforos (Karp), Hospital 8 → 24, US$ 37M a 102M", "Aquí aparecen REMUS y Karp por primera vez + las dos frases. Simula combinaciones en <1 s, descarta si tapa el hospital y elige la mejor sin empeorar al vecino.", "Señalar etiqueta roja del hospital."],
+        ["05", "DEMO 1:00 MIN (Esquina de Camila)", "Barra 3 pasos (Simula → Prueba semáforos → Elige el mejor <1 s) + Antes vs REMUS (−46,3 %, 20/22)", "DEMO EN VIVO (1:00 min): 1) 1.680 viajes base (32/32, 288 fuera) · 2) propuesta fija rechazada · 3) Karp <1 s (−46 %, 20/22) · 4) atraso + reporte.", "4 bloques de 15 s."],
+        ["06", "Cuántos barrios cambian", "Círculos US$, 1.780 / año, 730 / año, 10 a 15 pilotos, Quién paga / Autoridad", "Inmobiliarias y consultoras pagan piloto y luego plan mensual; la autoridad cuida al barrio con datos claros y decide.", "Mirar a los jueces de negocio."],
+        ["07", "Hoy y qué sigue", "3 cruces reales, <1 s, Reporte listo, El Cortijo y Ñuñoa, US$ 12.000", "Ya corre en 3 cruces reales. Con el premio pagamos mediciones en terreno para 2 a 3 pilotos pagados.", "Tono directo."],
+        ["08", "Equipo", "Fotos + 3 nombres + rol corto", "Juan Ignacio ve números y costos, Diego hace la simulación de tráfico y yo veo producto y clientes.", "Paso rápido (8 s), sin frenar."],
         ["09", "Cierre", "«Hoy podemos ver cómo una obra cambia el barrio de Camila antes de construir. ¿Por qué seguir decidiendo a ciegas?»", "Bajar un tono, mirar al jurado o a la sala, pausa de 1 s antes de la pregunta final.", "Pasar a la 10 para preguntas."],
         ["10", "Preguntas", "Logo REMUS y «¿Preguntas?»", "Queda fija durante Q&A. Dar detalle técnico solo si alguien pregunta.", "Escuchar y responder directo."],
     ]
@@ -239,50 +239,50 @@ def main() -> None:
     )
 
     # 3. Guion A Mesa
-    add_heading(doc, "3. Guion A · Evaluación en Mesa (3:00 min)", "Habla 1 sola persona con la pantalla hacia el jurado (~370 palabras).")
+    add_heading(doc, "3. Guion A · Evaluación en Mesa (2:56 min)", "1:56 de slides (~245 palabras) + 1:00 min de demo en vivo en la lámina 05.")
     mesa_rows = [
-        ["0:00–0:20\n(20 s)", "01 (2 s)\n→ 02", "(Esperar 2 s en portada, pasar a 02). «Esta es Camila. Vive en un barrio de Santiago: toma la micro en la misma esquina todos los días, compra en el almacén de la cuadra y a dos cuadras está el hospital. Todo eso funciona como un pequeño ecosistema. Un día abren un edificio nuevo a la vuelta y ese ecosistema se rompe: la micro se desvía, la calle queda tapada y las ambulancias quedan atrapadas en el taco.»"],
-        ["0:20–0:45\n(25 s)", "03", "«Esto pasa en barrios de todo Chile, y el problema es simple: cuando se aprueba una obra se mira la avenida principal y los promedios, pero nadie mide cómo afecta al microecosistema del barrio. Pasó en Costanera Center: cinco líneas de buses desviadas junto al Hospital Metropolitano (58.000 UF) y 35 millones de dólares estimados en arreglar calles después. Y como nadie puede demostrar antes que la obra no va a tapar la calle vecina, las autoridades frenan los trámites: en Chile solo la mitad de los permisos sale a tiempo, el 49,9 %, con unos 85 días de espera promedio.»"],
-        ["0:45–1:18\n(33 s)", "04", "«Para eso hicimos REMUS: para que quien construye pueda ver cómo su obra afecta el microecosistema del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después. Las herramientas simples hacen desaparecer autos cuando la cuadra se llena; nosotros mantenemos los mismos autos y respetamos lo que cabe. Para lograrlo, nuestro motor Karp aplica simulación y optimización: prueba cientos de combinaciones de tiempos de semáforo en menos de un segundo, descarta al tiro cualquier opción que tape el hospital (como ese 8 a 24 en rojo) y se queda con el mejor ajuste sin empeorar al vecino, evitando entre 37 y 102 millones de dólares estimados en atrasos.»"],
-        ["1:18–1:55\n(37 s)", "05\n(o app)", "«Así cambia esa esquina en Andrés Bello con Nueva Tajamar usando los mismos 1.680 viajes. Antes, a la izquierda: la cuadra se llena y quedan 288 autos esperando afuera. Con REMUS: bajamos la espera en 46 %, pasan 1.469 autos y la calle de al lado queda igual, en 20 de 22.»"],
-        ["1:55–2:25\n(30 s)", "06", "«¿Cuántos barrios pasan por esto? Cada año 1.780 obras cambian barrios en Chile, y 730 son proyectos grandes. Pagan las inmobiliarias, malls y consultoras para no quedarse meses frenados: parten con un piloto pagado y siguen con un plan mensual. La autoridad cuida al barrio con datos claros y toma la decisión final. Partimos con 10 a 15 pilotos el primer año.»"],
-        ["2:25–2:45\n(20 s)", "07", "«En menos de 20 horas ya corre en tres cruces reales y entrega un reporte listo en menos de un segundo. Ya tenemos en carpeta pilotos en El Cortijo y Ñuñoa, y con los 12.000 dólares pagamos las mediciones en terreno para cerrar los primeros 2 a 3.»"],
-        ["2:45–2:52\n(7 s)", "08", "«Somos tres ingenieros: Juan Ignacio ve números y costos, Diego hace la simulación de tráfico, y yo veo producto y clientes.»"],
-        ["2:52–3:00\n(8 s)", "09 → 10", "«Hoy podemos ver cómo una obra cambia el barrio de Camila antes de construir. (Pausa de 1 s). ¿Por qué seguir decidiendo a ciegas? No planifiques a ciegas. Prueba Remus.»"],
+        ["0:00–0:15\n(15 s)", "01 (2 s)\n→ 02", "(2 s en portada → 02). «Esta es Camila. Su paradero, el almacén y el hospital a dos cuadras funcionan como un ecosistema. Abren un edificio nuevo, su calle se tapa y frena hasta las ambulancias.»"],
+        ["0:15–0:35\n(20 s)", "03", "«Pasa en todo Chile: aprueban obras mirando la avenida y promedios, sin medir el microecosistema del barrio. En Costanera Center desvió 5 buses junto al hospital (58.000 UF) y costó US$ 35M arreglar después. Sin poder probarlo antes, solo 49,9 % de los permisos sale a tiempo (~85 días).»"],
+        ["0:35–1:00\n(25 s)", "04", "«Por eso hicimos REMUS: para ver cómo una obra afecta el microecosistema del barrio antes de construir, sin tapar la calle de Camila ni gastar millones después. Nuestro motor Karp prueba cientos de combinaciones de semáforos en <1 s, descarta si tapa el hospital (8 a 24) y elige la mejor, evitando US$ 37M a 102M estimados en atrasos.»"],
+        ["1:00–2:00\n(60 s)", "05 · DEMO\n(en vivo)", "Demo guiada en 4 pasos de 15 s:\n1. (15 s) Mostrar cruce real (Andrés Bello / Nueva Tajamar) con 1.680 viajes exactos: cuadra llena (32/32) y 288 autos fuera.\n2. (15 s) Probar propuesta fija: despeja un poco, pero empeora la calle vecina o tapa el hospital (8 → 24) y se descarta.\n3. (15 s) Correr Karp en vivo (<1 s): espera baja 46 %, pasan 1.469 autos y calle de al lado igual (20/22).\n4. (15 s) Mostrar costo estimado del atraso y reporte ejecutivo listo para entregar."],
+        ["2:00–2:25\n(25 s)", "06", "«Cada año 1.780 obras cambian barrios en Chile, 730 grandes. Pagan inmobiliarias, malls y consultoras (piloto pagado y plan mensual). La autoridad cuida al barrio con datos claros y decide. Meta Año 1: 10 a 15 pilotos.»"],
+        ["2:25–2:40\n(15 s)", "07", "«En <20 horas ya corre en 3 cruces reales. Siguen pilotos en El Cortijo y Ñuñoa; con los US$ 12.000 pagamos mediciones en terreno para los primeros 2 a 3.»"],
+        ["2:40–2:48\n(8 s)", "08", "«Somos tres ingenieros: Juan Ignacio en números y costos, Diego en simulación de tráfico y yo en producto y clientes.»"],
+        ["2:48–2:56\n(8 s)", "09 → 10", "«Hoy podemos ver cómo una obra cambia el barrio de Camila antes de construir. (Pausa 1 s). ¿Por qué decidir a ciegas? No planifiques a ciegas. Prueba Remus.»"],
     ]
     add_styled_table(doc, ["Tiempo", "Lámina", "Qué dices"], mesa_rows, [0.95, 0.8, 5.25], bold_cols=(0, 1))
     add_callout(
         doc,
         "CONTINGENCIA EN MESA (SI ALGO FALLA EN VIVO)",
-        ["Si muestras la app en 1:18–1:55 y algo demora o falla, vuelve con calma a la lámina 05 y sigue hablando sin mencionarlo, sin pedir perdón y sin decir «funcionaba hace 5 minutos»."],
+        ["Si muestras la app en 1:00–2:00 y algo demora o falla, vuelve con calma a la lámina 05 y recorre esos mismos 4 números sobre la imagen sin pedir perdón y sin decir «funcionaba hace 5 minutos»."],
         fill_hex="FEF2F2",
         border_hex="DC2626",
         title_color=DANGER,
     )
 
     # 4. Guion B Escenario
-    add_heading(doc, "4. Guion B · Escenario (4:00 min)", "Sin computador, solo láminas y puesta en escena para toda la sala (~480 palabras).")
+    add_heading(doc, "4. Guion B · Escenario (3:45 min)", "2:45 de slides + 1:00 min recorriendo la lámina 05 (sin computador, mirando a toda la sala).")
     esc_rows = [
-        ["0:00–0:28\n(28 s)", "01 (2 s)\n→ 02", "(Pausa inicial mirando a toda la sala, pasar a 02). «Esta es Camila. Vive en un barrio cualquiera de Santiago: toma la micro en la misma esquina todos los días para ir a trabajar, compra en el almacén de la cuadra y a dos cuadras tiene el hospital. Todo eso funciona como un pequeño ecosistema. Un día abren un edificio nuevo a la vuelta y ese ecosistema se rompe: desvían la micro, su calle queda tapada y las ambulancias quedan atrapadas en el taco.»"],
-        ["0:28–1:02\n(34 s)", "03", "«Esto pasa en comunidades de todo Chile, y el problema es simple: cuando se aprueba una obra se mira la avenida principal y los promedios, pero nadie mide cómo afecta al microecosistema del barrio. Pasó en Costanera Center: cinco líneas de buses desviadas junto al Hospital Metropolitano (58.000 UF en esa salida) y 35 millones de dólares estimados en arreglar calles después. (Pausa corta). Y como nadie puede demostrar antes que la obra no va a tapar la calle vecina, las autoridades frenan los trámites por meses: en Chile solo la mitad de los permisos sale a tiempo, el 49,9 %, con unos 85 días de espera promedio.»"],
-        ["1:02–1:46\n(44 s)", "04", "«Para eso hicimos REMUS: para que quien construye pueda ver cómo su obra afecta el microecosistema del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones en arreglos después. La mayoría de las herramientas simples promedian o hacen desaparecer los autos cuando la cuadra se llena. Nosotros mantenemos exactamente los mismos autos y respetamos lo que cabe en cada cuadra. ¿Cómo lo resuelve? Nuestro motor Karp aplica modelos de simulación y optimización: prueba cientos de combinaciones de tiempos de semáforo en menos de un segundo, descarta al instante cualquier opción que tape el hospital (miren a la derecha, de 8 a 24 autos) y elige el mejor ajuste sin empeorar la calle de al lado, o avisa si la calle no da, evitando entre 37 y 102 millones de dólares estimados en atrasos.»"],
-        ["1:46–2:30\n(44 s)", "05", "«Así cambia la esquina de Camila en Andrés Bello con Nueva Tajamar usando exactamente los mismos 1.680 viajes. (Señalar izquierda). Antes, a la izquierda: la cuadra se llena por completo y quedan 288 autos esperando afuera. (Señalar derecha). A la derecha, con REMUS: bajamos la espera en 46 %, pasan 1.469 autos, despejamos la cuadra central y la calle de al lado queda igual, en 20 de 22. Todo en menos de un segundo.»"],
-        ["2:30–3:10\n(40 s)", "06", "«¿Cuántos barrios pasan por esto al año? Cada año 1.780 obras cambian barrios en Chile, y 730 son proyectos grandes que alteran un sector completo. Quienes pagan son inmobiliarias, dueños de malls y consultoras que hoy deciden a ciegas y pierden meses en trámites. Parten con un piloto pagado por proyecto y pasan a un plan mensual. Y la autoridad cuida al barrio con datos claros para revisar, pero toma la decisión final. Nuestra meta del primer año es cerrar 10 a 15 pilotos pagados en Santiago y Concepción.»"],
-        ["3:10–3:40\n(30 s)", "07", "«En menos de 20 horas ya lo tenemos corriendo en tres cruces reales, dando respuestas en menos de un segundo y con reporte listo para entregar. Ya tenemos en carpeta pilotos en terreno, como El Cortijo y Ñuñoa. Con el premio de 12.000 dólares pagamos las mediciones en la calle para cerrar los primeros 2 a 3 pilotos y llevarlo a varias cuadras seguidas.»"],
-        ["3:40–3:50\n(10 s)", "08", "«Detrás de REMUS somos tres ingenieros: Juan Ignacio ve números y costos, Diego hace la simulación de tráfico, y yo veo producto y clientes.»"],
-        ["3:50–4:00\n(10 s)", "09 → 10", "(Bajar un tono, mirar a toda la sala). «Hoy podemos ver cómo una obra cambia el barrio de Camila antes de construir. (Pausa de 1 s). ¿Por qué seguir decidiendo a ciegas? No planifiques a ciegas. Prueba Remus. Muchas gracias.»"],
+        ["0:00–0:20\n(20 s)", "01 (2 s)\n→ 02", "(Mirar a la sala, pasar a 02). «Esta es Camila. Su paradero, el almacén y el hospital a dos cuadras funcionan como un pequeño ecosistema. Un día abren un edificio nuevo a la vuelta, su calle queda tapada, desvían la micro y hasta las ambulancias quedan frenadas.»"],
+        ["0:20–0:48\n(28 s)", "03", "«Esto pasa en comunidades de todo Chile: las obras se aprueban mirando la avenida y los promedios, pero nadie mide cómo afectan al microecosistema del barrio. En Costanera Center desvió 5 líneas de buses junto al Hospital Metropolitano (58.000 UF) y costó US$ 35M estimados arreglar calles después. (Pausa corta). Y como nadie puede demostrar antes que no va a tapar la calle vecina, solo el 49,9 % de los permisos sale a tiempo (~85 días).»"],
+        ["0:48–1:22\n(34 s)", "04", "«Para eso hicimos REMUS: para que quien construye pueda ver cómo su obra afecta el microecosistema del barrio antes de poner un ladrillo, sin tapar la calle de vecinos como Camila ni gastar millones después. A diferencia de herramientas que hacen desaparecer autos cuando la calle se llena, nosotros respetamos lo que cabe en cada cuadra. Nuestro motor Karp simula cientos de combinaciones de semáforos en menos de un segundo, descarta al instante si tapa el hospital (de 8 a 24 autos) y elige el mejor ajuste sin empeorar al vecino, evitando US$ 37M a 102M estimados en atrasos.»"],
+        ["1:22–2:22\n(60 s)", "05 · DEMO\n(visual)", "(Señalar barra superior). «Miren cómo pasa en Andrés Bello con Nueva Tajamar: simula los 1.680 viajes, prueba tiempos de semáforo y elige el mejor en menos de un segundo. (Señalar izquierda). Antes: la cuadra se llena (32/32) y 288 autos quedan esperando afuera. (Señalar derecha). Con REMUS: la espera baja 46 %, pasan 1.469 autos y la calle de al lado queda igual, en 20/22.» (Si en escenario usan video corto de la demo, correrlo en este minuto)."],
+        ["2:22–2:55\n(33 s)", "06", "«Cada año 1.780 obras cambian barrios en Chile, y 730 son proyectos grandes. Quienes pagan son inmobiliarias, dueños de malls y consultoras que pierden meses en trámites: parten con un piloto pagado y siguen con un plan mensual. La autoridad cuida al barrio con datos claros y toma la decisión final. Meta Año 1: 10 a 15 pilotos pagados.»"],
+        ["2:55–3:22\n(27 s)", "07", "«En menos de 20 horas ya corre en 3 cruces reales y entrega un reporte listo en menos de un segundo. Siguen pilotos en El Cortijo y Ñuñoa; con los US$ 12.000 pagamos mediciones en la calle para cerrar los primeros 2 a 3 y llevarlo a varias cuadras seguidas.»"],
+        ["3:22–3:32\n(10 s)", "08", "«Detrás de REMUS somos tres ingenieros: Juan Ignacio ve números y costos, Diego hace la simulación de tráfico y yo veo producto y clientes.»"],
+        ["3:32–3:45\n(13 s)", "09 → 10", "(Bajar un tono, mirar a toda la sala). «Hoy podemos ver cómo una obra cambia el barrio de Camila antes de construir. (Pausa de 1 s). ¿Por qué seguir decidiendo a ciegas? No planifiques a ciegas. Prueba Remus. Muchas gracias.»"],
     ]
     add_styled_table(doc, ["Tiempo", "Lámina", "Puesta en escena y qué dices"], esc_rows, [0.95, 0.8, 5.25], bold_cols=(0, 1))
 
     # 5. Qué NO hacer
     add_heading(doc, "5. Qué NO hacer (reglas estrictas)")
     rules = [
-        ("NO partir presentando al team:", " el equipo va al final (lámina 08, 7 a 10 s)."),
+        ("NO partir presentando al team:", " el equipo va al final (lámina 08, 8 a 10 s)."),
         ("NO hablar del tech stack:", " cero mención a herramientas de código, mapas, IA, bases de datos o arquitecturas. Hay jueces técnicos y no técnicos."),
         ("NO leer las slides:", " las láminas son solo punteo corto; tú cuentas la historia."),
         ("NO pedir perdón:", " si algo se traba o te saltas algo, sigue natural."),
         ("NO decir «funcionaba hace 5 minutos»:", " si en mesa la app falla, vuelve a la lámina 05 y sigue con gracia."),
-        ("NO pasarse del tiempo:", " ensayar con reloj para cerrar en 2:55 (mesa) o 3:55 (escenario)."),
+        ("NO pasarse del tiempo:", " respetar el minuto de demo y cerrar en 2:56 (mesa) o 3:45 (escenario)."),
         ("NO mostrar nervios:", " pasar cualquier error con gracia."),
         ("Contextualizar sin exagerar:", " los jueces son inteligentes, pero no son expertos en tránsito; habla simple y guarda las siglas técnicas solo si preguntan en Q&A."),
     ]

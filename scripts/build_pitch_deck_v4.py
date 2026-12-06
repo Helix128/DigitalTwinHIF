@@ -478,7 +478,7 @@ round_card(s, rx, ym, pw, 1.08, fill=PANEL, border=ACC, bw=1.25, radius=0.06, na
 text(s, rx + 0.25, ym + 0.12, pw - 0.5, 0.46, f"{fx(k_ok)} autos pasan", size=24, font=DISPLAY, bold=True, color=ACC, name="Completados REMUS")
 text(s, rx + 0.25, ym + 0.58, pw - 0.5, 0.36, f"Calle de al lado igual: {taj_karp_t['max_queue_veh']}/{taj_karp_t['capacity_veh']}", size=16, color=BODY, name="Pendientes REMUS")
 footer(s, 5, f"MISMOS {fx(req)} VIAJES · SIN MOVER EL TACO")
-set_notes(s, "Punteo: Señalar los 3 pasos arriba si quieren ver rápido cómo salió el resultado (Simula -> Prueba semáforos -> Elige el mejor). En mesa mostrar app en vivo o esta lámina. Mismos 1.680 viajes: 46,3% menos espera y calle de al lado igual (20/22). Si falla en vivo, seguir aquí sin pedir perdón.")
+set_notes(s, "DEMO EN VIVO (1:00 min): 1) 1.680 viajes antes (32/32, 288 fuera) -> 2) propuesta fija rechazada (hospital 8->24) -> 3) correr Karp <1 s (-46 %, 1.469 pasan, calle igual 20/22) -> 4) costo de atraso + reporte. Plan B si falla la app: señalar los 3 pasos arriba y estos números sin pedir perdón.")
 
 # ===== 6 · Cuántos barrios cambian al año y quién paga =====
 s = S[5]; clear(s); set_bg(s, BG)
