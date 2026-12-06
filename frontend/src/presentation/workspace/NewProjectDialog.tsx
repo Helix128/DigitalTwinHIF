@@ -328,6 +328,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [pt, setPt] = useState<{ lat: number; lon: number } | null>(null);
   const [address, setAddress] = useState("");
   const [comuna, setComuna] = useState("");
+  const [locationSuggestion, setLocationSuggestion] = useState<{ lat: number; lon: number; label: string; comuna: string; onlyComuna: boolean } | null>(null);
+  const [locationSearch, setLocationSearch] = useState<"idle" | "searching" | "empty" | "error">("idle");
+  const locationSearchSeq = useRef(0);
   const [near, setNear] = useState<{ base: NearestBase | null; failed: boolean } | null>(null);
   // plan (planificar)
   const [chosen, setChosen] = useState<Chosen | null>(null);
@@ -489,8 +492,30 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       setRangoHorario(e.rango_horario[0]?.value ?? "");
       setHorizonte(e.horizonte[0]?.value ?? "");
       setChosen(detectType([e.nombre[0]?.value, e.ubicacion[0]?.value, ...(e.accesos ?? []).map((c) => c.value)].filter(Boolean).join(" "), e.nombre[0]?.value ?? ""));
-      const where = r.draft.location?.address?.value || e.ubicacion[0]?.value;
-      if (where && !pt) api.geocode(where).then((g) => { if (g[0]) setPt({ lat: +g[0].lat.toFixed(6), lon: +g[0].lon.toFixed(6) }); }).catch(() => { /* se elige a mano */ });
+      const where = (r.draft.location?.address?.value || e.ubicacion[0]?.value || "").trim();
+      const district = (r.draft.location?.comuna?.value || "").trim();
+      const query = [where, district && !where.toLocaleLowerCase().includes(district.toLocaleLowerCase()) ? district : ""].filter(Boolean).join(", ");
+      const searchId = ++locationSearchSeq.current;
+      setLocationSuggestion(null);
+      if (query && !pt) {
+        setLocationSearch("searching");
+        void (async () => {
+          let results = await api.geocode(query.slice(0, 200));
+          let onlyComuna = !where;
+          if (!results.length && where && district) {
+            // El servicio público limita las consultas a una por segundo.
+            await new Promise((resolve) => window.setTimeout(resolve, 1100));
+            if (searchId !== locationSearchSeq.current) return;
+            results = await api.geocode(district.slice(0, 200));
+            onlyComuna = true;
+          }
+          if (searchId !== locationSearchSeq.current) return;
+          const place = results[0];
+          if (!place) { setLocationSearch("empty"); return; }
+          setLocationSuggestion({ lat: place.lat, lon: place.lon, label: place.label, comuna: district, onlyComuna });
+          setLocationSearch("idle");
+        })().catch(() => { if (searchId === locationSearchSeq.current) setLocationSearch("error"); });
+      } else setLocationSearch("idle");
       setI(1);
     } catch (e) { setErr(is404(e) ? "La lectura con IA aún no está disponible. Puedes crear el proyecto sin borrador." : `No se pudo leer con IA: ${msg(e)}`); }
     finally { setWorking(false); }
@@ -613,7 +638,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
           {isMap && (
             <div className="h-[55dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1">
-              <LocationPicker value={pt} zone={z.zone} areas={z.areas} onChange={setPt} onPlace={(x) => { setAddress(x.address); if (x.comuna) setComuna(x.comuna); }} />
+              <LocationPicker value={pt} zone={z.zone} areas={z.areas} onChange={(p) => { locationSearchSeq.current += 1; setLocationSuggestion(null); setLocationSearch("idle"); setPt(p); }} onPlace={(x) => { setAddress(x.address); if (x.comuna) setComuna(x.comuna); }} />
             </div>
           )}
           <div className={`flex flex-col lg:min-h-0 ${isMap ? "lg:w-[24rem] lg:shrink-0 lg:border-l lg:border-line" : "mx-auto w-full max-w-[46rem] flex-1"}`}>
@@ -805,6 +830,13 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             <div>
               <p className="label font-semibold text-ink">¿Dónde está?</p>
               <p className="mt-0.5 text-[0.8125rem] text-ink-muted">{mode === "existente" ? "Confirma la ubicación que leyó la IA (o corrígela en el mapa)." : "Busca arriba en el mapa o haz clic en cualquier punto de Chile."} La zona se prepara sola.</p>
+              {locationSearch === "searching" && <p role="status" className="mt-2 text-[0.8125rem] text-ink-muted">Buscando una ubicación aproximada…</p>}
+              {locationSearch === "empty" && <p role="status" className="mt-2 text-[0.8125rem] text-ink-muted">No encontramos esa ubicación. Busca otro lugar o selecciona un punto en el mapa.</p>}
+              {locationSearch === "error" && <p role="status" className="mt-2 text-[0.8125rem] text-ink-muted">No se pudo buscar la ubicación. Intenta buscarla en el mapa o selecciona un punto.</p>}
+              {locationSuggestion && <div className="mt-2 border-l-2 border-warning bg-warning-soft px-3 py-2 text-[0.8125rem]" role="status">
+                <p><b>Ubicación aproximada para revisar:</b> {locationSuggestion.label}. {locationSuggestion.onlyComuna ? "Solo se encontró la comuna; este punto no identifica la obra." : "El resultado puede no coincidir exactamente con la obra."}</p>
+                <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => { setPt({ lat: locationSuggestion.lat, lon: locationSuggestion.lon }); if (locationSuggestion.onlyComuna) setAddress((a) => a || locationSuggestion.comuna); setLocationSuggestion(null); }}>Usar punto aproximado</button>
+              </div>}
               {mode === "existente" && (
                 <div className="mt-2">
                   <label htmlFor="np-tipo-sel" className="label block text-[0.8125rem] font-semibold">Tipo de lugar</label>
