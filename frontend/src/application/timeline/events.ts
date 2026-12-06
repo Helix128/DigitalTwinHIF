@@ -3,6 +3,7 @@
  * muestras `timeline` (colas, `spillback_links`), `link_metrics` y `spillover_alerts`.
  * Cada hito conserva su tipo para rotularlo; nada se fecha sin muestra que lo respalde.
  */
+import { linkLabel, tramos } from "../linkName";
 import type { ComparisonResult, Network, SimulationRunResult, TimelinePoint } from "../../domain/types";
 
 export type TimelineEventKind = "primera-cola" | "cola-50" | "derrame" | "traslado" | "brecha" | "cierre";
@@ -39,7 +40,7 @@ export function pointAt(timeline: TimelinePoint[], t: number): TimelinePoint | u
 
 export const NOT_DATED_NOTE = "El modelo no fecha el traslado: solo informa el máximo de cola de cada tramo en el horizonte.";
 
-const names = (network: Network) => new Map(network.links.map((l) => [l.id, l.name]));
+const names = (network: Network) => new Map(network.links.map((l) => [l.id, linkLabel(l.name)]));
 const sec = (t: number) => `${Math.round(t)} s`;
 
 function firstSpill(run: SimulationRunResult, linkId: string): number | undefined {
@@ -78,7 +79,7 @@ export function deriveEvents(comparison: ComparisonResult, network: Network, com
         id: `primera-cola-${label}`, kind: "primera-cola", t: queued.time_s, label: `1.ª cola ${label}`,
         title: `Primera cola registrada · ${label}`,
         linkIds: ids,
-        detail: `${ids.length} tramo(s) con vehículos en cola en la muestra t=${sec(queued.time_s)}: ${ids.slice(0, 3).map((id) => `${nameOf.get(id) ?? id} (${queued.link_queues[id]} veh)`).join(", ")}${ids.length > 3 ? "…" : ""}.`,
+        detail: `${tramos(ids.length)} con vehículos en cola en la muestra t=${sec(queued.time_s)}: ${ids.slice(0, 3).map((id) => `${nameOf.get(id) ?? id} (${queued.link_queues[id]} veh)`).join(", ")}${ids.length > 3 ? "…" : ""}.`,
       });
     }
     const half = (p: TimelinePoint) => network.links.filter((l) => {
@@ -89,13 +90,13 @@ export function deriveEvents(comparison: ComparisonResult, network: Network, com
     if (congested) events.push({
       id: `cola-50-${label}`, kind: "cola-50", t: congested.time_s, label: `Cola ≥50 % ${label}`,
       title: `Cola ≥ 50 % de la capacidad de almacenamiento · ${label}`, linkIds: half(congested).map((l) => l.id),
-      detail: half(congested).map((l) => `${l.name} (${congested.link_queues[l.id]}/${capOf(l.id, l.storage_capacity_veh)} veh)`).join(", "),
+      detail: half(congested).map((l) => `${linkLabel(l.name)} (${congested.link_queues[l.id]}/${capOf(l.id, l.storage_capacity_veh)} veh)`).join(", "),
     });
     const spill = run.timeline.find((p) => p.spillback_links.length > 0);
     if (spill) events.push({
       id: `derrame-${label}`, kind: "derrame", t: spill.time_s, label: `Derrame ${label}`,
       title: `Primer derrame · ${label}`, linkIds: [...spill.spillback_links],
-      detail: `Según spillback_links de la muestra t=${sec(spill.time_s)}: ${spill.spillback_links.map((id) => nameOf.get(id) ?? id).join(", ")}.`,
+      detail: `Tramos con la cola desbordada en la muestra t=${sec(spill.time_s)}: ${spill.spillback_links.map((id) => nameOf.get(id) ?? id).join(", ")}.`,
     });
   }
 
