@@ -67,6 +67,42 @@ Las fronteras están protegidas por test automático ([test_architecture_boundar
 
 ---
 
+## 4.1 Contrato congelado de `POST /api/simulate/optimize`
+
+Para que el frontend (Diego) y el backend (Rodolfo) integren sin fricción:
+
+**Request JSON (`OptimizeRequestDTO`):**
+```json
+{
+  "case_id": "costanera_nueva_tajamar",
+  "demand_id": "dem_mid",
+  "max_transversal_saturation": 0.85,
+  "min_green_s": 10,
+  "max_green_s": 120,
+  "objective": "veh_delay"
+}
+```
+*(Valores por defecto sugeridos: `demand_id="dem_mid"`, `max_transversal_saturation=0.85`, `min_green_s=10`, `max_green_s=120`, `objective="veh_delay"`).*
+
+**Response JSON (`OptimizationResult`):**
+```json
+{
+  "case_id": "costanera_nueva_tajamar",
+  "demand_id": "dem_mid",
+  "feasible": true,
+  "best_proposal": { "...ProposalPatch (con confirmed_by_human: true)..." },
+  "comparison": { "...ComparisonResult..." },
+  "iterations_evaluated": 48,
+  "reason": "Solución factible sin traslado de colas en transversales."
+}
+```
+
+**Acuerdo de integración UI y guion:**
+- **Frontend:** Diego conecta el botón **"Optimizar sin trasladar cola"** contra este contrato congelado (al mergear `feat/optimizador-rodolfo` o en paralelo).
+- **Guion (`1:15–2:00`):** se reservan ~15 s dentro del bloque de Rodolfo en [guion-demo.md](../proyecto/guion-demo.md) para disparar el optimizador y mostrar la solución factible (o el límite físico `feasible=false` en carga alta).
+
+---
+
 ## 5. Mapa rápido de archivos clave
 
 | Archivo | Para qué mirarlo |
