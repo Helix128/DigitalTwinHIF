@@ -555,6 +555,7 @@
   ],
   "data_gaps": [
     "Cronograma efectivo y cierres de pista diarios durante la obra de Holanda.",
+    "Programación semafórica vigente del cruce Holanda con Andrés Bello (fases, ciclo y desfase) y aforos por giro (solicitud pendiente ante UOCT/Subtrans). El plan `plan_base_holanda_ab` (ciclo de 90 s, verdes de 50 y 30 s) es supuesto; ver docs/evidencia/supuestos-semaforos.md.",
     "Registros de demora de ambulancias o bloqueo de acceso asistencial.",
     "Mediciones de MP10/MP2.5 en fachada del hospital (SINCA mide estación exterior).",
     "Longitud de los tramos (`length_m`): se reemplazó por el largo de la vía OSM (estimado, ver `ev_largos_osm`); no es largo útil de fila. Almacenamiento (`storage_capacity_veh`) y carriles (`lanes`) siguen siendo supuesto: el almacenamiento no sigue la fórmula de `osm_network_builder.py` y OSM suele declarar más carriles (con giros o buses) en varios tramos."
