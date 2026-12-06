@@ -371,39 +371,42 @@ callout(s, gx + 0.25, gy + 4.35, 2.55, 1.22, SPILL, SPILL_BG, SPILL_INK, INK, SP
 footer(s, 2, "SIMULACIÓN ESTIMADA · DEMANDA SUPUESTA")
 set_notes(s, "Punteo: Presentar a Camila y su barrio como un pequeño ecosistema (paradero, almacén, colegio, hospital) que se rompe cuando abren una obra nueva. NO nombrar el producto todavía.")
 
-# ===== 3 · Problema conectado a barrios enteros (CERO mención a REMUS) =====
+# ===== 3 · Problema conectado a barrios enteros (layout lista vertical · CERO mención a REMUS) =====
 s = S[2]; clear(s); set_bg(s, BG)
 header(s, "02 · EL PROBLEMA · PASA EN TODO CHILE")
-set_title(s, None, "Nadie mide el microecosistema del barrio", M, 0.62, 11.9, 0.8, size=34)
+set_title(s, None, "Nadie mide el microecosistema del barrio", M, 0.60, 11.9, 0.65, size=34)
 
-cards_p = [
-    (tag(SKY, "PUBLICADO"), "58.000 UF", "Salida junto al hospital y 5 líneas de buses desviadas"),
-    (tag(AMBER, "EST. PUBLICADO"), "US$ 35M", "Arreglar calles después de construir"),
-    (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "Permisos que salen a tiempo, ~85 días de espera"),
+rows_p = [
+    (tag(SKY, "PUBLICADO"), "58.000 UF", "Golpe directo al barrio", "En Costanera Center hubo que desviar 5 líneas de buses y rehacer la salida frente al Hospital Metropolitano."),
+    (tag(AMBER, "EST. PUBLICADO"), "US$ 35M", "Arreglar después sale carísimo", "Cambiar calles y semáforos cuando el edificio ya está construido termina costando decenas de millones."),
+    (tag(SKY, "PUBLICADO · MTT"), "49,9 %", "La mitad de los permisos se atrasa (~85 días promedio)", "Como nadie puede demostrar antes que la obra no va a tapar la calle vecina, las autoridades frenan los trámites por meses."),
 ]
-cw = (W - 2 * M - 0.5) / 3
-for i, (pill, big, desc) in enumerate(cards_p):
-    cx = M + i * (cw + 0.25)
-    round_card(s, cx, 1.65, cw, 3.45, fill=PANEL, border=BORDER, bw=1.0, radius=0.05, name=f"Tarjeta problema {i + 1}")
-    text(s, cx + 0.28, 1.95, cw - 0.56, 0.34, pill, size=13, fill=BG, border=BORDER, bw=0.75, pad=(0.12, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.35, name=f"Pill {i + 1}")
-    text(s, cx + 0.28, 2.52, cw - 0.56, 0.85, big, size=44, font=DISPLAY, bold=True, color=INK, name=f"Cifra {i + 1}")
-    text(s, cx + 0.28, 3.55, cw - 0.56, 1.25, desc, size=18, color=BODY, line=1.22, name=f"Detalle {i + 1}")
+row_w = W - 2 * M
+for i, (pill, big, sub, desc) in enumerate(rows_p):
+    ry = 1.40 + i * 1.46
+    rh = 1.28
+    round_card(s, M, ry, row_w, rh, fill=PANEL, border=BORDER, bw=1.0, radius=0.06, name=f"Fila problema {i + 1}")
+    text(s, M + 0.25, ry + 0.16, 2.45, 0.30, pill, size=12, fill=BG, border=BORDER, bw=0.75, pad=(0.12, 0, 0.1, 0), anchor="m", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.35, name=f"Pill {i + 1}")
+    text(s, M + 0.25, ry + 0.54, 2.50, 0.62, big, size=34, font=DISPLAY, bold=True, color=INK, anchor="m", name=f"Cifra {i + 1}")
+    seg(s, M + 2.92, ry + 0.20, M + 2.92, ry + rh - 0.20, BORDER, 1.0)
+    text(s, M + 3.15, ry + 0.16, row_w - 3.40, 0.36, sub, size=18, font=DISPLAY, bold=True, color=INK, name=f"Subtítulo {i + 1}")
+    text(s, M + 3.15, ry + 0.54, row_w - 3.40, 0.66, desc, size=15, color=BODY, line=1.16, name=f"Detalle {i + 1}")
 
-round_card(s, M, 5.4, W - 2 * M, 1.2, fill=SPILL_BG, border=SPILL, bw=1.25, radius=0.06, name="Alerta problema")
+round_card(s, M, 5.80, row_w, 0.90, fill=SPILL_BG, border=SPILL, bw=1.25, radius=0.06, name="Alerta problema")
 text(
     s,
-    M + 0.35,
-    5.4,
-    W - 2 * M - 0.7,
-    1.2,
+    M + 0.32,
+    5.80,
+    row_w - 0.64,
+    0.90,
     [[("Hoy las obras se aprueban mirando la avenida y los promedios. ", {"bold": True, "color": INK}), ("La esquina, la micro y el hospital quedan fuera.", {"color": SPILL_INK})]],
-    size=19,
+    size=18,
     line=1.18,
     anchor="m",
     name="Texto alerta problema",
 )
 footer(s, 3, "FUENTES: MTT · PROVIDENCIA · RED MOVILIDAD")
-set_notes(s, "Punteo: El problema: las obras se aprueban sin medir cómo afectan al microecosistema del barrio, en comunidades de todo Chile. Ejemplo Costanera Center: 5 líneas de buses desviadas junto al Hospital Metropolitano (58.000 UF), US$35M en arreglos después y solo 49,9% de permisos a tiempo (~85 días). NO nombrar el producto todavía.")
+set_notes(s, "Punteo improvisable: Nadie mide cómo la obra afecta al microecosistema del barrio. En Costanera Center desviaron 5 buses junto al hospital (58.000 UF) y arreglar después costó US$35M. Y como nadie puede demostrar antes que no va a tapar la calle vecina, las autoridades frenan los permisos: solo 49,9 % sale a tiempo (~85 días). NO nombrar el producto todavía.")
 
 # ===== 4 · La solución: AQUÍ aparece REMUS por primera vez =====
 s = S[3]; clear(s); set_bg(s, BG)
