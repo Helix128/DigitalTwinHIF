@@ -8,6 +8,7 @@ import type { AssumptionSpec, CaseDetail, OptimizeOptions, OptimizeResult, Proje
 import { api, type Accepted } from "../../infrastructure/api/client";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { copy } from "../copy/workspace";
+import { optionsUseCopy as u } from "../copy/optionsUse";
 import { ActionBar } from "../ui/ActionBar";
 import { Button } from "../ui/Button";
 import { LoadingBanner } from "../ui/Loading";
@@ -21,6 +22,8 @@ import { TabList, TabPanel } from "./Tabs";
 export interface AdjustProps {
   caseId: string | null; projectId: string | null; detail: CaseDetail | null; project: ProjectDetail | null;
   applying: boolean; simulating: boolean; onApply: (a: Accepted[]) => Promise<boolean>;
+  /** Quita un ajuste aplicado y re-simula con la misma demanda. */
+  onRemove?: (parametro: string) => Promise<boolean>;
   optRunning: boolean; optResult: OptimizeResult | null; onOptimize: (o: OptimizeOptions) => void;
   /** Selección coordinada con el mapa: el tramo elegido allí se enfoca aquí, y elegir uno aquí lo resalta allí. */
   selectedLinkId: string | null; onSelectLink: (id: string | null) => void;
@@ -43,6 +46,7 @@ export function AdjustPanel(p: AdjustProps) {
   const [note, setNote] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [allChips, setAllChips] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
 
   const overrides = p.project?.assumption_overrides ?? [];
   const specs = useMemo(() => catalog ?? deriveAssumptionsFromDetail(p.detail), [catalog, p.detail]);
@@ -97,6 +101,12 @@ export function AdjustPanel(p: AdjustProps) {
     if (await p.onApply(accepted)) { setDrafts({}); setNote(""); setConfirmed(false); }
   };
 
+  const remove = async (parametro: string) => {
+    if (!p.onRemove || removing) return;
+    setRemoving(parametro);
+    try { await p.onRemove(parametro); } finally { setRemoving(null); }
+  };
+
   const chips = overrideChips(overrides, p.detail);
   const shown = allChips ? chips : chips.slice(0, MAX_CHIPS);
   const editable = !!p.projectId && !!p.project?.editable;
@@ -117,6 +127,10 @@ export function AdjustPanel(p: AdjustProps) {
                     <span className="flex flex-wrap items-center gap-1.5"><b className="num font-semibold">{c.value} {c.unit}</b><StatusBadge status={c.status} />{c.manual && <span className="text-meta text-ink-subtle">manual</span>}</span>
                   </span>
                   {mode === "manual" && <Button variant="ghost" size="sm" onClick={() => edit(c.parametro)} aria-label={`${t.edit}: ${c.label}`}>{t.edit}</Button>}
+                  {mode === "manual" && p.onRemove && editable && (
+                    <Button variant="ghost" size="sm" busy={removing === c.parametro} disabled={(!!removing && removing !== c.parametro) || p.applying || p.simulating}
+                      onClick={() => void remove(c.parametro)} aria-label={u.removeAria(c.label)} title={u.removeHelp}>{removing === c.parametro ? u.removing : u.remove}</Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -155,7 +169,7 @@ export function AdjustPanel(p: AdjustProps) {
         )}
       </Section>
 
-      {mode === "manual" && p.caseId && <AdjustOptions caseId={p.caseId} />}
+      {mode === "manual" && p.caseId && <AdjustOptions caseId={p.caseId} detail={p.detail} applying={p.applying} simulating={p.simulating} onApply={p.onApply} />}
 
       {mode === "manual" && model.readOnly.length > 0 && (
         <p className="text-meta text-ink-subtle"><span className="font-semibold">{t.notModeled}:</span> {model.readOnly.map((s) => describeManualParam(s.parametro, p.detail)).join(" · ")}</p>

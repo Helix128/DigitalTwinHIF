@@ -2,6 +2,8 @@ import { criteriaOf, criterionView, formatTrips, interventionLabels, mobilityVie
 import type { OptionCandidate, OptionCriterion } from "../../domain/options";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { optionsCopy as t } from "../copy/options";
+import { optionsUseCopy as u } from "../copy/optionsUse";
+import { Button } from "../ui/Button";
 
 const kindLabel = (k: string) => t.risk.kinds[k] ?? k.replace(/_/g, " ");
 
@@ -54,7 +56,7 @@ export function CriterionRow({ c }: { c: OptionCriterion }) {
         <StatusBadge status={v.status} />
       </div>
       {v.kind === "value" && (
-        <p className="text-body"><b className="num font-semibold text-ink">{v.value}</b>{v.range && <span className="text-meta text-ink-subtle"> · {t.rangeLabel}: {v.range}</span>}</p>
+        <p className="text-body"><b className="num font-semibold text-ink">{v.value}</b>{v.range && <span className="text-meta text-ink-subtle"> · {t.rangeLabel}: {v.range}</span>}{v.noWorks && <span className="block text-meta text-ink-subtle">{t.capexNoWorks}</span>}</p>
       )}
       {v.kind === "none" && <p className="text-body"><b className="font-semibold text-ink-muted">{v.reason}</b>{c.key === "capex" && <span className="block text-meta text-ink-subtle">{t.noComparablesHelp}</span>}</p>}
       {v.kind === "counts" && <RiskBody c={c} v={v} />}
@@ -77,8 +79,11 @@ export function CriterionRow({ c }: { c: OptionCriterion }) {
   );
 }
 
-/** Opción del frente o dominada. Solo lectura: no hay mecanismo existente para aplicar un patch de propuesta. */
-export function OptionCard({ option, rank, note }: { option: OptionCandidate; rank?: number | null; note?: string }) {
+/** Cómo se ofrece «Usar esta opción»: acción, estado ocupado, o la razón de que no se pueda (nunca un bloqueo mudo). */
+export interface OptionUse { onUse: () => void; busy: boolean; disabled: boolean; unavailable: string | null }
+
+/** Opción del frente o dominada. «Usar esta opción» la carga como propuesta (no como medida aprobada). */
+export function OptionCard({ option, rank, note, use }: { option: OptionCandidate; rank?: number | null; note?: string; use?: OptionUse }) {
   const ivs = interventionLabels(option);
   return (
     <li className="rounded-control border border-line bg-surface-elevated px-3 py-2">
@@ -91,6 +96,16 @@ export function OptionCard({ option, rank, note }: { option: OptionCandidate; ra
         <span className="font-semibold">{t.interventions}:</span> {ivs.length > 0 ? ivs.join("; ") : t.noInterventions}
       </p>
       <div className="mt-1 divide-y divide-line border-t border-line">{criteriaOf(option).map((c) => <CriterionRow key={c.key} c={c} />)}</div>
+      {use && (
+        <div className="mt-2 border-t border-line pt-2">
+          {use.unavailable ? <p className="text-meta text-ink-muted">{use.unavailable}</p> : (
+            <>
+              <Button variant="secondary" size="sm" busy={use.busy} disabled={use.disabled} onClick={use.onUse} aria-label={u.useAria(option.label)}>{use.busy ? u.using : u.use}</Button>
+              <p className="mt-1 text-meta text-ink-subtle">{use.disabled && !use.busy ? u.busyOther : u.note}</p>
+            </>
+          )}
+        </div>
+      )}
     </li>
   );
 }

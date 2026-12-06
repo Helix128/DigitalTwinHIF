@@ -9,6 +9,10 @@ class DomainValidationError(DomainError):
     """Entrada o configuración que viola reglas del dominio."""
 
 
+class AssumptionOverrideNotFoundError(DomainValidationError):
+    """El ajuste que se quiere quitar no está aplicado en el proyecto."""
+
+
 class InvariantViolationError(DomainError):
     """Violación de un invariante físico o de comparación (ej. balance de viajes)."""
 

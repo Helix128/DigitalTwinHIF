@@ -21,9 +21,17 @@ from digital_twin.application.ai_calibration import (
 )
 from digital_twin.application.assumptions import OverriddenCaseRepository, apply_overrides, catalog
 from digital_twin.application.documents import ReadDocumentUseCase
-from digital_twin.application.projects import GetProjectUseCase, ProjectNotFoundError
+from digital_twin.application.projects import (
+    GetProjectUseCase,
+    ProjectNotFoundError,
+    RemoveAssumptionOverrideUseCase,
+)
 from digital_twin.application.use_cases import CompareScenariosUseCase, OptimizeSignalPlanUseCase
-from digital_twin.domain.errors import CaseNotFoundError, DomainValidationError
+from digital_twin.domain.errors import (
+    AssumptionOverrideNotFoundError,
+    CaseNotFoundError,
+    DomainValidationError,
+)
 from digital_twin.infrastructure.ai.prompt_library import PromptLibrary, default_library
 from digital_twin.infrastructure.optimization.constrained_signal_optimizer import (
     ConstrainedSignalOptimizer,
@@ -91,7 +99,7 @@ def _store_lookup() -> DocLookup:
 
 
 def _http(exc: Exception) -> HTTPException:
-    if isinstance(exc, (CaseNotFoundError, ProjectNotFoundError)):
+    if isinstance(exc, (CaseNotFoundError, ProjectNotFoundError, AssumptionOverrideNotFoundError)):
         return HTTPException(404, str(exc))
     if isinstance(exc, DomainValidationError):
         return HTTPException(403 if "solo lectura" in str(exc) else 422, str(exc))
@@ -208,6 +216,20 @@ def calibrate_apply(req: ApplyRequest) -> dict:
         "aplicadas": result.aplicadas,
         "rechazadas": result.rechazadas,
     }
+
+
+@router.delete("/api/projects/{project_id}/assumption-overrides/{parametro:path}")
+def remove_assumption_override(project_id: str, parametro: str) -> dict:
+    """Quita un ajuste aplicado. Devuelve el proyecto; el cliente re-simula con la misma demanda."""
+    from digital_twin.interfaces.http.routes_projects import _dump
+
+    try:
+        project = RemoveAssumptionOverrideUseCase(dependencies.get_project_repository()).execute(
+            project_id, parametro
+        )
+    except (CaseNotFoundError, DomainValidationError) as exc:
+        raise _http(exc) from exc
+    return {"project": _dump(project), "removed": parametro}
 
 
 @router.get("/api/projects/{project_id}/effective-case")

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
-from digital_twin.domain.errors import DomainValidationError
+from digital_twin.domain.errors import AssumptionOverrideNotFoundError, DomainValidationError
 from digital_twin.domain.models import ProposalPatch
 
 ProjectKind = Literal["template", "demo", "user"]
@@ -135,6 +135,14 @@ class Project:
     def with_run(self, run: RunSummary, now: str) -> Project:
         self._require_editable()
         return replace(self, runs=(*self.runs, run), updated_at=now)
+
+    def without_assumption_override(self, parametro: str, now: str) -> Project:
+        """Quita el ajuste de `parametro`; el parámetro vuelve al valor del caso base. Falla si no estaba aplicado."""
+        self._require_editable()
+        kept = tuple(o for o in self.assumption_overrides if o.parametro != parametro)
+        if len(kept) == len(self.assumption_overrides):
+            raise AssumptionOverrideNotFoundError(f"El ajuste '{parametro}' no está aplicado en este proyecto")
+        return replace(self, assumption_overrides=kept, updated_at=now)
 
     def with_assumption_overrides(
         self, overrides: tuple[AssumptionOverride, ...], now: str

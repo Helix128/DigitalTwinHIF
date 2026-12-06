@@ -39,6 +39,7 @@ export interface AppApi {
   gatherEvidence(ref: { case_id?: string; project_id?: string }, signal?: AbortSignal): Promise<EvidencePack>;
   latestEvidencePack(projectId: string): Promise<EvidencePack | null>;
   applyCalibration(body: { case_id?: string; project_id?: string; aceptadas: Accepted[]; confirmed_by_human: true }): Promise<ApplyResult>;
+  removeAssumptionOverride(projectId: string, parametro: string): Promise<{ project: ProjectDetail; removed: string }>;
   vpn(req: DelayVpnRequest): Promise<DelayVpnResponse>;
   croma(caseId: string, normativeQuery?: string | null): Promise<EvidenceRecord[]>;
   draftProposal(caseId: string, userPrompt: string, pdf?: File | null): Promise<{ draft: ProposalPatch; pipeline?: DraftPipeline | null }>;

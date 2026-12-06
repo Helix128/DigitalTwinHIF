@@ -315,6 +315,30 @@ export function useAppState(initialEntry: string | null = null) {
     return true;
   }, [run]);
 
+  /** Quita un ajuste ya aplicado (el parámetro vuelve al valor del caso base) y vuelve a simular con la misma demanda. */
+  const removeAdjustment = useCallback(async (parametro: string) => {
+    const target = dispatchTarget(caseRef.current);
+    if (!target || !target.caseId || !target.projectId) return false;
+    const id = target.caseId, pid = target.projectId;
+    const o = await guarded("calib", target, () => run("calib", () => api.removeAssumptionOverride(pid, parametro)));
+    const r = o.value;
+    const wasStale = () => setNotice("El ajuste se quitó del proyecto anterior (ya cambiaste de proyecto); el proyecto actual no se modificó.");
+    if (!r) { if (o.stale) { refreshProjects(); wasStale(); } return false; }
+    const list = await api.listProjects().catch(() => null);
+    if (list) { setProjects(list); projectsRef.current = list; }
+    if (o.stale || !stillCurrentTarget(target)) { wasStale(); return false; }
+    setProjectDetail(r.project);
+    const eff = await api.getEffectiveCase(r.project.id).catch(() => null);
+    if (eff && stillCurrentTarget(target)) {
+      detailRef.current = { id, p: Promise.resolve(eff) };
+      setDetail(eff);
+      setEvidence(eff.evidence);
+    }
+    setNotice("Ajuste quitado: el valor volvió al del caso base. Volví a simular con los mismos viajes.");
+    await simulate(usedPatchRef.current, id, { fromHistory: true });
+    return true;
+  }, [run]);
+
   const loadCroma = useCallback(async (id = caseId) => {
     const target = dispatchTarget(id);
     if (!id || !target) return;
@@ -444,7 +468,7 @@ export function useAppState(initialEntry: string | null = null) {
 
   return {
     integrity, entryNotFound, clearEntryNotFound: () => { setEntryNotFound(null); replaceEntryParam(null); },
-    notice, clearNotice: () => setNotice(null), applyCalibration,
+    notice, clearNotice: () => setNotice(null), applyCalibration, removeAdjustment,
     caseIds, caseId, setCaseId, projects, projectId, projectDetail, createProject, reloadSaved, requestRefine, refreshProjects, detail, comparisons, selected, setSelected, usedProposal, evidence,
     vpnReq, setVpnReq, vpn, vpnUsedReq, usedPatch, layers, ctxVisible, setCtxVisible, draft, pipeline, confirmed, setConfirmed, busy,
     error: err?.message ?? null, clearError: () => setErr(null),

@@ -240,7 +240,7 @@ export function Workspace() {
               draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
               activeTab={taskTab} onTabChange={setTaskTab}
               onDraft={s.requestDraft} onConfirm={s.setConfirmed} onSimulateDraft={s.simulateConfirmedDraft}
-              onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} adjust={{ caseId: s.caseId, projectId: s.projectId, applying: !!s.busy.calib, onApply: s.applyCalibration, optRunning: !!s.busy.optimize, optResult: s.optResult, onOptimize: s.optimize }} detail={s.detail} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
+              onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} adjust={{ caseId: s.caseId, projectId: s.projectId, applying: !!s.busy.calib, onApply: s.applyCalibration, onRemove: s.removeAdjustment, optRunning: !!s.busy.optimize, optResult: s.optResult, onOptimize: s.optimize }} detail={s.detail} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
           </div>
         </aside>
 

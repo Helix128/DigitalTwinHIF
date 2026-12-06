@@ -136,6 +136,18 @@ class SaveProposalUseCase(_Base):
         return project
 
 
+class RemoveAssumptionOverrideUseCase(_Base):
+    """Quita un ajuste (supuesto) ya aplicado: el parámetro vuelve al valor del caso base.
+
+    No toca la demanda: la re-simulación posterior usa los mismos viajes solicitados.
+    """
+
+    def execute(self, project_id: str, parametro: str) -> Project:
+        project = self._repo.get(project_id).without_assumption_override(parametro, self._clock())
+        self._repo.save(project)
+        return project
+
+
 class SaveRunUseCase(_Base):
     def execute(self, project_id: str, run: RunSummary) -> Project:
         project = self._repo.get(project_id).with_run(run, self._clock())

@@ -1,28 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { droppedAxes, orderOptions, parseWeights, WEIGHT_KEYS } from "../../application/optionsModel";
-import type { OptionsEvaluation, WeightKey } from "../../domain/options";
+import { adjustmentsFromOption } from "../../application/optionUse";
+import type { OptionCandidate, OptionsEvaluation, WeightKey } from "../../domain/options";
+import type { CaseDetail } from "../../domain/types";
+import type { Accepted } from "../../application/ports";
 import { optionsApi } from "../../infrastructure/api/options";
 import { optionsCopy as t } from "../copy/options";
+import { optionsUseCopy as u } from "../copy/optionsUse";
 import { ActionBar } from "../ui/ActionBar";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { LoadingBanner } from "../ui/Loading";
 import { Section } from "../ui/Section";
-import { CriterionRow, OptionCard } from "./OptionCard";
+import { CriterionRow, OptionCard, type OptionUse } from "./OptionCard";
 import { OptionsReferences } from "./OptionsReferences";
 
 /**
  * «Opciones» (Ajustar): evalúa borradores de intervención con el optimizador multicriterio, frente Pareto primero.
- * Solo lectura: AdjustOptimizer tampoco aplica propuestas, así que no se inventa un «aplicar».
+ * «Usar esta opción» carga sus ajustes como propuesta con la API de calibración existente y re-simula; no es una medida aprobada.
  */
-export function AdjustOptions({ caseId }: { caseId: string | null }) {
+export function AdjustOptions({ caseId, detail, applying, simulating, onApply }: {
+  caseId: string | null; detail: CaseDetail | null; applying: boolean; simulating: boolean; onApply: (a: Accepted[]) => Promise<boolean>;
+}) {
   const [result, setResult] = useState<OptionsEvaluation | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Partial<Record<WeightKey, string>>>({});
+  const [usingId, setUsingId] = useState<string | null>(null);
+  const [usedId, setUsedId] = useState<string | null>(null);
   const seq = useRef(0);
 
-  useEffect(() => { seq.current++; setResult(null); setError(null); setLoading(false); setDrafts({}); }, [caseId]);
+  useEffect(() => { seq.current++; setResult(null); setError(null); setLoading(false); setDrafts({}); setUsingId(null); setUsedId(null); }, [caseId]);
 
   const { weights, errors } = useMemo(() => parseWeights(drafts), [drafts]);
   const hasDrafts = WEIGHT_KEYS.some((k) => drafts[k]?.trim());
@@ -36,6 +44,18 @@ export function AdjustOptions({ caseId }: { caseId: string | null }) {
       .then((r) => { if (id === seq.current) setResult(r); })
       .catch((e: unknown) => { if (id === seq.current) setError(e instanceof Error ? e.message : t.errorTitle); })
       .finally(() => { if (id === seq.current) setLoading(false); });
+  };
+
+  const useOption = async (o: OptionCandidate) => {
+    const adj = adjustmentsFromOption(o, detail);
+    if (!adj.ok || usingId) return;
+    setUsingId(o.id); setUsedId(null);
+    try { if (await onApply(adj.accepted)) setUsedId(o.id); } finally { setUsingId(null); }
+  };
+  /** Disponibilidad de «Usar esta opción» por opción: acción, o la razón por la que no aplica. */
+  const useOf = (o: OptionCandidate): OptionUse => {
+    const adj = adjustmentsFromOption(o, detail);
+    return { onUse: () => void useOption(o), busy: usingId === o.id, disabled: !!usingId || applying || simulating, unavailable: adj.ok ? (usedId === o.id ? u.done : null) : adj.reason };
   };
 
   const rankOf = (id: string) => { const i = result?.ranking?.indexOf(id) ?? -1; return i >= 0 ? i + 1 : null; };
@@ -82,13 +102,13 @@ export function AdjustOptions({ caseId }: { caseId: string | null }) {
               <h4 className="text-body font-semibold text-ink">{t.frontTitle(ordered.front.length)}</h4>
               <p className="text-meta text-ink-muted">{t.frontHelp}</p>
               {ordered.front.length === 0 ? <p className="mt-1 text-body text-ink-muted">{t.emptyFront}</p> : (
-                <ul className="mt-2 space-y-2">{ordered.front.map((o) => <OptionCard key={o.id} option={o} rank={rankOf(o.id)} />)}</ul>
+                <ul className="mt-2 space-y-2">{ordered.front.map((o) => <OptionCard key={o.id} option={o} rank={rankOf(o.id)} use={useOf(o)} />)}</ul>
               )}
             </div>
 
             <details className="rounded-control border border-line px-3 py-2">
               <summary className="cursor-pointer text-body font-semibold text-ink">{t.baselineTitle}</summary>
-              <ul className="mt-2"><OptionCard option={result.baseline} /></ul>
+              <ul className="mt-2"><OptionCard option={result.baseline} use={useOf(result.baseline)} /></ul>
             </details>
 
             {ordered.dominated.length > 0 && (
@@ -97,7 +117,7 @@ export function AdjustOptions({ caseId }: { caseId: string | null }) {
                 <p className="mt-1 text-meta text-ink-muted">{t.dominatedHelp}</p>
                 <ul className="mt-2 space-y-2">
                   {ordered.dominated.map(({ option, by }) => (
-                    <OptionCard key={option.id} option={option} note={by.length > 0 ? t.dominatedBy(by.map((b) => b.label).join(", ")) : undefined} />
+                    <OptionCard key={option.id} option={option} use={useOf(option)} note={by.length > 0 ? t.dominatedBy(by.map((b) => b.label).join(", ")) : undefined} />
                   ))}
                 </ul>
               </details>
@@ -136,7 +156,7 @@ export function AdjustOptions({ caseId }: { caseId: string | null }) {
               </details>
             )}
             {result.notes.length > 0 && <ul className="list-disc pl-5 text-meta text-ink-subtle">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-            <p className="text-meta text-ink-subtle">{t.viewOnly}</p>
+            <p className="text-meta text-ink-subtle">{u.note}</p>
           </div>
         )}
 
