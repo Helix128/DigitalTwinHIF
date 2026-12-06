@@ -3,7 +3,8 @@ import { flushSync } from "react-dom";
 import { withViewTransition } from "../ui/viewTransition";
 import type { ComparisonResult, DelayVpnRequest, DelayVpnResponse, EvidencePack, EvidenceRecord, SimulationRunResult } from "../../domain/types";
 import type { ComparisonIntegrity } from "../../domain/comparisonIntegrity";
-import { fmt, shortLoad, signed } from "../../application/labels";
+import { fmt, occupancyNoteLabel, shortLoad, signed } from "../../application/labels";
+import { linkLabel } from "../../application/linkName";
 import { GLOSSARY } from "../../application/glossary";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { HelpTip } from "../ui/HelpTip";
@@ -17,7 +18,7 @@ import { Panel } from "./Surface";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
 import { TabList, TabPanel } from "./Tabs";
-import { answerView, type BalanceRow } from "./answerModel";
+import { answerView, balanceSummary, optimizedNotice, type BalanceRow, type VerdictTone } from "./answerModel";
 
 interface Props {
   comparisons: ComparisonResult[]; selected: number; onSelect: (i: number) => void; simulating: boolean;
@@ -27,12 +28,20 @@ interface Props {
   selectedLinkId?: string | null; onSelectLink?: (id: string | null) => void;
   /** Reloj del mapa (s): solo se informa; las cifras de este panel no dependen de él. */
   clockS?: number | null;
-  onGoTo: (target: "propuesta") => void;
+  /** Comparación del optimizador (si la lista actual es solo esa, se avisa que las otras cargas no se muestran). */
+  optimized?: ComparisonResult | null;
   vpnReq: DelayVpnRequest | null; vpnUsedReq: DelayVpnRequest | null; vpn: DelayVpnResponse | null; vpnLoading: boolean;
   onVpnChange: (r: DelayVpnRequest) => void; onVpnCompute: () => void;
   evidence: EvidenceRecord[]; evidenceLoading: boolean; onLoadEvidence: () => void;
   pack: EvidencePack | null; gathering: boolean; onGather: () => void;
 }
+
+/** Tarjeta del veredicto: borde completo y fondo tonal (verde / ámbar / rojo), nunca solo un filo lateral. */
+const TONE: Record<VerdictTone, { card: string; icon: string }> = {
+  good: { card: "border-positive/40 bg-positive-soft", icon: "text-positive" },
+  warn: { card: "border-warning/50 bg-warning-soft", icon: "text-warning" },
+  bad: { card: "border-negative/40 bg-negative-soft", icon: "text-negative" },
+};
 
 const sumPending = (r: SimulationRunResult) => r.pending_in_network + r.pending_external;
 
@@ -52,13 +61,19 @@ function BalanceView({ row }: { row: BalanceRow }) {
   );
 }
 
+/** Una línea («✓ Mismos 1.680 viajes en ambos»); el detalle por corrida se despliega. Con un balance que no cuadra se abre solo. */
 function Balances({ rows }: { rows: BalanceRow[] }) {
+  const sum = balanceSummary(rows);
   return (
-    <Panel label={<span className="inline-flex items-center gap-0.5">Mismos viajes en ambos <HelpTip label="balance de viajes y pendientes" text={GLOSSARY.pending} /></span>}>
-      <div className="grid gap-px overflow-hidden rounded-control border border-line bg-line">
-        {rows.map((r) => <BalanceView key={r.title} row={r} />)}
+    <details open={!sum.ok || undefined} className="rounded-panel border border-line bg-surface px-3 py-2">
+      <summary className={`label cursor-pointer text-body font-semibold ${sum.ok ? "text-positive" : "text-negative"}`}>{sum.ok ? "✓ " : "✗ "}{sum.text}</summary>
+      <div className="mt-2 space-y-1.5">
+        <p className="text-meta text-ink-muted">Cada corrida debe cumplir completados + pendientes = solicitados. <HelpTip label="balance de viajes y pendientes" text={GLOSSARY.pending} /></p>
+        <div className="grid gap-px overflow-hidden rounded-control border border-line bg-line">
+          {rows.map((r) => <BalanceView key={r.title} row={r} />)}
+        </div>
       </div>
-    </Panel>
+    </details>
   );
 }
 
@@ -86,7 +101,8 @@ export function AnswerPanel(p: Props) {
 
   const more = (
     <section id="evidencia" aria-label="Más información" className="scroll-mt-12 rounded-panel border border-line bg-surface">
-      <TabList id="more" label="Más información" tabs={tabs} value={active} onChange={(k) => withViewTransition(() => setTab(k), flushSync, "results")} className="grid border-b border-line px-1" />
+      <TabList id="more" label="Más información" tabs={tabs} value={active} onChange={(k) => withViewTransition(() => setTab(k), flushSync, "results")} className="flex border-b border-line px-1"
+        tabClass={(sel) => `label -mb-px flex-1 border-b-2 py-2 text-body ${sel ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`} />
       <TabPanel id="more" tabKey={active} className="p-3">
         <div data-vt-region="results">
         {active === "detalle" && c && view.kind === "valid" && (
@@ -94,13 +110,13 @@ export function AnswerPanel(p: Props) {
             <div>
               <h3 className="label mb-0.5 text-title font-semibold text-ink">Cifras clave</h3>
               <p className="mb-1.5 text-meta text-ink-subtle">{view.horizonLabel}</p>
-              <table className="data-table">
+              <table className="data-table [&_td]:!px-1.5 [&_th]:!px-1.5">
                 <thead><tr><th scope="col" className="!pl-0">Medida</th><th scope="col" className="num">Base</th><th scope="col" className="num">Propuesta</th><th scope="col" className="num !pr-0">Dif.</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row" className="!pl-0 font-normal">Demora media (min) <HelpTip label="demora media por viaje" text={GLOSSARY.avgDelay} /></th><td className="num">{fmt(c.base.avg_delay_per_trip_min, 2)}</td><td className="num">{fmt(c.proposal.avg_delay_per_trip_min, 2)}</td><Delta n={c.proposal.avg_delay_per_trip_min - c.base.avg_delay_per_trip_min} d={2} /></tr>
-                  <tr><th scope="row" className="!pl-0 font-normal">Demora total (veh·min) <HelpTip label="vehículo-minuto" text={GLOSSARY.vehicleMinutes} /></th><td className="num">{fmt(c.base.total_delay_veh_min, 0)}</td><td className="num">{fmt(c.proposal.total_delay_veh_min, 0)}</td><Delta n={c.delta_delay_veh_min} d={0} /></tr>
-                  <tr><th scope="row" className="!pl-0 font-normal">Viajes completados</th><td className="num">{fmt(c.base.completed_trips, 0)}</td><td className="num">{fmt(c.proposal.completed_trips, 0)}</td><Delta n={c.delta_completed_trips} d={0} lowerIsBetter={false} /></tr>
-                  <tr><th scope="row" className="!pl-0 font-normal">Viajes pendientes</th><td className="num">{fmt(sumPending(c.base), 0)}</td><td className="num">{fmt(sumPending(c.proposal), 0)}</td><Delta n={sumPending(c.proposal) - sumPending(c.base)} d={0} /></tr>
+                  <tr><th scope="row" className="!pl-0 font-normal whitespace-nowrap"><span className="inline-flex items-center gap-0.5 whitespace-nowrap">Demora media <HelpTip label="demora media por viaje" text={GLOSSARY.avgDelay} /></span><span className="block text-meta text-ink-subtle">min</span></th><td className="num">{fmt(c.base.avg_delay_per_trip_min, 2)}</td><td className="num">{fmt(c.proposal.avg_delay_per_trip_min, 2)}</td><Delta n={c.proposal.avg_delay_per_trip_min - c.base.avg_delay_per_trip_min} d={2} /></tr>
+                  <tr><th scope="row" className="!pl-0 font-normal whitespace-nowrap"><span className="inline-flex items-center gap-0.5 whitespace-nowrap">Demora total <HelpTip label="vehículo-minuto" text={GLOSSARY.vehicleMinutes} /></span><span className="block text-meta text-ink-subtle">veh·min</span></th><td className="num">{fmt(c.base.total_delay_veh_min, 0)}</td><td className="num">{fmt(c.proposal.total_delay_veh_min, 0)}</td><Delta n={c.delta_delay_veh_min} d={0} /></tr>
+                  <tr><th scope="row" className="!pl-0 font-normal whitespace-nowrap">Viajes completados</th><td className="num">{fmt(c.base.completed_trips, 0)}</td><td className="num">{fmt(c.proposal.completed_trips, 0)}</td><Delta n={c.delta_completed_trips} d={0} lowerIsBetter={false} /></tr>
+                  <tr><th scope="row" className="!pl-0 font-normal whitespace-nowrap">Viajes pendientes</th><td className="num">{fmt(sumPending(c.base), 0)}</td><td className="num">{fmt(sumPending(c.proposal), 0)}</td><Delta n={sumPending(c.proposal) - sumPending(c.base)} d={0} /></tr>
                 </tbody>
               </table>
             </div>
@@ -115,24 +131,11 @@ export function AnswerPanel(p: Props) {
   );
 
   /** Única región viva del panel: se anuncia solo al terminar la simulación (el resto usa role="note"; alert queda para integridad inválida). */
-  const live = <p role="status" className="sr-only">{view.kind === "valid" ? `Resultado listo: ${view.verdict.text}` : ""}</p>;
-  const goEvidence = () => {
-    setTab("fuentes");
-    requestAnimationFrame(() => document.getElementById("evidencia")?.scrollIntoView({ block: "start" }));
-  };
-  const anchors = (
-    <nav aria-label="Ir a" className="flex items-center gap-1 text-meta text-ink-muted">
-      <span>Ir a:</span>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={goEvidence}>Evidencia y fuentes</button>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={() => p.onGoTo("propuesta")}>Propuesta</button>
-    </nav>
-  );
-
+  const live = <p role="status" className="sr-only">{view.kind === "valid" ? "Resultado listo. El veredicto está en el panel de resultados." : ""}</p>;
   if (view.kind === "empty" || !c) {
     return (
-      <div className="space-y-3.5 p-3.5 text-sm text-ink-muted">
+      <div className="space-y-3.5 p-3.5 text-body text-ink-muted">
         {live}
-        {anchors}
         {p.simulating ? (
           <LoadingBanner title="Simulando escenario…" detail="Se evalúa la situación base y la propuesta con exactamente los mismos viajes.">
             <SkeletonLines lines={3} className="mt-3" />
@@ -153,6 +156,7 @@ export function AnswerPanel(p: Props) {
         className="seg" tabClass={() => ""} />
     </div>
   );
+  const optNote = optimizedNotice(p.comparisons, p.optimized);
   const scope = <p className="label text-meta font-semibold text-ink-muted">{view.horizonLabel}</p>;
   const clockNote = typeof p.clockS === "number" ? <p className="text-meta text-ink-subtle">El reloj del mapa está en {fmt(p.clockS, 0)} s: estas cifras no cambian con él.</p> : null;
 
@@ -160,7 +164,6 @@ export function AnswerPanel(p: Props) {
     return (
       <div className="space-y-3.5 p-3.5">
         {live}
-        {anchors}
         {loads}
         <TabPanel id="carga" tabKey={`c${idx}`} className="space-y-3.5 outline-offset-2">
           <section role="alert" aria-labelledby="inv-title" className="rounded-panel border border-negative/40 bg-negative-soft p-3">
@@ -182,33 +185,40 @@ export function AnswerPanel(p: Props) {
   const v = view.verdict;
   const phBase = c.base.total_person_delay_hours, phProp = c.proposal.total_person_delay_hours;
   const phDelta = phBase != null && phProp != null ? (c.delta_person_delay_hours ?? phProp - phBase) : null;
-  const notes = [...new Set([c.base.occupancy_assumption_note, c.proposal.occupancy_assumption_note].filter(Boolean))];
+  const notes = [...new Set([c.base.occupancy_assumption_note, c.proposal.occupancy_assumption_note].filter((x): x is string => !!x))].map(occupancyNoteLabel);
 
   return (
     <div className="space-y-3.5 p-3.5">
       {live}
-      {anchors}
       {loads}
+      {optNote && <p role="status" className="rounded-control border border-line bg-surface-sunken px-2.5 py-1.5 text-meta text-ink-muted">{optNote}</p>}
       <TabPanel id="carga" tabKey={`c${idx}`} className="space-y-3.5 outline-offset-2">
         <div className="space-y-0.5">{scope}{clockNote}</div>
-        <div className={`rounded-panel border border-line p-3 ${v.good ? "bg-positive-soft/35" : "bg-negative-soft/35"}`}>
-          <p className={`flex items-start gap-2 text-title font-semibold leading-snug ${v.good ? "text-ink" : "text-negative"}`}>
-            {v.good ? <IconCheck className="mt-0.5 shrink-0 text-positive" width={18} height={18} /> : <IconAlert className="mt-0.5 shrink-0" width={18} height={18} />}
+        <div className={`rounded-panel border p-3 ${TONE[v.tone].card}`}>
+          <p className={`flex items-start gap-2 text-title leading-snug ${v.tone === "bad" ? "text-negative" : "text-ink"}`}>
+            {v.tone === "good" ? <IconCheck className={`mt-0.5 shrink-0 ${TONE.good.icon}`} width={18} height={18} /> : <IconAlert className={`mt-0.5 shrink-0 ${TONE[v.tone].icon}`} width={18} height={18} />}
             {v.text}
           </p>
-          <ul aria-label="Procedencia" className="mt-1.5 space-y-0.5 text-meta text-ink-muted">
-            {view.provenance.map((x) => <li key={x.label} className="flex flex-wrap items-center gap-1.5">{x.label}, no medición en calle <StatusBadge status={x.status} /></li>)}
-            <li>Mismos viajes en Base y Propuesta.</li>
-          </ul>
+          <details className="mt-1.5 text-meta text-ink-muted">
+            <summary className="flex cursor-pointer flex-wrap items-center gap-1.5">
+              {view.provenance.map((x) => <StatusBadge key={x.label} status={x.status} />)}
+              <span>¿Qué significan?</span>
+            </summary>
+            <ul aria-label="Procedencia" className="mt-1 space-y-0.5">
+              {view.provenance.map((x) => <li key={x.label} className="flex flex-wrap items-center gap-1.5"><StatusBadge status={x.status} /> {x.label}, no medición en calle</li>)}
+            </ul>
+          </details>
+          <p className="mt-1 text-meta text-ink-muted">Estimación del simulador sobre demanda supuesta. La propuesta no es una medida aprobada.</p>
           <ExplainBox key={`${c.demand_label}|${c.delta_delay_pct}|${c.proposal.total_delay_veh_min}`} c={c} />
         </div>
 
         <Balances rows={view.balances} />
 
         {c.spillover_alerts.length > 0 && (
-          <Panel label={<span className="inline-flex items-center gap-0.5">Alerta en el horizonte (máx. de la corrida) <HelpTip label="derrame de cola" text={GLOSSARY.spillback} /></span>}>
-            <div role="note" className="rounded-control border border-negative/30 bg-negative-soft px-2.5 py-2 text-meta">
-              <p className="font-semibold text-negative">Aumentos de cola o más derrame detectados en algún momento de la corrida. Elige un tramo para resaltarlo en el mapa:</p>
+          <details className="rounded-panel border border-negative/30 bg-negative-soft px-3 py-2">
+            <summary className="label cursor-pointer text-body font-semibold text-negative">Alerta en el horizonte: {c.spillover_alerts.length === 1 ? "1 tramo" : `${c.spillover_alerts.length} tramos`}</summary>
+            <div role="note" className="mt-1.5 text-meta">
+              <p className="text-ink">Aumentos de cola o más derrame en algún momento de la corrida (máximo del horizonte). Elige un tramo para resaltarlo en el mapa: <HelpTip label="derrame de cola" text={GLOSSARY.spillback} /></p>
               <ul className="mt-1 space-y-1 text-ink-muted">
                 {c.spillover_alerts.map((a) => {
                   const on = (p.selectedLinkId ?? p.highlightId) === a.link_id;
@@ -219,18 +229,15 @@ export function AnswerPanel(p: Props) {
                         onMouseEnter={() => p.onHoverLink(a.link_id)} onMouseLeave={() => p.onHoverLink(null)}
                         onFocus={() => p.onHoverLink(a.link_id)} onBlur={() => p.onHoverLink(null)}
                         className={`w-full rounded-control px-1 py-0.5 text-left hover:bg-surface-elevated ${on ? "bg-surface-elevated text-ink" : ""} ${p.selectedLinkId === a.link_id ? "font-semibold underline decoration-2 underline-offset-2" : ""}`}>
-                        {p.selectedLinkId === a.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {a.link_name}: máx. en el horizonte {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", transversal" : ""}{a.spillback_worsened ? ", más derrame" : ""}.
+                        {p.selectedLinkId === a.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {linkLabel(a.link_name)}: máx. en el horizonte {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", transversal" : ""}{a.spillback_worsened ? ", más derrame" : ""}.
                       </button>
                     </li>
                   );
                 })}
               </ul>
-              <details className="mt-2 text-ink-muted">
-                <summary className="label cursor-pointer font-semibold text-ink">¿Por qué se devuelve la fila?</summary>
-                <p className="mt-1">{GLOSSARY.spillback}</p>
-              </details>
+              <p className="mt-2 text-ink-muted"><span className="label font-semibold text-ink">¿Por qué se devuelve la fila?</span> {GLOSSARY.spillback}</p>
             </div>
-          </Panel>
+          </details>
         )}
 
         {phBase != null && phProp != null && phDelta != null ? (
@@ -238,7 +245,7 @@ export function AnswerPanel(p: Props) {
             <table className="data-table">
               <tbody aria-label="Demora en horas-persona">
                 <tr>
-                  <th scope="row" className="!pl-0 font-normal"><span className="inline-flex items-center gap-0.5">Horas-persona <HelpTip label="horas-persona" text={GLOSSARY.personHours} /></span></th>
+                  <th scope="row" className="!pl-0 font-normal whitespace-nowrap"><span className="inline-flex items-center gap-0.5 whitespace-nowrap">Horas-persona <HelpTip label="horas-persona" text={GLOSSARY.personHours} /></span></th>
                   <td className="num">{fmt(phBase)}</td><td className="num">{fmt(phProp)}</td><Delta n={phDelta} />
                 </tr>
                 <tr>

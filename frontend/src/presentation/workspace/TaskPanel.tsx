@@ -17,7 +17,7 @@ import { Tag } from "./Surface";
 import { TabList, TabPanel } from "./Tabs";
 
 const c = copy.probar;
-const modelLabel = (m?: string | null) => (!m ? null : /inkling/i.test(m) ? "Inkling 2 Mini" : /mistral/i.test(m) ? "Mistral" : m);
+const modelLabel = (m?: string | null) => (!m ? null : /inkling/i.test(m) ? "IA" : /mistral/i.test(m) ? "IA" : m);
 function provenance(p: DraftPipeline | null): string {
   const text = modelLabel(p?.text_model), ocr = modelLabel(p?.ocr_model);
   if (!text && !ocr) return c.viaDefault;
@@ -37,7 +37,7 @@ export type TaskTab = "probar" | "ajustar" | "proyecto";
 
 type AdjustPassthrough = Omit<AdjustProps, "detail" | "project" | "selectedLinkId" | "onSelectLink" | "simulating">;
 interface Props {
-  caseReady: boolean; caseSummary: string | null; detail?: CaseDetail | null; suggestions: { items: string[]; label: string; loading: boolean };
+  caseReady: boolean; detail?: CaseDetail | null; suggestions: { items: string[]; label: string; loading: boolean };
   defaultProposal: ProposalPatch | null; usedProposal: string; hasResult: boolean;
   draft: ProposalPatch | null; pipeline: DraftPipeline | null; confirmed: boolean; drafting: boolean; simulating: boolean;
   activeTab?: TaskTab; onTabChange?: (tab: TaskTab) => void;
@@ -66,7 +66,6 @@ export function TaskPanel(p: Props) {
 
   const hasText = prompt.trim().length > 0;
   const dp = p.defaultProposal;
-  const usedName = p.usedProposal === "default_proposal" ? dp?.name ?? "propuesta del estudio" : p.usedProposal;
   const stageText = p.drafting ? (pdf ? c.readingPdf : c.writing) : null;
   const showAi = aiOpen || hasText || !!p.draft || p.drafting;
 
@@ -86,7 +85,6 @@ export function TaskPanel(p: Props) {
 
   return (
     <div id="panel-intervencion" tabIndex={-1} className="flex flex-col outline-none">
-      {p.caseSummary && <div className="border-b border-line px-3.5 py-2"><p className="line-clamp-2 text-meta text-ink-muted" title={p.caseSummary}>{p.caseSummary}</p></div>}
       <TabList id="task" label={copy.tabs.label} tabs={[{ key: "probar", label: copy.tabs.probar }, { key: "ajustar", label: copy.tabs.ajustar }, { key: "proyecto", label: copy.tabs.proyecto }] as { key: TaskTab; label: string }[]}
         value={tab} onChange={setTab} className="grid grid-cols-3 border-b border-line bg-surface px-2" />
 
@@ -94,12 +92,10 @@ export function TaskPanel(p: Props) {
         {tab === "probar" && (
           <>
             <Section id="propuesta" title={c.studyTitle} className="scroll-mt-12"
-              help={dp ? <><b className="font-semibold text-ink">{dp.name}</b>. {dp.summary}</> : undefined}>
-              {p.hasResult && <p className="text-meta text-ink-subtle">{c.inSimulation(usedName)}</p>}
-            </Section>
+              help={dp ? <><b className="font-semibold text-ink">{dp.name}</b>. {dp.summary}</> : undefined} />
 
-            <Section title={c.otherTitle} help={!showAi ? c.otherHelp : undefined}
-              actions={!showAi && <Button size="sm" aria-expanded={false} aria-controls="ai-box" disabled={!p.caseReady} onClick={() => setAiOpen(true)}>{c.aiOpen}</Button>}>
+            <Section title={c.otherTitle} help={!showAi ? c.otherHelp : undefined}>
+              {!showAi && <Button size="sm" className="mb-1" aria-expanded={false} aria-controls="ai-box" disabled={!p.caseReady} onClick={() => setAiOpen(true)}>{c.aiOpen}</Button>}
               <div id="ai-box" hidden={!showAi} className="space-y-2.5">
                 <p className="text-meta text-ink-subtle">{c.aiLabel}</p>
                 <div>
@@ -230,7 +226,6 @@ export function TaskPanel(p: Props) {
           </>
         )}
       </TabPanel>
-      <p className="border-t border-line px-3.5 py-2 text-meta text-ink-subtle">{copy.provenance}</p>
     </div>
   );
 }

@@ -49,3 +49,17 @@ export function answerView(comparisons: ComparisonResult[], selected: number, in
   if (!integrity.valid) return { kind: "invalid", issues: integrity.issues, balances, recoveryLabel: "Volver a simular", horizonLabel: horizonLabel(c) };
   return { kind: "valid", verdict: verdict(c), balances, horizonLabel: horizonLabel(c), provenance: PROVENANCE, showDeltas: true };
 }
+
+/** Una línea para el balance: «Mismos N viajes en ambos» solo si ambas corridas cuadran y piden lo mismo; si no, alerta y se despliega solo. */
+export interface BalanceSummary { ok: boolean; text: string }
+export function balanceSummary(rows: BalanceRow[]): BalanceSummary {
+  const same = rows.length > 0 && rows.every((r) => r.balance.ok && r.balance.requested === rows[0].balance.requested);
+  if (same) return { ok: true, text: `Mismos ${fmt(rows[0].balance.requested, 0)} viajes en ambos` };
+  return { ok: false, text: "Los viajes de Base y Propuesta no cuadran" };
+}
+
+export const OPTIMIZED_NOTICE = "Con la propuesta optimizada solo se muestra la carga elegida; vuelve a simular para ver las demás cargas.";
+/** Tras optimizar, la lista queda con la comparación del optimizador (una sola carga): se avisa para que no parezcan haber desaparecido las otras. */
+export function optimizedNotice(comparisons: ComparisonResult[], optimized: ComparisonResult | null | undefined): string | null {
+  return optimized && comparisons.length === 1 && comparisons[0] === optimized ? OPTIMIZED_NOTICE : null;
+}

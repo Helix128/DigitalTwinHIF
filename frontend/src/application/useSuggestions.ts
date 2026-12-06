@@ -47,7 +47,7 @@ export function useSuggestions(detail: CaseDetail | null, projectId: string | nu
       if (!live) return;
       const items = r.suggestions.filter((x) => x.kind !== "pregunta").map((x) => humanize(x.text, detail)).slice(0, 4);
       if (!items.length) throw new Error("vacío");
-      setState({ items, loading: false, label: r.source === "inkling" ? "Sugerencias de Inkling 2 Mini" : r.source === "mistral" ? "Sugerencias de Mistral" : "Sugerencias desde el mapa" });
+      setState({ items, loading: false, label: r.source === "inkling" ? "Sugerencias de IA" : r.source === "mistral" ? "Sugerencias de IA" : "Sugerencias desde el mapa" });
     }).catch(() => { if (live) setState({ items: local, loading: false, label: "Sugerencias desde el mapa" }); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

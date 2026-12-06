@@ -4,6 +4,7 @@ import { fmt, shortLoad, signed } from "../../application/labels";
 import { token } from "../ui/token";
 import { HelpTip } from "../ui/HelpTip";
 import { GLOSSARY } from "../../application/glossary";
+import { linkLabel } from "../../application/linkName";
 
 interface Props {
   comparisons: ComparisonResult[]; selected: number; codes: Map<string, string>; highlightId: string | null; onHoverLink: (id: string | null) => void;
@@ -17,8 +18,8 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
   const prop = new Map(c.proposal.link_metrics.map((m) => [m.link_id, m]));
   const chart = comparisons.map((x) => ({ carga: shortLoad(x.demand_label), Base: x.base.total_delay_veh_min, Propuesta: x.proposal.total_delay_veh_min }));
   const col = {
-    grid: token("--chart-grid", "#e2e8f0"), axis: token("--ink-subtle", "#64748b"), base: token("--chart-base", "#94a3b8"),
-    prop: token("--chart-proposal", "#2456a6"), bg: token("--surface-elevated", "#fff"), border: token("--border-strong", "#94a3b8"), ink: token("--ink", "#1f2937"),
+    grid: token("--chart-grid"), axis: token("--ink-subtle"), base: token("--chart-base"),
+    prop: token("--chart-proposal"), bg: token("--surface-elevated"), border: token("--border-strong"), ink: token("--ink"),
   };
   return (
     <div className="space-y-4">
@@ -35,7 +36,7 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
                   <th scope="row" className="!pl-0 font-normal text-body">
                     <button type="button" aria-pressed={selectedLinkId === b.link_id} onClick={() => onSelectLink(selectedLinkId === b.link_id ? null : b.link_id)}
                       onFocus={() => onHoverLink(b.link_id)} onBlur={() => onHoverLink(null)} className={`rounded-control text-left underline-offset-2 hover:underline ${selectedLinkId === b.link_id ? "font-semibold underline decoration-2" : ""}`}>
-                      {selectedLinkId === b.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label mr-1 font-semibold text-ink">{codes.get(b.link_id)}</span>{b.link_name}{b.is_transversal ? <span className="text-ink-subtle"> (transversal)</span> : ""}
+                      {selectedLinkId === b.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label mr-1 font-semibold text-ink">{codes.get(b.link_id)}</span>{linkLabel(b.link_name)}{b.is_transversal ? <span className="text-ink-subtle"> (transversal)</span> : ""}
                     </button>
                   </th>
                   <td className="num">{fmt(b.max_queue_veh, 0)}/{fmt(b.storage_capacity_veh, 0)}</td>

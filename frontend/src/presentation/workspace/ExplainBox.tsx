@@ -11,7 +11,7 @@ const slim = (c: ComparisonResult) => {
   return { ...c, base: strip(c.base), proposal: strip(c.proposal) };
 };
 const keyOf = (c: ComparisonResult) => [c.demand_label, c.base.demand_fingerprint, c.proposal.demand_fingerprint, c.base.total_delay_veh_min, c.proposal.total_delay_veh_min, c.delta_delay_pct, c.spillover_alerts.length].join("|");
-const sourceText = (s: ExplainResult["source"]) => s === "plantilla" ? "Resumen automático · cifras del simulador" : `${s === "inkling" ? "Inkling 2 Mini" : "Mistral"} · cifras del simulador`;
+const sourceText = (s: ExplainResult["source"]) => s === "plantilla" ? "Resumen automático · cifras del simulador" : "IA · cifras del simulador";
 
 /** "Explícamelo simple": titular, resumen, puntos, siguiente paso y advertencias plegadas; cacheado por resultado. */
 export function ExplainBox({ c }: { c: ComparisonResult }) {

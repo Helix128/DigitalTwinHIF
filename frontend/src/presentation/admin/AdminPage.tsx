@@ -23,11 +23,11 @@ function TokenGate({ onOk, initialError }: { onOk: () => void; initialError: str
   return (
     <main id="contenido" className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center p-6 text-ink">
       <form onSubmit={submit} className="space-y-3 rounded-panel border border-line bg-surface-elevated p-5">
-        <h1 className="text-lg font-semibold">Administración</h1>
-        <p className="text-sm text-ink-muted">Zona para el operador del sistema. Ingresa el token definido en el servidor.</p>
-        <label className="label block text-sm" htmlFor="admin-token">Token de administración</label>
+        <h1 className="text-title font-semibold">Administración</h1>
+        <p className="text-body text-ink-muted">Zona para el operador del sistema. Ingresa el token definido en el servidor.</p>
+        <label className="label block text-body" htmlFor="admin-token">Token de administración</label>
         <input id="admin-token" type="password" autoComplete="off" className="field w-full" value={value} onChange={(e) => setValue(e.target.value)} />
-        {error && <p role="alert" className="text-sm text-negative">{error}</p>}
+        {error && <p role="alert" className="text-body text-negative">{error}</p>}
         <button type="submit" className="btn btn-primary w-full" disabled={busy || !value.trim()} aria-busy={busy}>{busy ? "Verificando…" : "Entrar"}</button>
       </form>
     </main>
@@ -46,7 +46,7 @@ export function AdminPage({ section }: { section: string }) {
 
   const lose = () => { adminToken.clear(); setGateError("Token incorrecto"); setAuthed(false); };
 
-  if (authed === null) return <main id="contenido" className="p-6 text-sm text-ink-muted">Verificando acceso…</main>;
+  if (authed === null) return <main id="contenido" className="p-6 text-body text-ink-muted">Verificando acceso…</main>;
   if (!authed) return <TokenGate initialError={gateError} onOk={() => { setGateError(null); setAuthed(true); }} />;
 
   return (
@@ -56,7 +56,7 @@ export function AdminPage({ section }: { section: string }) {
           {TABS.map((t) => (
             <li key={t.id} className="shrink-0">
               <Link to={`/admin/${t.id}`} aria-current={t.id === id ? "page" : undefined}
-                className={`block whitespace-nowrap rounded-control px-3 py-1.5 text-sm ${t.id === id ? "bg-accent-soft font-semibold text-accent" : "text-ink-muted hover:bg-surface-hover hover:text-ink"}`}>
+                className={`block whitespace-nowrap rounded-control px-3 py-1.5 text-body ${t.id === id ? "bg-accent-soft font-semibold text-accent" : "text-ink-muted hover:bg-surface-hover hover:text-ink"}`}>
                 {t.label}
               </Link>
             </li>

@@ -3,6 +3,7 @@ import { HelpTip } from "../ui/HelpTip";
 import type { EvidencePack, EvidenceRecord, PackTrace } from "../../domain/types";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { cleanSource, host } from "../../application/labels";
+import { evidenceFigure, obtainedLabel } from "../../application/evidenceFormat";
 import { LoadingBanner } from "../ui/Loading";
 import { Button } from "../ui/Button";
 
@@ -36,9 +37,9 @@ function Progress() {
 
 function PackView({ pack }: { pack: EvidencePack }) {
   return (
-    <div className="mt-3 border-t border-line pt-3" aria-label="Evidencia reunida por Inkling">
+    <div className="mt-3 border-t border-line pt-3" aria-label="Evidencia reunida por la IA">
       {pack.resumen && <p className="text-body text-ink">{pack.resumen}</p>}
-      <p className="mt-1 text-meta text-ink-subtle">Reunida por Inkling el {pack.created_at.slice(0, 10)}. La IA solo localiza y resume antecedentes; no calcula cifras. Revisa cada enlace.</p>
+      <p className="mt-1 text-meta text-ink-subtle">Reunida por la IA el {pack.created_at.slice(0, 10)}. La IA solo localiza y resume antecedentes; no calcula cifras. Revisa cada enlace.</p>
       {pack.advertencias.length > 0 && <ul className="mt-1 list-disc pl-5 text-body text-warning">{pack.advertencias.map((a, i) => <li key={i}>{a}</li>)}</ul>}
       {pack.items.length > 0 ? (
         <ul aria-label="Antecedentes encontrados" className="mt-2 border-t border-line">
@@ -71,7 +72,7 @@ function PackView({ pack }: { pack: EvidencePack }) {
           </ul>
         </details>
       )}
-      <p className="mt-2 text-meta text-ink-subtle">Siguiente paso: usa «Revisar supuestos con Inkling» en el panel Tarea; la revisión toma este paquete como contexto.</p>
+      <p className="mt-2 text-meta text-ink-subtle">Siguiente paso: usa «Revisar supuestos con IA» en el panel Intervención; la revisión toma este paquete como contexto.</p>
     </div>
   );
 }
@@ -82,23 +83,23 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
     <div>
       <p className="text-body text-ink-muted">Recorridos, paraderos y normativa publicados por fuentes oficiales chilenas, con fecha y enlace. No incluye aforos ni pérdidas contables. <HelpTip label="evidencia pública" text={GLOSSARY.evidence} /></p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" onClick={p.onGather} busy={p.gathering}>{p.gathering ? "Buscando…" : "Buscar evidencia con Inkling"}</Button>
+        <Button size="sm" onClick={p.onGather} busy={p.gathering}>{p.gathering ? "Buscando…" : "Buscar evidencia"}</Button>
         <Button size="sm" onClick={p.onLoad} busy={p.loading}>{p.loading ? "Consultando…" : "Consultar fuentes públicas"}</Button>
       </div>
       <div aria-live="polite">{p.gathering && <Progress />}</div>
       {p.pack && <PackView pack={p.pack} />}
       {p.records.length > 0 ? (
-        <ul aria-label="Registros de evidencia Croma" className="mt-3 border-t border-line">
-          {p.records.map((r) => (
+        <ul aria-label="Registros de evidencia" className="mt-3 border-t border-line">
+          {p.records.map((r) => { const fig = evidenceFigure(r.value, r.unit); return (
             <li key={r.id} className="border-b border-line py-2.5 text-body">
               <p className="flex flex-wrap items-center gap-2"><span className="font-semibold text-ink">{r.metric}</span><StatusBadge status={r.status} />
                 {r.cached && <span className="label rounded-full border border-line-strong px-1.5 text-micro text-ink-muted">guardado en caché</span>}</p>
-              <p className="mt-0.5 text-ink">{r.value} <span className="text-ink-subtle">{r.unit} · {r.period} · {r.geography}</span></p>
+              <p className="mt-0.5 text-ink">{fig.value} <span className="text-ink-subtle">{[fig.unit, r.period, r.geography].filter(Boolean).join(" · ")}</span></p>
               <p className="mt-0.5 text-ink-muted" title={r.source_name}>{cleanSource(r.source_name)} · <a href={r.source_url} target="_blank" rel="noreferrer" title={r.source_url}>{host(r.source_url)}</a></p>
-              <p className="mt-0.5 text-ink-subtle">Obtenido {r.fetched_at} vía {r.via}</p>
+              <p className="mt-0.5 text-ink-subtle">{obtainedLabel(r.fetched_at, r.via)}</p>
               {r.notes && <p className="mt-0.5 text-ink-muted">{r.notes}</p>}
             </li>
-          ))}
+          ); })}
         </ul>
       ) : <p className="mt-3 text-body text-ink-subtle">Aún no hay registros. El informe ejecutivo citará las fuentes que consultes.</p>}
     </div>

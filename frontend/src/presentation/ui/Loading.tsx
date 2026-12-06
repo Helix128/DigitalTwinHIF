@@ -85,7 +85,7 @@ export function LoadingBanner({
     <div
       role="status"
       aria-live="polite"
-      className={`loading-rail overflow-hidden border-l-2 border-l-accent ${compact ? "px-3 py-2" : "px-3.5 py-2.5"} ${className}`}
+      className={`loading-rail overflow-hidden border border-accent ${compact ? "px-3 py-2" : "px-3.5 py-2.5"} ${className}`}
     >
       <div className="flex items-start gap-2.5">
         <Spinner size={compact ? 13 : 15} className="mt-0.5 text-accent" />

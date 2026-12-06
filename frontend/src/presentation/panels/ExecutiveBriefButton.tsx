@@ -46,12 +46,12 @@ export function ExecutiveBriefButton({ s }: { s: AppState }) {
         onClick={() => { if (blocked) return; setOpen((v) => !v); }}>
         <IconDownload />Exportar informe
       </button>
-      {blocked && <span id={reasonId} role="note" className="max-w-[15rem] text-xs leading-tight text-ink-muted">{state.reason}</span>}
+      {blocked && <span id={reasonId} role="note" className="max-w-[15rem] text-meta leading-tight text-ink-muted">{state.reason}</span>}
       {open && !blocked && (
         <div id={menuId} role="group" aria-label="Formato del informe" className="absolute right-0 top-full z-40 mt-1 min-w-56 rounded-panel border border-line bg-surface-elevated p-1 shadow-lg">
           <button type="button" className="btn btn-ghost w-full justify-start" onClick={() => exportAs("html")}>Informe imprimible (HTML)</button>
           <button type="button" className="btn btn-ghost w-full justify-start" onClick={() => exportAs("md")}>Texto con formato (Markdown)</button>
-          <p className="px-2 py-1 text-xs text-ink-muted">Incluye solo datos de esta sesión; lo no consultado se declara como brecha.</p>
+          <p className="px-2 py-1 text-meta text-ink-muted">Incluye solo datos de esta sesión; lo no consultado se declara como brecha.</p>
         </div>
       )}
     </div>

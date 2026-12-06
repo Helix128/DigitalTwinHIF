@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assessAll } from "../../domain/comparisonIntegrity";
 import { comparison } from "../../test/fixtures";
 import { invalidComparison } from "../../test/fixturesC";
-import { answerView, horizonLabel, verdict } from "./answerModel";
+import { answerView, balanceSummary, horizonLabel, optimizedNotice, OPTIMIZED_NOTICE, verdict } from "./answerModel";
 
 describe("answerView", () => {
   it("vacío sin comparaciones", () => {
@@ -51,5 +51,35 @@ describe("verdict tone", () => {
   });
   it("mejora limpia: verde", () => {
     expect(verdict({ ...comparison(), proposal_rejected_for_spillover: false, spillover_alerts: [] }).tone).toBe("good");
+  });
+});
+
+describe("balanceSummary", () => {
+  it("una línea cuando ambas corridas cuadran con los mismos viajes", () => {
+    const cs = [comparison()];
+    const v = answerView(cs, 0, assessAll(cs));
+    if (v.kind !== "valid") throw new Error("esperaba válido");
+    expect(balanceSummary(v.balances)).toEqual({ ok: true, text: "Mismos 1.680 viajes en ambos" });
+  });
+  it("sin «Mismos» si una corrida no cuadra", () => {
+    const cs = [invalidComparison()];
+    const v = answerView(cs, 0, assessAll(cs));
+    if (v.kind !== "invalid") throw new Error("esperaba inválido");
+    const r = balanceSummary(v.balances);
+    expect(r.ok).toBe(false);
+    expect(r.text).not.toMatch(/Mismos/);
+  });
+});
+
+describe("optimizedNotice", () => {
+  it("avisa cuando la lista es solo la comparación del optimizador", () => {
+    const c = comparison();
+    expect(optimizedNotice([c], c)).toBe(OPTIMIZED_NOTICE);
+  });
+  it("no avisa tras simular normalmente ni sin optimizador", () => {
+    const c = comparison();
+    expect(optimizedNotice([c, comparison()], c)).toBeNull();
+    expect(optimizedNotice([c], comparison())).toBeNull();
+    expect(optimizedNotice([c], null)).toBeNull();
   });
 });

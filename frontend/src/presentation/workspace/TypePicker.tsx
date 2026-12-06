@@ -8,7 +8,7 @@ export interface Chosen { key: string; label: string; descripcion?: string; base
 const ICON = { cruce: IconCruce, acceso: IconAcceso, corredor: IconCorredor, barrio: IconBarrio };
 const AI_MIN_CHARS = 12, AI_DELAY_MS = 900, AI_MAX_CALLS = 10;
 const BASE_WORD: Record<BaseTipo, string> = { cruce: "un cruce", acceso: "un acceso", corredor: "un tramo de calle", barrio: "un sector" };
-const aiMark = (s: IntentResult["source"]) => (s === "inkling" ? "Sugerido por Inkling 2 Mini" : s === "mistral" ? "Sugerido por Mistral" : "Sugerencia automática simple");
+const aiMark = (s: IntentResult["source"]) => (s === "inkling" || s === "mistral" ? "Sugerido por IA" : "Sugerencia automática simple");
 
 export const fromType = (p: ProjectType): Chosen => ({ key: p.id, label: p.label, descripcion: p.line, base: p.base, catalogId: p.id });
 
@@ -100,7 +100,7 @@ export function TypePicker({ value, onChange }: { value: Chosen | null; onChange
               <p className="mt-1 text-meta text-ink-subtle">{aiMark(ai.res.source)}. Puedes corregirlo.</p>
             </>
           )}
-          {ai.status === "error" && <p className="border-l-2 border-warning bg-warning-soft px-2 py-1 text-body text-ink">{ai.msg}</p>}
+          {ai.status === "error" && <p className="border border-warning bg-warning-soft px-2 py-1 text-body text-ink">{ai.msg}</p>}
         </div>
       ) : null}
 

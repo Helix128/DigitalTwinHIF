@@ -161,6 +161,8 @@ try {
       assert(hoursText.includes(hours.toLocaleString("es-CL", { maximumFractionDigits: 1 })),
         `${id}: falta el valor ${hours} en el KPI`);
     }
+    const balance = page.locator("summary", { hasText: /viajes en ambos|no cuadran/ }).first();
+    if (!(await balance.evaluate((el) => el.parentElement?.hasAttribute("open")))) await balance.click();
     const balances = page.getByRole("group", { name: /^Balance / }).filter({ hasText: "solicitados" });
     await balances.nth(1).waitFor({ state: "visible" });
     assert.equal(await balances.count(), 2);
@@ -188,7 +190,7 @@ try {
   assert.equal(await page.getByRole("tab", { name: "Subir PDF / URL" }).count(), 0, "no duplicar la opción de subir en búsqueda");
   await page.getByRole("tab", { name: /^Recientes/ }).waitFor();
   assert(!(await page.getByText("Cómo funciona REMUS", { exact: true }).count()), "el onboarding no repite cómo funciona");
-  await page.getByRole("button", { name: "Cerrar asistente" }).click();
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click();
   await page.getByRole("button", { name: "Nuevo proyecto" }).click();
   await page.getByRole("button", { name: /Subir documentos o pegar URL oficial/ }).click();
   await page.getByRole("tab", { name: "Subir PDF / URL" }).waitFor();

@@ -28,8 +28,8 @@ export function Section({ title, hint, children }: { title: string; hint: string
   return (
     <section className="space-y-4">
       <header>
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        <p className="text-sm text-ink-muted">{hint}</p>
+        <h2 className="text-title font-semibold text-ink">{title}</h2>
+        <p className="text-body text-ink-muted">{hint}</p>
       </header>
       {children}
     </section>
@@ -39,7 +39,7 @@ export function Section({ title, hint, children }: { title: string; hint: string
 export function Loadable<T>({ state, children }: { state: { data: T | null; error: string | null; loading: boolean; reload: () => void }; children: (d: T) => ReactNode }) {
   if (state.error && !state.data) {
     return (
-      <div className="rounded-control border border-line bg-negative-soft p-3 text-sm text-negative">
+      <div className="rounded-control border border-line bg-negative-soft p-3 text-body text-negative">
         <p role="alert">{state.error}</p>
         <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={state.reload}>Reintentar</button>
       </div>
@@ -61,10 +61,10 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
 }
 
 export function Table({ head, rows, empty = "Sin datos." }: { head: { label: string; num?: boolean }[]; rows: ReactNode[][]; empty?: string }) {
-  if (!rows.length) return <p className="text-sm text-ink-subtle">{empty}</p>;
+  if (!rows.length) return <p className="text-body text-ink-subtle">{empty}</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="data-table w-full text-sm">
+      <table className="data-table w-full text-body">
         <thead><tr>{head.map((h) => <th key={h.label} scope="col" className={`text-left ${h.num ? "num" : ""}`}>{h.label}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={head[j]?.num ? "num" : ""}>{c}</td>)}</tr>)}</tbody>
       </table>

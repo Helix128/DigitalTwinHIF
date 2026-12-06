@@ -34,7 +34,7 @@ export function AdjustOptimizer({ detail, running, simulating, result, onRun }: 
         <Button variant="secondary" size="sm" busy={running} disabled={simulating} onClick={() => onRun({ objective, max_transversal_saturation: sat })}>{running ? t.running : t.run}</Button>
         <div aria-live="polite">{running && <LoadingBanner compact title={t.runningTitle} detail={t.runningDetail} />}</div>
         {result && !running && (
-          <div className="space-y-1.5 border-l-2 border-accent bg-surface-sunken px-3 py-2 text-body">
+          <div className="space-y-1.5 border border-accent bg-surface-sunken px-3 py-2 text-body">
             <p className="label inline-block rounded-control bg-warning-soft px-1.5 text-meta font-semibold text-warning">{t.resultBadge}</p>
             {result.feasible
               ? <p className="font-semibold text-ink">{t.found(result.iterations_evaluated)}</p>

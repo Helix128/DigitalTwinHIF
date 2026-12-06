@@ -8,6 +8,11 @@ export const STATUS_STYLE: Record<DataStatus, string> = {
 };
 export const fmt = (n: number, d = 1) => n.toLocaleString("es-CL", { maximumFractionDigits: d, minimumFractionDigits: 0 });
 /** Con signo explícito. Usa el guion de toLocaleString: smoke_browser.mjs busca la cifra tal como la formatea es-CL. */
+const OCC_MODE: Record<string, string> = { auto: "auto", bus: "bus", bus_red: "bus RED", camion: "camión", moto: "moto", bicicleta: "bicicleta" };
+/** Nota de ocupación de la API: claves de modo legibles y decimales es-CL («auto 1,3, bus RED 32»). */
+export function occupancyNoteLabel(note: string): string {
+  return note.replace(/\b([a-z]+(?:_[a-z]+)*) (\d+(?:\.\d+)?)\b/g, (m, k: string, n: string) => (k in OCC_MODE || k.includes("_") ? `${OCC_MODE[k] ?? k.replace(/_/g, " ")} ${fmt(Number(n))}` : m));
+}
 export const signed = (n: number, d = 1) => `${n > 0 ? "+" : ""}${fmt(n, d)}`;
 /** Código corto y estable de cada tramo (T1…Tn, orden de la red) compartido por tabla, ficha y mapa. */
 export const linkCodes = (ids: string[]) => new Map(ids.map((id, i) => [id, `T${i + 1}`]));

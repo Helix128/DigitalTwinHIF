@@ -59,7 +59,7 @@ export function AdjustElements({ elements, detail, drafts, errors, openKey, onOp
           <li key={el.key} ref={open ? openRef : undefined}>
             <button type="button" aria-expanded={open} aria-controls={open ? eid : undefined} onClick={() => onOpen(open ? null : el)}
               className="flex min-h-9 w-full items-center gap-2 rounded-control px-1 py-1.5 text-left text-body hover:bg-surface-hover">
-              <span aria-hidden className={`shrink-0 text-ink-subtle transition-transform ${open ? "rotate-90" : ""}`}>▸</span>
+              <span aria-hidden className={`shrink-0 text-ink-subtle transition-transform duration-[var(--motion-fast)] ease-[var(--ease-standard)] ${open ? "rotate-90" : ""}`}>▸</span>
               {el.linkId && codes?.get(el.linkId) && <span className="label shrink-0 font-semibold text-ink">{codes.get(el.linkId)}</span>}
               <span className={`min-w-0 flex-1 ${open ? "font-semibold text-ink" : "text-ink"}`}>{el.name}</span>
               {d > 0 && <span className="shrink-0 rounded-control bg-accent-soft px-1.5 text-micro text-ink">{copy.ajustar.pending(d)}</span>}

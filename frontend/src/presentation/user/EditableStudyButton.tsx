@@ -24,7 +24,7 @@ export function EditableStudyButton({ study }: { study: ProjectSummary }) {
       <button type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => { if (!busy) void copy(); }}>
         {busy ? "Creando copia…" : "Crear copia editable"}
       </button>
-      {error && <p role="alert" className="text-sm text-negative">No se pudo crear la copia. Intenta nuevamente.</p>}
+      {error && <p role="alert" className="text-body text-negative">No se pudo crear la copia. Intenta nuevamente.</p>}
     </div>
   );
 }

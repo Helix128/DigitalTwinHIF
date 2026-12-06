@@ -31,11 +31,11 @@ function Resumen({ onAuthLost }: P) {
         return (
           <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {tiles.map(([l, v]) => <Card key={l}><p className="text-2xl font-semibold tabular-nums">{num(v)}</p><p className="text-sm text-ink-muted">{l}</p></Card>)}
+              {tiles.map(([l, v]) => <Card key={l}><p className="text-2xl font-semibold tabular-nums">{num(v)}</p><p className="text-body text-ink-muted">{l}</p></Card>)}
             </div>
             <Card>
-              <p className="text-sm">Índice de calles: {d.osm.disponible ? <>disponible, datos al {fmtDate(d.osm.fecha_datos)}</> : <span className="text-negative">no disponible</span>}.</p>
-              <p className="text-sm">Almacenamiento total usado: <strong>{humanBytes(d.storage_total_bytes)}</strong>.</p>
+              <p className="text-body">Índice de calles: {d.osm.disponible ? <>disponible, datos al {fmtDate(d.osm.fecha_datos)}</> : <span className="text-negative">no disponible</span>}.</p>
+              <p className="text-body">Almacenamiento total usado: <strong>{humanBytes(d.storage_total_bytes)}</strong>.</p>
             </Card>
           </>
         );
@@ -75,7 +75,7 @@ function Indice({ onAuthLost }: P) {
         return (
           <>
             <Card>
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              <dl className="grid gap-x-6 gap-y-1 text-body sm:grid-cols-2">
                 <dt className="text-ink-muted">Disponible</dt><dd>{d.disponible ? "Sí" : "No"}</dd>
                 <dt className="text-ink-muted">Fecha del extracto</dt><dd>{fmtDate(d.meta?.data_timestamp, true)}</dd>
                 <dt className="text-ink-muted">Índice construido</dt><dd>{fmtDate(d.meta?.built_at, true)}</dd>
@@ -88,13 +88,13 @@ function Indice({ onAuthLost }: P) {
               <Table head={[{ label: "Tipo" }, { label: "Cantidad", num: true }]} rows={COUNT_LABELS.filter(([k]) => counts[k] !== undefined).map(([k, l]) => [l, num(counts[k])])} empty="Sin conteos disponibles." />
             </Card>
             <Card title="Reconstrucción">
-              {running && <p className="mb-2 text-sm">En curso desde {fmtDate(r.inicio, true)}{r.mensaje ? `: ${r.mensaje}` : "…"} Se actualiza solo cada 3 segundos.</p>}
-              {r.estado === "ok" && <p className="mb-2 text-sm text-positive">Terminó {fmtDate(r.fin, true)}.</p>}
-              {r.estado === "error" && <p className="mb-2 text-sm text-negative">Falló: {r.mensaje ?? "error sin detalle"}</p>}
-              {err && <p className="mb-2 text-sm text-negative">{err}</p>}
+              {running && <p className="mb-2 text-body">En curso desde {fmtDate(r.inicio, true)}{r.mensaje ? `: ${r.mensaje}` : "…"} Se actualiza solo cada 3 segundos.</p>}
+              {r.estado === "ok" && <p className="mb-2 text-body text-positive">Terminó {fmtDate(r.fin, true)}.</p>}
+              {r.estado === "error" && <p className="mb-2 text-body text-negative">Falló: {r.mensaje ?? "error sin detalle"}</p>}
+              {err && <p className="mb-2 text-body text-negative">{err}</p>}
               <button type="button" className="btn btn-primary" onClick={rebuild} disabled={!!reason || running || starting} aria-busy={running || starting}>{running ? "Reconstruyendo…" : "Reconstruir índice"}</button>
-              {reason && <p className="mt-2 text-sm text-ink-muted">{reason}</p>}
-              <p className="mt-2 text-xs text-ink-subtle">Usa el extracto ya descargado; no baja datos más nuevos.</p>
+              {reason && <p className="mt-2 text-body text-ink-muted">{reason}</p>}
+              <p className="mt-2 text-meta text-ink-subtle">Usa el extracto ya descargado; no baja datos más nuevos.</p>
             </Card>
           </>
         );
@@ -135,12 +135,12 @@ function Datos({ onAuthLost }: P) {
           <Card title="Paquetes de evidencia">
             <Table head={[{ label: "Proyecto" }, { label: "Fecha" }, { label: "Ítems", num: true }, { label: "Tamaño", num: true }]} rows={d.evidencia.map((e) => [e.proyecto ?? e.id, fmtDate(e.fecha), num(e.items), humanBytes(e.bytes)])} empty="No hay paquetes." />
           </Card>
-          <Card title="Documentos"><p className="text-sm">{num(d.documentos.archivos)} archivos, {humanBytes(d.documentos.bytes)}. Se muestran solo como resumen; no se pueden borrar desde aquí.</p></Card>
+          <Card title="Documentos"><p className="text-body">{num(d.documentos.archivos)} archivos, {humanBytes(d.documentos.bytes)}. Se muestran solo como resumen; no se pueden borrar desde aquí.</p></Card>
           <Card title="Limpiar">
             <div className="flex flex-wrap gap-2">
               {PURGES.map((p) => <button key={p.kind} type="button" className="btn btn-secondary btn-sm" disabled={busy !== null} aria-busy={busy === p.kind} onClick={() => purge(p)}>{p.label}</button>)}
             </div>
-            {msg && <p className="mt-3 text-sm">{msg}</p>}
+            {msg && <p className="mt-3 text-body">{msg}</p>}
           </Card>
         </>
       )}</Loadable>
@@ -152,7 +152,7 @@ function Cuotas({ onAuthLost }: P) {
   const s = useLoad(adminApi.quotas, onAuthLost);
   const cell = (n: number, max: number | null, label: string) => (
     <div className="min-w-32">
-      <p className={`text-sm tabular-nums ${max && n / max >= 0.8 ? "font-semibold text-negative" : ""}`}>{num(n)}{max !== null ? ` de ${num(max)}` : " (sin tope)"}</p>
+      <p className={`text-body tabular-nums ${max && n / max >= 0.8 ? "font-semibold text-negative" : ""}`}>{num(n)}{max !== null ? ` de ${num(max)}` : " (sin tope)"}</p>
       {max !== null && <Meter value={n} max={max} label={label} />}
     </div>
   );
@@ -160,20 +160,20 @@ function Cuotas({ onAuthLost }: P) {
     <Section title="Cuotas" hint="Cuántas consultas a servicios externos se han usado. En rojo desde el 80 % del tope.">
       <Loadable state={s}>{(d) => (
         <>
-          <Card><p className="text-sm">Límite de IA: <strong>{num(d.ia.por_minuto)}</strong> solicitudes por minuto.</p></Card>
+          <Card><p className="text-body">Límite de IA: <strong>{num(d.ia.por_minuto)}</strong> solicitudes por minuto.</p></Card>
           <Card title="Créditos de Croma">
             {d.creditos ? (
               <div className="max-w-md">
-                <p className="text-sm tabular-nums">Quedan <strong>{num(d.creditos.restantes)}</strong> de {num(d.creditos.limite)} créditos este período{d.creditos.reinicio ? ` (se renuevan el ${fmtDate(d.creditos.reinicio)})` : ""}.</p>
+                <p className="text-body tabular-nums">Quedan <strong>{num(d.creditos.restantes)}</strong> de {num(d.creditos.limite)} créditos este período{d.creditos.reinicio ? ` (se renuevan el ${fmtDate(d.creditos.reinicio)})` : ""}.</p>
                 <Meter value={d.creditos.limite - d.creditos.restantes} max={d.creditos.limite} label="Créditos de Croma usados" />
-                <p className="mt-2 text-xs text-ink-subtle">Dato informado por Croma en la última consulta en vivo ({fmtDate(new Date(d.creditos.visto * 1000).toISOString(), true)}).</p>
+                <p className="mt-2 text-meta text-ink-subtle">Dato informado por Croma en la última consulta en vivo ({fmtDate(new Date(d.creditos.visto * 1000).toISOString(), true)}).</p>
               </div>
-            ) : <p className="text-sm text-ink-subtle">Aún no hay saldo: aparece después de la primera consulta en vivo a Croma.</p>}
+            ) : <p className="text-body text-ink-subtle">Aún no hay saldo: aparece después de la primera consulta en vivo a Croma.</p>}
           </Card>
           <Card title="Croma por servicio">
             <Table head={[{ label: "Endpoint" }, { label: "Última hora" }, { label: "Últimas 24 h" }]}
               rows={d.croma.map((c) => [c.endpoint, cell(c.hora, c.tope_hora, `${c.endpoint}, última hora`), cell(c.dia, c.tope_dia, `${c.endpoint}, últimas 24 horas`)])} empty="Aún no hay consultas registradas." />
-            <p className="mt-3 text-xs text-ink-subtle">{d.croma_plan === "gratis"
+            <p className="mt-3 text-meta text-ink-subtle">{d.croma_plan === "gratis"
               ? "Plan gratis: Croma permite 100 consultas cada 24 h por servicio (y topes por hora en búsqueda, extracción e investigación); Remus se detiene al 90 % para dejar margen."
               : "Plan pagado: Croma solo limita por créditos. El tope diario es un freno de seguridad de Remus (CROMA_DAILY_BUDGET_PER_ENDPOINT en .env; 0 = sin tope)."}</p>
           </Card>
@@ -200,7 +200,7 @@ function Tecnicos({ onAuthLost }: P) {
             <div className="space-y-2">
               {d.casos.map((c) => (
                 <details key={c.id} className="rounded-control border border-line p-2">
-                  <summary className="cursor-pointer text-sm font-medium">{c.nombre} <span className="text-ink-subtle">({c.supuestos.length})</span></summary>
+                  <summary className="cursor-pointer text-body font-medium">{c.nombre} <span className="text-ink-subtle">({c.supuestos.length})</span></summary>
                   <div className="mt-2"><Table head={[{ label: "Clave" }, { label: "Valor" }, { label: "Unidad" }, { label: "Estado" }, { label: "Fuente" }]}
                     rows={c.supuestos.map((a) => [a.clave, show(a.valor), a.unidad ?? "—", <StateBadge key="s" estado={a.estado} />, <Fuente key="f" v={a.fuente} />])} empty="Sin supuestos." /></div>
                 </details>
@@ -235,10 +235,10 @@ function Almacenamiento({ onAuthLost }: P) {
         return (
           <>
             <Card title="Disco">
-              <p className="mb-2 text-sm">{humanBytes(d.disco.libre)} libres de {humanBytes(d.disco.total)} ({humanBytes(usado)} en uso).</p>
+              <p className="mb-2 text-body">{humanBytes(d.disco.libre)} libres de {humanBytes(d.disco.total)} ({humanBytes(usado)} en uso).</p>
               <Meter value={usado} max={d.disco.total} label="Disco usado" />
             </Card>
-            <Card title="Carpetas"><Table head={[{ label: "Carpeta" }, { label: "Ruta" }, { label: "Tamaño", num: true }, { label: "Archivos", num: true }]} rows={d.carpetas.map((c) => [c.nombre, <code key="r" className="break-all text-xs">{c.ruta}</code>, humanBytes(c.bytes), num(c.archivos)])} /></Card>
+            <Card title="Carpetas"><Table head={[{ label: "Carpeta" }, { label: "Ruta" }, { label: "Tamaño", num: true }, { label: "Archivos", num: true }]} rows={d.carpetas.map((c) => [c.nombre, <code key="r" className="break-all text-meta">{c.ruta}</code>, humanBytes(c.bytes), num(c.archivos)])} /></Card>
           </>
         );
       }}</Loadable>

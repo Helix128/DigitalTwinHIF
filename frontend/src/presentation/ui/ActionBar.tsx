@@ -36,7 +36,7 @@ export function ActionBar({ primary, more = [], moreLabel = "Más acciones", not
       {menu.length > 0 && (
         <div ref={wrap} onKeyDown={onKey} onBlur={onBlur}>
           <Button ref={toggle} variant="ghost" size="sm" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen((o) => !o)}>
-            {moreLabel}<IconChevron aria-hidden width={12} height={12} className={`transition-transform ${open ? "rotate-90" : ""}`} />
+            {moreLabel}<IconChevron aria-hidden width={12} height={12} className={`transition-transform duration-[var(--motion-fast)] ease-[var(--ease-standard)] ${open ? "rotate-90" : ""}`} />
           </Button>
           {open && (
             <ul id={menuId} className="mt-1 space-y-0.5 rounded-control border border-line bg-surface p-1">

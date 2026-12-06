@@ -23,7 +23,7 @@ export function CostTab(p: {
   req: DelayVpnRequest | null; usedReq: DelayVpnRequest | null; vpn: DelayVpnResponse | null; loading: boolean;
   onChange: (r: DelayVpnRequest) => void; onCompute: () => void;
 }) {
-  if (!p.req) return <p className="text-sm text-ink-muted">Carga un caso para editar los supuestos financieros.</p>;
+  if (!p.req) return <p className="text-body text-ink-muted">Carga un caso para editar los supuestos financieros.</p>;
   const r = p.req, vpn = p.vpn;
   const stale = !!vpn && changed(r, p.usedReq);
   const rows = vpn ? [

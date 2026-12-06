@@ -11,7 +11,8 @@ import { ComparisonMap } from "../map/ComparisonMap";
 import { ExecutiveBriefButton } from "../panels/ExecutiveBriefButton";
 import { TaskPanel } from "./TaskPanel";
 import { AnswerPanel } from "./AnswerPanel";
-import { IconAlert, IconCheck, IconClose, IconColumns, IconMaximize, IconPanelLeft, IconPanelRight } from "../ui/icons";
+import { IconAlert, IconCheck, IconClose, IconColumns, IconHelp, IconMaximize, IconPanelLeft, IconPanelRight } from "../ui/icons";
+import { Disclosure } from "../ui/Disclosure";
 import { TabList } from "./Tabs";
 import { Tag } from "./Surface";
 import { PanelSplitter } from "./PanelSplitter";
@@ -46,6 +47,8 @@ export function Workspace() {
   const rightBtn = useRef<HTMLButtonElement>(null);
   const codes = useMemo(() => linkCodes(s.detail?.network.links.map((l) => l.id) ?? []), [s.detail]);
   const curProj = s.projects?.find((p) => p.id === s.projectId) ?? null;
+  /** Única fuente del título de la mesa (barra superior); el mapa no lo repite. */
+  const title = curProj?.name ?? s.detail?.name ?? (s.projects ? "Proyecto" : "Cargando proyecto…");
   // Con integridad inválida no se envían deltas ni alertas al backend/IA.
   const suggestions = useSuggestions(s.detail, s.projectId, curProj?.kind === "user", s.integrity.valid ? s.comparisons[s.comparisons.length > 1 ? 1 : 0] ?? null : null);
   const busySim = !!s.busy.simulate;
@@ -112,37 +115,44 @@ export function Workspace() {
     return () => window.removeEventListener("keydown", onEsc);
   });
 
-  const goTo = (target: "propuesta") => {
-    if (target !== "propuesta") return;
-    if (!leftOpen) update((l) => ({ ...l, left: true, prev: null }));
-    setTaskTab("probar"); setSheet("probar");
-    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("propuesta")?.scrollIntoView({ block: "start" })));
-  };
-
   const leftPx = leftOpen ? layout.leftW : RAIL;
   const rightPx = rightOpen ? layout.rightW : RAIL;
   const gridVars = { "--pl": `${leftPx}px`, "--pr": `${rightPx}px` } as React.CSSProperties;
-  // Cableado con ComparisonMap (línea B) y `onToggleFocus` (línea E, «Ampliar mapa»; hoy se ignora): foco = colapsar ambos paneles y restaurar la disposición previa exacta.
-  const mapBridge = { selectedLinkId: selectedLink, onSelectLink: setSelectedLink, selectedEventId: selectedEvent, onSelectEvent: setSelectedEvent, comparisonValid: s.integrity.valid, focused: mapOnly, onClockChange: (tS: number) => setClockS(tS), onToggleFocus: focusMode };
+  const mapBridge = { selectedLinkId: selectedLink, onSelectLink: setSelectedLink, selectedEventId: selectedEvent, onSelectEvent: setSelectedEvent, comparisonValid: s.integrity.valid, onClockChange: (tS: number) => setClockS(tS) };
 
-  const panelControls = (
-    <div role="group" aria-label="Paneles laterales" className="hidden shrink-0 items-center gap-1 lg:inline-flex">
-      <button ref={leftBtn} type="button" onClick={() => toggleSide("left")} aria-expanded={leftOpen} aria-controls="panel-intervencion"
-        title={`${leftOpen ? "Ocultar" : "Mostrar"} panel de intervención ([)`} className={`btn btn-sm ${leftOpen ? "btn-secondary" : "btn-ghost"}`}>
-        <IconPanelLeft /><span>Intervención</span>
-      </button>
-      <button type="button" onClick={focusMode} aria-pressed={mapOnly} title={mapOnly ? "Restaurar paneles (F)" : "Solo mapa (F)"}
-        className="btn btn-ghost btn-sm">
-        {mapOnly ? <IconColumns /> : <IconMaximize />}<span className="hidden xl:inline">{mapOnly ? "Paneles" : "Solo mapa"}</span>
+  /** Un solo lugar para mostrar u ocultar paneles: iconos a cada borde de la barra del mapa + «Solo mapa» (que los oculta y restaura ambos). */
+  const iconBtn = "btn btn-sm px-1.5";
+  const leftToggle = (
+    <button ref={leftBtn} type="button" onClick={() => toggleSide("left")} aria-expanded={leftOpen} aria-controls="panel-intervencion"
+      aria-label="Panel de intervención" title={`${leftOpen ? "Ocultar" : "Mostrar"} panel de intervención ([)`} className={`hidden lg:inline-flex ${iconBtn} ${leftOpen ? "btn-secondary" : "btn-ghost"}`}>
+      <IconPanelLeft />
+    </button>
+  );
+  const toolbarEnd = (
+    <div role="group" aria-label="Paneles y ayuda" className="hidden shrink-0 items-center gap-1 lg:inline-flex">
+      <button type="button" onClick={focusMode} aria-pressed={mapOnly} title={mapOnly ? "Restaurar paneles (F)" : "Solo mapa: oculta los paneles laterales (F)"}
+        className="btn btn-secondary btn-sm">
+        {mapOnly ? <IconColumns /> : <IconMaximize />}<span>{mapOnly ? "Mostrar paneles" : "Solo mapa"}</span>
       </button>
       <button ref={rightBtn} type="button" onClick={() => toggleSide("right")} aria-expanded={rightOpen} aria-controls="panel-resultados"
-        title={`${rightOpen ? "Ocultar" : "Mostrar"} panel de resultados (])`} className={`btn btn-sm ${rightOpen ? "btn-secondary" : "btn-ghost"}`}>
-        <IconPanelRight /><span>Resultados</span>
+        aria-label="Panel de resultados" title={`${rightOpen ? "Ocultar" : "Mostrar"} panel de resultados (])`} className={`${iconBtn} ${rightOpen ? "btn-secondary" : "btn-ghost"}`}>
+        <IconPanelRight />
       </button>
-      <button type="button" onClick={() => setShortcutsPersist(!shortcuts)} aria-pressed={shortcuts} className="btn btn-ghost btn-sm"
-        title="Atajos de una tecla: [ ] y F. Se desactivan solos con foco en campos o diálogos.">
-        <span>Atajos {shortcuts ? "sí" : "no"}</span>
-      </button>
+      <Disclosure ariaLabel="Ayuda y atajos" title="Ayuda y atajos" buttonClassName={`${iconBtn} btn-ghost`} icon={<IconHelp />} align="right" panelClassName="w-[min(20rem,calc(100vw-2rem))] space-y-2 text-body">
+        <div className="flex items-center justify-between gap-3">
+          <span id="atajos-label" className="text-ink">Atajos de teclado</span>
+          <button type="button" role="switch" aria-checked={shortcuts} aria-labelledby="atajos-label" onClick={() => setShortcutsPersist(!shortcuts)}
+            className={`btn btn-sm ${shortcuts ? "btn-secondary" : "btn-ghost"}`}>
+            <span aria-hidden>{shortcuts ? "Activados" : "Desactivados"}</span>
+          </button>
+        </div>
+        <ul className="space-y-0.5 text-meta text-ink-muted">
+          <li><kbd className="font-semibold text-ink">[</kbd> oculta o muestra Intervención</li>
+          <li><kbd className="font-semibold text-ink">]</kbd> oculta o muestra Resultados</li>
+          <li><kbd className="font-semibold text-ink">F</kbd> solo mapa</li>
+        </ul>
+        <p className="text-meta text-ink-subtle">Los atajos se desactivan solos con el foco en un campo o un diálogo. El reloj de la simulación tiene sus propios atajos, bajo el deslizador.</p>
+      </Disclosure>
     </div>
   );
 
@@ -153,56 +163,51 @@ export function Workspace() {
           <span aria-hidden="true"><RemusLockup height={26} /></span>
           <span className="sr-only">REMUS, ir al inicio</span>
         </Link>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink" aria-label="Proyecto seleccionado">
-          {curProj?.name ?? (s.projects ? "Proyecto" : "Cargando proyecto…")}
-        </span>
-        <Link to="/proyectos?nuevo=1" className="btn btn-secondary btn-sm">Nuevo proyecto</Link>
+        <h1 className="min-w-0 flex-1 truncate text-body font-medium text-ink" title={title}>{title}</h1>
         <nav aria-label="Principal" className="flex items-center gap-1 sm:ml-auto">
           <Link to="/proyectos" className="btn btn-ghost btn-sm">Proyectos</Link>
         </nav>
         <ExecutiveBriefButton s={s} />
-        <Link to="/admin" className="text-[0.75rem] text-ink-subtle underline-offset-2 hover:text-ink hover:underline" title="Zona del operador del sistema">Administración</Link>
+        <Link to="/admin" className="text-meta text-ink-subtle underline-offset-2 hover:text-ink hover:underline" title="Zona del operador del sistema">Administración</Link>
+        {/* Avisos superpuestos bajo la barra: no empujan ni reducen la mesa. */}
+        {(s.entryNotFound || s.notice || s.error) && <div className="absolute inset-x-0 top-full z-30 flex flex-col bg-surface-elevated shadow-lg">
+        {s.entryNotFound && (
+          <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-warning/50 bg-warning-soft px-4 py-2 text-body text-ink">
+            <IconAlert className="shrink-0 text-warning" />
+            <span className="min-w-0 flex-1">El proyecto «{s.entryNotFound}» no existe. No se cargó ningún caso.</span>
+            <Link to="/proyectos" className="btn btn-secondary btn-sm">Elegir un proyecto</Link>
+            <button type="button" onClick={s.clearEntryNotFound} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
+          </div>
+        )}
+        {s.notice && (
+          <div role="status" className="flex items-start gap-2 border-b border-positive/40 bg-positive-soft px-4 py-2 text-body text-ink">
+            <IconCheck className="mt-0.5 shrink-0 text-positive" /> <span className="min-w-0 flex-1">{s.notice}</span>
+            <button type="button" onClick={s.clearNotice} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
+          </div>
+        )}
+        {s.error && (
+          <div role="alert" className="flex items-start gap-2 border-b border-negative/40 bg-negative-soft px-4 py-2 text-body text-ink">
+            <IconAlert className="mt-0.5 shrink-0 text-negative" /> <span className="min-w-0 flex-1">{s.error}</span>
+            <button type="button" onClick={s.clearError} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
+          </div>
+        )}
+        </div>}
         {Object.values(s.busy).some(Boolean) && <LoadingBar label="Actividad del modelo" className="pointer-events-none absolute inset-x-0 bottom-0" />}
       </header>
 
-      {s.entryNotFound && (
-        <div role="alert" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-warning/50 bg-warning-soft px-4 py-2 text-sm text-ink">
-          <IconAlert className="shrink-0 text-warning" />
-          <span className="min-w-0 flex-1">El proyecto «{s.entryNotFound}» no existe. No se cargó ningún caso.</span>
-          <Link to="/proyectos" className="btn btn-secondary btn-sm">Elegir un proyecto</Link>
-          <button type="button" onClick={s.clearEntryNotFound} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
-        </div>
-      )}
-      {s.notice && (
-        <div role="status" className="flex shrink-0 items-start gap-2 border-b border-positive/40 bg-positive-soft px-4 py-2 text-sm text-ink">
-          <IconCheck className="mt-0.5 shrink-0 text-positive" /> <span className="min-w-0 flex-1">{s.notice}</span>
-          <button type="button" onClick={s.clearNotice} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
-        </div>
-      )}
-      {s.error && (
-        <div role="alert" className="flex shrink-0 items-start gap-2 border-b border-negative/40 bg-negative-soft px-4 py-2 text-sm text-ink">
-          <IconAlert className="mt-0.5 shrink-0 text-negative" /> <span className="min-w-0 flex-1">{s.error}</span>
-          <button type="button" onClick={s.clearError} className="btn btn-ghost btn-sm" aria-label="Cerrar aviso"><IconClose /></button>
-        </div>
-      )}
-
       <div style={gridVars} className="relative grid min-h-0 flex-1 grid-cols-1 grid-rows-[58dvh_auto_minmax(0,1fr)] lg:grid-cols-[var(--pl)_minmax(0,1fr)_var(--pr)] lg:grid-rows-1">
         <main aria-label="Escenario" className="order-1 flex min-h-0 min-w-0 flex-col lg:order-2 lg:border-x lg:border-line">
-          <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
-            {s.detail ? (
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <h1 className="truncate font-display text-[1rem] font-semibold text-ink">{s.detail.name}</h1>
-                {(s.projectDetail?.assumption_overrides?.length ?? 0) > 0 && (
-                  <button type="button" className="shrink-0 rounded-control bg-accent-soft px-1.5 text-[0.75rem] font-semibold text-ink underline" onClick={() => { update((l) => ({ ...l, left: true, prev: null })); setTaskTab("ajustar"); setSheet("probar"); requestAnimationFrame(() => { document.getElementById("calib")?.scrollIntoView({ block: "start" }); }); }}>
-                    {s.projectDetail!.assumption_overrides!.length} supuestos ajustados
-                  </button>
-                )}
-              </div>
-            ) : (s.busy.cases || s.busy.case) ? (
-              <div className="min-w-0 flex-1"><LoadingBanner compact title="Cargando caso y red vial…" detail="Preparando intersecciones, pistas y capas geográficas." /></div>
-            ) : <p className="min-w-0 flex-1 text-sm text-ink-muted" aria-live="polite">Elige un caso en la barra superior.</p>}
-            {panelControls}
-          </div>
+          {(!s.detail || (s.projectDetail?.assumption_overrides?.length ?? 0) > 0) && (
+            <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
+              {s.detail ? (
+                <button type="button" className="shrink-0 rounded-control bg-accent-soft px-1.5 text-meta font-semibold text-ink underline" onClick={() => { update((l) => ({ ...l, left: true, prev: null })); setTaskTab("ajustar"); setSheet("probar"); requestAnimationFrame(() => { document.getElementById("calib")?.scrollIntoView({ block: "start" }); }); }}>
+                  {s.projectDetail!.assumption_overrides!.length} supuestos ajustados
+                </button>
+              ) : (s.busy.cases || s.busy.case) ? (
+                <div className="min-w-0 flex-1"><LoadingBanner compact title="Cargando caso y red vial…" detail="Preparando intersecciones, pistas y capas geográficas." /></div>
+              ) : <p className="min-w-0 flex-1 text-body text-ink-muted" aria-live="polite">Elige un caso en la barra superior.</p>}
+            </div>
+          )}
           <div className="min-h-0 flex-1">
             {s.detail && (
               <ComparisonMap network={s.detail.network} comparison={current} simulating={busySim}
@@ -213,6 +218,7 @@ export function Workspace() {
                 stopsGeoJson={readyLayer(s.layers.stops)?.fc ?? null}
                 contextVisible={s.ctxVisible} onContextVisibleChange={s.setCtxVisible}
                 layerStatus={s.layers} highlightId={hoverLink} onHoverLink={setHoverLink}
+                panelControls={leftToggle} toolbarEnd={toolbarEnd}
                 {...mapBridge} />
             )}
           </div>
@@ -221,16 +227,16 @@ export function Workspace() {
         <TabList id="sheet" label="Hoja de trabajo" tabs={[{ key: "probar", label: "Probar" }, { key: "resultado", label: "Resultado" }] as { key: "probar" | "resultado"; label: string }[]}
           value={sheet} onChange={setSheet} controls={{ probar: "sheet-panel-probar", resultado: "sheet-panel-resultado" }}
           className="order-2 flex border-y border-line bg-surface-elevated lg:hidden"
-          tabClass={(sel) => `label min-h-11 flex-1 border-b-2 text-[0.9375rem] ${sel ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted"}`} />
+          tabClass={(sel) => `label min-h-11 flex-1 border-b-2 text-title ${sel ? "border-accent text-ink" : "border-transparent font-normal text-ink-muted"}`} />
 
         <aside id="panel-intervencion" aria-label="Intervención" className={`order-3 min-h-0 overscroll-contain bg-surface-elevated lg:order-1 lg:block ${leftOpen ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"} ${sheet === "probar" ? "block" : "hidden"}`}>
           {!leftOpen && (
             <div aria-hidden className="hidden h-full flex-col items-center py-3 lg:flex">
-              <span className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl] rotate-180">INTERVENCIÓN</span>
+              <span className="label select-none text-micro font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl] rotate-180">INTERVENCIÓN</span>
             </div>
           )}
           <div id="sheet-panel-probar" {...sheetPanel("probar")} className={leftOpen ? "" : "lg:hidden"}>
-            <TaskPanel caseReady={!!s.detail} caseSummary={s.detail?.summary ?? null} suggestions={suggestions} defaultProposal={s.detail?.default_proposal ?? null} usedProposal={s.usedProposal} hasResult={hasResult}
+            <TaskPanel caseReady={!!s.detail} suggestions={suggestions} defaultProposal={s.detail?.default_proposal ?? null} usedProposal={s.usedProposal} hasResult={hasResult}
               draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
               activeTab={taskTab} onTabChange={setTaskTab}
               onDraft={s.requestDraft} onConfirm={s.setConfirmed} onSimulateDraft={s.simulateConfirmedDraft}
@@ -242,13 +248,13 @@ export function Workspace() {
           {!rightOpen && (
             <div aria-hidden className="hidden h-full flex-col items-center gap-3 py-3 lg:flex">
               {hasResult && <Tag tone="accent" className="!px-1">listo</Tag>}
-              <span className="label select-none text-2xs font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl]">RESULTADOS</span>
+              <span className="label select-none text-micro font-semibold tracking-wider text-ink-muted [writing-mode:vertical-rl]">RESULTADOS</span>
             </div>
           )}
           <div id="sheet-panel-resultado" {...sheetPanel("resultado")} className={rightOpen ? "" : "lg:hidden"}>
             <AnswerPanel comparisons={s.comparisons} selected={s.selected} onSelect={s.setSelected} simulating={busySim}
               integrity={s.integrity} onResimulate={() => void s.simulate(null)}
-              codes={codes} highlightId={effectiveHighlight(hoverLink, selectedLink)} onHoverLink={setHoverLink} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} clockS={clockS} onGoTo={goTo}
+              codes={codes} highlightId={effectiveHighlight(hoverLink, selectedLink)} onHoverLink={setHoverLink} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} clockS={clockS} optimized={s.optResult?.comparison ?? null}
               vpnReq={s.vpnReq} vpnUsedReq={s.vpnUsedReq} vpn={s.vpn} vpnLoading={!!s.busy.vpn} onVpnChange={s.setVpnReq} onVpnCompute={() => s.computeVpn()}
               evidence={s.evidence} evidenceLoading={!!s.busy.croma} onLoadEvidence={() => s.loadCroma()}
               pack={s.pack} gathering={!!s.busy.gather} onGather={s.gatherEvidence} />

@@ -11,10 +11,13 @@ import { GROUPS, PROJECT_TYPES, norm, typeById } from "../../application/project
 import { AreaPanel, useAreaZone, type AreaTipo } from "./AreaPanel";
 import { PANEL } from "./Surface";
 import { TabList } from "./Tabs";
+import { checkStep } from "../../application/newProjectSteps";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const is404 = (e: unknown) => /HTTP 404|HTTP 405|No hay conexión/.test(msg(e));
-const modelLabel = (m?: string | null) => (!m ? null : /inkling/i.test(m) ? "Inkling 2 Mini" : /mistral/i.test(m) ? "Mistral" : m);
+const is404 = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405);
+/** Texto de fallo: si el mensaje ya está redactado para personas se muestra solo; si no, con su encabezado. */
+const fail = (e: unknown, head: string) => (e instanceof ApiError && e.friendly ? e.message : `${head}: ${msg(e)}`);
+const modelLabel = (m?: string | null) => (!m ? null : /inkling/i.test(m) ? "IA" : /mistral/i.test(m) ? "IA" : m);
 const provenance = (p?: DraftPipeline | null) => {
   const o = modelLabel(p?.ocr_model), t = modelLabel(p?.text_model);
   return o && t ? `Leído por ${o} → redactado por ${t}` : `Redactado por ${t ?? o ?? "el asistente IA"}`;
@@ -238,7 +241,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
         ) : (
           <div className="space-y-2 text-body leading-relaxed text-ink-muted">
             {preview.error && <p role="alert" className="text-negative">{preview.error}</p>}
-            <p className="max-h-[14rem] overflow-y-auto whitespace-pre-line pr-1">{preview.data?.summary || preview.hit.snippet || "No hay resumen disponible para esta URL. Puedes abrir el documento original o agregarlo para lectura OCR con Mistral."}</p>
+            <p className="max-h-[14rem] overflow-y-auto whitespace-pre-line pr-1">{preview.data?.summary || preview.hit.snippet || "No hay resumen disponible para esta URL. Puedes abrir el documento original o agregarlo para lectura OCR con IA."}</p>
           </div>
         )}
       </div>
@@ -246,7 +249,7 @@ function DocumentPreviewPage({ preview, hasParent, docs, loadingDoc, addingMany,
       {preview.hit.is_pdf && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface p-3.5">
           <p className="text-body text-ink-muted">
-            {addedSelf ? "Este PDF ya está en tu lista de extracción." : "Si este documento corresponde a la obra, agrégalo para extraer datos con Mistral + Inkling."}
+            {addedSelf ? "Este PDF ya está en tu lista de extracción." : "Si este documento corresponde a la obra, agrégalo para extraer datos con IA."}
           </p>
           <button type="button" className="btn btn-primary btn-sm" disabled={addedSelf || loadingDoc !== null || addingMany} aria-busy={loadingDoc === preview.hit.url} onClick={() => onAdd(preview.hit.url)}>
             {addedSelf ? "Agregado al proyecto ✓" : loadingDoc === preview.hit.url ? "Trayendo…" : "Confirmar y agregar PDF"}
@@ -306,7 +309,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const [i, setI] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   // búsqueda pública unificada
-  const [searchQ, setSearchQ] = useState("Decreto 318 Costanera Tajamar");
+  const [searchQ, setSearchQ] = useState("");
   const [searching, setSearching] = useState(false);
   const [searchRes, setSearchRes] = useState<{ mode: string; note: string; hits: PublicProjectHit[] } | null>(null);
   // documentos + borrador (existente)
@@ -363,7 +366,12 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     if (e.shiftKey && (cur === first || !box.current.contains(cur))) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && (cur === last || !box.current.contains(cur))) { e.preventDefault(); first.focus(); }
   };
-  useEffect(() => { box.current?.querySelector<HTMLElement>("main input:not([type=file]),main button:not([disabled]),main textarea")?.focus(); }, [step]);
+  useEffect(() => {
+    const m = box.current?.querySelector<HTMLElement>("main");
+    const head = m?.querySelector<HTMLElement>("p.label");
+    if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); return; }
+    m?.querySelector<HTMLElement>("input:not([type=file]),button:not([disabled]),textarea")?.focus();
+  }, [step]);
 
   useEffect(() => {
     if (step !== "docs" || docTab !== "recientes") return;
@@ -402,7 +410,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       const r = await api.searchPublicProjects(searchQ.trim(), "todos", 20);
       setSearchRes({ mode: r.mode, note: r.note, hits: r.hits });
     } catch (e) {
-      setErr(is404(e) ? "La búsqueda pública no está disponible en el servidor." : `No se pudo buscar: ${msg(e)}`);
+      setErr(is404(e) ? "La búsqueda pública no está disponible en el servidor." : fail(e, "No se pudo buscar"));
     } finally { setSearching(false); }
   };
 
@@ -420,7 +428,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       replaceTop({ hit, data });
     } catch (error) {
       if (error instanceof ApiError && (error.status === 404 || error.status === 405)) replaceTop({ hit });
-      else replaceTop({ hit, error: `No se pudo cargar la vista previa: ${msg(error)}` });
+      else replaceTop({ hit, error: fail(error, "No se pudo cargar la vista previa") });
     }
   };
   const closePreviewStep = () => {
@@ -440,8 +448,8 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     catch (e) {
       const m = msg(e);
       if (is404(e)) setErr("Esta función aún no está disponible en el servidor. Puedes seguir sin documentos.");
-      else if (/La fuente respondió HTTP (5\d\d|404)/.test(m)) setErr("El portal oficial respondió con error para ese archivo (suele pasar en algunos PDFs antiguos del SEIA). Prueba otro resultado o abre «Vista previa» en una ficha de proyecto.");
-      else setErr(`No se pudo traer el documento: ${m}`);
+      else if ((e as { status?: number })?.status === 502 || /La fuente respondió HTTP (5\d\d|404)/.test(m)) setErr("El portal oficial respondió con error para ese archivo (suele pasar en algunos PDFs antiguos del SEIA). Prueba otro resultado o abre «Vista previa» en una ficha de proyecto.");
+      else setErr(fail(e, "No se pudo traer el documento"));
     }
     finally { setLoadingDoc(null); }
   };
@@ -524,7 +532,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
         })().catch(() => { if (searchId === locationSearchSeq.current) setLocationSearch("error"); });
       } else setLocationSearch("idle");
       setI(1);
-    } catch (e) { setErr(is404(e) ? "La lectura con IA aún no está disponible. Puedes crear el proyecto sin borrador." : `No se pudo leer con IA: ${msg(e)}`); }
+    } catch (e) { setErr(is404(e) ? "La lectura con IA aún no está disponible. Puedes crear el proyecto sin borrador." : fail(e, "No se pudo leer con IA")); }
     finally { setWorking(false); }
   };
   const draftPlan = async () => {
@@ -533,7 +541,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
     try {
       const r = await api.planDraft({ ...pt, address, comuna }, PLAN_TIPO[tipo ?? "acceso"], descripcion ? `${descripcion}. ${objetivo}` : objetivo);
       setPlan(r.draft); setPipeline(r.pipeline ?? null); setName((n) => n || r.draft.nombre || ""); setI(3);
-    } catch (e) { setErr(is404(e) ? "El plan con IA aún no está disponible en el servidor. Puedes crear el proyecto y escribir tu plan después." : `No se pudo redactar el plan: ${msg(e)}`); }
+    } catch (e) { setErr(is404(e) ? "El plan con IA aún no está disponible en el servidor. Puedes crear el proyecto y escribir tu plan después." : fail(e, "No se pudo redactar el plan")); }
     finally { setWorking(false); }
   };
 
@@ -550,7 +558,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
       ].filter(Boolean);
       const lines = EDIT_GROUPS.flatMap(([k, label]) => (edit[k] ?? []).map((c) => `${label}: ${c.value} [${c.status}${c.citation ? `; ${docTitle(c.citation.doc_id)}, p. ${c.citation.page}` : "; sin cita"}]`));
       const all = [...meta, ...lines];
-      return all.length ? `Borrador leído con Mistral + Inkling, no verificado:\n${all.join("\n")}` : "";
+      return all.length ? `Borrador leído con IA, no verificado:\n${all.join("\n")}` : "";
     }
     if (mode === "planificar" && plan) {
       const l = (t: string, xs?: string[]) => (xs?.length ? `${t}:\n- ${xs.join("\n- ")}` : "");
@@ -579,7 +587,9 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const zoneOk = z.unavailable || z.skip || !!z.chosen;
   const locOk = !!pt && address.trim().length > 0 && zoneOk;
   const hasAi = (mode === "existente" && !!edit) || (mode === "planificar" && !!plan && !!pipeline?.text_model);
-  const nextDisabled = step === "docs" ? docs.length === 0 : step === "tipo" ? !tipo : step === "ubicacion" ? !locOk : step === "plan" ? !objetivo.trim() : false;
+  const check = checkStep({ step, docsCount: docs.length, hasType: !!tipo, hasPoint: !!pt, address, zoneReady: zoneOk, hasObjective: !!objetivo.trim() });
+  const nextDisabled = !check.ok;
+  const blockedReason = nextDisabled && step === "ubicacion" ? check.reason : null;
   const total = steps.length || 4;
   const docTabs: [DocTab, string][] = docEntry === "subir"
     ? [["subir", "Subir PDF / URL"], ["recientes", `Recientes (${recentDocs.length})`]]
@@ -615,13 +625,16 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
   const footer = (
     <div className="sticky bottom-0 z-10 flex shrink-0 items-center gap-2 border-t border-line bg-surface-elevated px-4 py-2.5">
       <button type="button" className="btn btn-ghost" disabled={extractingDocs} onClick={() => { setErr(null); if (activePreview) closePreviewStep(); else if (!mode) onClose(); else if (i === 0) setMode(null); else setI(i - 1); }}>{activePreview && !extractingDocs ? (previewStack.length > 1 ? "Volver a concesión" : "Volver a resultados") : !mode ? "Cancelar" : i === 0 ? "Cambiar camino" : "Atrás"}</button>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+      <div className="ml-auto flex flex-col items-end gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {step === "docs" && !activePreview && !extractingDocs && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(1); }} title="Seguir sin leer los documentos">Omitir lectura</button>}
         {step === "plan" && <button type="button" className="btn btn-ghost" onClick={() => { setErr(null); setI(3); }}>Escribir mi plan</button>}
-        {mode && step !== "crear" && step !== "docs" && step !== "plan" && <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} disabled={nextDisabled}>Siguiente</button>}
+        {mode && step !== "crear" && step !== "docs" && step !== "plan" && <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} disabled={nextDisabled} aria-describedby={blockedReason ? "np-next-reason" : undefined}>Siguiente</button>}
         {step === "docs" && <button type="button" className="btn btn-primary" onClick={readDocs} disabled={working || addingMany || nextDisabled} aria-busy={working}>{working && <Spinner />}{working ? "Analizando…" : docs.length > 0 ? `Continuar (${docs.length})` : "Continuar"}</button>}
         {step === "plan" && <button type="button" className="btn btn-primary" onClick={draftPlan} disabled={working || nextDisabled} aria-busy={working}>{working && <Spinner />}{working ? "Redactando…" : "Proponer plan con IA"}</button>}
         {step === "crear" && <button type="button" className="btn btn-primary" onClick={create} disabled={busy || !name.trim() || !locOk || (hasAi && !reviewed)} aria-busy={busy}>{busy && <Spinner />}{busy ? "Creando…" : "Crear proyecto"}</button>}
+      </div>
+      {blockedReason && <p id="np-next-reason" className="text-meta text-ink-muted">{blockedReason}</p>}
       </div>
     </div>
   );
@@ -633,7 +646,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
         <div className="shrink-0 border-b border-line px-4 py-2.5">
           <div className="flex items-center gap-3">
             <h2 id="np-title" className="label text-title font-semibold">Nuevo proyecto{mode && <span className="font-normal text-ink-subtle"> · paso {i + 1} de {total}</span>}</h2>
-            <button type="button" className="btn btn-ghost btn-sm ml-auto" onClick={onClose} aria-label="Cerrar asistente"><IconClose /></button>
+            <button type="button" className="btn btn-ghost btn-sm ml-auto" onClick={onClose} aria-label="Cerrar"><IconClose /></button>
           </div>
           {mode && <div aria-hidden className="mt-2 h-1 bg-line"><div className="h-full origin-left bg-accent" style={{ transform: `scaleX(${(i + 1) / total})` }} /></div>}
         </div>
@@ -645,7 +658,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
             </div>
           )}
           <div className={`flex flex-col lg:min-h-0 ${isMap ? "lg:w-[24rem] lg:shrink-0 lg:border-l lg:border-line" : "mx-auto w-full max-w-[46rem] flex-1"}`}>
-        <main className="px-4 py-3 text-sm lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <main className="px-4 py-3 text-body lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {step === "inicio" && (
             <div>
               <p className="label font-semibold text-ink">¿Cómo quieres partir?</p>
@@ -836,7 +849,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               {locationSearch === "searching" && <p role="status" className="mt-2 text-body text-ink-muted">Buscando una ubicación aproximada…</p>}
               {locationSearch === "empty" && <p role="status" className="mt-2 text-body text-ink-muted">No encontramos esa ubicación. Busca otro lugar o selecciona un punto en el mapa.</p>}
               {locationSearch === "error" && <p role="status" className="mt-2 text-body text-ink-muted">No se pudo buscar la ubicación. Intenta buscarla en el mapa o selecciona un punto.</p>}
-              {locationSuggestion && <div className="mt-2 border-l-2 border-warning bg-warning-soft px-3 py-2 text-body" role="status">
+              {locationSuggestion && <div className="mt-2 border border-warning bg-warning-soft px-3 py-2 text-body" role="status">
                 <p><b>Ubicación aproximada para revisar:</b> {locationSuggestion.label}. {locationSuggestion.onlyComuna ? "Solo se encontró la comuna; este punto no identifica la obra." : "El resultado puede no coincidir exactamente con la obra."}</p>
                 <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => { setPt({ lat: locationSuggestion.lat, lon: locationSuggestion.lon }); setAddress((a) => a || locationSuggestion.label); setComuna((c) => c || locationSuggestion.comuna); setLocationSuggestion(null); }}>Usar punto aproximado</button>
               </div>}
@@ -849,11 +862,11 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
                   </select>
                 </div>
               )}
-              <AreaPanel z={z} pt={pt} address={address} onAddress={setAddress} />
-              <label htmlFor="np-com" className="label mt-3 block text-body font-semibold">Comuna</label>
+              <AreaPanel z={z} pt={pt} address={address} onAddress={setAddress} addressRequired addressDescribedBy={blockedReason && !address.trim() ? "np-next-reason" : undefined} />
+              <label htmlFor="np-com" className="label mt-3 block text-body font-semibold">Comuna <span className="font-normal text-ink-muted">(opcional)</span></label>
               <input id="np-com" value={comuna} onChange={(e) => setComuna(e.target.value)} placeholder="Providencia" className="field mt-1 w-full px-2 py-1.5" />
               {!z.chosen && pt && near && (
-                <p className={`mt-2 border-l-2 px-2 py-1.5 text-body ${far ? "border-warning bg-warning-soft text-ink" : "border-line-strong text-ink-muted"}`}>
+                <p className={`mt-2 border px-2 py-1.5 text-body ${far ? "border-warning bg-warning-soft text-ink" : "border-line-strong text-ink-muted"}`}>
                   {near.failed ? "No pude buscar la red más cercana; se usará una red de plantilla (supuesto)."
                     : <>Red simulable más cercana: <b className="font-semibold">{baseName()}</b>{near.base?.distancia_m != null && <> a {Math.round(near.base.distancia_m).toLocaleString("es-CL")} m</>}.{" "}
                       {far ? (near.base?.aviso ?? "Queda lejos: se usa la red de plantilla (supuesto), no la red real del lugar.") : ""}</>}
@@ -891,7 +904,7 @@ export function NewProjectDialog({ projects, busy, onClose, onCreate }: Props) {
               )}
             </div>
           )}
-          {err && <p role="alert" className="mt-3 border-l-2 border-negative bg-negative-soft px-2 py-1.5 text-body text-ink">{err}</p>}
+          {err && <p role="alert" className="mt-3 border border-negative bg-negative-soft px-2 py-1.5 text-body text-ink">{err}</p>}
         </main>
         {footer}
           </div>

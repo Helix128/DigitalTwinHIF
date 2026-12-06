@@ -78,13 +78,13 @@ export function ProjectsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-ink">Mis proyectos</h1>
-            <p className="mt-1 text-sm text-ink-muted">Compara propuestas de tránsito con el mismo conjunto de viajes.</p>
+            <p className="mt-1 text-body text-ink-muted">Compara propuestas de tránsito con el mismo conjunto de viajes.</p>
           </div>
           {projects && <button type="button" className="btn btn-primary ml-auto" onClick={() => setDialog(true)}>Nuevo proyecto</button>}
         </div>
 
         {error && (
-          <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-control border border-negative/40 bg-negative-soft px-3 py-2 text-sm text-ink">
+          <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-control border border-negative/40 bg-negative-soft px-3 py-2 text-body text-ink">
             <span className="min-w-0 flex-1">No pudimos conectar con Remus. Revisa que el servidor esté encendido y vuelve a intentarlo.</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={load}>Reintentar</button>
           </div>
@@ -99,15 +99,15 @@ export function ProjectsPage() {
           studies.length === 0 ? (
             <section className="mt-6 rounded-panel border border-line bg-surface-elevated p-6" aria-labelledby="empty-projects-title">
               <h2 id="empty-projects-title" className="font-semibold text-ink">Aún no hay proyectos</h2>
-              <p className="mt-1 max-w-prose text-sm text-ink-muted">Crea un proyecto para comparar una intervención con su escenario base.</p>
+              <p className="mt-1 max-w-prose text-body text-ink-muted">Crea un proyecto para comparar una intervención con su escenario base.</p>
               <button type="button" className="btn btn-primary mt-4" onClick={() => setDialog(true)}>Crear proyecto</button>
             </section>
           ) : <ul aria-label="Proyectos de estudio" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {studies.map((p) => (
               <li key={p.id} className="flex flex-col rounded-panel border border-line bg-surface-elevated p-4">
                 <h2 className="font-semibold text-ink">{p.name}</h2>
-                {p.description && <p className="mt-1 text-sm text-ink-muted">{p.description}</p>}
-                <p className="mt-1 text-sm text-ink-muted">
+                {p.description && <p className="mt-1 text-body text-ink-muted">{p.description}</p>}
+                <p className="mt-1 text-body text-ink-muted">
                   {p.editable ? `Actualizado ${fmtDate(p.updated_at)} · ${p.proposals_count} propuestas · ${p.runs_count} pruebas` : "Estudio de referencia"}
                 </p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-3">
@@ -118,10 +118,10 @@ export function ProjectsPage() {
                   </> : <EditableStudyButton study={p} />}
                 </div>
                 {editing === p.id && <form className="mt-3 grid gap-2 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); void saveEdit(p.id); }}>
-                  <label className="grid gap-1 text-sm text-ink-muted">Nombre
+                  <label className="grid gap-1 text-body text-ink-muted">Nombre
                     <input className="input" required maxLength={160} value={editName} onChange={(e) => setEditName(e.target.value)} />
                   </label>
-                  <label className="grid gap-1 text-sm text-ink-muted">Notas
+                  <label className="grid gap-1 text-body text-ink-muted">Notas
                     <textarea className="input min-h-20" value={editNotes} onChange={(e) => setEditNotes(e.target.value)} />
                   </label>
                   <div className="flex gap-2">

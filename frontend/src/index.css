@@ -344,16 +344,6 @@
   .legend-pulse { animation: legend-pulse 1s steps(2, jump-none) infinite; }
   @keyframes legend-pulse { from { opacity: 1; } to { opacity: 0.3; } }
 
-  /* Marco de coordenadas de la lámina (marcas generadas por ScenarioMap al mover el mapa) */
-  .frame-tick { position: absolute; font-family: var(--font-label); font-size: 0.6875rem; line-height: 1; color: var(--ink-muted); white-space: nowrap; }
-  .frame-tick-x { bottom: 0; transform: translateX(-50%); padding-bottom: 6px; }
-  .frame-tick-x::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 5px; background: var(--ink); }
-  .frame-tick-y { transform: translateY(-50%); padding: 2px 4px; border-radius: calc(var(--radius-sm) - 2px); color: var(--ink);
-    background: color-mix(in oklch, var(--surface-elevated) 84%, transparent); }
-  .frame-tick-y::before { content: ""; position: absolute; top: 50%; width: 6px; height: 1px; background: var(--ink); }
-  .frame-tick-left { left: 7px; } .frame-tick-left::before { left: -7px; }
-  .frame-tick-right { right: 7px; } .frame-tick-right::before { right: -7px; }
-
   /* Popups de MapLibre en el idioma de la lámina */
   .maplibregl-popup-content {
     background: var(--surface-elevated) !important; color: var(--ink) !important;

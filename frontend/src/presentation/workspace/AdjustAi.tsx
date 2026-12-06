@@ -12,7 +12,7 @@ import { LoadingBanner } from "../ui/Loading";
 const t = copy.ajustar.ai;
 const HORAS: Hora[] = ["punta_manana", "punta_tarde", "valle"];
 const n = (v: number) => v.toLocaleString("es-CL", { maximumFractionDigits: 2 });
-const modelName = (m: string | null) => (m ? (/inkling/i.test(m) ? "Inkling 2 Mini" : m) : null);
+const modelName = (m: string | null) => (m ? (/inkling/i.test(m) ? "IA" : m) : null);
 
 /** «Sugerir con IA»: borrador de valores de entrada con confirmación humana; la IA nunca calcula métricas. */
 export function AdjustAi({ caseId, projectId, detail, applying, simulating, editable, onApply, onBack }: {
@@ -64,7 +64,7 @@ export function AdjustAi({ caseId, projectId, detail, applying, simulating, edit
       </fieldset>
       <div aria-live="polite">
         {loading && <LoadingBanner compact title={t.reviewingTitle} />}
-        {err && <p role="alert" className="border-l-2 border-negative bg-negative-soft px-2 py-1.5 text-body text-ink">{err}</p>}
+        {err && <p role="alert" className="border border-negative bg-negative-soft px-2 py-1.5 text-body text-ink">{err}</p>}
       </div>
       {res && res.suggestions.length === 0 && <p className="text-body text-ink-muted">{res.pipeline.text_model ? t.none : t.noModel} {t.keep}</p>}
       {has && res && (
