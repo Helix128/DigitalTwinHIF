@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { usePrefersReducedMotion } from "./flow/useFlowPlayback";
 import { LngLatBounds, Map as MapLibreMap, Marker, Popup, setWorkerUrl } from "maplibre-gl";
 // MapLibre 6 deriva la URL del worker de import.meta.url (./maplibre-gl-worker.mjs), que no existe tras el bundle:
@@ -480,15 +480,16 @@ export function ScenarioMap(props: Props) {
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
-  // Pulso del halo de derrame: solo con movimiento permitido (reacciona a cambios de prefers-reduced-motion).
+  // Pulso del halo de derrame: solo con movimiento permitido y si hay al menos un tramo con derrame activo.
   // La información del derrame no depende del pulso: halo ancho + color + ficha textual.
+  const hasSpill = useMemo(() => frame.links.features.some((f) => f.properties?.spill === true), [frame.links]);
   useEffect(() => {
     const setOpacity = (v: number) => { const m = mapRef.current; if (m?.getLayer("links-alert")) m.setPaintProperty("links-alert", "line-opacity", v); };
     setOpacity(0.55);
-    if (reduced) return;
+    if (reduced || !hasSpill) return;
     const blink = window.setInterval(() => setOpacity(Math.floor(Date.now() / 500) % 2 === 0 ? 0.7 : 0.15), 500);
     return () => { window.clearInterval(blink); setOpacity(0.55); };
-  }, [reduced]);
+  }, [reduced, hasSpill]);
   useEffect(() => { if (mapRef.current) applyHighlight(mapRef.current, highlightId); }, [highlightId]);
   const selRef = useRef(props.selectedId ?? null);
   selRef.current = props.selectedId ?? null;
