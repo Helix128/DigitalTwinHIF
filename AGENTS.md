@@ -10,6 +10,7 @@ Entregar un gemelo digital reproducible para el Track 02 centrado en **Costanera
 - La decisión de alcance, stack y roadmap F1–F5 vigentes están en `docs/decisiones/alcance.md`.
 - Los requisitos y criterios de aceptación están en `docs/proyecto/acta-requisitos.md` y el backlog paralelo en `docs/proyecto/product-backlog.md`.
 - `MATRIZ.md` es la fuente maestra de puntajes y referencias de los 20 casos previos.
+- Todo cambio de interfaz sigue `docs/decisiones/principios-ux.md` («No me hagas pensar») y `docs/decisiones/manual-marca.md`.
 
 ## Reglas de Clean Architecture (obligatorias)
 

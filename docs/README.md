@@ -21,11 +21,14 @@ Carga solo la rama que necesites. Los archivos Markdown son la referencia manten
 | Identificar actores y oportunidades con Patagónica o Ñuñoa | [Actores](evidencia/actores.md) |
 | Consultar el alcance cerrado y la contingencia de datos | [Decisión de alcance](decisiones/alcance.md) |
 | Consultar la marca y el nombre del motor | [Remus y Karp](decisiones/nombre-marca.md) |
+| Aplicar la identidad visual, voz y uso del isotipo | [Manual de marca Remus](decisiones/manual-marca.md) |
+| Diseñar o revisar cualquier pantalla («No me hagas pensar») | [Principios de UX/UI](decisiones/principios-ux.md) |
 | Consultar requisitos y preparar el próximo sprint | [Acta de requisitos](proyecto/acta-requisitos.md) · [Product backlog](proyecto/product-backlog.md) |
 | Acordar responsables y revisión por sprint | [Repartición de trabajo](proyecto/reparticion-trabajo.md) |
 | Ver la propuesta de consulta nacional con Croma, Mistral y simulación local | [Consulta y simulación](diseno/consulta-y-simulacion.md) |
 | Entender cómo sería la demo y el simulador | [Diseño del simulador](diseno/simulador.md) |
 | Implementar el optimizador de verdes y desfase sin traslado de colas | [Optimizador semafórico (guía para Rodolfo)](diseno/optimizador-semaforico.md) |
+| Evaluar opciones con varios criterios (movilidad, hospital, población, costo por licitaciones, riesgo social) | [Optimizador multicriterio](diseno/optimizador-multicriterio.md) · [Datos de referencia](../cases/references/README.md) |
 | Explorar usos para MTT, municipios, constructoras, CChC y operadores | [Soluciones reutilizables](diseno/soluciones-reutilizables.md) |
 
 ## Mapa de información
