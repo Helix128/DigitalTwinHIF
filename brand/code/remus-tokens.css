@@ -1,0 +1,38 @@
+/* REMUS · Powered by Karp — tokens oficiales D5 (pegar en frontend/src/index.css) */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;600&display=swap");
+
+:root {
+  /* Modo oscuro (App / Proyector) */
+  --remus-bg: #09090B;
+  --remus-surface: #141418;
+  --remus-surface-elevated: #1B1B21;
+  --remus-border: #27272A;
+  --remus-text: #F7F4EF;
+  --remus-muted: #94A3B8;
+  --karp-accent: #2DD4BF;
+  --karp-accent-hover: #14B8A6;
+  --karp-accent-soft: rgba(45, 212, 191, 0.14);
+
+  /* Semánticos de tránsito (solo datos del mapa) */
+  --traffic-free: #10B981;
+  --traffic-mid: #F59E0B;
+  --traffic-spill: #EF4444;
+  --traffic-external: #A855F7;
+  --traffic-stop: #F97316;
+
+  /* Tipografía */
+  --font-wordmark: "Outfit", system-ui, sans-serif;
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@media print {
+  :root {
+    --remus-bg: #FFFFFF;
+    --remus-surface: #F7F4EF;
+    --remus-border: #E2E8F0;
+    --remus-text: #09090B;
+    --remus-muted: #475569;
+    --karp-accent: #0F766E;
+  }
+}
