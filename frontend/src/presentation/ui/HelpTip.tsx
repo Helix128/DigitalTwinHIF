@@ -93,18 +93,27 @@ function Bubble({ id, text, f }: { id: string; text: ReactNode; f: ReturnType<ty
 }
 
 /** Botón «?» accesible (hover + foco de teclado + Escape) con una definición breve. */
-export function HelpTip({ text, label, side = "top" }: { text: ReactNode; label: string; side?: Side }) {
+export function HelpTip({ text, label, side = "top", children, className, onActivate, pressed }: {
+  text: ReactNode; label: string; side?: Side; children?: ReactNode; className?: string;
+  onActivate?: () => void; pressed?: boolean;
+}) {
   const id = useId();
   const f = useFloating(side);
   return (
     <>
-      <button type="button" ref={(el) => { f.anchor.current = el; }} aria-label={`Qué significa: ${label}`}
+      <button type="button" ref={(el) => { f.anchor.current = el; }} aria-label={onActivate ? label : `Qué significa: ${label}`} aria-pressed={pressed}
         aria-describedby={f.open ? id : undefined}
         onMouseEnter={f.show} onMouseLeave={f.hide}
         onFocus={f.show} onBlur={f.dismiss}
-        onClick={(event) => { if (event.detail) f.click(); else f.toggle(); }}
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full align-middle text-ink-subtle transition-colors hover:text-accent focus-visible:text-accent">
-        <IconHelp width={15} height={15} />
+        onClick={(event) => {
+          if (onActivate) {
+            onActivate();
+            f.show();
+          } else if (event.detail) f.click();
+          else f.toggle();
+        }}
+        className={className ?? "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full align-middle text-ink-subtle transition-colors hover:text-accent focus-visible:text-accent"}>
+        {children ?? <IconHelp width={15} height={15} />}
       </button>
       <Bubble id={id} text={text} f={f} />
     </>
