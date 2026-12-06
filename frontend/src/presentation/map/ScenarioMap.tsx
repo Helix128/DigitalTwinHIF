@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "./flow/useFlowPlayback";
-import { Map as MapLibreMap, Popup, setWorkerUrl } from "maplibre-gl";
+import { Map as MapLibreMap, Marker, Popup, setWorkerUrl } from "maplibre-gl";
 // MapLibre 6 deriva la URL del worker de import.meta.url (./maplibre-gl-worker.mjs), que no existe tras el bundle:
 // sin esto el worker falla ("Worker failed to load") y no se dibuja NINGUNA fuente GeoJSON. Vite copia el worker y da su URL.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
@@ -31,6 +31,8 @@ interface Props {
   side: "left" | "right";
   /** Tramo resaltado en ambos mapas y en la tabla de colas (tramo gemelo). */
   highlightId: string | null;
+  /** Tramo seleccionado (selección coordinada): doble contorno sólido + rótulo `selectedLabel`, además del realce de `highlightId`. Sin dependencia del color de tráfico. */
+  selectedId?: string | null; selectedLabel?: string;
   onHoverLink?: (id: string | null) => void;
   /** Clic/toque en un tramo: selección (la ficha del instante la muestra ComparisonMap). */
   onSelectLink?: (id: string) => void;
@@ -231,6 +233,11 @@ function ensureLayers(map: MlMap, offline: boolean) {
       "line-width": ["case", ["get", "bidirectional"], ["+", 4.5, ["*", 4.5, ["get", "ratio"]]], ["+", 6, ["*", 7, ["get", "ratio"]]]],
       "line-color": t.casing, "line-opacity": 0.85,
     } });
+  // Selección coordinada: doble contorno sólido (oscuro + claro) más ancho que el realce de hover y que el punteado de horizonte.
+  map.addLayer({ id: "links-select-outer", type: "line", source: "links", filter: NO_SELECTION, layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": pal.ink, "line-width": 26, "line-opacity": 0.95 } });
+  map.addLayer({ id: "links-select-inner", type: "line", source: "links", filter: NO_SELECTION, layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": CASING_HIGHLIGHT, "line-width": 20, "line-opacity": 1 } });
   // Alerta de horizonte (máximos de la corrida): contorno punteado neutro. Nunca usa el rojo/halo del derrame instantáneo.
   map.addLayer({ id: "links-horizon", type: "line", source: "links", filter: ["==", ["get", "horizon"], true],
     layout: { "line-cap": "butt", "line-join": "round" },
@@ -284,6 +291,24 @@ function ensureLayers(map: MlMap, offline: boolean) {
   map.addLayer({ id: "ext", type: "circle", source: "ext",
     paint: { "circle-radius": ["min", 26, ["+", 6, ["/", ["get", "e"], 12]]], "circle-color": "#A855F7", "circle-opacity": 0.55,
       "circle-stroke-color": "#09090B", "circle-stroke-width": 1.5 } });
+}
+
+const NO_SELECTION: ExpressionSpecification = ["==", ["get", "id"], "\u0000none"];
+function applySelection(map: MlMap, id: string | null) {
+  const f: ExpressionSpecification = id ? ["==", ["get", "id"], id] : NO_SELECTION;
+  for (const l of ["links-select-outer", "links-select-inner"]) if (map.getLayer(l)) map.setFilter(l, f);
+}
+
+/** Rótulo DOM del tramo seleccionado, anclado a la mitad de su geometría (forma + texto: no depende del color). */
+function selectionMarker(map: MlMap, network: Network, id: string, label: string): Marker | null {
+  const link = network.links.find((l) => l.id === id);
+  const c = link?.coordinates;
+  if (!c || c.length === 0) return null;
+  const mid = c[Math.floor((c.length - 1) / 2)];
+  const el = document.createElement("div");
+  el.className = "link-select-label";
+  el.textContent = label;
+  return new Marker({ element: el, anchor: "bottom", offset: [0, -14] }).setLngLat([mid.lon, mid.lat]).addTo(map);
 }
 
 /** Tramo gemelo: el tramo bajo el cursor se lee a plena tinta y el resto baja a 30 %. */
@@ -403,7 +428,7 @@ export function ScenarioMap(props: Props) {
     const timer = window.setTimeout(fallback, 4000);
     map.on("error", fallback);
     map.on("style.load", () => {
-      styleReady = true; lastPushed.delete(map); ensureLayers(map, fellBack); push(map); pushContext(map); applyHighlight(map, hiRef.current);
+      styleReady = true; lastPushed.delete(map); ensureLayers(map, fellBack); push(map); pushContext(map); applyHighlight(map, hiRef.current); applySelection(map, selRef.current);
       if (map.getLayer("particles")) map.setLayoutProperty("particles", "visibility", view3dRef.current ? "none" : "visible");
       cityRef.current?.onStyle();
     });
@@ -479,6 +504,15 @@ export function ScenarioMap(props: Props) {
     return () => { window.clearInterval(blink); setOpacity(0.55); };
   }, [reduced]);
   useEffect(() => { if (mapRef.current) applyHighlight(mapRef.current, highlightId); }, [highlightId]);
+  const selRef = useRef(props.selectedId ?? null);
+  selRef.current = props.selectedId ?? null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    applySelection(map, props.selectedId ?? null);
+    const m = props.selectedId ? selectionMarker(map, network, props.selectedId, props.selectedLabel ?? "") : null;
+    return () => { m?.remove(); };
+  }, [props.selectedId, props.selectedLabel, network]);
   // Vista 2.5D: inclina (sin animar con movimiento reducido), enciende la capa y oculta las flechas 2D de partículas.
   const view3d = !!props.view3d;
   useEffect(() => {

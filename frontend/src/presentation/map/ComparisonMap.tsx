@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { flushSync } from "react-dom";
 import type { Map as MlMap } from "maplibre-gl";
 import type { ComparisonResult, Network } from "../../domain/types";
 import { FlowModel, type HorizonAlerts } from "./flow/model";
 import type { MapFrame } from "./mapData";
-import { pointAt } from "../../application/timeline/events";
+import { deriveEvents, pointAt } from "../../application/timeline/events";
+import { eventsForLink, linkForEvent, reconcileEvent } from "../../application/selection";
+import { withViewTransition } from "../ui/viewTransition";
 import { useFlowPlayback } from "./flow/useFlowPlayback";
 import { FlowPlayer, LinkPicker, LinkSheetView } from "./flow/FlowPlayer";
 import { buildRedCoverageGeoJson, readyLayer, RED_COVERAGE_RADIUS_M, type ContextLayers, type ContextLayerState, type StopCard } from "../../application/contextLayers";
 import type { LayerMetadata } from "../../domain/types";
-import { cleanSource, host } from "../../application/labels";
+import { cleanSource, host, linkCodes } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
 import { progressLabel, useOsmCity } from "../../application/osm/useOsmCity";
@@ -40,6 +43,9 @@ interface Props {
   /** Tramo seleccionado (controlado). Si se omite, el estado es interno. Resalta el tramo en ambos mapas y abre su ficha del instante. */
   selectedLinkId?: string | null;
   onSelectLink?: (id: string | null) => void;
+  /** Hito seleccionado de la línea de tiempo (controlado; si se omite, estado interno). Seleccionar un hito con tramos selecciona su tramo. */
+  selectedEventId?: string | null;
+  onSelectEvent?: (id: string | null) => void;
   /** Se invoca al cambiar la muestra vigente del reloj (no a cada cuadro): `tS` = reloj (s), `horizonS` = horizonte de la corrida (s). */
   onClockChange?: (tS: number, horizonS: number) => void;
   /** Integridad de la comparación (AppState.integrity.valid): con false el reproductor no emite hitos comparativos. */
@@ -53,9 +59,10 @@ interface Props {
 export function ComparisonMap(props: Props) {
   const { network, comparison, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson, layerStatus, highlightId, onHoverLink } = props;
   const [mode, setModeState] = useState<Mode>(() => stored<Mode>(LS_LAYOUT, ["side", "toggle"], typeof window !== "undefined" && window.innerWidth < 640 ? "toggle" : "side"));
-  const setMode = (m: Mode) => { setModeState(m); persist(LS_LAYOUT, m); };
+  // Cambios de vista con View Transition (fundido de la región del mapa); sin soporte o con movimiento reducido, directo.
+  const setMode = (m: Mode) => withViewTransition(() => { setModeState(m); persist(LS_LAYOUT, m); }, flushSync, "map");
   const [view, setViewState] = useState<View>(() => stored<View>(LS_VIEW, ["flat", "city"], "flat"));
-  const setView = (v: View) => { setViewState(v); persist(LS_VIEW, v); };
+  const setView = (v: View) => withViewTransition(() => { setViewState(v); persist(LS_VIEW, v); }, flushSync, "map");
   const [focusLocal, setFocusLocal] = useState(false);
   const focused = props.focused ?? focusLocal;
   const osm = useOsmCity({ network, enabled: view === "city", fallbackBuildings: buildingsGeoJson });
@@ -84,11 +91,24 @@ export function ComparisonMap(props: Props) {
   const playback = useFlowPlayback(baseModel.duration, comparison, gridRef);
   // Alertas de horizonte (máximos de la corrida): se dibujan aparte del estado del instante, en ambos mapas.
   const alerts = useMemo<HorizonAlerts>(() => new Map((comparison?.spillover_alerts ?? []).map((a) => [a.link_id, a])), [comparison]);
-  const [eventSel, setEventSel] = useState<string | null>(null);
+  const [eventLocal, setEventLocal] = useState<string | null>(null);
   const [linkSel, setLinkSel] = useState<string | null>(null);
   const selectedLink = props.selectedLinkId !== undefined ? props.selectedLinkId : linkSel;
   const selectLink = (id: string | null) => { setLinkSel(id); props.onSelectLink?.(id); };
   const link = selectedLink ? network.links.find((l) => l.id === selectedLink) : undefined;
+  // Selección coordinada: los hitos que aluden al tramo seleccionado se marcan en la línea de tiempo; elegir un hito elige su tramo.
+  const events = useMemo(() => comparison ? deriveEvents(comparison, network, props.comparisonValid ?? true) : [], [comparison, network, props.comparisonValid]);
+  const storedEvent = props.selectedEventId !== undefined ? props.selectedEventId : eventLocal;
+  const eventSel = reconcileEvent(events, storedEvent, selectedLink);
+  const relatedEventIds = useMemo(() => new Set(eventsForLink(events, selectedLink)), [events, selectedLink]);
+  const pickEvent = (id: string | null) => {
+    setEventLocal(id); props.onSelectEvent?.(id);
+    if (!id) return;
+    const next = linkForEvent(events.find((e) => e.id === id), selectedLink);
+    if (next !== selectedLink) selectLink(next);
+  };
+  const codes = useMemo(() => linkCodes(network.links.map((l) => l.id)), [network]);
+  const selectedLabel = link ? `${codes.get(link.id) ?? ""} ${link.name}`.trim() : "";
 
   // Mismo t en ambos mapas (misma demanda ⇒ mismos instantes de timeline).
   const particles = hasTl && !playback.reducedMotion;
@@ -136,7 +156,7 @@ export function ComparisonMap(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [mode, show]);
 
-  const layerProps = { view3d: view === "city", city: osm.scene, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson: effectiveRedCoverageGeoJson, contextVisible: ctxVisible, highlightId: highlightId ?? selectedLink ?? null, onHoverLink, onSelectLink: (id: string) => selectLink(id === selectedLink ? null : id) };
+  const layerProps = { view3d: view === "city", city: osm.scene, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson: effectiveRedCoverageGeoJson, contextVisible: ctxVisible, highlightId: highlightId ?? selectedLink ?? null, selectedId: selectedLink ?? null, selectedLabel, onHoverLink, onSelectLink: (id: string) => selectLink(id === selectedLink ? null : id) };
   const visibleSources = CONTEXT_LAYERS.filter(({ key }) => ctxData[key] && ctxVisible[key])
     .map(({ key, label }) => ({ key, label, st: layerStatus?.[key] }));
   const mapCell = "min-h-0 min-w-0";
@@ -158,7 +178,7 @@ export function ComparisonMap(props: Props) {
         {mode === "toggle" && (
           <div role="group" aria-label="Escenario visible" className="seg">
             {(["base", "proposal"] as const).map((k) => (
-              <button key={k} type="button" onClick={() => setShow(k)} aria-pressed={show === k}>{k === "base" ? "Sin cambio (Base)" : "Con cambio (Propuesta)"}</button>
+              <button key={k} type="button" onClick={() => withViewTransition(() => setShow(k), flushSync, "map")} aria-pressed={show === k}>{k === "base" ? "Sin cambio (Base)" : "Con cambio (Propuesta)"}</button>
             ))}
           </div>
         )}
@@ -179,7 +199,7 @@ export function ComparisonMap(props: Props) {
       </div>
 
       {/* Árbol estable (mismos wrappers en ambos modos): cambiar de modo solo cambia clases, nunca remonta MapLibre. */}
-      <div className="@container min-h-[22rem] flex-1">
+      <div className="@container min-h-[22rem] flex-1" data-vt-region="map">
       <div ref={gridRef} className={`grid h-full gap-2.5 px-2.5 pt-1.5 ${mode === "side" ? "grid-cols-1 grid-rows-2 @[30rem]:grid-cols-2 @[30rem]:grid-rows-1" : "grid-cols-1 grid-rows-1"}`}>
         <div key="b" className={hideBase ? "hidden" : mapCell}>
           <ScenarioMap network={network} frame={baseFrame} title="Sin cambio (Base)" side="left" {...layerProps} onReady={reg("base")} onUserMove={sync("base")} />
@@ -193,12 +213,14 @@ export function ComparisonMap(props: Props) {
       {/* Reproductor inferior del escenario; sincronizado a ambos mapas. */}
       <div className="shrink-0 border-t border-line px-3 py-2">
         <FlowPlayer comparison={comparison} network={network} playback={playback} comparisonValid={props.comparisonValid ?? true} status={!comparison ? "idle" : hasTl ? "ready" : "static"}
-          selectedEventId={eventSel} onSelectEvent={setEventSel} />
+          selectedEventId={eventSel} onSelectEvent={pickEvent} events={events} relatedEventIds={relatedEventIds} />
         {comparison && hasTl && (
           <div className="mt-2 space-y-2 border-t border-line pt-2">
             <LinkPicker network={network} value={selectedLink ?? null} onChange={selectLink} />
-            {link ? <LinkSheetView comparison={comparison} link={link} t={playback.t} />
-              : <p className="min-h-[7rem] text-[0.8125rem] text-ink-subtle">Elige un tramo (o haz clic en el mapa) para ver su estado en el instante del reloj, su alerta de horizonte y sus máximos.</p>}
+            <div data-vt-region="sheet">
+              {link ? <LinkSheetView comparison={comparison} link={link} t={playback.t} />
+                : <p className="min-h-[7rem] text-[0.8125rem] text-ink-subtle">Elige un tramo (o haz clic en el mapa) para ver su estado en el instante del reloj, su alerta de horizonte y sus máximos. Escape limpia la selección.</p>}
+            </div>
           </div>
         )}
       </div>

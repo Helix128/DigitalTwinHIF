@@ -19,14 +19,17 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * Con el foco en el reproductor: K (o Espacio sobre el deslizador) = ▶/⏸; [ y ] = hito anterior/siguiente.
  * El resumen es del instante del reloj; tablas y veredicto de la página son del horizonte completo.
  */
-export function FlowPlayer({ playback: p, status, comparison, network, selectedEventId, onSelectEvent, comparisonValid = true }: {
+export function FlowPlayer({ playback: p, status, comparison, network, selectedEventId, onSelectEvent, comparisonValid = true, events: eventsProp, relatedEventIds }: {
   playback: FlowPlayback; status: "idle" | "static" | "ready"; comparison: ComparisonResult | null; network: Network;
   /** Hito seleccionado (estado preparado para resaltado coordinado). */
   selectedEventId?: string | null; onSelectEvent?: (id: string | null) => void;
   /** Integridad de la comparación: con false no hay hitos comparativos (traslado, brecha). */
   comparisonValid?: boolean;
+  /** Hitos ya derivados por el contenedor (misma derivación) y los que aluden al tramo seleccionado (se marcan con contorno punteado y punto). */
+  events?: TimelineEvent[]; relatedEventIds?: ReadonlySet<string>;
 }) {
-  const events = useMemo(() => comparison ? deriveEvents(comparison, network, comparisonValid) : [], [comparison, network, comparisonValid]);
+  const derived = useMemo(() => eventsProp ?? (comparison ? deriveEvents(comparison, network, comparisonValid) : []), [eventsProp, comparison, network, comparisonValid]);
+  const events = derived;
   const lanes = useMemo(() => assignLanes(events, p.duration, 0.18), [events, p.duration]);
   const shift = useMemo(() => comparison && comparisonValid ? shiftDating(comparison) : null, [comparison, comparisonValid]);
   const [hover, setHover] = useState<number | null>(null);
@@ -98,13 +101,15 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
             const Icon = iconOf(event);
             const isActive = event.t === activeTime;
             const selected = selectedEventId === event.id;
-            const label = `${event.title} · t=${fmt(event.t, 0)} s`;
+            const related = !!relatedEventIds?.has(event.id);
+            const label = `${event.title} · t=${fmt(event.t, 0)} s${related ? " · afecta al tramo seleccionado" : ""}`;
             const shiftX = fraction < 0.1 ? "0%" : fraction > 0.9 ? "-100%" : "-50%";
             return (
               <div key={event.id} className="absolute z-10" style={{ left: `${fraction * 100}%`, bottom: 24 + lane * LANE_PX, transform: `translateX(${shiftX})` }}>
                 <HelpTip label={label} text={<><strong>{label}</strong><br />{event.detail}</>}
                   onActivate={() => { pause(); p.seek(event.t); onSelectEvent?.(selected ? null : event.id); }} pressed={isActive}
-                  className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-control border px-1.5 text-2xs shadow-sm ${FOCUS} ${isActive ? "border-accent bg-accent text-[var(--accent-ink)]" : "border-line-strong bg-surface-elevated text-ink hover:border-accent"} ${selected ? "ring-2 ring-[var(--focus-ring,var(--accent))]" : ""}`}>
+                  className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-control border px-1.5 text-2xs shadow-sm ${FOCUS} ${isActive ? "border-accent bg-accent text-[var(--accent-ink)]" : "border-line-strong bg-surface-elevated text-ink hover:border-accent"} ${selected ? "ring-2 ring-[var(--focus-ring,var(--accent))]" : ""} ${related ? "!border-2 !border-dashed !border-ink" : ""}`}>
+                  {related && <span aria-hidden className="inline-block size-1.5 rounded-full bg-current" />}
                   <Icon width={13} height={13} aria-hidden /><span>{event.label}</span>
                 </HelpTip>
               </div>

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
+import { withViewTransition } from "../ui/viewTransition";
 import type { ComparisonResult, DelayVpnRequest, DelayVpnResponse, EvidencePack, EvidenceRecord, SimulationRunResult } from "../../domain/types";
 import type { ComparisonIntegrity } from "../../domain/comparisonIntegrity";
 import { fmt, shortLoad, signed } from "../../application/labels";
@@ -82,8 +84,9 @@ export function AnswerPanel(p: Props) {
 
   const more = (
     <section id="evidencia" aria-label="Más información" className="scroll-mt-12 rounded-panel border border-line bg-surface">
-      <TabList id="more" label="Más información" tabs={tabs} value={active} onChange={setTab} className="grid border-b border-line px-1" />
+      <TabList id="more" label="Más información" tabs={tabs} value={active} onChange={(k) => withViewTransition(() => setTab(k), flushSync, "results")} className="grid border-b border-line px-1" />
       <TabPanel id="more" tabKey={active} className="p-3">
+        <div data-vt-region="results">
         {active === "detalle" && c && view.kind === "valid" && (
           <div className="space-y-3">
             <div>
@@ -104,6 +107,7 @@ export function AnswerPanel(p: Props) {
         )}
         {active === "costo" && <CostTab req={p.vpnReq} usedReq={p.vpnUsedReq} vpn={p.vpn} loading={p.vpnLoading} onChange={p.onVpnChange} onCompute={p.onVpnCompute} />}
         {active === "fuentes" && <SourcesTab records={p.evidence} loading={p.evidenceLoading} onLoad={p.onLoadEvidence} pack={p.pack} gathering={p.gathering} onGather={p.onGather} />}
+        </div>
       </TabPanel>
     </section>
   );
@@ -219,8 +223,8 @@ export function AnswerPanel(p: Props) {
                         onClick={() => select(p.selectedLinkId === a.link_id ? null : a.link_id)}
                         onMouseEnter={() => p.onHoverLink(a.link_id)} onMouseLeave={() => p.onHoverLink(null)}
                         onFocus={() => p.onHoverLink(a.link_id)} onBlur={() => p.onHoverLink(null)}
-                        className={`w-full rounded-control px-1 py-0.5 text-left hover:bg-surface-elevated ${on ? "bg-surface-elevated text-ink" : ""}`}>
-                        <span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {a.link_name}: máx. en el horizonte {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", transversal" : ""}{a.spillback_worsened ? ", más derrame" : ""}.
+                        className={`w-full rounded-control px-1 py-0.5 text-left hover:bg-surface-elevated ${on ? "bg-surface-elevated text-ink" : ""} ${p.selectedLinkId === a.link_id ? "font-semibold underline decoration-2 underline-offset-2" : ""}`}>
+                        {p.selectedLinkId === a.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {a.link_name}: máx. en el horizonte {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", transversal" : ""}{a.spillback_worsened ? ", más derrame" : ""}.
                       </button>
                     </li>
                   );

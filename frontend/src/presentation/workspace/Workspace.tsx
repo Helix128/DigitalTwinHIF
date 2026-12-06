@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, navigate, useRoute } from "../../application/router";
 import { useAppState } from "../../application/useAppState";
 import { readyLayer } from "../../application/contextLayers";
 import { useSuggestions } from "../../application/useSuggestions";
 import { linkCodes } from "../../application/labels";
+import { effectiveHighlight, shouldClearOnEscape } from "../../application/selection";
+import { withViewTransition } from "../ui/viewTransition";
 import { ComparisonMap } from "../map/ComparisonMap";
 import { ExecutiveBriefButton } from "../panels/ExecutiveBriefButton";
 import { TaskPanel } from "./TaskPanel";
@@ -31,7 +34,14 @@ export function Workspace() {
   const s = useAppState(query.get("p"));
   const current = s.comparisons[s.selected] ?? null;
   const [hoverLink, setHoverLink] = useState<string | null>(null);
-  const [selectedLink, setSelectedLink] = useState<string | null>(null);
+  const [selectedLink, setSelectedLinkRaw] = useState<string | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
+  // Abrir o cerrar la ficha del tramo se funde (View Transition); sin soporte o con movimiento reducido, directo.
+  const setSelectedLink = (id: string | null) => {
+    if (id === selectedLink) return;
+    if ((id === null) === (selectedLink === null)) setSelectedLinkRaw(id);
+    else withViewTransition(() => setSelectedLinkRaw(id), flushSync, "sheet");
+  };
   const [clockS, setClockS] = useState<number | null>(null);
   const [wizard, setWizard] = useState(() => query.get("nuevo") === "1");
   const [sheet, setSheet] = useState<"probar" | "resultado">("probar");
@@ -50,7 +60,7 @@ export function Workspace() {
   const hasResult = s.comparisons.length > 0;
   // En pantallas angostas, al llegar la respuesta se muestra sola.
   useEffect(() => { if (hasResult) setSheet("resultado"); }, [hasResult]);
-  useEffect(() => { setSheet("probar"); setSelectedLink(null); setClockS(null); }, [s.caseId]);
+  useEffect(() => { setSheet("probar"); setSelectedLinkRaw(null); setSelectedEvent(null); setClockS(null); }, [s.caseId]);
   // El reloj pertenece a la timeline vigente: al cambiar las comparaciones (o si no hay timeline) se reinicia.
   const hasTimeline = (current?.base.timeline.length ?? 0) > 0;
   useEffect(() => { setClockS(null); }, [s.comparisons, hasTimeline]);
@@ -95,6 +105,21 @@ export function Workspace() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // Escape limpia la selección coordinada (tramo + hito) salvo que otro control lo consuma (campos, diálogos, burbujas de ayuda).
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!shouldClearOnEscape({
+        key: e.key, defaultPrevented: e.defaultPrevented, tag: el?.tagName ?? "", inputType: (el as HTMLInputElement | null)?.type, editable: !!el?.isContentEditable,
+        inDialog: !!el?.closest?.('[role="dialog"],[aria-modal="true"]'), popupOpen: !!document.querySelector('[role="tooltip"]'),
+        hasSelection: selectedLink !== null || selectedEvent !== null,
+      })) return;
+      setSelectedLink(null); setSelectedEvent(null);
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  });
+
   const goTo = (target: "propuesta") => {
     if (target !== "propuesta") return;
     if (!leftOpen) update((l) => ({ ...l, left: true, prev: null }));
@@ -117,7 +142,7 @@ export function Workspace() {
   const rightPx = rightOpen ? layout.rightW : RAIL;
   const gridVars = { "--pl": `${leftPx}px`, "--pr": `${rightPx}px` } as React.CSSProperties;
   // Cableado con ComparisonMap (línea B) y `onToggleFocus` (línea E, «Ampliar mapa»; hoy se ignora): foco = colapsar ambos paneles y restaurar la disposición previa exacta.
-  const mapBridge = { selectedLinkId: selectedLink, onSelectLink: setSelectedLink, onClockChange: (tS: number) => setClockS(tS), onToggleFocus: focusMode };
+  const mapBridge = { selectedLinkId: selectedLink, onSelectLink: setSelectedLink, selectedEventId: selectedEvent, onSelectEvent: setSelectedEvent, comparisonValid: s.integrity.valid, focused: mapOnly, onClockChange: (tS: number) => setClockS(tS), onToggleFocus: focusMode };
 
   const panelControls = (
     <div role="group" aria-label="Paneles laterales" className="hidden shrink-0 items-center gap-1 lg:inline-flex">
@@ -251,7 +276,7 @@ export function Workspace() {
           <div id="sheet-panel-resultado" {...sheetPanel("resultado")} className={rightOpen ? "" : "lg:hidden"}>
             <AnswerPanel comparisons={s.comparisons} selected={s.selected} onSelect={s.setSelected} simulating={busySim}
               integrity={s.integrity} onResimulate={() => void s.simulate(null)}
-              codes={codes} highlightId={selectedLink ?? hoverLink} onHoverLink={setHoverLink} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} clockS={clockS} onGoTo={goTo}
+              codes={codes} highlightId={effectiveHighlight(hoverLink, selectedLink)} onHoverLink={setHoverLink} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} clockS={clockS} onGoTo={goTo}
               vpnReq={s.vpnReq} vpnUsedReq={s.vpnUsedReq} vpn={s.vpn} vpnLoading={!!s.busy.vpn} onVpnChange={s.setVpnReq} onVpnCompute={() => s.computeVpn()}
               evidence={s.evidence} evidenceLoading={!!s.busy.croma} onLoadEvidence={() => s.loadCroma()}
               pack={s.pack} gathering={!!s.busy.gather} onGather={s.gatherEvidence} />

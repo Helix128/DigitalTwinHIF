@@ -409,3 +409,28 @@
     .loading-bar-fill { width: 65%; left: 17%; }
   }
 }
+
+/* View Transitions (Overdrive B): solo fundido (opacity), --motion-slow/--ease-standard. El JS no las activa con prefers-reduced-motion;
+   aquí además se anulan por si el navegador las dispara por su cuenta. Solo las regiones rotuladas se funden: la raíz no se anima. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-vt="map"] [data-vt-region="map"] { view-transition-name: vt-map; }
+html[data-vt="results"] [data-vt-region="results"] { view-transition-name: vt-results; }
+html[data-vt="sheet"] [data-vt-region="sheet"] { view-transition-name: vt-sheet; }
+::view-transition-group(vt-map), ::view-transition-group(vt-results), ::view-transition-group(vt-sheet) { animation: none; }
+::view-transition-old(vt-map), ::view-transition-old(vt-results), ::view-transition-old(vt-sheet) {
+  animation: remus-vt-out var(--motion-slow) var(--ease-standard) both;
+}
+::view-transition-new(vt-map), ::view-transition-new(vt-results), ::view-transition-new(vt-sheet) {
+  animation: remus-vt-in var(--motion-slow) var(--ease-standard) both;
+}
+@keyframes remus-vt-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes remus-vt-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Rótulo del tramo seleccionado en el mapa (forma + texto, no depende del color de tráfico). */
+.link-select-label {
+  pointer-events: none; max-width: 14rem; padding: 2px 8px; border-radius: 6px; border: 2px solid var(--surface);
+  background: var(--ink); color: var(--surface); font: 600 0.75rem/1.25rem var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

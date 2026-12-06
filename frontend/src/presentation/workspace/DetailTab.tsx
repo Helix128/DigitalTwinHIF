@@ -34,8 +34,8 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
                   className={`${highlightId === b.link_id ? "bg-accent-soft" : a ? "bg-negative-soft" : "hover:bg-surface-sunken"}`}>
                   <th scope="row" className="!pl-0 font-normal text-[0.8125rem]">
                     <button type="button" aria-pressed={selectedLinkId === b.link_id} onClick={() => onSelectLink(selectedLinkId === b.link_id ? null : b.link_id)}
-                      onFocus={() => onHoverLink(b.link_id)} onBlur={() => onHoverLink(null)} className="rounded-control text-left underline-offset-2 hover:underline">
-                      <span className="label mr-1 font-semibold text-ink">{codes.get(b.link_id)}</span>{b.link_name}{b.is_transversal ? <span className="text-ink-subtle"> (transversal)</span> : ""}
+                      onFocus={() => onHoverLink(b.link_id)} onBlur={() => onHoverLink(null)} className={`rounded-control text-left underline-offset-2 hover:underline ${selectedLinkId === b.link_id ? "font-semibold underline decoration-2" : ""}`}>
+                      {selectedLinkId === b.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label mr-1 font-semibold text-ink">{codes.get(b.link_id)}</span>{b.link_name}{b.is_transversal ? <span className="text-ink-subtle"> (transversal)</span> : ""}
                     </button>
                   </th>
                   <td className="num">{fmt(b.max_queue_veh, 0)}/{fmt(b.storage_capacity_veh, 0)}</td>
