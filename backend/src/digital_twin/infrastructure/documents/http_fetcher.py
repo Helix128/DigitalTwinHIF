@@ -52,3 +52,25 @@ class HttpDocumentFetcher:
         except httpx.HTTPError as exc:
             raise ExternalIntegrationError(f"Error de red al descargar el documento: {exc}") from exc
         raise ExternalIntegrationError("Demasiadas redirecciones al descargar el documento.")
+
+
+class HttpUrlHealthChecker:
+    """Verifica en paralelo si un PDF oficial responde HTTP < 400 sin descargar el archivo completo."""
+
+    def __init__(self, *, timeout_seconds: float = 3.5) -> None:
+        self._timeout = timeout_seconds
+
+    async def is_alive(self, url: str) -> bool:
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout, follow_redirects=True) as client:
+                resp = await client.head(url)
+                if resp.status_code == 405:
+                    resp = await client.get(url, headers={"Range": "bytes=0-0"})
+                if resp.status_code >= 400:
+                    return False
+                ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
+                if url.lower().endswith(".pdf") and ctype == "text/html":
+                    return False
+                return True
+        except httpx.HTTPError:
+            return False

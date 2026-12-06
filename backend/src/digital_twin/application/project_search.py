@@ -42,6 +42,10 @@ class WebPreviewPort(Protocol):
     async def scrape(self, url: str) -> dict[str, Any]: ...
 
 
+class UrlHealthPort(Protocol):
+    async def is_alive(self, url: str) -> bool: ...
+
+
 @dataclass(frozen=True)
 class PublicProjectHit:
     title: str
@@ -545,10 +549,14 @@ class SearchPublicProjectsUseCase:
     """Busca proyectos/antecedentes públicos vía Firecrawl + Croma (con respaldo local verificado)."""
 
     def __init__(
-        self, croma: CromaGateway | None = None, web_search: WebSearchPort | None = None
+        self,
+        croma: CromaGateway | None = None,
+        web_search: WebSearchPort | None = None,
+        url_health: UrlHealthPort | None = None,
     ) -> None:
         self._croma = croma
         self._web_search = web_search
+        self._url_health = url_health
 
     async def _firecrawl_queries(self, q: str, org: str, lim: int) -> list[PublicProjectHit]:
         assert self._web_search is not None
@@ -659,6 +667,19 @@ class SearchPublicProjectsUseCase:
             and h.is_specific_work is not False
         ]
         final_hits = works_only if works_only else collected
+        if self._url_health is not None and final_hits:
+            pdf_indices = [idx for idx, h in enumerate(final_hits) if h.is_pdf]
+            if pdf_indices:
+                checks = await asyncio.gather(
+                    *(self._url_health.is_alive(final_hits[idx].url) for idx in pdf_indices),
+                    return_exceptions=True,
+                )
+                dead = {
+                    pdf_indices[pos]
+                    for pos, res in enumerate(checks)
+                    if res is not True
+                }
+                final_hits = [h for idx, h in enumerate(final_hits) if idx not in dead]
         final_hits.sort(key=_rank_key)
         return PublicProjectSearchResult(
             query=q,

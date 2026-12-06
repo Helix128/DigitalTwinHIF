@@ -35,7 +35,10 @@ from digital_twin.infrastructure.ai.tools.croma_cache import FileCromaCache
 from digital_twin.infrastructure.ai.tools.croma_transport import HttpCromaTransport
 from digital_twin.infrastructure.documents.firecrawl_client import FirecrawlAdapter
 from digital_twin.infrastructure.documents.file_store import FileDocumentStore
-from digital_twin.infrastructure.documents.http_fetcher import HttpDocumentFetcher
+from digital_twin.infrastructure.documents.http_fetcher import (
+    HttpDocumentFetcher,
+    HttpUrlHealthChecker,
+)
 from digital_twin.infrastructure.documents.models import (
     InklingTextModel,
     MistralOcrAdapter,
@@ -141,9 +144,9 @@ def _optional_firecrawl() -> FirecrawlAdapter | None:
 @router.post("/api/documents/search-public")
 async def search_public_projects(req: PublicSearchRequest) -> dict:
     try:
-        res = await SearchPublicProjectsUseCase(_optional_croma(), _optional_firecrawl()).execute(
-            req.query, organismo=req.organismo, limit=req.limit
-        )
+        res = await SearchPublicProjectsUseCase(
+            _optional_croma(), _optional_firecrawl(), url_health=HttpUrlHealthChecker()
+        ).execute(req.query, organismo=req.organismo, limit=req.limit)
     except _ERRORS as exc:
         raise _http(exc) from exc
     return asdict(res)

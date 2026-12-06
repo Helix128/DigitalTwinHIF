@@ -423,3 +423,41 @@ def test_search_filters_letterheads_and_preserves_mop_seia_interleave() -> None:
     assert urls.index("https://concesiones.mop.gob.cl/project/acceso-iquique/") < urls.index(
         "https://seia.sea.gob.cl/archivos/ORD_25_186.pdf"
     )
+
+
+class _StubUrlHealth:
+    def __init__(self, dead_urls: set[str]) -> None:
+        self._dead = dead_urls
+
+    async def is_alive(self, url: str) -> bool:
+        return url not in self._dead
+
+
+def test_search_filters_broken_pdf_urls_when_health_checker_enabled() -> None:
+    ws = _StubWebSearch(
+        [
+            {
+                "title": "Construcción de edificio Maestranza",
+                "url": "https://seia.sea.gob.cl/archivos/ORD_25_186.pdf",
+                "description": "DIA edificio.",
+            },
+            {
+                "title": "Condominio Torres de Huayquique II",
+                "url": "https://seia.sea.gob.cl/archivos/vivo.pdf",
+                "description": "Condominio en Iquique.",
+            },
+            {
+                "title": "Concesión Alternativas de Acceso a Iquique",
+                "url": "https://concesiones.mop.gob.cl/project/acceso-iquique/",
+                "description": "Mejoramiento acceso.",
+            },
+        ]
+    )
+    uh = _StubUrlHealth({"https://seia.sea.gob.cl/archivos/ORD_25_186.pdf"})
+    res = asyncio.run(
+        SearchPublicProjectsUseCase(croma=None, web_search=ws, url_health=uh).execute("Iquique", limit=10)
+    )
+    urls = [h.url for h in res.hits]
+    assert "https://seia.sea.gob.cl/archivos/ORD_25_186.pdf" not in urls
+    assert "https://seia.sea.gob.cl/archivos/vivo.pdf" in urls
+    assert "https://concesiones.mop.gob.cl/project/acceso-iquique/" in urls
