@@ -21,8 +21,6 @@ import { RAIL, mapOnly as isMapOnly, toggleFocus, togglePanel, type Side } from 
 import { SHORTCUTS_KEY, shortcutFor } from "./shortcutPolicy";
 import { RemusLockup } from "../../components/brand/RemusMark";
 import { LoadingBanner, LoadingBar } from "../ui/Loading";
-import { OptimizerPanel } from "./OptimizerPanel";
-import { CalibrationPanel } from "./CalibrationPanel";
 
 const caseLabel = (id: string) => id.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
@@ -262,7 +260,7 @@ export function Workspace() {
               draft={s.draft} pipeline={s.pipeline} confirmed={s.confirmed} drafting={!!s.busy.draft} simulating={busySim}
               activeTab={taskTab} onTabChange={setTaskTab}
               onDraft={s.requestDraft} onConfirm={s.setConfirmed} onSimulateDraft={s.simulateConfirmedDraft}
-              onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} extra={<><OptimizerPanel detail={s.detail} running={!!s.busy.optimize} simulating={busySim} result={s.optResult} onRun={s.optimize} /><CalibrationPanel caseId={s.caseId} projectId={s.projectId} detail={s.detail} project={s.projectDetail} applying={!!s.busy.calib} simulating={busySim} onApply={s.applyCalibration} /></>} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
+              onSimulateDefault={() => s.simulate(null)} onDemo={s.presetDemo} adjust={{ caseId: s.caseId, projectId: s.projectId, applying: !!s.busy.calib, onApply: s.applyCalibration, optRunning: !!s.busy.optimize, optResult: s.optResult, onOptimize: s.optimize }} detail={s.detail} selectedLinkId={selectedLink} onSelectLink={setSelectedLink} project={s.projectDetail} onReload={s.reloadSaved} onRefine={s.requestRefine} />
           </div>
         </aside>
 

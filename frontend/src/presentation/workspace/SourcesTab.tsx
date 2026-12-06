@@ -3,7 +3,8 @@ import { HelpTip } from "../ui/HelpTip";
 import type { EvidencePack, EvidenceRecord, PackTrace } from "../../domain/types";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { cleanSource, host } from "../../application/labels";
-import { LoadingBanner, Spinner } from "../ui/Loading";
+import { LoadingBanner } from "../ui/Loading";
+import { Button } from "../ui/Button";
 
 /** Herramienta del agente en palabras simples. */
 function toolPhrase(t: PackTrace): string {
@@ -81,14 +82,8 @@ export function SourcesTab(p: { records: EvidenceRecord[]; loading: boolean; onL
     <div>
       <p className="text-body text-ink-muted">Recorridos, paraderos y normativa publicados por fuentes oficiales chilenas, con fecha y enlace. No incluye aforos ni pérdidas contables. <HelpTip label="evidencia pública" text={GLOSSARY.evidence} /></p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={p.onGather} disabled={p.gathering} aria-busy={p.gathering} className="btn btn-secondary btn-sm">
-          {p.gathering && <Spinner />}
-          {p.gathering ? "Buscando…" : "Buscar evidencia con Inkling"}
-        </button>
-        <button type="button" onClick={p.onLoad} disabled={p.loading} aria-busy={p.loading} className="btn btn-secondary btn-sm">
-          {p.loading && <Spinner />}
-          {p.loading ? "Consultando…" : "Consultar fuentes públicas"}
-        </button>
+        <Button size="sm" onClick={p.onGather} busy={p.gathering}>{p.gathering ? "Buscando…" : "Buscar evidencia con Inkling"}</Button>
+        <Button size="sm" onClick={p.onLoad} busy={p.loading}>{p.loading ? "Consultando…" : "Consultar fuentes públicas"}</Button>
       </div>
       <div aria-live="polite">{p.gathering && <Progress />}</div>
       {p.pack && <PackView pack={p.pack} />}

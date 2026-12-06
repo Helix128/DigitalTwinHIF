@@ -8,12 +8,14 @@ import { GLOSSARY } from "../../application/glossary";
 import { StatusBadge } from "../dashboard/StatusBadge";
 import { HelpTip } from "../ui/HelpTip";
 import { IconAlert, IconCheck } from "../ui/icons";
-import { LoadingBanner, SkeletonLines, Spinner } from "../ui/Loading";
+import { LoadingBanner, SkeletonLines } from "../ui/Loading";
 import { DetailTab } from "./DetailTab";
 import { CostTab } from "./CostTab";
 import { SourcesTab } from "./SourcesTab";
 import { ExplainBox } from "./ExplainBox";
-import { Panel, PANEL } from "./Surface";
+import { Panel } from "./Surface";
+import { Button } from "../ui/Button";
+import { Section } from "../ui/Section";
 import { TabList, TabPanel } from "./Tabs";
 import { answerView, type BalanceRow } from "./answerModel";
 
@@ -136,12 +138,7 @@ export function AnswerPanel(p: Props) {
             <SkeletonLines lines={3} className="mt-3" />
           </LoadingBanner>
         ) : (
-          <div className={PANEL}>
-            <p className="label text-title font-semibold text-ink">Resultados de comparación</p>
-            <p className="mt-1.5 text-body leading-relaxed">
-              Ejecuta la propuesta del estudio en Intervención para medir demora, horas-persona, colas y riesgo de derrame.
-            </p>
-          </div>
+          <Section title="Resultados de comparación" help="Ejecuta la propuesta del estudio en Intervención para medir demora, horas-persona, colas y riesgo de derrame." />
         )}
         {more}
       </div>
@@ -172,9 +169,7 @@ export function AnswerPanel(p: Props) {
             <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-body text-ink">
               {view.issues.map((i, k) => <li key={`${i.code}-${k}`}>{i.message}</li>)}
             </ul>
-            <button type="button" className="btn btn-primary mt-3 w-full" disabled={p.simulating} aria-busy={p.simulating} onClick={p.onResimulate}>
-              {p.simulating && <Spinner />}{view.recoveryLabel}
-            </button>
+            <Button variant="primary" className="mt-3 w-full" busy={p.simulating} onClick={p.onResimulate}>{view.recoveryLabel}</Button>
             <p className="mt-1 text-meta text-ink-muted">Repite la simulación de la propuesta del estudio con la misma demanda.</p>
           </section>
           <Balances rows={view.balances} />

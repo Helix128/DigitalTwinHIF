@@ -23,7 +23,7 @@ export function DetailTab({ comparisons, selected, codes, highlightId, onHoverLi
   return (
     <div className="space-y-4">
       <div>
-        <p className="label mb-1 text-title font-semibold">Máximo en el horizonte, por calle <span className="font-normal text-ink-subtle">(vehículos en cola / capacidad de almacenamiento; no es el estado a una hora)</span> <HelpTip label="capacidad de almacenamiento" text={GLOSSARY.storageCapacity} /> <HelpTip label="calle transversal" text={GLOSSARY.transversal} /></p>
+        <p className="label mb-1 text-title">Máximo en el horizonte, por calle <span className="font-normal text-ink-subtle">(vehículos en cola / capacidad de almacenamiento; no es el estado a una hora)</span> <HelpTip label="capacidad de almacenamiento" text={GLOSSARY.storageCapacity} /> <HelpTip label="calle transversal" text={GLOSSARY.transversal} /></p>
         <table className="data-table" onMouseLeave={() => onHoverLink(null)}>
           <thead><tr><th scope="col" className="!pl-0">Calle</th><th scope="col" className="num">Sin cambio</th><th scope="col" className="num">Con cambio</th><th scope="col" className="!pr-0">Alerta en el horizonte</th></tr></thead>
           <tbody>

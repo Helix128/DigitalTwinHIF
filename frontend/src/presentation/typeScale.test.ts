@@ -5,7 +5,7 @@ const files = import.meta.glob("./**/*.{ts,tsx}", { query: "?raw", import: "defa
 /**
  * Excepciones justificadas (manual de marca, «Escala tipográfica de interfaz»):
  * - map/: mapas, popups y leyendas fuera del panel lateral; migración pendiente (línea de mapas).
- * - landing/: títulos de página (display) fuera de la escala de interfaz.
+ * - landing/: propiedad de otra línea (pulido de la landing); sus títulos display quedan fuera de la escala de interfaz.
  * - workspace/Workspace.tsx: encabezado con cambios locales sin commitear del usuario; migrar al integrar.
  */
 const EXCEPT = [/^\.\/map\//, /^\.\/landing\//, /^\.\/workspace\/Workspace\.tsx$/];
