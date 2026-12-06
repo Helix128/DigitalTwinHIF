@@ -163,6 +163,8 @@ export function ComparisonMap(props: Props) {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+      <button type="button" className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:left-2 focus-visible:top-2 focus-visible:z-30 btn btn-primary btn-sm"
+        onClick={() => { const el = document.getElementById("panel-intervencion"); el?.scrollIntoView({ block: "nearest" }); el?.focus(); }}>Saltar al panel</button>
       <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-1.5 text-sm">
         {props.panelControls}
         <div role="group" aria-label="Tipo de vista" className="seg">
