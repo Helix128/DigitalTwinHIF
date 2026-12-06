@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     mistral_model: str = "mistral-small-latest"
     mistral_ocr_model: str = "mistral-ocr-latest"
 
-    llm_provider: str = "mistral"
+    llm_provider: str = "inkling"
     inkling_api_key: str = ""
     inkling_base_url: str = "https://inkling.velum.sh/v1"
     inkling_model: str = "inkling-2-mini"
@@ -32,9 +32,39 @@ class Settings(BaseSettings):
     croma_base_url: str = "https://api.croma.run"
     croma_timeout_seconds: float = 12.0
     croma_fallback_to_cache: bool = True
+    # "paid": el límite real son los créditos; "free": topes por hora/24 h del plan gratis.
+    croma_plan: str = "paid"
+    # Tope de seguridad local por endpoint en 24 h con plan pagado (0 = sin tope).
+    croma_daily_budget_per_endpoint: int = 300
+
+    firecrawl_api_key: str = ""
+    firecrawl_base_url: str = "https://api.firecrawl.dev"
+    firecrawl_timeout_seconds: float = 20.0
 
     cases_dir: str = str(REPO_ROOT / "cases")
     croma_cache_dir: str = str(REPO_ROOT / "cases" / "cache")
+    projects_dir: str = str(REPO_ROOT / "projects")
+    areas_dir: str = str(REPO_ROOT / "backend" / "data" / "area_cache")
+    # Consultas por minuto e IP a endpoints que gastan IA/APIs externas (0 = sin límite).
+    ai_rate_limit_per_min: int = 40
+    # Orígenes CORS extra separados por coma; siempre se permite localhost/127.0.0.1 en cualquier puerto.
+    cors_origins: str = ""
+    # Índice OSM local (Geofabrik Chile); vacío o inexistente = solo Overpass.
+    osm_index_path: str = str(REPO_ROOT / "backend" / "data" / "osm" / "chile.sqlite")
+    osm_extract_path: str = str(REPO_ROOT / "backend" / "data" / "osm" / "chile-latest.osm.pbf")
+    doc_cache_dir: str = str(REPO_ROOT / "backend" / "data" / "doc_cache")
+    # Token de la API /api/admin/*; vacío = administración deshabilitada (503).
+    admin_token: str = ""
+    croma_agent_cache_dir: str = str(REPO_ROOT / "backend" / "data" / "croma_cache")
+    evidence_packs_dir: str = str(REPO_ROOT / "backend" / "data" / "evidence_packs")
+    organismos_path: str = str(REPO_ROOT / "backend" / "data" / "organismos.json")
+    area_cache_ttl_days: int = 30
+    # Lista separada por comas; se prueban en orden (espejos públicos de Overpass).
+    overpass_url: str = (
+        "https://overpass-api.de/api/interpreter,"
+        "https://overpass.private.coffee/api/interpreter,"
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+    )
 
     def resolved_cases_dir(self) -> Path:
         p = Path(self.cases_dir)
@@ -42,4 +72,12 @@ class Settings(BaseSettings):
 
     def resolved_cache_dir(self) -> Path:
         p = Path(self.croma_cache_dir)
+        return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()
+
+    def resolved_projects_dir(self) -> Path:
+        p = Path(self.projects_dir)
+        return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()
+
+    def resolved_areas_dir(self) -> Path:
+        p = Path(self.areas_dir)
         return p if p.is_absolute() else (REPO_ROOT / "backend" / p).resolve()

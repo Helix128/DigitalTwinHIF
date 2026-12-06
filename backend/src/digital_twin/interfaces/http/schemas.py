@@ -34,6 +34,7 @@ class ProposalPatchDTO(BaseModel):
 
 class CompareRequestDTO(BaseModel):
     case_id: str
+    project_id: str | None = None  # usa el caso derivado (overrides de supuestos del proyecto)
     demand_id: str | None = None
     dt_s: int = Field(default=5, ge=1, le=15)
     record_timeline: bool = True
@@ -42,6 +43,7 @@ class CompareRequestDTO(BaseModel):
 
 class OptimizeRequestDTO(BaseModel):
     case_id: str
+    project_id: str | None = None
     demand_id: str | None = None
     dt_s: int = Field(default=5, ge=1, le=15)
     max_transversal_saturation: float = Field(default=0.85, gt=0.0, le=1.0)

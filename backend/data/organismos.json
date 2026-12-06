@@ -1,0 +1,1173 @@
+{
+ "version": 1,
+ "fuente": "docs/planes/whitelist-organismos.md (2026-12-06)",
+ "politica_municipios": "lista explícita; sin patrón regex *.cl",
+ "organismos": [
+  {
+   "id": "mop",
+   "nombre": "Ministerio de Obras Públicas",
+   "sigla": "MOP",
+   "ministerio": "MOP",
+   "dominios": [
+    "mop.gob.cl"
+   ],
+   "tipos": [
+    "licitaciones",
+    "normas",
+    "noticias",
+    "transparencia"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "dgop",
+   "nombre": "Dirección General de Obras Públicas",
+   "sigla": "DGOP",
+   "ministerio": "MOP",
+   "dominios": [
+    "dgop.mop.gob.cl"
+   ],
+   "tipos": [
+    "licitaciones",
+    "estudios",
+    "manuales técnicos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "vialidad",
+   "nombre": "Dirección de Vialidad",
+   "sigla": "Vialidad",
+   "ministerio": "MOP",
+   "dominios": [
+    "vialidad.mop.gob.cl"
+   ],
+   "tipos": [
+    "licitaciones viales",
+    "estudios de proyectos",
+    "red vial"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "dgc",
+   "nombre": "Dirección General de Concesiones",
+   "sigla": "DGC",
+   "ministerio": "MOP",
+   "dominios": [
+    "concesiones.cl"
+   ],
+   "tipos": [
+    "bases de licitación",
+    "informes de avance",
+    "tráfico de concesiones"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "HEAD sin respuesta (000); reverificar"
+  },
+  {
+   "id": "darq",
+   "nombre": "Dirección de Arquitectura",
+   "sigla": "DARQ",
+   "ministerio": "MOP",
+   "dominios": [
+    "d-arq.cl"
+   ],
+   "tipos": [
+    "licitaciones de edificación pública",
+    "proyectos"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] www.darq.cl redirige a d-arq.cl; dominio d-arq.cl sin confirmar como oficial"
+  },
+  {
+   "id": "doh",
+   "nombre": "Dirección de Obras Hidráulicas",
+   "sigla": "DOH",
+   "ministerio": "MOP",
+   "dominios": [
+    "doh.mop.gob.cl"
+   ],
+   "tipos": [
+    "estudios hídricos",
+    "embalses",
+    "licitaciones"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "dop",
+   "nombre": "Dirección de Obras Portuarias",
+   "sigla": "DOP",
+   "ministerio": "MOP",
+   "dominios": [
+    "dop.mop.gob.cl"
+   ],
+   "tipos": [
+    "licitaciones portuarias",
+    "estudios costeros"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "dop.cl NO es oficial"
+  },
+  {
+   "id": "dap",
+   "nombre": "Dirección de Aeropuertos",
+   "sigla": "DAP",
+   "ministerio": "MOP",
+   "dominios": [
+    "mop.gob.cl"
+   ],
+   "tipos": [
+    "licitaciones aeroportuarias",
+    "estudios"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] sigla y subdominio no confirmados"
+  },
+  {
+   "id": "dirplan",
+   "nombre": "Dirección de Planeamiento",
+   "sigla": "DIRPLAN",
+   "ministerio": "MOP",
+   "dominios": [
+    "mop.gob.cl"
+   ],
+   "tipos": [
+    "planes de infraestructura",
+    "estudios de planificación"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] dplan.mop.gob.cl sin respuesta"
+  },
+  {
+   "id": "dcyf",
+   "nombre": "Dirección de Contabilidad y Finanzas",
+   "sigla": "DCyF",
+   "ministerio": "MOP",
+   "dominios": [
+    "mop.gob.cl"
+   ],
+   "tipos": [
+    "estados financieros",
+    "ejecución presupuestaria"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] sin subdominio confirmado"
+  },
+  {
+   "id": "dga",
+   "nombre": "Dirección General de Aguas",
+   "sigla": "DGA",
+   "ministerio": "MOP",
+   "dominios": [
+    "dga.mop.gob.cl"
+   ],
+   "tipos": [
+    "catastro de aguas",
+    "datos hidrométricos",
+    "derechos de aprovechamiento"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "[dudoso] posible SNIA no probado"
+  },
+  {
+   "id": "siss",
+   "nombre": "Superintendencia de Servicios Sanitarios",
+   "sigla": "SISS",
+   "ministerio": "MOP",
+   "dominios": [
+    "siss.gob.cl"
+   ],
+   "tipos": [
+    "fiscalización sanitaria",
+    "normas de agua potable",
+    "tarifas"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "siss.cl redirige a siss.gob.cl"
+  },
+  {
+   "id": "inh",
+   "nombre": "Instituto Nacional de Hidráulica",
+   "sigla": "INH",
+   "ministerio": "MOP",
+   "dominios": [
+    "inh.gob.cl"
+   ],
+   "tipos": [
+    "estudios hidráulicos",
+    "modelos físicos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "fiscalia-mop",
+   "nombre": "Fiscalía del MOP",
+   "sigla": "Fiscalía MOP",
+   "ministerio": "MOP",
+   "dominios": [
+    "fiscalia.mop.gob.cl"
+   ],
+   "tipos": [
+    "resoluciones",
+    "sumarios",
+    "normativa interna"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "direccion-de-fiscalizacion",
+   "nombre": "Dirección de Fiscalización",
+   "sigla": "",
+   "ministerio": "MOP",
+   "dominios": [
+    "mop.gob.cl"
+   ],
+   "tipos": [
+    "fiscalización de contratos de obra"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] no confirmada como dirección separada"
+  },
+  {
+   "id": "seremi-mop",
+   "nombre": "Seremis MOP (16 regiones)",
+   "sigla": "Seremi MOP",
+   "ministerio": "MOP",
+   "dominios": [
+    "mop.gob.cl"
+   ],
+   "tipos": [
+    "resoluciones regionales",
+    "licitaciones regionales"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] patrón de subdominios no verificado"
+  },
+  {
+   "id": "mtt",
+   "nombre": "Ministerio de Transportes y Telecomunicaciones",
+   "sigla": "MTT",
+   "ministerio": "MTT",
+   "dominios": [
+    "mtt.gob.cl"
+   ],
+   "tipos": [
+    "normas de transporte",
+    "políticas",
+    "estadísticas"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "sectra",
+   "nombre": "Secretaría Ejecutiva de Planificación de Transporte",
+   "sigla": "SECTRA",
+   "ministerio": "MTT",
+   "dominios": [
+    "sectra.gob.cl"
+   ],
+   "tipos": [
+    "encuestas origen-destino",
+    "estudios de transporte",
+    "planes maestros"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "uoct",
+   "nombre": "Unidad Operativa de Control de Tránsito",
+   "sigla": "UOCT",
+   "ministerio": "MTT",
+   "dominios": [
+    "uoct.cl"
+   ],
+   "tipos": [
+    "estudios de tránsito Santiago",
+    "control de tránsito"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "[dudoso] redirige a transporteinforma.cl"
+  },
+  {
+   "id": "dtpm",
+   "nombre": "Directorio de Transporte Público Metropolitano",
+   "sigla": "DTPM",
+   "ministerio": "MTT",
+   "dominios": [
+    "dtpm.cl"
+   ],
+   "tipos": [
+    "GTFS",
+    "licitaciones de buses",
+    "tarifas"
+   ],
+   "api_url": "https://www.dtpm.cl/index.php/gtfs-vigente",
+   "verificado": true,
+   "notas": "URL GTFS por búsqueda web, no probada"
+  },
+  {
+   "id": "red",
+   "nombre": "Red Movilidad",
+   "sigla": "Red",
+   "ministerio": "MTT",
+   "dominios": [
+    "red.cl"
+   ],
+   "tipos": [
+    "tarifas",
+    "recarga",
+    "información de servicios"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "cuentas de usuario requieren login"
+  },
+  {
+   "id": "subtrans",
+   "nombre": "Subsecretaría de Transportes",
+   "sigla": "Subtrans",
+   "ministerio": "MTT",
+   "dominios": [
+    "subtrans.gob.cl"
+   ],
+   "tipos": [
+    "subsidios de transporte",
+    "licitaciones regionales",
+    "estadísticas"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "conaset",
+   "nombre": "Comisión Nacional de Seguridad de Tránsito",
+   "sigla": "CONASET",
+   "ministerio": "MTT",
+   "dominios": [
+    "conaset.cl"
+   ],
+   "tipos": [
+    "estadísticas de siniestralidad",
+    "seguridad vial"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "HEAD sin respuesta (000); reverificar"
+  },
+  {
+   "id": "3cv",
+   "nombre": "Centro de Control y Certificación Vehicular",
+   "sigla": "3CV",
+   "ministerio": "MTT",
+   "dominios": [
+    "3cv.cl"
+   ],
+   "tipos": [
+    "certificación vehicular"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] sigla y función no confirmadas; sin respuesta"
+  },
+  {
+   "id": "pnf",
+   "nombre": "Programa Nacional de Fiscalización (transporte)",
+   "sigla": "PNF",
+   "ministerio": "MTT",
+   "dominios": [
+    "mtt.gob.cl"
+   ],
+   "tipos": [
+    "resultados de fiscalización",
+    "programas anuales"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] sin dominio propio confirmado"
+  },
+  {
+   "id": "seim",
+   "nombre": "Sistema SEIM",
+   "sigla": "SEIM",
+   "ministerio": "MTT",
+   "dominios": [
+    "seim.cl"
+   ],
+   "tipos": [],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] función no confirmada; función no confirmada"
+  },
+  {
+   "id": "imiv",
+   "nombre": "Instituto IMIV",
+   "sigla": "IMIV",
+   "ministerio": "MTT",
+   "dominios": [
+    "imiv.cl"
+   ],
+   "tipos": [],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] sigla y función no confirmadas; sin respuesta"
+  },
+  {
+   "id": "dgac",
+   "nombre": "Dirección General de Aeronáutica Civil",
+   "sigla": "DGAC",
+   "ministerio": "MTT",
+   "dominios": [
+    "dgac.gob.cl"
+   ],
+   "tipos": [
+    "normas aeronáuticas DAN",
+    "estadísticas de tráfico aéreo",
+    "concesiones aeroportuarias"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "efe",
+   "nombre": "Empresa de los Ferrocarriles del Estado",
+   "sigla": "EFE",
+   "ministerio": "MTT",
+   "dominios": [
+    "efe.cl"
+   ],
+   "tipos": [
+    "licitaciones",
+    "memorias anuales",
+    "estadísticas de pasajeros"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "metro",
+   "nombre": "Metro de Santiago",
+   "sigla": "Metro",
+   "ministerio": "MTT",
+   "dominios": [
+    "metro.cl"
+   ],
+   "tipos": [
+    "informes de sostenibilidad",
+    "licitaciones",
+    "demanda"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "metrosantiago.cl no verificado"
+  },
+  {
+   "id": "directemar",
+   "nombre": "Dirección General del Territorio Marítimo y de Marina Mercante",
+   "sigla": "DIRECTEMAR",
+   "ministerio": "Defensa",
+   "dominios": [
+    "directemar.cl"
+   ],
+   "tipos": [
+    "normas marítimas",
+    "concesiones marítimas"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "responde 403 a HEAD"
+  },
+  {
+   "id": "epv",
+   "nombre": "Empresa Portuaria Valparaíso",
+   "sigla": "EPV",
+   "ministerio": "Puertos (empresa estatal)",
+   "dominios": [
+    "epv.cl"
+   ],
+   "tipos": [
+    "licitaciones portuarias",
+    "estados financieros"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "HEAD sin respuesta"
+  },
+  {
+   "id": "epsa",
+   "nombre": "Empresa Portuaria San Antonio",
+   "sigla": "EPSA",
+   "ministerio": "Puertos (empresa estatal)",
+   "dominios": [
+    "epsa.cl"
+   ],
+   "tipos": [
+    "licitaciones portuarias",
+    "estados financieros"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] no probado por curl"
+  },
+  {
+   "id": "minvu",
+   "nombre": "Ministerio de Vivienda y Urbanismo",
+   "sigla": "MINVU",
+   "ministerio": "MINVU",
+   "dominios": [
+    "minvu.gob.cl"
+   ],
+   "tipos": [
+    "OGUC",
+    "planes reguladores",
+    "programas habitacionales"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "serviu",
+   "nombre": "Servicios de Vivienda y Urbanización (16 regiones)",
+   "sigla": "SERVIU",
+   "ministerio": "MINVU",
+   "dominios": [
+    "minvu.gob.cl"
+   ],
+   "tipos": [
+    "licitaciones regionales",
+    "programas"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] serviu.cl redirige a minvu.gob.cl; subdominios regionales no verificados"
+  },
+  {
+   "id": "seremi-minvu",
+   "nombre": "Secretarías Regionales Ministeriales MINVU",
+   "sigla": "Seremi MINVU",
+   "ministerio": "MINVU",
+   "dominios": [
+    "minvu.gob.cl"
+   ],
+   "tipos": [
+    "planes reguladores regionales",
+    "resoluciones"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] patrón no verificado"
+  },
+  {
+   "id": "observatorio-urbano",
+   "nombre": "Observatorio Urbano",
+   "sigla": "",
+   "ministerio": "MINVU",
+   "dominios": [
+    "observatoriourbano.minvu.gob.cl"
+   ],
+   "tipos": [
+    "indicadores urbanos",
+    "estudios"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] sin respuesta; minvu.gob.cl/observatorio-urbano da 404"
+  },
+  {
+   "id": "mma",
+   "nombre": "Ministerio del Medio Ambiente",
+   "sigla": "MMA",
+   "ministerio": "MMA",
+   "dominios": [
+    "mma.gob.cl"
+   ],
+   "tipos": [
+    "normas ambientales",
+    "planes de descontaminación",
+    "estadísticas ambientales"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "www.mma.gob.cl sin respuesta"
+  },
+  {
+   "id": "sea",
+   "nombre": "Servicio de Evaluación Ambiental",
+   "sigla": "SEA",
+   "ministerio": "MMA",
+   "dominios": [
+    "sea.gob.cl"
+   ],
+   "tipos": [
+    "resoluciones de calificación",
+    "pertinencias"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "oficial .gob.cl; HEAD devolvió 500 (host existe)"
+  },
+  {
+   "id": "seia",
+   "nombre": "Sistema de Evaluación de Impacto Ambiental (portal de expedientes)",
+   "sigla": "SEIA",
+   "ministerio": "MMA",
+   "dominios": [
+    "seia.sea.gob.cl"
+   ],
+   "tipos": [
+    "expedientes EIA y DIA",
+    "adendas",
+    "pertinencias"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "oficial .gob.cl; HEAD devolvió 500 (host existe)"
+  },
+  {
+   "id": "sma",
+   "nombre": "Superintendencia del Medio Ambiente",
+   "sigla": "SMA",
+   "ministerio": "MMA",
+   "dominios": [
+    "portal.sma.gob.cl",
+    "sma.gob.cl"
+   ],
+   "tipos": [
+    "normas de emisión",
+    "procedimientos sancionatorios"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "snifa",
+   "nombre": "Sistema Nacional de Información de Fiscalización Ambiental",
+   "sigla": "SNIFA",
+   "ministerio": "MMA",
+   "dominios": [
+    "snifa.sma.gob.cl"
+   ],
+   "tipos": [
+    "expedientes sancionatorios",
+    "datos abiertos de biodiversidad"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "sección datos abiertos, URL exacta no confirmada"
+  },
+  {
+   "id": "gore",
+   "nombre": "Gobiernos Regionales (16 regiones)",
+   "sigla": "GORE",
+   "ministerio": "Gobiernos Regionales",
+   "dominios": [
+    "subdere.gov.cl"
+   ],
+   "tipos": [
+    "planes regionales",
+    "proyectos FNDR",
+    "estrategias regionales"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] dominio por región no verificado; directorio vía SUBDERE"
+  },
+  {
+   "id": "cgr",
+   "nombre": "Contraloría General de la República",
+   "sigla": "CGR",
+   "ministerio": "Contraloría (autónomo)",
+   "dominios": [
+    "contraloria.cl"
+   ],
+   "tipos": [
+    "dictámenes",
+    "informes finales de auditoría"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "chilecompra",
+   "nombre": "Dirección de Compras y Contratación Pública (Mercado Público)",
+   "sigla": "ChileCompra",
+   "ministerio": "Hacienda",
+   "dominios": [
+    "chilecompra.gob.cl",
+    "mercadopublico.cl"
+   ],
+   "tipos": [
+    "licitaciones",
+    "órdenes de compra",
+    "adjudicaciones"
+   ],
+   "api_url": "https://api.mercadopublico.cl/servicios/v1/publico/",
+   "verificado": true,
+   "notas": "API requiere ticket gratuito; URL no probada"
+  },
+  {
+   "id": "dipres",
+   "nombre": "Dirección de Presupuestos",
+   "sigla": "DIPRES",
+   "ministerio": "Hacienda",
+   "dominios": [
+    "dipres.gob.cl"
+   ],
+   "tipos": [
+    "presupuestos",
+    "ejecución presupuestaria",
+    "informes trimestrales"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "sii",
+   "nombre": "Servicio de Impuestos Internos",
+   "sigla": "SII",
+   "ministerio": "Hacienda",
+   "dominios": [
+    "sii.cl"
+   ],
+   "tipos": [
+    "normas tributarias",
+    "estadísticas de tributación"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "cmf",
+   "nombre": "Comisión para el Mercado Financiero",
+   "sigla": "CMF",
+   "ministerio": "Hacienda",
+   "dominios": [
+    "cmfchile.cl"
+   ],
+   "tipos": [
+    "hechos esenciales",
+    "estados financieros de emisores"
+   ],
+   "api_url": "https://api.cmfchile.cl",
+   "verificado": true,
+   "notas": "[dudoso] API no probada; organismo autónomo"
+  },
+  {
+   "id": "cnep",
+   "nombre": "Comisión Nacional de Evaluación y Productividad",
+   "sigla": "CNEP",
+   "ministerio": "Hacienda",
+   "dominios": [
+    "cnep.cl"
+   ],
+   "tipos": [],
+   "api_url": null,
+   "verificado": false,
+   "notas": "[dudoso] sigla y función asumidas; sigla y función asumidas"
+  },
+  {
+   "id": "diario-oficial-de-la-republica-de-chile",
+   "nombre": "Diario Oficial de la República de Chile",
+   "sigla": "",
+   "ministerio": "Interior",
+   "dominios": [
+    "diariooficial.interior.gob.cl"
+   ],
+   "tipos": [
+    "leyes",
+    "decretos",
+    "normas"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "subdere",
+   "nombre": "Subsecretaría de Desarrollo Regional y Administrativo",
+   "sigla": "SUBDERE",
+   "ministerio": "Interior",
+   "dominios": [
+    "subdere.gov.cl"
+   ],
+   "tipos": [
+    "fondos regionales",
+    "gobiernos regionales"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "bcn",
+   "nombre": "Biblioteca del Congreso Nacional",
+   "sigla": "BCN",
+   "ministerio": "Congreso Nacional",
+   "dominios": [
+    "bcn.cl"
+   ],
+   "tipos": [
+    "normas",
+    "historia legislativa"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "leychile",
+   "nombre": "LeyChile",
+   "sigla": "",
+   "ministerio": "Congreso Nacional (BCN)",
+   "dominios": [
+    "leychile.cl"
+   ],
+   "tipos": [
+    "texto consolidado de normas"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "cplt",
+   "nombre": "Consejo para la Transparencia",
+   "sigla": "CPLT",
+   "ministerio": "Autónomo",
+   "dominios": [
+    "consejotransparencia.cl"
+   ],
+   "tipos": [
+    "amparos",
+    "normativa de transparencia"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "portal-de-transparencia-del-estado",
+   "nombre": "Portal de Transparencia del Estado",
+   "sigla": "",
+   "ministerio": "Autónomo (CPLT)",
+   "dominios": [
+    "portaltransparencia.cl"
+   ],
+   "tipos": [
+    "remuneraciones",
+    "contratos",
+    "presupuestos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "datos-gob-cl",
+   "nombre": "Portal de datos abiertos del Estado",
+   "sigla": "datos.gob.cl",
+   "ministerio": "[dudoso] por confirmar",
+   "dominios": [
+    "datos.gob.cl"
+   ],
+   "tipos": [
+    "datasets abiertos"
+   ],
+   "api_url": "https://datos.gob.cl/api/3/action/package_search",
+   "verificado": false,
+   "notas": "responde 502; API CKAN no probada"
+  },
+  {
+   "id": "portal-de-gobierno-de-chile",
+   "nombre": "Portal de Gobierno de Chile",
+   "sigla": "",
+   "ministerio": "Segpres (por confirmar)",
+   "dominios": [
+    "www.gob.cl"
+   ],
+   "tipos": [
+    "directorio de servicios"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "mdsf",
+   "nombre": "Ministerio de Desarrollo Social y Familia",
+   "sigla": "MDSF",
+   "ministerio": "Desarrollo Social",
+   "dominios": [
+    "midesof.gob.cl"
+   ],
+   "tipos": [
+    "normas de evaluación social",
+    "fichas",
+    "estudios"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "ministeriodesarrollosocial.gob.cl redirige a midesof.gob.cl"
+  },
+  {
+   "id": "sni",
+   "nombre": "Sistema Nacional de Inversiones",
+   "sigla": "SNI",
+   "ministerio": "Desarrollo Social",
+   "dominios": [
+    "sni.gob.cl"
+   ],
+   "tipos": [
+    "normas de inversión pública",
+    "evaluación social"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": ""
+  },
+  {
+   "id": "bip",
+   "nombre": "Banco Integrado de Proyectos",
+   "sigla": "BIP",
+   "ministerio": "Desarrollo Social",
+   "dominios": [
+    "bip.ingreso.cl"
+   ],
+   "tipos": [
+    "fichas IDI",
+    "códigos BIP",
+    "estado de iniciativas"
+   ],
+   "api_url": "https://bid-ckan.ministeriodesarrollosocial.gob.cl",
+   "verificado": false,
+   "notas": "bip.ingreso.cl sin respuesta; CKAN por búsqueda web; acceso sin login por confirmar"
+  },
+  {
+   "id": "ine",
+   "nombre": "Instituto Nacional de Estadísticas",
+   "sigla": "INE",
+   "ministerio": "Economía (por confirmar)",
+   "dominios": [
+    "ine.gob.cl"
+   ],
+   "tipos": [
+    "Censo 2024",
+    "estadísticas",
+    "indicadores"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "ine.cl redirige"
+  },
+  {
+   "id": "ide-chile",
+   "nombre": "Infraestructura de Datos Espaciales de Chile",
+   "sigla": "IDE Chile",
+   "ministerio": "[dudoso] por confirmar",
+   "dominios": [
+    "ide.cl"
+   ],
+   "tipos": [
+    "cartografía base",
+    "geoportal"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "[dudoso] ministerio responsable no confirmado"
+  },
+  {
+   "id": "cmn",
+   "nombre": "Consejo de Monumentos Nacionales",
+   "sigla": "CMN",
+   "ministerio": "Culturas (por confirmar)",
+   "dominios": [
+    "cmn.gob.cl"
+   ],
+   "tipos": [
+    "resoluciones de monumentos",
+    "declaratorias"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "HEAD sin respuesta (000)"
+  },
+  {
+   "id": "bienes-nacionales",
+   "nombre": "Bienes Nacionales",
+   "sigla": "",
+   "ministerio": "Bienes Nacionales",
+   "dominios": [
+    "bienes.cl"
+   ],
+   "tipos": [
+    "catastro de terrenos fiscales",
+    "concesiones"
+   ],
+   "api_url": null,
+   "verificado": false,
+   "notas": "HEAD sin respuesta (000); reverificar"
+  },
+  {
+   "id": "muni-conchali",
+   "nombre": "Municipalidad de Conchalí",
+   "sigla": "",
+   "ministerio": "Municipalidades",
+   "dominios": [
+    "conchali.cl"
+   ],
+   "tipos": [
+    "ordenanzas",
+    "plan regulador comunal",
+    "licitaciones",
+    "permisos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06. Municipios: solo lista explícita (sin regex); agregar nuevos aquí tras verificar."
+  },
+  {
+   "id": "muni-santiago",
+   "nombre": "Municipalidad de Santiago",
+   "sigla": "",
+   "ministerio": "Municipalidades",
+   "dominios": [
+    "munistgo.cl"
+   ],
+   "tipos": [
+    "ordenanzas",
+    "plan regulador comunal",
+    "licitaciones",
+    "permisos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06. Municipios: solo lista explícita (sin regex); agregar nuevos aquí tras verificar."
+  },
+  {
+   "id": "muni-providencia",
+   "nombre": "Municipalidad de Providencia",
+   "sigla": "",
+   "ministerio": "Municipalidades",
+   "dominios": [
+    "providencia.cl"
+   ],
+   "tipos": [
+    "ordenanzas",
+    "plan regulador comunal",
+    "licitaciones",
+    "permisos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06. Municipios: solo lista explícita (sin regex); agregar nuevos aquí tras verificar."
+  },
+  {
+   "id": "muni-las-condes",
+   "nombre": "Municipalidad de Las Condes",
+   "sigla": "",
+   "ministerio": "Municipalidades",
+   "dominios": [
+    "lascondes.cl"
+   ],
+   "tipos": [
+    "ordenanzas",
+    "plan regulador comunal",
+    "licitaciones",
+    "permisos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06. Municipios: solo lista explícita (sin regex); agregar nuevos aquí tras verificar."
+  },
+  {
+   "id": "muni-nunoa",
+   "nombre": "Municipalidad de Ñuñoa",
+   "sigla": "",
+   "ministerio": "Municipalidades",
+   "dominios": [
+    "nunoa.cl"
+   ],
+   "tipos": [
+    "ordenanzas",
+    "plan regulador comunal",
+    "licitaciones",
+    "permisos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06. Municipios: solo lista explícita (sin regex); agregar nuevos aquí tras verificar."
+  },
+  {
+   "id": "muni-vitacura",
+   "nombre": "Municipalidad de Vitacura",
+   "sigla": "",
+   "ministerio": "Municipalidades",
+   "dominios": [
+    "vitacura.cl"
+   ],
+   "tipos": [
+    "ordenanzas",
+    "plan regulador comunal",
+    "licitaciones",
+    "permisos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06. Municipios: solo lista explícita (sin regex); agregar nuevos aquí tras verificar."
+  },
+  {
+   "id": "muni-la-reina",
+   "nombre": "Municipalidad de La Reina",
+   "sigla": "",
+   "ministerio": "Municipalidades",
+   "dominios": [
+    "lareina.cl"
+   ],
+   "tipos": [
+    "ordenanzas",
+    "plan regulador comunal",
+    "licitaciones",
+    "permisos"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06. Municipios: solo lista explícita (sin regex); agregar nuevos aquí tras verificar."
+  }
+ ]
+}

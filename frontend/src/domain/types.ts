@@ -23,6 +23,8 @@ export interface ProposalPatch {
   assumptions: string[]; data_gaps: string[]; source_pages: string[];
   confirmed_by_human: boolean;
 }
+/** Procedencia del borrador IA (POST /api/ai/draft-proposal). */
+export interface DraftPipeline { text_model?: string | null; ocr_model?: string | null }
 export interface EvidenceRecord {
   id: string; metric: string; value: string; unit: string; period: string; geography: string;
   source_name: string; source_url: string; status: DataStatus; via: string; fetched_at: string;
@@ -62,7 +64,7 @@ export interface ComparisonResult {
   spillover_alerts: SpilloverAlert[]; base: SimulationRunResult; proposal: SimulationRunResult;
 }
 export interface SimulateRequest {
-  case_id: string; demand_id: string | null; dt_s: number; record_timeline: boolean; proposal: ProposalPatch | null;
+  case_id: string; project_id?: string; demand_id: string | null; dt_s: number; record_timeline: boolean; proposal: ProposalPatch | null;
 }
 export interface DelayVpnRequest {
   currency: string; capex_musd: number; annual_net_cashflow_musd: number; operating_years: number;
@@ -84,4 +86,98 @@ export interface CaseLayerInfo {
 export interface LayerMetadata {
   source_name?: string; source_url?: string; fetched_at?: string; status?: DataStatus; period?: string; notes?: string;
   [k: string]: unknown;
+}
+
+/** Proyectos (GET /api/projects). `demo:<case_id>` = caso precargado de solo lectura. */
+export type ProjectKind = "template" | "demo" | "user";
+export interface ProjectSummary {
+  id: string; name: string; kind: ProjectKind; base_case_id: string; description: string;
+  created_at: string; updated_at: string; editable: boolean; proposals_count: number; runs_count: number;
+}
+export interface SavedProposal { label: string; created_at: string; origin: "manual" | "ia" | "caso" | "optimizador"; patch: ProposalPatch }
+export interface RunSummary { id: string; created_at: string; proposal_ref: string; metrics: Record<string, number>; label: string }
+export interface ProjectDocument { title: string; url: string; source: string; fetched_at: string; status: string }
+export interface ProjectDetail extends ProjectSummary {
+  saved_proposals: SavedProposal[]; runs: RunSummary[]; assumption_overrides?: AssumptionOverride[]; documents: ProjectDocument[]; notes: string;
+}
+export interface SourceDocument {
+  id: string; title: string; url: string; organismo: string; source: string; fetched_at: string;
+  status: "publicado" | "supuesto"; sha256: string; pages: number; content_type: string;
+}
+export interface CitedValue { value: string; citation: { doc_id: string; page: number } | null; status: "publicado" | "supuesto" }
+export interface ProjectDraft {
+  nombre: CitedValue | null; ubicacion: CitedValue | null;
+  rango_horario?: CitedValue | null; horizonte?: CitedValue | null;
+  accesos: CitedValue[]; pistas: CitedValue[]; fases_semaforo: CitedValue[]; demanda: CitedValue[]; mitigaciones: CitedValue[];
+  supuestos_clave?: CitedValue[];
+  costos?: CitedValue[];
+  confirmed_by_human: boolean;
+  location?: { address: CitedValue | null; comuna: CitedValue | null } | null;
+}
+
+export interface PublicProjectHit {
+  title: string; url: string; organismo: string; snippet: string; is_pdf: boolean; source: string; status: string;
+  doc_category?: "obra_proyecto" | "estudio_impacto" | "bases_licitacion" | "normativa_manual" | "administrativo_otro" | null;
+  is_specific_work?: boolean | null;
+  simulability?: "alta" | "parcial" | "solo_referencia" | null;
+  why_category?: string;
+}
+export interface PublicDocumentPreview {
+  url: string; title: string; organismo: string; source: string; is_pdf: boolean;
+  summary: string; linked_pdfs: PublicProjectHit[]; mode: string; note: string;
+}
+export interface PublicProjectSearchResult {
+  query: string; organismo: string; mode: string; hits: PublicProjectHit[]; note: string;
+}
+
+export interface ProjectLocation { lat: number; lon: number; address: string; comuna: string }
+/** GET /api/projects/nearest-base: la forma exacta puede variar; se leen los campos conocidos con tolerancia. */
+export interface NearestBase { id?: string; project_id?: string; base_case_id?: string; name?: string; distancia_m?: number; aviso?: string | null }
+export interface PlanDraft { nombre?: string; resumen?: string; preguntas_clave?: string[]; medidas_iniciales?: string[]; datos_faltantes?: string[] }
+export type Tipo = "acceso_comercial" | "interseccion" | "corredor";
+export interface Suggestion { text: string; kind: "propuesta" | "pregunta"; refs?: string[] }
+
+export interface CoverageFeature { type: "Feature"; geometry: { type: "Polygon"; coordinates: number[][][] }; properties: { name: string; project_id?: string; base_case_id?: string; nivel: string } }
+export interface CoverageCollection { type: "FeatureCollection"; features: CoverageFeature[] }
+export interface GeoResult { label: string; lat: number; lon: number; comuna?: string; region?: string; bbox?: [number, number, number, number] }
+
+export interface AreaStats { links: number; intersections: number; signals: number; stops: number }
+export interface AreaMeta {
+  id: string; name: string; center: [number, number]; radius_m: number; bbox: [number, number, number, number];
+  fetched_at: string; expires_at: string; stale: boolean; source: string; stats: AreaStats; case_id?: string; adapted_reason?: string | null; advice?: { rationale?: string | null } | null;
+}
+export interface AreaBuildResult { area: AreaMeta; cache_hit?: boolean }
+
+export type BaseTipo = "cruce" | "acceso" | "corredor" | "barrio";
+export interface IntentOption { label: string; descripcion: string; base_tipo: BaseTipo; tipo_catalogo_id: string | null; confianza: number }
+export interface IntentResult { opciones: IntentOption[]; source: "inkling" | "mistral" | "local"; pipeline?: DraftPipeline | null }
+
+export interface AssumptionSpec {
+  parametro: string; valor_actual: number; unidad: string; limites: [number, number]; descripcion: string; entero?: boolean;
+}
+export interface AssumptionOverride { parametro: string; valor: number; unidad: string; status: "publicado" | "supuesto"; razonamiento: string; citas: string[]; confianza: string; source?: "ia" | "manual" }
+export interface CalibSuggestion {
+  parametro: string; valor_actual: number; valor_sugerido: number; rango: [number, number]; unidad: string;
+  status: "publicado" | "supuesto"; citas: Record<string, unknown>[]; razonamiento: string; confianza: string; limites: [number, number]; informado_por_ia: boolean;
+}
+export type Hora = "punta_manana" | "punta_tarde" | "valle";
+export interface CalibResult {
+  suggestions: CalibSuggestion[]; descartadas: unknown[]; warnings: string[];
+  pipeline: { text_model: string | null; ocr_model: string | null; provider: string | null; prompt_version: string };
+}
+export interface ApplyResult { project: ProjectDetail; created: boolean; aplicadas: unknown[]; rechazadas: unknown[] }
+export interface ExplainResult { texto?: string; titular: string; resumen: string; puntos: string[]; que_hacer: string; advertencias: string[]; source: "inkling" | "mistral" | "plantilla"; validated: boolean }
+
+/** POST /api/simulate/optimize (docs/diseno/optimizador-semaforico.md §4.1). */
+export interface OptimizeOptions { objective: "veh_delay" | "person_delay"; max_transversal_saturation: number }
+export interface OptimizeResult {
+  case_id: string; demand_id: string; feasible: boolean; best_proposal: ProposalPatch; comparison: ComparisonResult;
+  iterations_evaluated: number; reason: string; objective_used: string; elapsed_ms: number;
+}
+/** Paquete de evidencia del agente de datos (POST /api/ai/gather-evidence). */
+export interface PackItem { titulo: string; organismo: string; url: string; fecha: string; tipo: string; status: DataStatus; extracto: string; doc_id?: string | null }
+export interface PackTrace { tool: string; args: Record<string, unknown>; ok: boolean; resumen: string; ms: number }
+export interface EvidencePack {
+  id: string; created_at: string; project_id: string | null; case_id: string | null;
+  items: PackItem[]; no_encontrado: string[]; traza: PackTrace[]; pipeline: Record<string, unknown>; resumen: string; advertencias: string[];
 }

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "nota": "Manifiesto de demos. Verificar cada URL antes de marcarla como publicada.",
+  "sources": [
+    {
+      "title": "Bases de Licitación R43 (concesiones MOP)",
+      "url": "https://concesiones.mop.gob.cl/uploads/sites/4/2025/03/Bases-de-Licitacion-R43.pdf",
+      "organismo": "MOP",
+      "source": "mop",
+      "verificado": false
+    }
+  ]
+}

@@ -30,7 +30,9 @@ class MistralProposalDrafterAdapter:
         api_key: str,
         model: str = "mistral-small-latest",
         ocr_model: str = "mistral-ocr-latest",
+        system_prompt: str | None = None,
     ) -> None:
+        self._system_prompt = system_prompt
         self._api_key = api_key
         self._model = model
         self._ocr_model = ocr_model
@@ -83,7 +85,7 @@ class MistralProposalDrafterAdapter:
             ],
         }
 
-        system_prompt = (
+        system_prompt = self._system_prompt or (
             "Eres un asistente de ingeniería de tránsito. Tu única tarea es traducir una "
             "solicitud o extracto de expediente en un JSON ProposalPatch usando EXCLUSIVAMENTE "
             "los IDs reales de tramos, cruces y fases provistos en el catálogo de red. "

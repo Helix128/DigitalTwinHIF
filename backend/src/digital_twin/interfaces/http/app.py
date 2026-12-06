@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from digital_twin.domain.errors import (
@@ -22,15 +22,21 @@ from digital_twin.domain.models import (
     ProposalPatch,
     SignalPhaseOverride,
 )
+from digital_twin.interfaces.http.rate_limit import ai_quota
 from digital_twin.interfaces.http.dependencies import (
+    get_organism_registry,
+    get_area_store,
     get_case_repository,
     get_compare_use_case,
     get_croma_use_case,
-    get_mistral_use_case,
+    get_ai_draft_use_case,
     get_optimize_use_case,
+    get_pipeline_info,
     get_settings,
     get_vpn_use_case,
 )
+from digital_twin.interfaces.http.routes_areas import router as areas_router
+from digital_twin.interfaces.http.routes_projects import router as projects_router
 from digital_twin.interfaces.http.schemas import (
     CompareRequestDTO,
     CromaEnrichRequestDTO,
@@ -48,6 +54,9 @@ _LAYER_REGISTRY: dict[str, tuple[str, str, str]] = {
     "rem20_hospital_metropolitano_2021": ("layers", "rem20_hospital_metropolitano_2021.json", "json"),
     "osm_el_cortijo_ways": ("layers", "osm_el_cortijo_ways.geojson", "geojson"),
 }
+
+
+_AREA_LAYERS = ("vias", "semaforos", "paraderos", "equipamientos")
 
 
 def _layers_for_case(case_id: str) -> list[str]:
@@ -79,19 +88,30 @@ def _resolve_layer_path(cases_dir: Path, layer_name: str) -> Path | None:
     return target
 
 
+MAX_PDF_BYTES = 25 * 1024 * 1024
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="DigitalTwinHIF API",
+        title="Remus API (motor Karp)",
         version="0.1.0",
         description="Gemelo digital reproducible de movilidad urbana, evidencia Croma, Mistral y riesgo B2B.",
     )
+    get_organism_registry()  # configura la lista blanca de organismos antes de servir
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
+        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    app.include_router(projects_router)
+    app.include_router(areas_router)
+    from digital_twin.interfaces.http.routes_admin import router as admin_router
+
+    app.include_router(admin_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -116,6 +136,16 @@ def create_app() -> FastAPI:
         except CaseNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+        if case_id.startswith("area:"):
+            return {
+                "case_id": case_id,
+                "layers": [
+                    {"name": n, "source_dir": "area_cache", "filename": f"{case_id[5:]}.json",
+                     "format": "geojson", "available": True,
+                     "url": f"/api/cases/{case_id}/layers/{n}"}
+                    for n in _AREA_LAYERS
+                ],
+            }
         cases_dir = get_settings().resolved_cases_dir()
         items = []
         for name in _layers_for_case(case_id):
@@ -139,6 +169,11 @@ def create_app() -> FastAPI:
             get_case_repository().get_case(case_id)
         except CaseNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+        if case_id.startswith("area:"):
+            if layer_name not in _AREA_LAYERS:
+                raise HTTPException(status_code=404, detail=f"Capa '{layer_name}' no disponible para '{case_id}'")
+            return get_area_store().get_layers(case_id[5:])[layer_name]
 
         if layer_name not in _layers_for_case(case_id):
             raise HTTPException(status_code=404, detail=f"Capa '{layer_name}' no disponible para '{case_id}'")
@@ -180,7 +215,15 @@ def create_app() -> FastAPI:
                 confirmed_by_human=req.proposal.confirmed_by_human,
             )
         try:
-            results = get_compare_use_case().execute(
+            if req.project_id:
+                from digital_twin.interfaces.http.routes_calibration import (
+                    build_project_compare_use_case,
+                )
+
+                compare_uc = build_project_compare_use_case(req.project_id, req.case_id)
+            else:
+                compare_uc = get_compare_use_case()
+            results = compare_uc.execute(
                 case_id=req.case_id,
                 proposal=patch,
                 demand_id=req.demand_id,
@@ -206,7 +249,15 @@ def create_app() -> FastAPI:
                 preserve_cycle=req.preserve_cycle,
                 max_evaluations=req.max_evaluations,
             )
-            result = get_optimize_use_case().execute(
+            if req.project_id:
+                from digital_twin.interfaces.http.routes_calibration import (
+                    build_project_optimize_use_case,
+                )
+
+                optimize_uc = build_project_optimize_use_case(req.project_id, req.case_id)
+            else:
+                optimize_uc = get_optimize_use_case()
+            result = optimize_uc.execute(
                 case_id=req.case_id,
                 demand_id=req.demand_id,
                 constraints=constraints,
@@ -254,22 +305,28 @@ def create_app() -> FastAPI:
         except ExternalIntegrationError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    @app.post("/api/mistral/draft-proposal")
+    def _draft_use_case():  # resuelto en runtime para permitir monkeypatch
+        return get_ai_draft_use_case()
+
+    @app.post("/api/ai/draft-proposal", dependencies=[Depends(ai_quota)])
+    @app.post("/api/mistral/draft-proposal", dependencies=[Depends(ai_quota)])
     async def draft_proposal(
         case_id: str = Form(...),
-        user_prompt: str = Form(...),
+        user_prompt: str = Form(..., max_length=4000),
         pdf: UploadFile | None = File(default=None),
     ) -> dict:
-        pdf_bytes = await pdf.read() if pdf is not None else None
+        pdf_bytes = await pdf.read(MAX_PDF_BYTES + 1) if pdf is not None else None
+        if pdf_bytes is not None and len(pdf_bytes) > MAX_PDF_BYTES:
+            raise HTTPException(status_code=413, detail="El PDF supera el límite de 25 MB.")
         pdf_name = pdf.filename if pdf is not None else None
         try:
-            draft = await get_mistral_use_case().execute(
+            draft = await _draft_use_case().execute(
                 case_id=case_id,
                 user_prompt=user_prompt,
                 pdf_bytes=pdf_bytes,
                 pdf_filename=pdf_name,
             )
-            return {"draft": asdict(draft)}
+            return {"draft": asdict(draft), "pipeline": get_pipeline_info(pdf_bytes is not None)}
         except CaseNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except DomainValidationError as exc:
@@ -277,4 +334,27 @@ def create_app() -> FastAPI:
         except ExternalIntegrationError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
+    from digital_twin.interfaces.http.routes_documents import router as documents_router
+
+    app.include_router(documents_router, dependencies=[Depends(ai_quota)])
+
+    from digital_twin.interfaces.http.routes_ai import router as ai_router
+
+    app.include_router(ai_router, dependencies=[Depends(ai_quota)])
+
+    from digital_twin.interfaces.http.routes_calibration import router as calibration_router
+
+    app.include_router(calibration_router, dependencies=[Depends(ai_quota)])
+
+    from digital_twin.interfaces.http.routes_intent import router as intent_router
+
+    app.include_router(intent_router)
+
+    from digital_twin.interfaces.http.routes_evidence import router as evidence_router
+
+    app.include_router(evidence_router, dependencies=[Depends(ai_quota)])
+
+    from digital_twin.interfaces.http.routes_geo import router as geo_router
+
+    app.include_router(geo_router)
     return app

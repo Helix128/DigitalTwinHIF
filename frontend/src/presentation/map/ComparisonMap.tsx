@@ -1,49 +1,67 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import type { ComparisonResult, Network } from "../../domain/types";
-import { buildFrame, spilloverLinkIds } from "./mapData";
-import type { ContextLayers, ContextLayerState, StopCard } from "../../application/contextLayers";
-import type { LayerMetadata, SimulationRunResult } from "../../domain/types";
-import { fmt } from "../../application/labels";
+import { spilloverLinkIds } from "./mapData";
+import { FlowModel } from "./flow/model";
+import { useFlowPlayback } from "./flow/useFlowPlayback";
+import { FlowPlayer } from "./flow/FlowPlayer";
+import { buildRedCoverageGeoJson, readyLayer, RED_COVERAGE_RADIUS_M, type ContextLayers, type ContextLayerState, type StopCard } from "../../application/contextLayers";
+import type { LayerMetadata } from "../../domain/types";
+import { cleanSource, host } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
-import { IconAlert } from "../ui/icons";
 import { CONTEXT_LAYERS, ScenarioMap, type ContextGeoJson, type ContextLayerKey, type ContextVisibility } from "./ScenarioMap";
 
 type Mode = "side" | "toggle";
 interface Props {
-  network: Network; comparison: ComparisonResult | null; defaultMode?: Mode;
+  network: Network; comparison: ComparisonResult | null; simulating?: boolean;
   /** Capas Pass 1: null/undefined ⇒ toggle deshabilitado (motivo según `layerStatus`). */
   buildingsGeoJson?: ContextGeoJson; censoGeoJson?: ContextGeoJson; busRoutesGeoJson?: ContextGeoJson; waysGeoJson?: ContextGeoJson;
-  stopsGeoJson?: ContextGeoJson;
-  /** Visibilidad controlada desde el estado de la app (el botón "Preparar Demo" enciende capas). */
+  stopsGeoJson?: ContextGeoJson; redCoverageGeoJson?: ContextGeoJson;
+  /** Visibilidad controlada desde el estado de la app («Preparar demo completa» enciende capas). */
   contextVisible: ContextVisibility; onContextVisibleChange: Dispatch<SetStateAction<ContextVisibility>>;
-  /** Estado de carga y procedencia por capa (etiqueta del toggle y leyenda de fuentes). */
+  /** Estado de carga y procedencia por capa (etiqueta del toggle y lista de fuentes). */
   layerStatus?: ContextLayers;
+  highlightId: string | null; onHoverLink: (id: string | null) => void;
+  /** Viñeta de la lámina: va pegada a las convenciones, antes de fichas y fuentes. */
+  footer?: ReactNode;
+  /** Controles de paneles laterales (solo desktop) inyectados en la barra del mapa. */
+  panelControls?: ReactNode;
 }
 
 export function ComparisonMap(props: Props) {
-  const { network, comparison, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, layerStatus } = props;
-  const [mode, setMode] = useState<Mode>(props.defaultMode ?? "side");
+  const { network, comparison, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson, layerStatus, highlightId, onHoverLink } = props;
+  const [mode, setMode] = useState<Mode>(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "toggle" : "side"));
   const { contextVisible: ctxVisible, onContextVisibleChange: setCtxVisible } = props;
+  const effectiveRedCoverageGeoJson = useMemo<ContextGeoJson>(() => {
+    if (redCoverageGeoJson !== undefined) return redCoverageGeoJson;
+    const fromState = readyLayer(layerStatus?.redCoverage)?.fc;
+    if (fromState) return fromState;
+    if (!stopsGeoJson) return null;
+    const derived = buildRedCoverageGeoJson(stopsGeoJson);
+    return derived.features.length > 0 ? derived : null;
+  }, [redCoverageGeoJson, layerStatus?.redCoverage, stopsGeoJson]);
   const ctxData: Record<ContextLayerKey, ContextGeoJson> = {
-    buildings: buildingsGeoJson, censo: censoGeoJson, bus: busRoutesGeoJson, ways: waysGeoJson, stops: stopsGeoJson,
+    buildings: buildingsGeoJson, censo: censoGeoJson, bus: busRoutesGeoJson, ways: waysGeoJson, stops: stopsGeoJson, redCoverage: effectiveRedCoverageGeoJson,
   };
   const stopsSt = layerStatus?.stops;
   const stop = stopsSt?.status === "ready" && ctxVisible.stops ? { card: stopsSt.layer.stop ?? null, meta: stopsSt.layer.meta } : null;
-  const [idx, setIdx] = useState(0);
   const [show, setShow] = useState<"base" | "proposal">("base");
   const maps = useRef<{ base?: MlMap; proposal?: MlMap }>({});
   const syncing = useRef(false);
 
-  const timeline = comparison?.base.timeline ?? [];
-  const hasTl = timeline.length > 0;
-  const safeIdx = Math.min(idx, Math.max(0, timeline.length - 1));
+  const baseModel = useMemo(() => new FlowModel(network, comparison?.base ?? null), [network, comparison]);
+  const propModel = useMemo(() => new FlowModel(network, comparison?.proposal ?? null), [network, comparison]);
+  const hasTl = baseModel.hasTimeline;
+  const gridRef = useRef<HTMLDivElement>(null);
+  const playback = useFlowPlayback(baseModel.duration, comparison, gridRef);
   const alertIds = useMemo(() => spilloverLinkIds(comparison), [comparison]);
-  const rejected = !!comparison && (comparison.proposal_rejected_for_spillover || comparison.spillover_alerts.length > 0);
 
-  const baseFrame = useMemo(() => buildFrame(network, comparison?.base ?? null, safeIdx, new Set()), [network, comparison, safeIdx]);
-  const propFrame = useMemo(() => buildFrame(network, comparison?.proposal ?? null, safeIdx, alertIds), [network, comparison, safeIdx, alertIds]);
+  // Mismo t en ambos mapas (misma demanda ⇒ mismos instantes de timeline).
+  const noAlerts = useMemo(() => new Set<string>(), []);
+  const particles = hasTl && !playback.reducedMotion;
+  const baseFrame = useMemo(() => baseModel.frame(playback.t, noAlerts, particles), [baseModel, playback.t, noAlerts, particles]);
+  const propFrame = useMemo(() => propModel.frame(playback.t, alertIds, particles), [propModel, playback.t, alertIds, particles]);
 
   const sync = (from: "base" | "proposal") => (m: MlMap) => {
     if (syncing.current) return;
@@ -68,100 +86,111 @@ export function ComparisonMap(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [mode, show]);
 
-  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, contextVisible: ctxVisible };
+  const layerProps = { buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson: effectiveRedCoverageGeoJson, contextVisible: ctxVisible, highlightId, onHoverLink };
   const visibleSources = CONTEXT_LAYERS.filter(({ key }) => ctxData[key] && ctxVisible[key])
     .map(({ key, label }) => ({ key, label, st: layerStatus?.[key] }));
-  const t = hasTl ? timeline[safeIdx].time_s : 0;
-  const mapBase = <ScenarioMap key="b" network={network} frame={baseFrame} title="Base (supuesto)" {...layerProps} onReady={reg("base")} onUserMove={sync("base")} />;
-  const mapProp = <ScenarioMap key="p" network={network} frame={propFrame} title="Propuesta (supuesto)" {...layerProps} onReady={reg("proposal")} onUserMove={sync("proposal")} />;
+  const hideBase = mode === "toggle" && show !== "base";
+  const hideProp = mode === "toggle" && show !== "proposal";
+  const mapCell = "min-h-0 min-w-0";
 
   return (
-    <section className="flex flex-col gap-2">
-      {rejected && (
-        <div role="alert" className="flex items-start gap-2 rounded-control border border-negative/70 bg-negative-soft px-3 py-2 text-sm text-ink">
-          <IconAlert className="mt-0.5 shrink-0 text-negative" />
-          <span><b className="font-semibold text-negative">Alerta de derrame:</b> {comparison?.proposal_rejected_for_spillover ? "propuesta rechazada por traslado de cola. " : ""}
-            {comparison?.spillover_alerts.map((a) => a.link_name).join(" · ")}</span>
-        </div>
-      )}
-      {comparison && <DecisionStrip c={comparison} />}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <div role="group" aria-label="Modo de vista" className="flex gap-1 rounded-control border border-line p-0.5">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-1.5 text-sm">
+        {props.panelControls}
+        <div role="group" aria-label="Modo de vista" className="seg">
           {(["side", "toggle"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m}
-              className={`rounded-control px-3 py-1 text-sm transition-colors ${mode === m ? "bg-accent font-semibold text-accent-ink" : "bg-surface-sunken text-ink-muted hover:bg-surface-hover hover:text-ink"}`}>
-              {m === "side" ? "Lado a lado" : "Alternar"}
-            </button>
+            <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}>{m === "side" ? "Lado a lado" : "Alternar"}</button>
           ))}
         </div>
         {mode === "toggle" && (
-          <div role="group" aria-label="Escenario visible" className="flex gap-1 rounded-control border border-line p-0.5">
+          <div role="group" aria-label="Escenario visible" className="seg">
             {(["base", "proposal"] as const).map((k) => (
-              <button key={k} onClick={() => setShow(k)} aria-pressed={show === k}
-                className={`rounded-control px-3 py-1 text-sm transition-colors ${show === k ? "bg-accent font-semibold text-accent-ink" : "bg-surface-sunken text-ink-muted hover:bg-surface-hover hover:text-ink"}`}>
-                {k === "base" ? "Base" : "Propuesta"}
-              </button>
+              <button key={k} type="button" onClick={() => setShow(k)} aria-pressed={show === k}>{k === "base" ? "Sin cambio (Base)" : "Con cambio (Propuesta)"}</button>
             ))}
           </div>
         )}
-        <div role="group" aria-label="Capas contextuales" className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="mr-1 text-ink-subtle">Capas:</span>
-          {CONTEXT_LAYERS.map(({ key, label }) => {
-            const available = !!ctxData[key];
-            const st = layerStatus?.[key];
-            const why = unavailableReason(st);
-            const meta = st?.status === "ready" ? st.layer.meta : null;
-            return (
-              <label key={key} title={available ? (meta ? `${meta.source_name ?? st?.status} · ${meta.status ?? "estado no informado"}` : undefined) : why}
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${available
-                  ? `cursor-pointer ${ctxVisible[key] ? "border-accent/60 bg-accent-soft text-ink" : "border-line-strong text-ink-muted hover:bg-surface-hover"}`
-                  : "cursor-not-allowed border-line text-ink-subtle"}`}>
-                <input type="checkbox" disabled={!available} checked={available && !!ctxVisible[key]}
-                  onChange={(e) => setCtxVisible((v) => ({ ...v, [key]: e.target.checked }))} />
-                {label}
-                {available && st?.status === "ready" && <span className="text-ink-subtle">{st.layer.fc.features.length}</span>}
-                {!available && <em className={`not-italic ${st?.status === "error" ? "text-negative" : "text-ink-subtle"}`}>· {why}</em>}
-              </label>
-            );
-          })}
+        <details className="relative text-[0.8125rem]">
+          <summary className="btn btn-secondary btn-sm cursor-pointer list-none">Capas</summary>
+          <div className="absolute left-0 top-full z-30 mt-1 w-[min(22rem,calc(100vw-2rem))] border border-line-strong bg-surface-elevated p-2 shadow-lg">
+            <LayerToggles ctxData={ctxData} ctxVisible={ctxVisible} setCtxVisible={setCtxVisible} layerStatus={layerStatus} />
+          </div>
+        </details>
+        <span className="ml-auto hidden text-2xs text-ink-subtle sm:inline">Proyección del modelo (supuesto), no medición</span>
+      </div>
+
+      {/* Árbol estable (mismos wrappers en ambos modos): cambiar de modo solo cambia clases, nunca remonta MapLibre. */}
+      <div className="@container min-h-[22rem] flex-1">
+      <div ref={gridRef} className={`grid h-full gap-2.5 px-2.5 pt-1.5 ${mode === "side" ? "grid-cols-1 grid-rows-2 @[30rem]:grid-cols-2 @[30rem]:grid-rows-1" : "grid-cols-1 grid-rows-1"}`}>
+        <div key="b" className={hideBase ? "hidden" : mapCell}>
+          <ScenarioMap network={network} frame={baseFrame} title="Sin cambio (Base)" side="left" {...layerProps} onReady={reg("base")} onUserMove={sync("base")} />
+        </div>
+        <div key="p" className={hideProp ? "hidden" : mapCell}>
+          <ScenarioMap network={network} frame={propFrame} title="Con cambio (Propuesta)" side="right" {...layerProps} onReady={reg("proposal")} onUserMove={sync("proposal")} />
         </div>
       </div>
-      {/* Árbol estable (mismos wrappers en ambos modos): cambiar de modo solo cambia clases, nunca remonta MapLibre. */}
-      {/* Lado a lado se apila bajo 640 px para no aplastar los lienzos; cada mapa conserva alto propio. */}
-      <div className={`grid gap-2 ${mode === "side" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
-        <div key="b" className={mode === "toggle" && show !== "base" ? "hidden" : "h-[320px] min-w-0 sm:h-[420px]"}>{mapBase}</div>
-        <div key="p" className={mode === "toggle" && show !== "proposal" ? "hidden" : "h-[320px] min-w-0 sm:h-[420px]"}>{mapProp}</div>
       </div>
-      <MapLegend />
-      {stop?.card && <StopCardView card={stop.card} meta={stop.meta} />}
-      <div className="text-xs text-ink-muted">
-        {!comparison ? (
-          <p className="rounded-control border border-dashed border-line-strong px-3 py-2 text-ink-muted">Ejecuta una simulación para activar la línea de tiempo</p>
-        ) : hasTl ? (
-          <label className="flex items-center gap-3">
-            <span className="w-32 shrink-0 text-ink">t = {t} s <em className="not-italic text-ink-subtle">(supuesto)</em></span>
-            <input type="range" min={0} max={timeline.length - 1} value={safeIdx} onChange={(e) => setIdx(Number(e.target.value))} className="w-full"
-              aria-label="Instante de la simulación" />
-          </label>
-        ) : (
-          <p className="text-warning">Esta carga no graba línea de tiempo (solo la carga media): el mapa muestra la cola máxima de cada tramo.</p>
-        )}
+
+      {/* Reproductor inferior del escenario; sincronizado a ambos mapas. */}
+      <div className="shrink-0 border-t border-line px-3 py-2">
+        <FlowPlayer comparison={comparison} network={network} playback={playback} status={!comparison ? "idle" : hasTl ? "ready" : "static"} />
+      </div>
+
+      <div className="shrink-0 space-y-1.5 border-t border-line px-3 py-2">
+        <MapLegend />
+        {props.footer}
+        <div className="hidden space-y-1.5 sm:block">
+        {stop?.card && <StopCardView card={stop.card} meta={stop.meta} />}
         {visibleSources.length > 0 && (
-          <ul className="mt-2 space-y-0.5 text-ink-subtle" aria-label="Fuentes de capas contextuales">
-            {visibleSources.map(({ key, label, st }) => {
-              const m = st?.status === "ready" ? st.layer.meta : null;
-              return (
-                <li key={key}>
-                  <b className="font-semibold text-ink-muted">{label}</b>: {m?.source_name ?? "fuente no informada"} · <em>{m?.status ?? "estado no informado"}</em>
-                  {m?.fetched_at && <> · obtenido {m.fetched_at}</>}
-                  {m?.source_url && <> · <a href={m.source_url} target="_blank" rel="noreferrer" className="break-all text-accent underline hover:text-accent-hover">{m.source_url}</a></>}
-                </li>
-              );
-            })}
-          </ul>
+          <details className="group text-[0.8125rem] text-ink-subtle">
+            <summary className="label w-fit cursor-pointer text-ink-muted hover:text-ink">Fuentes de las capas visibles ({visibleSources.length})</summary>
+            <ul className="mt-1 space-y-0.5" aria-label="Fuentes de capas contextuales">
+              {visibleSources.map(({ key, label, st }) => {
+                const m = st?.status === "ready" ? st.layer.meta : null;
+                return (
+                  <li key={key}>
+                    <b className="font-medium text-ink-muted">{label}</b>: <span title={m?.notes ?? m?.source_name}>{m?.source_name ? cleanSource(m.source_name) : "fuente no informada"}</span> · <em>{m?.status ?? "estado no informado"}</em>
+                    {key === "redCoverage" && <> · radio en línea recta (~5 min a pie), no es aforo</>}
+                    {m?.fetched_at && <> · obtenido {m.fetched_at.slice(0, 10)}</>}
+                    {m?.source_url && <> · <a href={m.source_url} target="_blank" rel="noreferrer" title={m.source_url}>{host(m.source_url)}</a></>}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
         )}
+        </div>
       </div>
-    </section>
+    </div>
+  );
+}
+
+function LayerToggles({ ctxData, ctxVisible, setCtxVisible, layerStatus }: {
+  ctxData: Record<ContextLayerKey, ContextGeoJson>; ctxVisible: ContextVisibility;
+  setCtxVisible: Dispatch<SetStateAction<ContextVisibility>>; layerStatus?: ContextLayers;
+}) {
+  return (
+    <div role="group" aria-label="Capas contextuales" className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
+      
+      {CONTEXT_LAYERS.map(({ key, label }) => {
+        const available = !!ctxData[key];
+        const st = layerStatus?.[key];
+        const why = unavailableReason(st);
+        const meta = st?.status === "ready" ? st.layer.meta : null;
+        const on = available && !!ctxVisible[key];
+        return (
+          <label key={key} title={available ? (meta ? `${meta.source_name ?? st?.status} · ${meta.status ?? "estado no informado"}` : undefined) : why}
+            className={`flex min-h-7 items-center gap-1.5 rounded-control border px-2 transition-colors ${available
+              ? `cursor-pointer ${on ? "border-accent/50 bg-accent-soft text-ink" : "border-line-strong bg-surface-elevated text-ink-muted hover:bg-surface-hover"}`
+              : "cursor-not-allowed border-line text-ink-subtle"}`}>
+            <input type="checkbox" disabled={!available} checked={on}
+              onChange={(e) => setCtxVisible((v) => ({ ...v, [key]: e.target.checked }))} />
+            {label}
+            {available && st?.status === "ready" && <span className="text-ink-subtle">{st.layer.fc.features.length}</span>}
+            {!available && <em className={`not-italic ${st?.status === "error" ? "text-negative" : "text-ink-subtle"}`}>· {why}</em>}
+          </label>
+        );
+      })}
+    </div>
   );
 }
 
@@ -177,46 +206,26 @@ function StopCardView({ card, meta }: { card: StopCard; meta: LayerMetadata }) {
   const asOf = typeof meta.as_of === "string" ? meta.as_of.slice(0, 10) : null;
   return (
     <div aria-label={`Ficha paradero ${card.code}`}
-      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-control border border-[#f97316]/50 bg-surface-sunken px-3 py-2 text-xs text-ink">
-      <span className="flex items-center gap-1.5 font-semibold text-ink">
-        <span aria-hidden className="inline-block h-3 w-3 rounded-full border-2 border-black bg-[#f97316]" />
+      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-control border border-line bg-surface-sunken px-3 py-2 text-[0.8125rem] text-ink">
+      <span className="flex items-center gap-1.5 font-semibold">
+        <span aria-hidden className="inline-block h-3 w-3 rounded-full border-2 border-[#111827] bg-[#f97316]" />
         {card.code} · {card.name}
       </span>
       <span className="flex flex-wrap gap-1" aria-label={`${card.routes.length} recorridos`}>
         {card.routes.map((r) => (
-          <span key={r.code} title={r.longName ?? undefined} className="rounded-control border border-line-strong px-1.5 py-0.5 font-mono text-ink">{r.code}</span>
+          <span key={r.code} title={r.longName ?? undefined} className="label rounded-[3px] border border-line-strong bg-surface-elevated px-1.5 text-ink">{r.code}</span>
         ))}
       </span>
       {card.nearby && (
         <span className="text-ink-muted">
-          <span className="inline-block h-2 w-2 rounded-full bg-blue-600 ring-1 ring-white" /> {card.nearby.count} paraderos
+          <span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full bg-[#2563eb] ring-1 ring-white" />{card.nearby.count} paraderos
           {card.nearby.radiusM !== null && <> en {card.nearby.radiusM} m</>}{card.nearby.reference && <> de {card.nearby.reference}</>}
         </span>
       )}
       <span className="text-ink-subtle">
-        <em>{meta.status ?? "estado no informado"}</em> · {meta.source_name ?? "fuente no informada"}{asOf && <> · al {asOf}</>} · no es aforo
+        <em>{meta.status ?? "estado no informado"}</em> · <span title={meta.source_name}>{meta.source_name ? cleanSource(meta.source_name) : "fuente no informada"}</span>{asOf && <> · al {asOf}</>} · no es aforo
       </span>
     </div>
-  );
-}
-
-const balanced = (r: SimulationRunResult) => r.completed_trips + r.pending_in_network + r.pending_external === r.requested_trips;
-const sgn = (n: number, d = 1) => `${n > 0 ? "+" : ""}${fmt(n, d)}`;
-
-/** Veredicto de un vistazo junto al mapa (cifras del modelo, supuesto); el detalle vive en «Resultado de la simulación». */
-function DecisionStrip({ c }: { c: ComparisonResult }) {
-  const ok = balanced(c.base) && balanced(c.proposal);
-  const better = c.delta_delay_veh_min <= 0;
-  return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-control bg-surface-sunken px-3 py-2 text-sm md:grid-cols-4" aria-label={`Resumen de ${c.demand_label}`}>
-      <div><dt className="text-xs text-ink-subtle">Carga</dt><dd className="font-semibold">{c.demand_label.split("(")[0].trim()}</dd></div>
-      <div><dt className="text-xs text-ink-subtle">Demora total</dt>
-        <dd className={`font-semibold ${better ? "text-positive" : "text-negative"}`}>{sgn(c.delta_delay_pct)} % <span className="font-normal text-ink-subtle">vs base</span></dd></div>
-      <div><dt className="text-xs text-ink-subtle">Viajes completados</dt>
-        <dd className={`font-semibold ${c.delta_completed_trips >= 0 ? "text-positive" : "text-negative"}`}>{sgn(c.delta_completed_trips, 0)}</dd></div>
-      <div><dt className="text-xs text-ink-subtle">Mismos viajes</dt>
-        <dd className={`font-semibold ${ok ? "text-positive" : "text-negative"}`}>{ok ? "balance cuadra" : "balance no cuadra"}</dd></div>
-    </dl>
   );
 }
 
@@ -224,30 +233,107 @@ const Swatch = ({ className = "", style }: { className?: string; style?: CSSProp
   <span aria-hidden className={`inline-block shrink-0 ${className}`} style={style} />;
 
 /**
- * Leyenda permanente pegada bajo los lienzos (nunca encima: no tapa el mapa a 1280×720).
- * Explica cada marca del simulador; pasa el cursor o toca un tramo/cruce para ver su ficha.
+ * Convenciones de la lámina: leyenda permanente bajo los lienzos (nunca encima: no tapa el mapa a 1280×720).
+ * Explica estado vial, sentidos de circulación (único vs doble sentido) e infraestructura.
  */
 function MapLegend() {
   return (
-    <div role="group" aria-label="Leyenda del mapa"
-      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-control bg-surface-sunken px-3 py-2 text-xs text-ink-muted">
-      <span className="flex items-center gap-1.5">
-        <span className="flex flex-col">
-          <Swatch className="h-2 w-16 rounded-full" style={{ background: "linear-gradient(90deg,#22c55e,#f59e0b 50%,#dc2626)" }} />
-          <span className="mt-0.5 flex w-16 justify-between text-[10px] leading-none text-ink-subtle"><span>0%</span><span>50%</span><span>100%</span></span>
+    <details role="group" aria-label="Leyenda del mapa" className="text-[0.8125rem] text-ink-muted">
+      <summary className="flex w-full cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted hover:text-ink">
+        <span className="label font-semibold text-ink">Leyenda y simbología</span>
+        <span aria-hidden className="inline-flex items-center gap-2 text-2xs text-ink-subtle">
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block h-1.5 w-10 rounded-full" style={{ background: "linear-gradient(90deg,var(--positive),var(--warning) 50%,var(--negative))" }} />
+            0–100%
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <svg width="20" height="10" viewBox="0 0 20 10"><line x1="1" y1="5" x2="19" y2="5" stroke="var(--positive)" strokeWidth="3" strokeLinecap="round" /><path d="M8 2.5L12 5L8 7.5" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            1 sentido
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <svg width="20" height="12" viewBox="0 0 20 12"><line x1="1" y1="3" x2="19" y2="3" stroke="var(--positive)" strokeWidth="2.2" strokeLinecap="round" /><line x1="1" y1="9" x2="19" y2="9" stroke="var(--warning)" strokeWidth="2.2" strokeLinecap="round" /><path d="M9 1.3L12 3L9 4.7M11 7.3L8 9L11 10.7" fill="none" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            2 sentidos
+          </span>
         </span>
-        ocupación de cola del tramo
-        <HelpTip label="color de los tramos" text={GLOSSARY.queueColor} />
-      </span>
-      <span className="flex items-center gap-1.5"><Swatch className="legend-pulse h-2.5 w-6 rounded-full bg-[#ef4444]/70 blur-[1px]" /> derrame / traslado de fila</span>
-      <span className="flex items-center gap-1.5"><Swatch className="h-3 w-3 rounded-full bg-[#a855f7]/60 ring-1 ring-[#d8b4fe]" /> cola exterior (antes de entrar)</span>
-      <span className="flex items-center gap-1.5"><Swatch className="h-2.5 w-2.5 rounded-full bg-[#e2e8f0] ring-2 ring-[#0f172a]" /> cruce semaforizado</span>
-      <span className="flex items-center gap-1.5">
-        <Swatch className="h-3 w-3 rounded-full bg-[#f97316] ring-2 ring-[#111827]" /> PC207
-        <Swatch className="ml-1 h-2.5 w-2.5 rounded-full bg-[#2563eb] ring-1 ring-white" /> paraderos Red
-      </span>
-      <span className="flex items-center gap-1.5"><Swatch className="w-6 border-t-2 border-dashed border-current" /> recorrido Red (no indica congestión)</span>
-      <span className="text-ink-subtle">Pasa el cursor o toca un tramo para ver su cola.</span>
-    </div>
+      </summary>
+
+      <div className="mt-2 grid grid-cols-1 gap-3 border-t border-line pt-2 md:grid-cols-3">
+        <div className="space-y-1.5">
+          <p className="label text-2xs font-semibold text-ink">Estado vial y colas</p>
+          <div className="flex items-center gap-2">
+            <span className="flex flex-col">
+              <Swatch className="h-2 w-20 rounded-full" style={{ background: "linear-gradient(90deg,var(--positive),var(--warning) 50%,var(--negative))" }} />
+              <span className="mt-0.5 flex w-20 justify-between text-[0.625rem] leading-none text-ink-subtle"><span>0%</span><span>50%</span><span>100%</span></span>
+            </span>
+            <span>Cola del tramo</span>
+            <HelpTip label="color de los tramos" text={GLOSSARY.queueColor} />
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="legend-pulse h-2.5 w-7 rounded-full bg-negative/75 blur-[1px]" />
+            <span>Derrame (fila se devuelve)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="h-3 w-3 rounded-full border-[1.5px] border-[#7e22ce] bg-[#a855f7]/50" />
+            <span>Cola fuera de la red modelada</span>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <p className="label text-2xs font-semibold text-ink">Sentido y flujo vehicular</p>
+          <div className="flex items-center gap-2">
+            <svg aria-hidden width="34" height="12" viewBox="0 0 34 12" className="shrink-0">
+              <line x1="2" y1="6" x2="32" y2="6" stroke="var(--positive)" strokeWidth="4.5" strokeLinecap="round" />
+              <path d="M9 3.5L13 6L9 8.5M21 3.5L25 6L21 8.5" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>Sentido único (flujo en 1 dirección)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <svg aria-hidden width="34" height="16" viewBox="0 0 34 16" className="shrink-0">
+              <line x1="2" y1="4" x2="32" y2="4" stroke="var(--positive)" strokeWidth="3" strokeLinecap="round" />
+              <line x1="2" y1="12" x2="32" y2="12" stroke="var(--warning)" strokeWidth="3" strokeLinecap="round" />
+              <path d="M14 2L18 4L14 6" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M20 10L16 12L20 14" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>Doble sentido (calzadas separadas)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <svg aria-hidden width="34" height="12" viewBox="0 0 34 12" className="shrink-0">
+              <line x1="2" y1="6" x2="32" y2="6" stroke="var(--border-strong)" strokeWidth="2" strokeLinecap="round" />
+              <path d="M11 2L19 6L11 10L13.5 6Z" fill="var(--ink)" stroke="#fff" strokeWidth="1" />
+              <path d="M22 2L30 6L22 10L24.5 6Z" fill="var(--negative)" stroke="#fff" strokeWidth="1" />
+            </svg>
+            <span>Partículas orientadas (velocidad ∝ flujo)</span>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <p className="label text-2xs font-semibold text-ink">Infraestructura y contexto</p>
+          <div className="flex items-center gap-2">
+            <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="shrink-0">
+              <circle cx="8" cy="8" r="6" fill="#fff" stroke="#1f2937" strokeWidth="1.8" />
+              <circle cx="8" cy="5.2" r="1.1" fill="var(--negative)" />
+              <circle cx="8" cy="8" r="1.1" fill="var(--warning)" />
+              <circle cx="8" cy="10.8" r="1.1" fill="var(--positive)" />
+            </svg>
+            <span>Cruce semaforizado</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="h-3 w-3 rounded-full border-2 border-ink bg-[#f97316]" />
+            <span>PC207</span>
+            <Swatch className="ml-1 h-2.5 w-2.5 rounded-full bg-[#2563eb] ring-1 ring-white" />
+            <span>Paraderos Red</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="w-7 border-t-2 border-dashed border-current" />
+            <span>Recorrido Red (no indica congestión)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Swatch className="h-3.5 w-3.5 rounded-full border border-dashed border-[#0d9488] bg-[#0d9488]/20" />
+            <span>Cobertura Red ({RED_COVERAGE_RADIUS_M} m, estimado)</span>
+          </div>
+        </div>
+      </div>
+      <p className="mt-1.5 text-2xs text-ink-subtle">Pasa el cursor por una calle para ver sentido, pistas y cola en ambos mapas y en el detalle.</p>
+    </details>
   );
 }

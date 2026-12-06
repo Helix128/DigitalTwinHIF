@@ -1,4 +1,6 @@
-# DigitalTwinHIF
+# Remus
+
+**Remus, powered by Karp** · Marca del producto y nombre del motor de simulación. [Decisión de nombre](docs/decisiones/nombre-marca.md).
 
 Proyecto para el Track 02 de Hack Infra Futuro: gemelo digital reproducible para comparar intervenciones de movilidad con la misma demanda, comprobar si la congestión baja o se traslada a otra calle, y vincular el riesgo territorial con decisiones B2B/B2B2G de inversión y atraso regulatorio.
 
@@ -19,6 +21,17 @@ Proyecto para el Track 02 de Hack Infra Futuro: gemelo digital reproducible para
 [Índice completo de documentación](docs/README.md) · [Guía para agentes](AGENTS.md)
 
 ## Configuración rápida (Fase 1 · Clean Architecture)
+
+**Arranque rápido (un comando):**
+
+- Linux / macOS: `./remus.sh`
+- Windows: doble clic en `remus.cmd` (o `.\remus.ps1` en PowerShell)
+
+Requiere [uv](https://docs.astral.sh/uv/) y Node.js 20+. El script crea `.env` si falta, genera `ADMIN_TOKEN`, instala dependencias, libera los puertos 8000/5173 si los ocupa un Remus anterior, levanta API y web y abre `http://localhost:5173`. Ctrl+C detiene todo.
+
+Croma: con plan pagado (`CROMA_PLAN=paid`, defecto) el único límite son los créditos; Remus aplica solo un freno diario por servicio (`CROMA_DAILY_BUDGET_PER_ENDPOINT`, 0 = sin tope). El saldo se ve en `/admin/cuotas`. Estado completo y pendientes: [docs/proyecto/traspaso-agy.md](docs/proyecto/traspaso-agy.md).
+
+**Manual:**
 
 1. Copia `.env.example` a `.env` y agrega tus credenciales (`MISTRAL_API_KEY`, `CROMA_API_KEY`).
 2. Ejecuta los tests del backend con `uv`:

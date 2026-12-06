@@ -1,0 +1,22 @@
+{
+  "templates": [
+    {
+      "id": "template:acceso-centro-comercial",
+      "name": "Acceso a centro comercial",
+      "description": "Esqueleto para evaluar el acceso vial de un centro comercial (cola en acceso, bloqueo del tramo previo). Parte del caso base indicado; reemplazar red y demanda con datos propios.",
+      "base_case_id": "costanera_nueva_tajamar"
+    },
+    {
+      "id": "template:interseccion-semaforizada",
+      "name": "Intersección semaforizada",
+      "description": "Esqueleto para probar cambios de fases y verde en una intersección semaforizada con la misma demanda.",
+      "base_case_id": "costanera_holanda_hospital"
+    },
+    {
+      "id": "template:corredor-paraderos",
+      "name": "Corredor con paraderos",
+      "description": "Esqueleto para un corredor con paraderos y carriles dedicados; ajustar carriles y flujo de saturación.",
+      "base_case_id": "costanera_holanda_hospital"
+    }
+  ]
+}

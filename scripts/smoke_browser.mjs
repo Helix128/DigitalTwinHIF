@@ -95,7 +95,7 @@ try {
       const response = await route.fetch({ url: `${api}${url.pathname}${url.search}` });
       await route.fulfill({ response });
     });
-  await page.goto(preview);
+  await page.goto(`${preview}/mesa`);
 
   for (const id of ["costanera_nueva_tajamar", "costanera_holanda_hospital", "el_cortijo_patagonica"]) {
     const detail = await fetch(`${api}/api/cases/${id}`).then(response => response.json());
@@ -104,7 +104,7 @@ try {
     const [response] = await Promise.all([
       page.waitForResponse(response => new URL(response.url()).pathname === "/api/simulate/compare" &&
         response.request().method() === "POST" && response.request().postDataJSON().case_id === id),
-      page.getByRole("button", { name: "Simular propuesta por defecto" }).click(),
+      page.getByRole("button", { name: "Simular propuesta del estudio" }).click(),
     ]);
     assert.equal(response.status(), 200, `${id}: comparación HTTP`);
     const { comparisons } = await response.json();
@@ -150,6 +150,8 @@ try {
 
   assert.deepEqual(errors, [], "Errores de Chromium");
   console.log("0 pageerror / console.error");
+  // Sugerencias IA (Inkling, hasta 8 s) pueden seguir en vuelo al cerrar: no son parte de la prueba.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 } finally {
   try {
     await browser?.close();

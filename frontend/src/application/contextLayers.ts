@@ -1,8 +1,12 @@
 /** Capas geoespaciales contextuales de Pass 1 (GET /api/cases/{id}/layers/{name}, handoff §3.8). Puro: sin red ni DOM. */
-import type { FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection, Polygon } from "geojson";
 import type { CaseLayerInfo, LayerMetadata } from "../domain/types";
 
-export type ContextLayerKey = "buildings" | "censo" | "bus" | "ways" | "stops";
+export type ContextLayerKey = "buildings" | "censo" | "bus" | "ways" | "stops" | "redCoverage";
+/** Radio peatonal estándar de cobertura alrededor de paraderos Red Movilidad (~5 min a pie, estimado). */
+export const RED_COVERAGE_RADIUS_M = 400;
+const M_PER_DEG_LAT = 111_320;
+const CIRCLE_STEPS = 48;
 /** Ficha publicada de un paradero Red (croma_stop_pc207.stop_pc207). No es aforo ni demora observada. */
 export interface StopCard {
   code: string; name: string; lat: number; lon: number;
@@ -17,17 +21,23 @@ export type ContextLayerState =
   | { status: "ready"; layer: ContextLayer };
 export type ContextLayers = Record<ContextLayerKey, ContextLayerState>;
 
-export const CONTEXT_LAYER_KEYS: ContextLayerKey[] = ["buildings", "censo", "bus", "ways", "stops"];
+export const CONTEXT_LAYER_KEYS: ContextLayerKey[] = ["buildings", "censo", "bus", "ways", "stops", "redCoverage"];
 export const CONTEXT_LAYER_LABEL: Record<ContextLayerKey, string> = {
-  buildings: "Edificios OSM", censo: "Censo 2024 (manzanas)", bus: "Recorridos Red", ways: "Vías OSM", stops: "Paraderos Red (PC207)",
+  buildings: "Edificios OSM",
+  censo: "Censo 2024 (manzanas)",
+  bus: "Recorridos Red",
+  ways: "Vías OSM",
+  stops: "Paraderos (Red / OSM)",
+  redCoverage: `Cobertura Red (${RED_COVERAGE_RADIUS_M} m)`,
 };
 /** Candidatos por orden de preferencia; se usa el primero que el caso declare `available`. */
 export const LAYER_SOURCES: Record<ContextLayerKey, string[]> = {
   buildings: ["osm_costanera_buildings"],
   censo: ["censo_2024_costanera"],
   bus: ["croma_red_geometries"],
-  ways: ["osm_costanera_ways", "osm_el_cortijo_ways"],
-  stops: ["croma_stop_pc207"],
+  ways: ["osm_costanera_ways", "osm_el_cortijo_ways", "vias"],
+  stops: ["croma_stop_pc207", "paraderos"],
+  redCoverage: [],
 };
 
 export const allLayers = (s: ContextLayerState["status"]): ContextLayers =>
@@ -45,7 +55,11 @@ const isFC = (x: unknown): x is FeatureCollection =>
 export function normalizeLayer(name: string, raw: Record<string, unknown>): ContextLayer {
   const fc = isFC(raw) ? raw : isFC(raw.geojson) ? raw.geojson : null;
   if (!fc) throw new Error(`Capa ${name}: respuesta sin FeatureCollection`);
-  const meta = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as LayerMetadata;
+  const baseMeta = (raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}) as LayerMetadata;
+  const attribution = typeof raw.attribution === "string" && raw.attribution.trim() ? raw.attribution.trim() : null;
+  const meta: LayerMetadata = attribution && !baseMeta.source_name
+    ? { ...baseMeta, source_name: attribution, status: baseMeta.status ?? "publicado" }
+    : baseMeta;
   return { name, fc, meta, stop: parseStopCard(raw) };
 }
 
@@ -74,3 +88,67 @@ export function parseStopCard(raw: Record<string, unknown>): StopCard | null {
 }
 
 export const readyLayer = (s: ContextLayerState | undefined): ContextLayer | null => (s?.status === "ready" ? s.layer : null);
+
+/** Polígono circular aproximado de `radiusM` metros alrededor de `[lon, lat]` (línea recta, estimado). */
+function circleRing(lon: number, lat: number, radiusM: number): [number, number][] {
+  const dLat = radiusM / M_PER_DEG_LAT;
+  const dLon = radiusM / (M_PER_DEG_LAT * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
+  const ring: [number, number][] = [];
+  for (let i = 0; i <= CIRCLE_STEPS; i++) {
+    const theta = (i / CIRCLE_STEPS) * Math.PI * 2;
+    ring.push([lon + dLon * Math.cos(theta), lat + dLat * Math.sin(theta)]);
+  }
+  return ring;
+}
+
+/**
+ * Construye buffers peatonales estimados (400 m en línea recta, ~5 min a pie) alrededor de los paraderos
+ * publicados de Red Movilidad. Nunca inventa aforos ni rutas peatonales reales.
+ */
+export function buildRedCoverageGeoJson(
+  stopsFc: FeatureCollection,
+  radiusM: number = RED_COVERAGE_RADIUS_M,
+): FeatureCollection<Polygon> {
+  const features: Feature<Polygon>[] = [];
+  for (const f of stopsFc.features) {
+    if (!f.geometry || f.geometry.type !== "Point") continue;
+    const [lon, lat] = f.geometry.coordinates;
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    const p = (f.properties ?? {}) as Record<string, unknown>;
+    const routeCodes = Array.isArray(p.route_codes) ? p.route_codes : [];
+    features.push({
+      type: "Feature",
+      geometry: { type: "Polygon", coordinates: [circleRing(lon, lat, radiusM)] },
+      properties: {
+        code: str(p.code) ?? str(p.stop_id) ?? "?",
+        name: str(p.name) ?? "",
+        is_pc207: p.is_pc207 === true,
+        route_count: routeCodes.length,
+        radius_m: radiusM,
+        status: "estimado",
+        basis_status: str(p.status) ?? "publicado",
+      },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+/** Deriva la capa `redCoverage` con metadatos explícitos de procedencia y estado `estimado`. */
+export function buildRedCoverageLayer(
+  stopsLayer: ContextLayer,
+  radiusM: number = RED_COVERAGE_RADIUS_M,
+): ContextLayer | null {
+  const fc = buildRedCoverageGeoJson(stopsLayer.fc, radiusM);
+  if (fc.features.length === 0) return null;
+  const baseSource = stopsLayer.meta.source_name ?? "Red Movilidad vía Croma";
+  return {
+    name: `${stopsLayer.name}_coverage_${radiusM}m`,
+    fc,
+    meta: {
+      ...stopsLayer.meta,
+      status: "estimado",
+      source_name: `${baseSource} (buffer peatonal ${radiusM} m estimado)`,
+      notes: `Cobertura peatonal estimada mediante buffer de ${radiusM} m (~5 min a pie en línea recta) alrededor de paraderos publicados de Red Movilidad. No representa rutas peatonales reales, demanda ni aforo de pasajeros.`,
+    },
+  };
+}

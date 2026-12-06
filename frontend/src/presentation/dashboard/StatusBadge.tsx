@@ -5,12 +5,12 @@ import { TipWrap } from "../ui/HelpTip";
 
 /**
  * Etiqueta de procedencia del dato (observado / publicado / estimado / supuesto).
- * Al pasar el mouse explica qué significa; `focusable` la vuelve parada de teclado (se usa en la leyenda).
+ * Al pasar el mouse explica qué significa; `focusable` la vuelve parada de teclado (se usa en las convenciones).
  */
-export function StatusBadge({ status, focusable = false }: { status: DataStatus; focusable?: boolean }) {
+export function StatusBadge({ status, focusable = true }: { status: DataStatus; focusable?: boolean }) {
   return (
     <TipWrap text={STATUS_HELP[status]} focusable={focusable}>
-      <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-[11px] font-semibold leading-4 ${STATUS_STYLE[status]}`}>
+      <span className={`label inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-2xs font-semibold ${STATUS_STYLE[status]}`}>
         <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
         {status}
       </span>
