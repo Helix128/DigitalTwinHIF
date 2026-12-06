@@ -1,10 +1,11 @@
+import { MAP } from "./palette";
 export type { MapFrame } from "./flow/model";
 
 /** Fallback offline (sin teselas): fondo Grafito D5; los tramos y capas propias se dibujan igual. */
 export const LOCAL_STYLE = {
   version: 8 as const,
   sources: {},
-  layers: [{ id: "bg", type: "background" as const, paint: { "background-color": "#141418" } }],
+  layers: [{ id: "bg", type: "background" as const, paint: { "background-color": MAP.graphite } }],
 };
 /** Fondo con calles reales (OpenFreeMap Positron, datos OSM). Si `style.load` no llega, ScenarioMap cae a LOCAL_STYLE. */
 export const REMOTE_STYLE: string =

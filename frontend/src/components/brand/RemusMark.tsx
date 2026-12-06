@@ -15,7 +15,7 @@ type Tone = "dark" | "light" | "mono";
 
 const TONES: Record<Tone, { real: string; twin: string }> = {
   dark: { real: "var(--remus-text, #F7F4EF)", twin: "var(--karp-accent, #2DD4BF)" },
-  light: { real: "#09090B", twin: "#0F766E" },
+  light: { real: "#09090B", twin: "#0F766E" }, // fijo «sobre papel» (Basalto + Verdigris Profundo), independiente del tema
   mono: { real: "currentColor", twin: "currentColor" },
 };
 

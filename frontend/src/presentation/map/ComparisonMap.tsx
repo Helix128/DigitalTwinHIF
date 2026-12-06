@@ -14,9 +14,11 @@ import type { LayerMetadata } from "../../domain/types";
 import { cleanSource, host, linkCodes } from "../../application/labels";
 import { GLOSSARY } from "../../application/glossary";
 import { HelpTip } from "../ui/HelpTip";
+import { Disclosure } from "../ui/Disclosure";
 import { progressLabel, useOsmCity } from "../../application/osm/useOsmCity";
 import { SIMULATION_STATUS } from "../../application/labels";
 import { BUILDING_TONES } from "./city3d/extrusion";
+import { MAP } from "./palette";
 import { CONTEXT_LAYERS, ScenarioMap, type ContextGeoJson, type ContextLayerKey, type ContextVisibility } from "./ScenarioMap";
 
 type Mode = "side" | "toggle";
@@ -50,10 +52,8 @@ interface Props {
   onClockChange?: (tS: number, horizonS: number) => void;
   /** Integridad de la comparación (AppState.integrity.valid): con false el reproductor no emite hitos comparativos. */
   comparisonValid?: boolean;
-  /** «Ampliar mapa»: el contenedor colapsa los paneles laterales (y los restaura). Si se omite, no hay botón. */
-  onToggleFocus?: () => void;
-  /** Estado del foco si el contenedor lo conoce; si se omite, el botón lleva su propio estado visual. */
-  focused?: boolean;
+  /** Controles del contenedor al final de la barra (solo mapa, paneles, ayuda): un único sitio para mostrar u ocultar paneles. */
+  toolbarEnd?: ReactNode;
 }
 
 export function ComparisonMap(props: Props) {
@@ -63,8 +63,6 @@ export function ComparisonMap(props: Props) {
   const setMode = (m: Mode) => withViewTransition(() => { setModeState(m); persist(LS_LAYOUT, m); }, flushSync, "map");
   const [view, setViewState] = useState<View>(() => stored<View>(LS_VIEW, ["flat", "city"], "flat"));
   const setView = (v: View) => withViewTransition(() => { setViewState(v); persist(LS_VIEW, v); }, flushSync, "map");
-  const [focusLocal, setFocusLocal] = useState(false);
-  const focused = props.focused ?? focusLocal;
   const osm = useOsmCity({ network, enabled: view === "city", fallbackBuildings: buildingsGeoJson });
   const { contextVisible: ctxVisible, onContextVisibleChange: setCtxVisible } = props;
   const effectiveRedCoverageGeoJson = useMemo<ContextGeoJson>(() => {
@@ -165,18 +163,26 @@ export function ComparisonMap(props: Props) {
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <button type="button" className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:left-2 focus-visible:top-2 focus-visible:z-30 btn btn-primary btn-sm"
         onClick={() => { const el = document.getElementById("panel-intervencion"); el?.scrollIntoView({ block: "nearest" }); el?.focus(); }}>Saltar al panel</button>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-1.5 text-sm">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-1.5 text-body">
         {props.panelControls}
-        <div role="group" aria-label="Tipo de vista" className="seg">
-          {(["flat", "city"] as const).map((v) => (
-            <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}>{v === "flat" ? "Plano 2D" : "Ciudad 2.5D"}</button>
-          ))}
-        </div>
-        <div role="group" aria-label="Disposición de los mapas" className="seg">
-          {(["side", "toggle"] as const).map((m) => (
-            <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}>{m === "side" ? "Lado a lado" : "Una vista"}</button>
-          ))}
-        </div>
+        <Disclosure label="Vista" panelClassName="w-[min(18rem,calc(100vw-2rem))] space-y-2">
+          <div className="space-y-1">
+            <p className="label text-micro text-ink-muted" id="vista-tipo">Tipo de vista</p>
+            <div role="group" aria-labelledby="vista-tipo" className="seg w-full [&>button]:flex-1">
+              {(["flat", "city"] as const).map((v) => (
+                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}>{v === "flat" ? "Plano 2D" : "Ciudad 2.5D"}</button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <p className="label text-micro text-ink-muted" id="vista-disp">Disposición de los mapas</p>
+            <div role="group" aria-labelledby="vista-disp" className="seg w-full [&>button]:flex-1">
+              {(["side", "toggle"] as const).map((m) => (
+                <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}>{m === "side" ? "Lado a lado" : "Una vista"}</button>
+              ))}
+            </div>
+          </div>
+        </Disclosure>
         {mode === "toggle" && (
           <div role="group" aria-label="Escenario visible" className="seg">
             {(["base", "proposal"] as const).map((k) => (
@@ -184,20 +190,14 @@ export function ComparisonMap(props: Props) {
             ))}
           </div>
         )}
-        <details className="relative text-[0.8125rem]">
-          <summary className="btn btn-secondary btn-sm cursor-pointer list-none">Capas</summary>
-          <div className="absolute left-0 top-full z-30 mt-1 w-[min(22rem,calc(100vw-2rem))] border border-line-strong bg-surface-elevated p-2 shadow-lg">
-            <LayerToggles ctxData={ctxData} ctxVisible={ctxVisible} setCtxVisible={setCtxVisible} layerStatus={layerStatus} />
-          </div>
-        </details>
+        <Disclosure label="Capas" panelClassName="w-[min(22rem,calc(100vw-2rem))]">
+          <LayerToggles ctxData={ctxData} ctxVisible={ctxVisible} setCtxVisible={setCtxVisible} layerStatus={layerStatus} />
+        </Disclosure>
         {view === "city" && osm.progress.phase !== "idle" && (
-          <span role="status" aria-live="polite" className="text-2xs tabular-nums text-ink-muted">{progressLabel(osm.progress)}</span>
+          <span role="status" aria-live="polite" className="text-micro tabular-nums text-ink-muted">{progressLabel(osm.progress)}</span>
         )}
-        {props.onToggleFocus && (
-          <button type="button" className="btn btn-secondary btn-sm" aria-pressed={focused}
-            onClick={() => { setFocusLocal((f) => !f); props.onToggleFocus?.(); }}>Ampliar mapa</button>
-        )}
-        <span className="ml-auto hidden text-2xs text-ink-subtle sm:inline">{SIMULATION_STATUS} (salida del modelo), no medición</span>
+        <span className="ml-auto hidden text-meta text-ink-subtle sm:inline">{SIMULATION_STATUS} (salida del modelo), no medición</span>
+        {props.toolbarEnd}
       </div>
 
       {/* Árbol estable (mismos wrappers en ambos modos): cambiar de modo solo cambia clases, nunca remonta MapLibre. */}
@@ -221,7 +221,7 @@ export function ComparisonMap(props: Props) {
             <LinkPicker network={network} value={selectedLink ?? null} onChange={selectLink} />
             <div data-vt-region="sheet">
               {link ? <LinkSheetView comparison={comparison} link={link} t={playback.t} />
-                : <p className="min-h-[7rem] text-[0.8125rem] text-ink-subtle">Elige un tramo (o haz clic en el mapa) para ver su estado en el instante del reloj, su alerta de horizonte y sus máximos. Escape limpia la selección.</p>}
+                : <p className="min-h-[7rem] text-body text-ink-subtle">Elige un tramo (o haz clic en el mapa) para ver su estado en el instante del reloj, su alerta de horizonte y sus máximos. Escape limpia la selección.</p>}
             </div>
           </div>
         )}
@@ -233,7 +233,7 @@ export function ComparisonMap(props: Props) {
         <div className="hidden space-y-1.5 sm:block">
         {stop?.card && <StopCardView card={stop.card} meta={stop.meta} />}
         {visibleSources.length > 0 && (
-          <details className="group text-[0.8125rem] text-ink-subtle">
+          <details className="group text-body text-ink-subtle">
             <summary className="label w-fit cursor-pointer text-ink-muted hover:text-ink">Fuentes de las capas visibles ({visibleSources.length})</summary>
             <ul className="mt-1 space-y-0.5" aria-label="Fuentes de capas contextuales">
               {visibleSources.map(({ key, label, st }) => {
@@ -261,7 +261,7 @@ function LayerToggles({ ctxData, ctxVisible, setCtxVisible, layerStatus }: {
   setCtxVisible: Dispatch<SetStateAction<ContextVisibility>>; layerStatus?: ContextLayers;
 }) {
   return (
-    <div role="group" aria-label="Capas contextuales" className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
+    <div role="group" aria-label="Capas contextuales" className="flex flex-wrap items-center gap-1.5 text-body">
       
       {CONTEXT_LAYERS.map(({ key, label }) => {
         const available = !!ctxData[key];
@@ -293,14 +293,14 @@ function unavailableReason(st: ContextLayerState | undefined): string {
   return "Sin datos";
 }
 
-/** Ficha compacta del paradero (dato publicado por Red Movilidad vía Croma; no es aforo). */
+/** Ficha compacta del paradero (dato publicado por Red Movilidad; no es aforo). */
 function StopCardView({ card, meta }: { card: StopCard; meta: LayerMetadata }) {
   const asOf = typeof meta.as_of === "string" ? meta.as_of.slice(0, 10) : null;
   return (
     <div aria-label={`Ficha paradero ${card.code}`}
-      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-control border border-line bg-surface-sunken px-3 py-2 text-[0.8125rem] text-ink">
+      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-control border border-line bg-surface-sunken px-3 py-2 text-body text-ink">
       <span className="flex items-center gap-1.5 font-semibold">
-        <span aria-hidden className="inline-block h-3 w-3 rounded-full border-2 border-[#111827] bg-[#f97316]" />
+        <span aria-hidden className="inline-block h-3 w-3 rounded-full border-2 border-ink" style={{ background: MAP.pc207 }} />
         {card.code} · {card.name}
       </span>
       <span className="flex flex-wrap gap-1" aria-label={`${card.routes.length} recorridos`}>
@@ -310,7 +310,7 @@ function StopCardView({ card, meta }: { card: StopCard; meta: LayerMetadata }) {
       </span>
       {card.nearby && (
         <span className="text-ink-muted">
-          <span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full bg-[#2563eb] ring-1 ring-white" />{card.nearby.count} paraderos
+          <span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full ring-1 ring-ink" style={{ background: MAP.stop }} />{card.nearby.count} paraderos
           {card.nearby.radiusM !== null && <> en {card.nearby.radiusM} m</>}{card.nearby.reference && <> de {card.nearby.reference}</>}
         </span>
       )}
@@ -330,20 +330,20 @@ const Swatch = ({ className = "", style }: { className?: string; style?: CSSProp
  */
 function MapLegend({ view3d, osmLabel }: { view3d: boolean; osmLabel: string }) {
   return (
-    <details role="group" aria-label="Leyenda del mapa" className="text-[0.8125rem] text-ink-muted">
+    <details role="group" aria-label="Leyenda del mapa" className="text-body text-ink-muted">
       <summary className="flex w-full cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted hover:text-ink">
         <span className="label font-semibold text-ink">Leyenda y simbología</span>
-        <span aria-hidden className="inline-flex items-center gap-2 text-2xs text-ink-subtle">
+        <span aria-hidden className="inline-flex items-center gap-2 text-micro text-ink-subtle">
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-1.5 w-3 rounded-full bg-positive" /><span className="inline-block h-1.5 w-3 rounded-full bg-warning" /><span className="inline-block h-1.5 w-3 rounded-full bg-negative" />
             libre · congestión · derrame
           </span>
           <span className="inline-flex items-center gap-1">
-            <svg width="20" height="10" viewBox="0 0 20 10"><line x1="1" y1="5" x2="19" y2="5" stroke="var(--positive)" strokeWidth="3" strokeLinecap="round" /><path d="M8 2.5L12 5L8 7.5" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <svg width="20" height="10" viewBox="0 0 20 10"><line x1="1" y1="5" x2="19" y2="5" stroke="var(--positive)" strokeWidth="3" strokeLinecap="round" /><path d="M8 2.5L12 5L8 7.5" fill="none" stroke={MAP.travertine} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             1 sentido
           </span>
           <span className="inline-flex items-center gap-1">
-            <svg width="20" height="12" viewBox="0 0 20 12"><line x1="1" y1="3" x2="19" y2="3" stroke="var(--positive)" strokeWidth="2.2" strokeLinecap="round" /><line x1="1" y1="9" x2="19" y2="9" stroke="var(--warning)" strokeWidth="2.2" strokeLinecap="round" /><path d="M9 1.3L12 3L9 4.7M11 7.3L8 9L11 10.7" fill="none" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <svg width="20" height="12" viewBox="0 0 20 12"><line x1="1" y1="3" x2="19" y2="3" stroke="var(--positive)" strokeWidth="2.2" strokeLinecap="round" /><line x1="1" y1="9" x2="19" y2="9" stroke="var(--warning)" strokeWidth="2.2" strokeLinecap="round" /><path d="M9 1.3L12 3L9 4.7M11 7.3L8 9L11 10.7" fill="none" stroke={MAP.travertine} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /></svg>
             2 sentidos
           </span>
         </span>
@@ -351,7 +351,7 @@ function MapLegend({ view3d, osmLabel }: { view3d: boolean; osmLabel: string }) 
 
       <div className="mt-2 grid grid-cols-1 gap-3 border-t border-line pt-2 md:grid-cols-3">
         <div className="space-y-1.5">
-          <p className="label text-2xs font-semibold text-ink">Estado vial y colas</p>
+          <p className="label text-micro font-semibold text-ink">Estado vial y colas</p>
           <div className="flex items-center gap-2">
             <span className="flex gap-0.5">
               <Swatch className="h-2 w-6 rounded-full bg-positive" /><Swatch className="h-2 w-6 rounded-full bg-warning" /><Swatch className="h-2 w-6 rounded-full bg-negative" />
@@ -368,17 +368,17 @@ function MapLegend({ view3d, osmLabel }: { view3d: boolean; osmLabel: string }) 
             <span>Alerta en el horizonte (máximos de la corrida, no es el instante)</span>
           </div>
           <div className="flex items-center gap-2">
-            <Swatch className="h-3 w-3 rounded-full border-[1.5px] border-[#7e22ce] bg-[#a855f7]/50" />
+            <Swatch className="h-3 w-3 rounded-full border-[1.5px]" style={{ borderColor: MAP.externalStroke, background: `color-mix(in srgb, ${MAP.external} 50%, transparent)` }} />
             <span>Cola fuera de la red modelada</span>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <p className="label text-2xs font-semibold text-ink">Sentido y flujo vehicular</p>
+          <p className="label text-micro font-semibold text-ink">Sentido y flujo vehicular</p>
           <div className="flex items-center gap-2">
             <svg aria-hidden width="34" height="12" viewBox="0 0 34 12" className="shrink-0">
               <line x1="2" y1="6" x2="32" y2="6" stroke="var(--positive)" strokeWidth="4.5" strokeLinecap="round" />
-              <path d="M9 3.5L13 6L9 8.5M21 3.5L25 6L21 8.5" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M9 3.5L13 6L9 8.5M21 3.5L25 6L21 8.5" fill="none" stroke={MAP.travertine} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>Sentido único (flujo en 1 dirección)</span>
           </div>
@@ -386,26 +386,26 @@ function MapLegend({ view3d, osmLabel }: { view3d: boolean; osmLabel: string }) 
             <svg aria-hidden width="34" height="16" viewBox="0 0 34 16" className="shrink-0">
               <line x1="2" y1="4" x2="32" y2="4" stroke="var(--positive)" strokeWidth="3" strokeLinecap="round" />
               <line x1="2" y1="12" x2="32" y2="12" stroke="var(--warning)" strokeWidth="3" strokeLinecap="round" />
-              <path d="M14 2L18 4L14 6" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M20 10L16 12L20 14" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M14 2L18 4L14 6" fill="none" stroke={MAP.travertine} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M20 10L16 12L20 14" fill="none" stroke={MAP.travertine} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>Doble sentido (calzadas separadas)</span>
           </div>
           <div className="flex items-center gap-2">
             <svg aria-hidden width="34" height="12" viewBox="0 0 34 12" className="shrink-0">
               <line x1="2" y1="6" x2="32" y2="6" stroke="var(--border-strong)" strokeWidth="2" strokeLinecap="round" />
-              <path d="M11 2L19 6L11 10L13.5 6Z" fill="var(--ink)" stroke="#fff" strokeWidth="1" />
-              <path d="M22 2L30 6L22 10L24.5 6Z" fill="var(--negative)" stroke="#fff" strokeWidth="1" />
+              <path d="M11 2L19 6L11 10L13.5 6Z" fill="var(--ink)" stroke={MAP.travertine} strokeWidth="1" />
+              <path d="M22 2L30 6L22 10L24.5 6Z" fill="var(--negative)" stroke={MAP.travertine} strokeWidth="1" />
             </svg>
             <span>Partículas orientadas (velocidad ∝ flujo)</span>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <p className="label text-2xs font-semibold text-ink">Infraestructura y contexto</p>
+          <p className="label text-micro font-semibold text-ink">Infraestructura y contexto</p>
           <div className="flex items-center gap-2">
             <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="shrink-0">
-              <circle cx="8" cy="8" r="6" fill="#fff" stroke="#1f2937" strokeWidth="1.8" />
+              <circle cx="8" cy="8" r="6" fill={MAP.travertine} stroke={MAP.signalRing} strokeWidth="1.8" />
               <circle cx="8" cy="5.2" r="1.1" fill="var(--negative)" />
               <circle cx="8" cy="8" r="1.1" fill="var(--warning)" />
               <circle cx="8" cy="10.8" r="1.1" fill="var(--positive)" />
@@ -413,9 +413,9 @@ function MapLegend({ view3d, osmLabel }: { view3d: boolean; osmLabel: string }) 
             <span>Cruce semaforizado</span>
           </div>
           <div className="flex items-center gap-2">
-            <Swatch className="h-3 w-3 rounded-full border-2 border-ink bg-[#f97316]" />
+            <Swatch className="h-3 w-3 rounded-full border-2 border-ink" style={{ background: MAP.pc207 }} />
             <span>PC207</span>
-            <Swatch className="ml-1 h-2.5 w-2.5 rounded-full bg-[#2563eb] ring-1 ring-white" />
+            <Swatch className="ml-1 h-2.5 w-2.5 rounded-full ring-1 ring-ink" style={{ background: MAP.stop }} />
             <span>Paraderos Red</span>
           </div>
           <div className="flex items-center gap-2">
@@ -423,14 +423,14 @@ function MapLegend({ view3d, osmLabel }: { view3d: boolean; osmLabel: string }) 
             <span>Recorrido Red (no indica congestión)</span>
           </div>
           <div className="flex items-center gap-2">
-            <Swatch className="h-3.5 w-3.5 rounded-full border border-dashed border-[#0d9488] bg-[#0d9488]/20" />
+            <Swatch className="h-3.5 w-3.5 rounded-full border border-dashed" style={{ borderColor: MAP.coverage, background: `color-mix(in srgb, ${MAP.coverage} 20%, transparent)` }} />
             <span>Cobertura Red ({RED_COVERAGE_RADIUS_M} m, estimado)</span>
           </div>
         </div>
       </div>
       {view3d && (
         <div className="mt-2 space-y-1.5 border-t border-line pt-2" aria-label="Procedencia de la vista Ciudad 2.5D">
-          <p className="label text-2xs font-semibold text-ink">Ciudad 2.5D · procedencia</p>
+          <p className="label text-micro font-semibold text-ink">Ciudad 2.5D · procedencia</p>
           <div className="flex items-center gap-2"><Swatch className="h-3 w-5 rounded-control" style={{ background: BUILDING_TONES.tagged }} /><span>Edificio con altura de OSM: <em>publicado (OSM, colaborativo)</em></span></div>
           <div className="flex items-center gap-2"><Swatch className="h-3 w-5 rounded-control opacity-80" style={{ background: BUILDING_TONES.assumed }} /><span>Edificio sin tag de altura: <em>supuesto: 3 pisos × 3,2 m</em></span></div>
           <div className="flex items-center gap-2"><Swatch className="h-3 w-5 rounded-control" style={{ background: BUILDING_TONES.park }} /><span>Parques, árboles y semáforos: <em>publicado (OSM, colaborativo)</em>. Las cabezas de semáforo son neutras: la línea de tiempo no informa fases.</span></div>
@@ -438,7 +438,7 @@ function MapLegend({ view3d, osmLabel }: { view3d: boolean; osmLabel: string }) 
           {osmLabel && <p className="tabular-nums text-ink-subtle">{osmLabel}. Solo se envía la caja del caso a Overpass; datos © colaboradores de OpenStreetMap (ODbL).</p>}
         </div>
       )}
-      <p className="mt-1.5 text-2xs text-ink-subtle">Pasa el cursor por una calle para ver sentido, pistas y cola en ambos mapas y en el detalle.</p>
+      <p className="mt-1.5 text-meta text-ink-subtle">Pasa el cursor por una calle para ver sentido, pistas y cola en ambos mapas y en el detalle.</p>
     </details>
   );
 }

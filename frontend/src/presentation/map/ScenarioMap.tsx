@@ -11,6 +11,7 @@ import type { FeatureCollection } from "geojson";
 import type { Network } from "../../domain/types";
 import { LOCAL_STYLE, REMOTE_STYLE, type MapFrame } from "./mapData";
 import { flowPalette, type FlowPalette } from "./flow/colors";
+import { CONTEXT_THEME, MAP, trafficPalette } from "./palette";
 import { CityController } from "./city3d/controller";
 import type { CityScene } from "../../application/osm/osmCity";
 import { SIMULATION_STATUS } from "../../application/labels";
@@ -58,19 +59,12 @@ const CTX_LAYERS: Record<ContextLayerKey, string[]> = {
   stops: ["ctx-stops-circle"], redCoverage: ["ctx-red-coverage-fill", "ctx-red-coverage-line"],
 };
 
-/**
- * Pintura del mapa (paleta D5 Basalto + Travertino + semánticos puros de tránsito:
- * #10B981 fluido, #F59E0B congestión, #EF4444 derrame, #A855F7 externa, #F97316 PC207).
- * `positron`: fondo con calles OSM; `paper`: fallback offline Grafito (#141418).
- */
-const THEME = {
-  positron: { censo: "#0369A1", censoFill: 0.1, redCov: "#0F766E", redCovPc207: "#0D9488", redCovFill: 0.08, ways: "#334155", bld: "#64748B", bldOutline: "#334155", bldFill: 0.28, casing: "#09090B" },
-  paper: { censo: "#38BDF8", censoFill: 0.14, redCov: "#0D9488", redCovPc207: "#14B8A6", redCovFill: 0.1, ways: "#3F3F46", bld: "#27272A", bldOutline: "#3F3F46", bldFill: 0.55, casing: "#09090B" },
-};
-const CASING_BASE = "#09090B";
-const CASING_HIGHLIGHT = "#F7F4EF";
-const SIGNAL_FILL = "#141418";
-const SIGNAL_STROKE = "#F7F4EF";
+/** Colores del mapa: literales centralizados en ./palette (tokens del manual leídos de index.css). */
+const THEME = CONTEXT_THEME;
+const CASING_BASE = MAP.casing;
+const CASING_HIGHLIGHT = MAP.travertine;
+const SIGNAL_FILL = MAP.graphite;
+const SIGNAL_STROKE = MAP.travertine;
 /** Última referencia empujada por fuente: omite setData idéntico (p. ej. cruces, que no cambian entre cuadros). */
 const lastPushed = new WeakMap<MlMap, Partial<Record<(typeof SRC)[number], unknown>>>();
 
@@ -84,7 +78,7 @@ function stopPopupNode(p: Record<string, unknown>, fallbackStatus: string): HTML
   line(`${p.code ?? "?"} · ${p.name ?? ""}`, "font-weight:600");
   if (codes.length) line(`Recorridos (${codes.length}): ${codes.join(", ")}`);
   if (typeof p.distance_m === "number") line(`a ${p.distance_m} m del centro de búsqueda de paraderos (ver ficha)`, "color:var(--ink-muted)");
-  line(`${p.status ?? fallbackStatus} · Red Movilidad vía Croma · no es aforo`, "color:var(--ink-muted);font-style:italic");
+  line(`${p.status ?? fallbackStatus} · Fuente: Red Movilidad · no es aforo`, "color:var(--ink-muted);font-style:italic");
   return el;
 }
 
@@ -153,11 +147,13 @@ function ensureMapImages(map: MlMap, pal: FlowPalette) {
     ctx.beginPath();
     ctx.moveTo(-4, -6.5); ctx.lineTo(5.5, 0); ctx.lineTo(-4, 6.5);
     ctx.lineTo(-1.2, 0); ctx.closePath();
-    ctx.fillStyle = "#F7F4EF";
-    ctx.strokeStyle = "rgba(9, 9, 11, 0.88)";
+    ctx.fillStyle = MAP.travertine;
+    ctx.strokeStyle = MAP.basalt;
     ctx.lineWidth = 2.4;
     ctx.lineJoin = "round";
+    ctx.globalAlpha = 0.88; // contorno casi opaco sobre el relleno
     ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.fill();
   });
   // Partícula direccional de flujo (apunta hacia -Y = 0° Norte para icon-rotate: bearing).
@@ -226,7 +222,7 @@ function ensureLayers(map: MlMap, offline: boolean) {
     paint: { "line-color": t.casing, "line-width": 5, "line-opacity": 0.75 } });
   map.addLayer({ id: "ctx-bus-line", type: "line", source: CTX_SRC.bus, layout: { visibility: "none", "line-cap": "round" },
     // Color oficial del recorrido si viene en la capa (Red Movilidad); si no, amarillo.
-    paint: { "line-color": ["coalesce", ["get", "color"], "#ca8a04"], "line-width": 3, "line-dasharray": [2, 1.5], "line-opacity": 0.95 } });
+    paint: { "line-color": ["coalesce", ["get", "color"], MAP.busDefault], "line-width": 3, "line-dasharray": [2, 1.5], "line-opacity": 0.95 } });
   // Casing bajo los tramos: adapta el ancho en calzadas bidireccionales para que no se solapen.
   map.addLayer({ id: "links-casing", type: "line", source: "links", layout: { "line-cap": "round", "line-join": "round" },
     paint: {
@@ -280,17 +276,17 @@ function ensureLayers(map: MlMap, offline: boolean) {
       "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.58, 16, 0.82],
       "icon-allow-overlap": true, "icon-ignore-placement": true,
     } });
-  // Paraderos encima de todo: PC207 destacado en naranjo (#F97316), cercanos en azul (círculos: no dependen de glifos del estilo).
+  // Paraderos encima de todo: PC207 destacado en naranjo, cercanos en azul (círculos: no dependen de glifos del estilo).
   map.addLayer({ id: "ctx-stops-circle", type: "circle", source: CTX_SRC.stops, layout: { visibility: "none" },
     paint: {
       "circle-radius": ["case", ["==", ["get", "is_pc207"], true], 9, 5],
-      "circle-color": ["case", ["==", ["get", "is_pc207"], true], "#F97316", "#2563EB"],
-      "circle-stroke-color": ["case", ["==", ["get", "is_pc207"], true], "#09090B", "#F7F4EF"],
+      "circle-color": ["case", ["==", ["get", "is_pc207"], true], MAP.pc207, MAP.stop],
+      "circle-stroke-color": ["case", ["==", ["get", "is_pc207"], true], MAP.basalt, MAP.travertine],
       "circle-stroke-width": ["case", ["==", ["get", "is_pc207"], true], 2.5, 1.5],
     } });
   map.addLayer({ id: "ext", type: "circle", source: "ext",
-    paint: { "circle-radius": ["min", 26, ["+", 6, ["/", ["get", "e"], 12]]], "circle-color": "#A855F7", "circle-opacity": 0.55,
-      "circle-stroke-color": "#09090B", "circle-stroke-width": 1.5 } });
+    paint: { "circle-radius": ["min", 26, ["+", 6, ["/", ["get", "e"], 12]]], "circle-color": trafficPalette().external, "circle-opacity": 0.55,
+      "circle-stroke-color": MAP.basalt, "circle-stroke-width": 1.5 } });
 }
 
 const NO_SELECTION: ExpressionSpecification = ["==", ["get", "id"], "\u0000none"];
@@ -325,51 +321,9 @@ function applyHighlight(map: MlMap, id: string | null) {
   map.setPaintProperty("links-casing", "line-color", id ? ["case", ["==", ["get", "id"], id], CASING_HIGHLIGHT, CASING_BASE] : CASING_BASE);
 }
 
-/* ── Marco de coordenadas: marcas de longitud arriba y de latitud en el borde exterior, re-calculadas al mover. ── */
-const STEPS = [0.0005, 0.001, 0.002, 0.0025, 0.005, 0.01, 0.02, 0.05, 0.1];
-function dms(v: number, pos: string, neg: string) {
-  const a = Math.abs(v);
-  let d = Math.floor(a), m = Math.floor((a - d) * 60), s = Math.round(((a - d) * 60 - m) * 60);
-  if (s === 60) { s = 0; m += 1; } if (m === 60) { m = 0; d += 1; }
-  return `${d}°${String(m).padStart(2, "0")}′${String(s).padStart(2, "0")}″ ${v >= 0 ? pos : neg}`;
-}
-function pickStep(span: number, px: number, minPx: number) {
-  return STEPS.find((s) => (span / s) <= Math.max(1, Math.floor(px / minPx))) ?? STEPS[STEPS.length - 1];
-}
-function tick(parent: HTMLElement, text: string, css: string, cls: string) {
-  const t = document.createElement("span");
-  t.className = cls; t.style.cssText = css; t.textContent = text; parent.appendChild(t);
-}
-function drawTicks(map: MlMap, top: HTMLElement | null, edge: HTMLElement | null, side: "left" | "right") {
-  const c = map.getContainer();
-  const w = c.clientWidth, h = c.clientHeight;
-  if (!w || !h) return;
-  const b = map.getBounds(), center = map.getCenter();
-  if (top) {
-    top.replaceChildren();
-    const step = pickStep(b.getEast() - b.getWest(), w, 95);
-    for (let lon = Math.ceil(b.getWest() / step) * step; lon <= b.getEast(); lon += step) {
-      const x = map.project([lon, center.lat]).x;
-      if (x < 44 || x > w - 44) continue;
-      tick(top, dms(lon, "E", "O"), `left:${x}px`, "frame-tick frame-tick-x");
-    }
-  }
-  if (edge) {
-    edge.replaceChildren();
-    const step = pickStep(b.getNorth() - b.getSouth(), h, 90);
-    for (let lat = Math.ceil(b.getSouth() / step) * step; lat <= b.getNorth(); lat += step) {
-      const y = map.project([center.lng, lat]).y;
-      if (y < 14 || y > h - 22) continue;
-      tick(edge, dms(lat, "N", "S"), `top:${y}px`, `frame-tick frame-tick-y frame-tick-${side}`);
-    }
-  }
-}
-
 export function ScenarioMap(props: Props) {
   const { network, frame, title, side, highlightId, buildingsGeoJson, censoGeoJson, busRoutesGeoJson, waysGeoJson, stopsGeoJson, redCoverageGeoJson, contextVisible } = props;
   const box = useRef<HTMLDivElement>(null);
-  const topRef = useRef<HTMLDivElement>(null);
-  const edgeRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const frameRef = useRef(frame);
   frameRef.current = frame;
@@ -466,23 +420,18 @@ export function ScenarioMap(props: Props) {
     }
     map.on("mouseenter", "ctx-stops-circle", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "ctx-stops-circle", () => { map.getCanvas().style.cursor = ""; });
-    // Marcas del marco: imperativas (sin estado React por cuadro), una vez por frame de animación.
-    let tickRaf = 0;
-    const retick = () => { cancelAnimationFrame(tickRaf); tickRaf = requestAnimationFrame(() => drawTicks(map, topRef.current, edgeRef.current, side)); };
-    map.on("move", (e: { originalEvent?: unknown }) => { if (e.originalEvent) cb.current.onUserMove?.(map); retick(); });
-    map.on("load", retick);
-    map.on("resize", retick);
+    map.on("move", (e: { originalEvent?: unknown }) => { if (e.originalEvent) cb.current.onUserMove?.(map); });
     // El contenedor cambia de tamaño al alternar lado-a-lado ↔ alternar (o al pasar de display:none a visible):
     // sin resize() MapLibre queda con canvas 0×0 o estirado.
     let raf = 0;
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => { if (el.clientWidth > 0 && el.clientHeight > 0) { map.resize(); retick(); } });
+      raf = requestAnimationFrame(() => { if (el.clientWidth > 0 && el.clientHeight > 0) { map.resize(); } });
     });
     ro.observe(el);
     cb.current.onReady?.(map);
     return () => {
-      ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(tickRaf);
+      ro.disconnect(); cancelAnimationFrame(raf);
       window.clearTimeout(timer); city.dispose(); cityRef.current = null; map.remove(); mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -547,20 +496,17 @@ export function ScenarioMap(props: Props) {
   return (
     <figure className="flex h-full min-w-0 flex-col" aria-label={`Mapa ${title}`}>
       <figcaption className="flex items-center justify-between gap-2 pb-0.5">
-        <span className="label flex items-center gap-1.5 text-[0.875rem] font-semibold text-ink">
+        <span className="label flex items-center gap-1.5 text-body font-semibold text-ink">
           <span aria-hidden className={`inline-block h-2 w-2 rounded-full ${side === "left" ? "bg-ink-subtle" : "bg-accent"}`} />
           {title}
         </span>
       </figcaption>
-      {/* Regla superior: longitudes reales del encuadre (se re-calculan al mover o hacer zoom). */}
-      <div ref={topRef} aria-hidden className="frame-ruler relative h-4 shrink-0" />
       <div className="relative min-h-0 flex-1 overflow-hidden border border-ink/70 bg-surface-sunken">
         {/* Inline a propósito: maplibre-gl.css (sin @layer) fija `.maplibregl-map{position:relative}` y vence a las
             utilidades de Tailwind 4 (en @layer) → `absolute inset-0` quedaba anulado y el mapa medía 0 px de alto. */}
         <div ref={box} style={{ position: "absolute", inset: 0 }} />
-        <div ref={edgeRef} aria-hidden className="pointer-events-none absolute inset-0 z-10" />
         {view3d && (
-          <p className="pointer-events-none absolute bottom-1 left-1 z-10 rounded-control bg-surface/85 px-1.5 py-0.5 text-2xs text-ink-muted">
+          <p className="pointer-events-none absolute bottom-1 left-1 z-10 rounded-control bg-surface/85 px-1.5 py-0.5 text-micro text-ink-muted">
             © colaboradores de OpenStreetMap (ODbL)
           </p>
         )}

@@ -14,6 +14,9 @@ type Ring = number[][];
 type Pt = { lat: number; lon: number };
 type Poly = { ring: Ring; box: [number, number, number, number] };
 
+/** Duración de animación del mapa: 0 con prefers-reduced-motion. */
+const motionMs = (ms: number) => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms);
+
 /** MapLibre no entiende oklch(): se resuelve el token CSS a rgb() con un canvas. */
 function token(name: string, alpha = 1): string {
   const probe = document.createElement("span");
@@ -185,7 +188,7 @@ export function LocationPicker({ value, zone, areas, onChange, onPlace }: {
     labels.current.forEach((l) => l.remove());
     labels.current = areas.map((a) => {
       const div = document.createElement("div");
-      div.className = "pointer-events-none max-w-40 truncate border border-accent bg-surface px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-tight text-ink";
+      div.className = "pointer-events-none max-w-40 truncate border border-accent bg-surface px-1.5 py-0.5 text-micro text-ink";
       div.textContent = a.name;
       div.hidden = m.getZoom() < LABEL_ZOOM;
       return new Marker({ element: div, anchor: "bottom" }).setLngLat([a.center[0], a.bbox[3]]).addTo(m);
@@ -205,7 +208,7 @@ export function LocationPicker({ value, zone, areas, onChange, onPlace }: {
         if (!tryPick(l.lat, l.lng)) { const v = valueRef.current; if (v) marker.current!.setLngLat([v.lon, v.lat]); }
       });
     } else marker.current.setLngLat([value.lon, value.lat]);
-    if (!m.getBounds().contains([value.lon, value.lat])) m.flyTo({ center: [value.lon, value.lat], zoom: 14, duration: 800 });
+    if (!m.getBounds().contains([value.lon, value.lat])) m.flyTo({ center: [value.lon, value.lat], zoom: 14, duration: motionMs(800) });
   }, [value?.lat, value?.lon, tryPick]);
 
   const search = async () => {
@@ -229,8 +232,8 @@ export function LocationPicker({ value, zone, areas, onChange, onPlace }: {
     if (!tryPick(r.lat, r.lon)) return;
     placeCb.current?.({ address: shortLabel(r.label), comuna: r.comuna ?? "" });
     if (!m) return;
-    if (r.bbox) m.fitBounds([[r.bbox[0], r.bbox[1]], [r.bbox[2], r.bbox[3]]], { padding: 60, maxZoom: 15, duration: 800 });
-    else m.flyTo({ center: [r.lon, r.lat], zoom: 14, duration: 800 });
+    if (r.bbox) m.fitBounds([[r.bbox[0], r.bbox[1]], [r.bbox[2], r.bbox[3]]], { padding: 60, maxZoom: 15, duration: motionMs(800) });
+    else m.flyTo({ center: [r.lon, r.lat], zoom: 14, duration: motionMs(800) });
   };
 
   const onKey = (e: React.KeyboardEvent) => {

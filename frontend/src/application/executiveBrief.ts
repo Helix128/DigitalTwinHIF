@@ -6,7 +6,8 @@ import type {
   CaseDetail, ComparisonResult, DelayVpnRequest, DelayVpnResponse, EvidenceRecord, ProposalPatch, SimulationRunResult,
 } from "../domain/types";
 import { assessAll, type IntegrityIssue } from "../domain/comparisonIntegrity";
-import { fmt } from "./labels";
+import { fmt, occupancyNoteLabel } from "./labels";
+import { linkLabel } from "./linkName";
 import { spillLine } from "./spillSummary";
 import { CONTEXT_LAYER_KEYS, CONTEXT_LAYER_LABEL, type ContextLayers } from "./contextLayers";
 
@@ -131,7 +132,7 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
         const p = prop.get(m.link_id);
         const a = al.get(m.link_id);
         return [
-          `${m.link_name}${m.is_transversal ? " (transversal)" : ""}`,
+          `${linkLabel(m.link_name)}${m.is_transversal ? " (transversal)" : ""}`,
           `${fmt(m.max_queue_veh, 0)}/${fmt(m.storage_capacity_veh, 0)}`, fmt(m.max_external_queue_veh, 0),
           p ? `${fmt(p.max_queue_veh, 0)}/${fmt(p.storage_capacity_veh, 0)}` : "—", p ? fmt(p.max_external_queue_veh, 0) : "—",
           a ? (a.delta_queue > 0 || a.spillback_worsened ? "⚠ empeora / se traslada" : "⚠ se traslada") : "sin alerta",
@@ -145,7 +146,7 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
         ? "⚠ Propuesta RECHAZADA por traslado de cola / derrame en esta carga. No está aprobada."
         : "⚠ La propuesta presenta alertas de traslado de cola en esta carga. No está aprobada." });
       b.push({ k: "list", items: c.spillover_alerts.map((a) =>
-        `${a.link_name}${a.is_transversal ? " (transversal)" : ""}: cola máx ${fmt(a.base_max_queue, 0)} → ${fmt(a.proposal_max_queue, 0)} veh (${sign(a.delta_queue, 0)})${a.spillback_worsened ? " · derrame empeora" : ""} — ${a.reason}`) });
+        `${linkLabel(a.link_name)}${a.is_transversal ? " (transversal)" : ""}: cola máx ${fmt(a.base_max_queue, 0)} → ${fmt(a.proposal_max_queue, 0)} veh (${sign(a.delta_queue, 0)})${a.spillback_worsened ? " · derrame empeora" : ""} — ${a.reason}`) });
     } else {
       b.push({ k: "p", tone: "ok", text: "Sin alertas de traslado de cola en los máximos del horizonte (carga mostrada)." });
     }
@@ -229,7 +230,7 @@ export function buildBriefBlocks(i: BriefInput): Block[] {
   if (patch) sup.push(...patch.assumptions.map((a) => `[propuesta] ${a}`));
   sup.push(...d.demand_profiles.map((p) => `[demanda] ${p.label} (${p.id}): ${p.data_status}`));
   const occ = [...new Set(comparisons.flatMap((c) => [c.base.occupancy_assumption_note, c.proposal.occupancy_assumption_note]).filter((x): x is string => !!x))];
-  sup.push(...occ.map((o) => `[horas-persona · supuesto] ${o}`));
+  sup.push(...occ.map((o) => `[horas-persona · supuesto] ${occupancyNoteLabel(o)}`));
   if (i.vpn) sup.push(`[VPN] ${i.vpn.assumptions_summary}`);
   b.push(sup.length ? { k: "list", items: sup } : { k: "p", text: "Sin supuestos informados por la API." });
 
@@ -278,11 +279,12 @@ export function briefToHtml(blocks: Block[], title: string): string {
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
+/* Excepción: HTML exportado autónomo, sin index.css; estos hex deben coincidir con los tokens del tema claro (manual de marca). */
 body{font:14px/1.45 system-ui,sans-serif;background:#FFFFFF;color:#09090B;max-width:960px;margin:2rem auto;padding:0 1rem}
 h1{font-size:1.6rem;color:#09090B;border-bottom:2px solid #0F766E;padding-bottom:.3rem}h2{font-size:1.2rem;color:#09090B;margin-top:1.8rem;border-bottom:1px solid #E2E8F0;padding-bottom:.2rem}
 h3{font-size:1rem;color:#475569;margin-top:1.1rem}table{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:12.5px;font-variant-numeric:tabular-nums}
 th,td{border:1px solid #E2E8F0;padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}th{background:#F7F4EF;color:#09090B}tbody tr:nth-child(even){background:#F7F4EF}
-p.alert{color:#B91C1C;font-weight:600}p.ok{color:#0F766E;font-weight:500}p.note{background:#F7F4EF;border:1px solid #E2E8F0;border-left:3px solid #0F766E;color:#475569;border-radius:6px;padding:.5rem .75rem}
+p.alert{color:#B91C1C;font-weight:600}p.ok{color:#0F766E;font-weight:500}p.note{background:#F7F4EF;border:1px solid #E2E8F0;border:1px solid #0F766E;color:#475569;border-radius:6px;padding:.5rem .75rem}
 a{color:#0F766E;word-break:break-all}
 @media print{body{margin:0;max-width:none}h2{break-after:avoid}table,tr{break-inside:avoid}}
 </style></head><body>

@@ -34,10 +34,10 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
   const [hover, setHover] = useState<number | null>(null);
   const sliderRef = useRef<HTMLInputElement>(null);
   if (status === "idle") {
-    return <div className="text-sm text-ink-muted"><p className="rounded-control border border-dashed border-line-strong px-3 py-2">Ejecuta una simulación para activar la línea de tiempo</p></div>;
+    return <div className="text-body text-ink-muted"><p className="rounded-control border border-dashed border-line-strong px-3 py-2">Ejecuta una simulación para activar la línea de tiempo</p></div>;
   }
   if (status === "static") {
-    return <div className="text-sm"><p className="text-warning">Esta carga no graba línea de tiempo (solo la carga media): el mapa muestra la cola máxima de cada tramo, no un instante.</p></div>;
+    return <div className="text-body"><p className="text-warning">Esta carga no graba línea de tiempo (solo la carga media): el mapa muestra la cola máxima de cada tramo, no un instante.</p></div>;
   }
   const times = comparison?.base.timeline.map((x) => x.time_s) ?? [];
   const step = sampleStep(comparison?.base.dt_s, times);
@@ -74,9 +74,9 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
 
   return (
     <div role="group" aria-label="Reproductor de la simulación" aria-describedby="flow-player-keys" onKeyDown={onGroupKey}
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-muted">
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 text-body text-ink-muted">
       <button type="button" onClick={p.toggle} aria-pressed={p.playing} aria-label={p.playing ? "Pausar" : "Reproducir"}
-        className={`flex min-h-8 min-w-8 items-center justify-center rounded-control bg-accent text-[var(--accent-ink)] hover:opacity-90 ${FOCUS}`}>
+        className={`flex min-h-8 min-w-8 items-center justify-center rounded-control bg-accent text-accent-ink hover:opacity-90 ${FOCUS}`}>
         <span aria-hidden>{p.playing ? "⏸" : "▶"}</span>
       </button>
       <button type="button" className={btn} onClick={() => jump(-1)} disabled={jumpToEvent(eventTimes, p.t, -1) === undefined} aria-label="Hito anterior">◀ Hito</button>
@@ -97,7 +97,7 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
           {events.map((event, i) => (
             <span key={event.id} aria-hidden className={`absolute bottom-[1.875rem] z-0 h-3 w-0.5 -translate-x-1/2 rounded-full ${event.t === activeTime ? "bg-accent" : "bg-line-strong"}`} style={{ left: `${lanes[i].fraction * 100}%` }} />
           ))}
-          <div className="absolute inset-x-0 bottom-0 h-5 text-2xs text-ink-subtle tabular-nums" aria-hidden>
+          <div className="absolute inset-x-0 bottom-0 h-5 text-micro text-ink-subtle tabular-nums" aria-hidden>
             {hover !== null && <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(hover / Math.max(1, p.duration)) * 100}%` }}>Vista previa: t={fmt(hover, 0)} s</span>}
           </div>
         </div>
@@ -112,7 +112,7 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
               <li key={event.id} className="shrink-0">
                 <HelpTip label={label} text={<><strong>{label}</strong><br />{event.detail}</>}
                   onActivate={() => { pause(); p.seek(event.t); onSelectEvent?.(selected ? null : event.id); }} pressed={isActive}
-                  className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-control border px-1.5 text-2xs shadow-sm ${FOCUS} ${isActive ? "border-accent bg-accent text-[var(--accent-ink)]" : "border-line-strong bg-surface-elevated text-ink hover:border-accent"} ${selected ? "ring-2 ring-[var(--focus-ring,var(--accent))]" : ""} ${related ? "!border-2 !border-dashed !border-ink" : ""}`}>
+                  className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-control border px-1.5 text-micro shadow-sm ${FOCUS} ${isActive ? "border-accent bg-accent text-accent-ink" : "border-line-strong bg-surface-elevated text-ink hover:border-accent"} ${selected ? "ring-2 ring-[var(--focus-ring,var(--accent))]" : ""} ${related ? "!border-2 !border-dashed !border-ink" : ""}`}>
                   {related && <span aria-hidden className="inline-block size-1.5 rounded-full bg-current" />}
                   <Icon width={13} height={13} aria-hidden /><span>{event.label}</span>
                 </HelpTip>
@@ -121,29 +121,39 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
           })}
         </ul>
       </div>
-      <p id="flow-player-keys" className="w-full text-2xs text-ink-subtle">
-        Teclado en el deslizador: ← → = {fmt(step, 0)} s (1 muestra) · Re Pág / Av Pág = {PAGE_STEP_S} s · Inicio / Fin · K o Espacio = ▶/⏸ · [ ] = hito anterior/siguiente.
-      </p>
-
-      <div className="w-full space-y-1.5 border-t border-line pt-2">
-        <p>Resumen del instante, ligado al reloj <HelpTip label="derrame o spillback" text={GLOSSARY.spillback} /></p>
-        <div className="min-h-[2.75rem] space-y-0.5 text-ink">
-          {summary?.map((r) => (
-            <p key={r.label}>
-              <strong className="font-semibold">{r.label}</strong>
-              <span className="sr-only">: </span>
-              <span aria-hidden> · </span>
-              {r.sampleTimeS === undefined ? "sin muestra aún" : `en t=${fmt(r.sampleTimeS, 0)} s, ${r.networkQueueVeh} veh en cola en la red, ${r.completedSoFar} de ${r.requested} viajes completados hasta ahora y ${r.spillbackLinks === 1 ? "1 tramo con la cola desbordada" : `${r.spillbackLinks} tramos con la cola desbordada`}.`}
-            </p>
-          ))}
-        </div>
-        <div className="min-h-[5.5rem] space-y-1">
-          {active.map((event) => <p key={event.id}><strong>{event.title}</strong> · {event.detail}</p>)}
+      <details className="w-full text-meta text-ink-subtle">
+        <summary className="label w-fit cursor-pointer text-ink-muted hover:text-ink">Atajos del deslizador</summary>
+        <p id="flow-player-keys" className="mt-1">
+          ← → = {fmt(step, 0)} s (1 muestra) · Re Pág / Av Pág = {PAGE_STEP_S} s · Inicio / Fin · K o Espacio = ▶/⏸ · [ ] = hito anterior/siguiente.
+        </p>
+      </details>
+      {(!comparisonValid || shift?.kind === "no-fechable") && (
+        <div className="w-full space-y-1">
           {!comparisonValid && <p className="text-warning">Comparación no válida: sin hitos comparativos (traslado y brecha). Se muestran solo hitos de cada corrida.</p>}
           {shift?.kind === "no-fechable" && <p className="text-warning">{shift.note}</p>}
         </div>
-        <p className="text-2xs text-ink-subtle">Tablas, deltas y veredicto de esta página son del horizonte completo ({fmt(horizonS, 0)} s) y no cambian con el reloj.</p>
-      </div>
+      )}
+
+      <details className="w-full border-t border-line pt-2">
+        <summary className="label w-fit cursor-pointer text-ink-muted hover:text-ink">Resumen del instante, ligado al reloj</summary>
+        <div className="mt-1.5 space-y-1.5">
+          <p className="text-meta text-ink-subtle">Qué es una cola desbordada <HelpTip label="derrame o spillback" text={GLOSSARY.spillback} /></p>
+          <div className="space-y-0.5 text-ink">
+            {summary?.map((r) => (
+              <p key={r.label}>
+                <strong className="font-semibold">{r.label}</strong>
+                <span className="sr-only">: </span>
+                <span aria-hidden> · </span>
+                {r.sampleTimeS === undefined ? "sin muestra aún" : `en t=${fmt(r.sampleTimeS, 0)} s, ${r.networkQueueVeh} veh en cola en la red, ${r.completedSoFar} de ${r.requested} viajes completados hasta ahora y ${r.spillbackLinks === 1 ? "1 tramo con la cola desbordada" : `${r.spillbackLinks} tramos con la cola desbordada`}.`}
+              </p>
+            ))}
+          </div>
+          <div className="space-y-1">
+            {active.map((event) => <p key={event.id}><strong>{event.title}</strong> · {event.detail}</p>)}
+          </div>
+          <p className="text-meta text-ink-subtle">Tablas, deltas y veredicto de esta página son del horizonte completo ({fmt(horizonS, 0)} s) y no cambian con el reloj.</p>
+        </div>
+      </details>
       {p.reducedMotion && <span className="text-ink-subtle">Movimiento reducido: sin partículas ni pulso, solo color y contorno.</span>}
     </div>
   );
@@ -152,7 +162,7 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
 /** Selector accesible de tramo (select nativo) para elegir sin mapa. */
 export function LinkPicker({ network, value, onChange }: { network: Network; value: string | null; onChange: (id: string | null) => void }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-muted">
+    <label className="flex items-center gap-2 text-body text-ink-muted">
       <span className="label text-ink">Tramo</span>
       <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}
         className={`min-h-8 rounded-control border border-line-strong bg-surface-elevated px-2 text-ink ${FOCUS}`}>
@@ -167,7 +177,7 @@ export function LinkPicker({ network, value, onChange }: { network: Network; val
 export function LinkSheetView({ comparison, link, t }: { comparison: ComparisonResult; link: Link; t: number }) {
   const s = linkSheet(comparison, link, t);
   return (
-    <div aria-label={`Ficha del tramo ${link.name}`} className="min-h-[7rem] rounded-panel border border-line bg-surface-sunken px-3 py-2 text-[0.8125rem] text-ink">
+    <div aria-label={`Ficha del tramo ${link.name}`} className="min-h-[7rem] rounded-panel border border-line bg-surface-sunken px-3 py-2 text-body text-ink">
       <p className="font-semibold">{link.name}</p>
       {s.runs.map((r) => (
         <p key={r.label}>

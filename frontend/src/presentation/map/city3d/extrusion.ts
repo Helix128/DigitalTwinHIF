@@ -1,5 +1,6 @@
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import type { FeatureCollection } from "geojson";
+import { MAP } from "../palette";
 
 /** Capas 2.5D nativas de MapLibre: parques (fill) y edificios (fill-extrusion). Los autos/árboles/semáforos van en la capa three. */
 export const CITY_SOURCES = { buildings: "city-buildings", parks: "city-parks", spill: "city-spill" } as const;
@@ -7,7 +8,7 @@ export const CITY_LAYER_IDS = ["city-parks-fill", "city-buildings-3d", "city-spi
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /** Tonos de edificio: alturas con tag (publicado) vs supuestas (más claro y translúcido). Leyenda en ComparisonMap. */
-export const BUILDING_TONES = { tagged: "#A8B0BD", assumed: "#D9DDE4", park: "#9CC2A0" } as const;
+export const BUILDING_TONES = { tagged: MAP.buildingTagged, assumed: MAP.buildingAssumed, park: MAP.park } as const;
 export const SPILL_LABEL = "Derrame: la fila llega al inicio del tramo";
 
 export function ensureCityLayers(map: MlMap): void {
@@ -32,7 +33,7 @@ export function ensureCityLayers(map: MlMap): void {
     map.addLayer({
       id: "city-spill-label", type: "symbol", source: CITY_SOURCES.spill,
       layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-anchor": "bottom", "text-offset": [0, -0.6], "text-allow-overlap": true, "text-pitch-alignment": "viewport" },
-      paint: { "text-color": "#09090B", "text-halo-color": "#F7F4EF", "text-halo-width": 1.6 },
+      paint: { "text-color": MAP.basalt, "text-halo-color": MAP.travertine, "text-halo-width": 1.6 },
     });
   }
 }
