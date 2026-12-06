@@ -235,7 +235,7 @@ export function createBuildingFacadeImage(kind: BuildingFacadeVariant): FacadeIm
 }
 
 /**
- * Sombra de contacto elíptica gaussiana 128x128 (alfa suave sin borde duro).
+ * Sombra de contacto cuadrada redondeada difuminada 128x128 (SDF suave sin borde duro).
  */
 export function createBlobShadowTexture(): DataTexture {
   const data = new Uint8Array(SHADOW_SIZE * SHADOW_SIZE * 4);
@@ -243,9 +243,11 @@ export function createBlobShadowTexture(): DataTexture {
     const ny = ((y + 0.5) / SHADOW_SIZE) * 2 - 1;
     for (let x = 0; x < SHADOW_SIZE; x++) {
       const nx = ((x + 0.5) / SHADOW_SIZE) * 2 - 1;
-      const r2 = Math.pow(Math.abs(nx), 2.3) + Math.pow(Math.abs(ny), 2.3);
-      const edgeFade = 1 - smoothstep(0.72, 0.98, Math.max(Math.abs(nx), Math.abs(ny)));
-      const alpha = Math.exp(-3.4 * r2) * edgeFade * 255;
+      const qx = Math.max(0, Math.abs(nx) - 0.56);
+      const qy = Math.max(0, Math.abs(ny) - 0.56);
+      const d = Math.hypot(qx, qy);
+      const blur = 1 - smoothstep(0.02, 0.4, d);
+      const alpha = Math.pow(blur, 1.35) * 240;
       setPx(data, SHADOW_SIZE, x, y, 6, 9, 13, alpha);
     }
   }

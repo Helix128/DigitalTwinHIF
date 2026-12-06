@@ -197,6 +197,7 @@ describe("extrusion: sombras de edificios, fachadas y limpieza", () => {
     expect(bldPaint["fill-extrusion-height"]).toEqual(["coalesce", ["get", "render_height"], ["get", "height"]]);
     expect(bldPaint["fill-extrusion-color"]).toBeDefined();
     expect(bldPaint["fill-extrusion-pattern"]).toBeUndefined();
+    expect(bldPaint["fill-extrusion-opacity"]).toBe(1);
     expect(bldPaint["fill-extrusion-vertical-gradient"]).toBe(true);
 
     removeCityLayers(m.map);
