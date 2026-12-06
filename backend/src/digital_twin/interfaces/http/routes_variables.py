@@ -12,6 +12,7 @@ from digital_twin.application.variable_selection import (
     ReasonedSelectVariablesUseCase,
     SaveVariableSelectionUseCase,
     SelectVariablesUseCase,
+    croma_entorno,
     effective_family,
     needs_reasoning,
     panel_items,
@@ -75,7 +76,9 @@ async def select_variables(project_id: str) -> dict:
         outcome = await _reasoned(project, case)
         if outcome is None:  # sin razonamiento o sin resultado válido: selección simple con JSON
             text = routes_documents.get_text_model()
-            outcome = await SelectVariablesUseCase(text, default_library().get("select_variables")).execute(project, case)
+            outcome = await SelectVariablesUseCase(
+                text, default_library().get("select_variables"), entorno=_entorno_provider(),
+            ).execute(project, case)
         saved = SaveVariableSelectionUseCase(dependencies.get_project_repository(), _clock).save(project_id, outcome.selection)
     except (CaseNotFoundError, DomainValidationError) as exc:
         raise _http(exc) from exc
@@ -83,9 +86,21 @@ async def select_variables(project_id: str) -> dict:
     out["pipeline"] = {
         "source": "inkling" if outcome.used_model else "heuristica", "model": outcome.selection.model or None,
         "descartadas": outcome.dropped, "motivo_respaldo": outcome.reason or None,
-        "razonamiento": outcome.reasoning,
+        "razonamiento": outcome.reasoning, "entorno": outcome.entorno,
     }
     return out
+
+
+def _entorno_provider():  # type: ignore[no-untyped-def]
+    """Croma primero también en la selección simple; sin clave de Croma no hay contexto (el modelo lo sabe)."""
+    if not dependencies.get_settings().croma_api_key:
+        return None
+    try:
+        from digital_twin.interfaces.http.routes_evidence import build_toolbox
+
+        return croma_entorno(build_toolbox())
+    except Exception:  # noqa: BLE001 - el contexto es un extra
+        return None
 
 
 async def _reasoned(project: Project, case: Any):  # type: ignore[no-untyped-def]

@@ -211,6 +211,12 @@ class ToolModel:
 class FakeToolbox:
     def __init__(self, urls: tuple[str, ...] = (OFICIAL,)) -> None:
         self.urls, self.ran = urls, []
+        self.has_firecrawl = False
+        self.prefetched: list[tuple[float, float]] = []
+
+    async def prefetch_transporte(self, lat: float, lon: float, budget: Any, state: Any) -> dict[str, Any]:
+        self.prefetched.append((lat, lon))
+        return {"fuente": "Croma · Red Movilidad", "estado": "ok", "cantidad": 0}
 
     async def run(self, call: ToolCall, budget: Any, state: Any) -> str:
         self.ran.append(call.name)

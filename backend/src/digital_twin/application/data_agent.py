@@ -21,6 +21,9 @@ from urllib.parse import urlparse
 from digital_twin.application.bounded_agent import (
     AgentLimits, AssistantTurn, BoundedAgent, ChatModelPort, ToolCall, ToolResult,
 )
+from digital_twin.application.city_context import (
+    ERROR, FirecrawlFallback, need_of_endpoint, outcome_of,
+)
 from digital_twin.application.documents import (
     FetchDocumentUseCase,
     ReadDocumentUseCase,
@@ -53,6 +56,9 @@ EXTRACT_CHARS = 400
 FINALIZE_MARGIN_S = 15.0
 WEB_SEARCH = "/global/web-search/v1"
 WEB_EXTRACT = "/global/extract/markdown/v1"
+PREFETCH_RADIUS_M = 500
+PREFETCH_ITEMS = 8
+PREFETCH_TIMEOUT_S = 8.0
 
 
 def croma_limits(
@@ -397,6 +403,9 @@ class RunState:
     observed_urls: set[str] = field(default_factory=set)
     docs: dict[str, SourceDocument] = field(default_factory=dict)
     trace: list[dict[str, Any]] = field(default_factory=list)
+    # Intento de Croma por necesidad (transporte, normativa): ok | vacio | error. Gobierna el respaldo de Firecrawl.
+    croma_outcome: dict[str, str] = field(default_factory=dict)
+    firecrawl_calls: int = 0
 
 
 def tool_schemas() -> list[dict[str, Any]]:
@@ -431,10 +440,36 @@ class DataToolbox:
     def __init__(
         self, *, croma: CromaGateway, overpass: OverpassSummaryPort | None, fetcher: FetchDocumentUseCase,
         reader: ReadDocumentUseCase, registry: OrganismRegistryPort, secrets: tuple[str, ...] = (),
-        clock: Callable[[], float] = time.monotonic,
+        clock: Callable[[], float] = time.monotonic, web_search: Any | None = None, web_scrape: Any | None = None,
     ) -> None:
+        self._fallback = FirecrawlFallback(web_search, web_scrape)
         self._croma, self._overpass, self._fetch, self._read = croma, overpass, fetcher, reader
         self._registry, self._secrets, self._clock = registry, secrets, clock
+
+    @property
+    def has_firecrawl(self) -> bool:
+        return self._fallback.available
+
+    async def prefetch_transporte(self, lat: float, lon: float, budget: Budget, state: RunState) -> dict[str, Any]:
+        """Consulta fija a Croma antes de que el modelo piense: paraderos de Red Movilidad cerca del proyecto.
+
+        Gasta una llamada del presupuesto de Croma (no un paso del modelo). Nunca lanza: devuelve el estado.
+        Las URLs devueltas quedan citables y el resultado fija el estado de «transporte» para el respaldo.
+        """
+        ep = "/cl/red-movilidad/stops-search/v1"
+        params = {"latitude": lat, "longitude": lon, "radius_m": PREFETCH_RADIUS_M, "per_page": PREFETCH_ITEMS}
+        out: dict[str, Any] = {"fuente": "Croma · Red Movilidad", "endpoint": ep, "radio_m": PREFETCH_RADIUS_M}
+        try:
+            data, cached = await asyncio.wait_for(self._croma.call(ep, params, budget), max(min(budget.remaining_s(), PREFETCH_TIMEOUT_S), 0.1))
+        except Exception as exc:  # noqa: BLE001 - el contexto es un extra: nunca rompe la selección
+            state.croma_outcome["transporte"] = ERROR
+            return {**out, "estado": "no_disponible", "motivo": str(redact(str(exc), self._secrets))[:160] if isinstance(exc, DomainError) else type(exc).__name__}
+        state.seen_urls |= collect_urls(data)
+        items = next((v for v in data.values() if isinstance(v, list)), []) if isinstance(data, dict) else []
+        state.croma_outcome["transporte"] = outcome_of(data)
+        return {**out, "estado": state.croma_outcome["transporte"], "desde_cache": cached, "cantidad": len(items),
+                "paraderos": [_scalars(i) for i in items[:PREFETCH_ITEMS] if isinstance(i, dict)],
+                "nota": "Ubicación publicada de paraderos; no es aforo de pasajeros ni de peatones."}
 
     async def run(self, call: ToolCall, budget: Budget, state: RunState) -> str:
         t0 = self._clock()
@@ -463,13 +498,23 @@ class DataToolbox:
     async def _dispatch(self, call: ToolCall, budget: Budget, state: RunState) -> tuple[Any, str]:
         a = call.arguments
         if call.name == "croma_call":
-            data, cached = await self._croma.call(a.get("endpoint", ""), a.get("params"), budget)
+            need = need_of_endpoint(str(a.get("endpoint", "")))
+            try:
+                data, cached = await self._croma.call(a.get("endpoint", ""), a.get("params"), budget)
+            except ToolError:
+                if need:
+                    state.croma_outcome[need] = ERROR
+                raise
+            if need:
+                state.croma_outcome[need] = outcome_of(data)
             urls = collect_urls(data)
             if a.get("endpoint", "").rstrip("/") == WEB_EXTRACT:
                 urls.add(str((a.get("params") or {}).get("url", "")))
             state.seen_urls |= urls
             n = _count_results(data)
             return data, f"{'caché' if cached else 'en vivo'}; {n} resultados; {len(urls)} URLs"
+        if call.name == "firecrawl_fallback":
+            return await self._fallback.run(a, state)
         if call.name == "overpass_summary":
             if self._overpass is None:
                 raise ToolError("overpass_summary no disponible.")
@@ -506,6 +551,12 @@ class DataToolbox:
                     "paginas": [{"page": i, "texto": t[:1500]} for i, t in enumerate(extract.pages[:n], start=1)]}, \
                 f"{len(extract.pages)} páginas"
         raise ToolError(f"Herramienta desconocida: {call.name!r}")
+
+
+def _scalars(item: dict[str, Any], limit: int = 6) -> dict[str, Any]:
+    """Primeros campos escalares de un registro (texto o número), para no inflar el contexto del modelo."""
+    flat = [(k, v) for k, v in item.items() if isinstance(v, (str, int, float)) and not isinstance(v, bool)]
+    return dict(flat[:limit])
 
 
 def _num(x: Any) -> float | None:

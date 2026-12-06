@@ -1168,6 +1168,41 @@
    "api_url": null,
    "verificado": true,
    "notas": "HEAD verificado 2026-12-06. Municipios: solo lista explícita (sin regex); agregar nuevos aquí tras verificar."
+  },
+  {
+   "id": "minsal",
+   "nombre": "Ministerio de Salud (DEIS: estadísticas de salud y REM)",
+   "sigla": "MINSAL",
+   "ministerio": "Salud",
+   "dominios": [
+    "minsal.cl"
+   ],
+   "tipos": [
+    "establecimientos de salud",
+    "atenciones de urgencia",
+    "REM",
+    "estadísticas de salud"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06 en deis.minsal.cl y www.minsal.cl (200). Cubre subdominios."
+  },
+  {
+   "id": "mineduc-datos",
+   "nombre": "Ministerio de Educación (datos abiertos)",
+   "sigla": "MINEDUC",
+   "ministerio": "Educación",
+   "dominios": [
+    "datosabiertos.mineduc.cl"
+   ],
+   "tipos": [
+    "directorio de establecimientos",
+    "matrícula",
+    "estadísticas de educación"
+   ],
+   "api_url": null,
+   "verificado": true,
+   "notas": "HEAD verificado 2026-12-06 en datosabiertos.mineduc.cl (200). www.mineduc.cl devolvió 403: no se agrega."
   }
  ]
 }
