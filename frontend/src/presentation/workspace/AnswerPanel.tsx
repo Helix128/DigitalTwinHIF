@@ -108,8 +108,7 @@ export function AnswerPanel(p: Props) {
         {active === "detalle" && c && view.kind === "valid" && (
           <div className="space-y-3">
             <div>
-              <h3 className="label mb-0.5 text-title font-semibold text-ink">Cifras clave</h3>
-              <p className="mb-1.5 text-meta text-ink-subtle">{view.horizonLabel}</p>
+              <h3 className="label mb-1.5 text-title font-semibold text-ink">Cifras clave</h3>
               <table className="data-table [&_td]:!px-1.5 [&_th]:!px-1.5">
                 <thead><tr><th scope="col" className="!pl-0">Medida</th><th scope="col" className="num">Base</th><th scope="col" className="num">Propuesta</th><th scope="col" className="num !pr-0">Dif.</th></tr></thead>
                 <tbody>
@@ -199,46 +198,39 @@ export function AnswerPanel(p: Props) {
             {v.tone === "good" ? <IconCheck className={`mt-0.5 shrink-0 ${TONE.good.icon}`} width={18} height={18} /> : <IconAlert className={`mt-0.5 shrink-0 ${TONE[v.tone].icon}`} width={18} height={18} />}
             {v.text}
           </p>
-          <details className="mt-1.5 text-meta text-ink-muted">
-            <summary className="flex cursor-pointer flex-wrap items-center gap-1.5">
-              {view.provenance.map((x) => <StatusBadge key={x.label} status={x.status} />)}
-              <span>¿Qué significan?</span>
-            </summary>
-            <ul aria-label="Procedencia" className="mt-1 space-y-0.5">
-              {view.provenance.map((x) => <li key={x.label} className="flex flex-wrap items-center gap-1.5"><StatusBadge status={x.status} /> {x.label}, no medición en calle</li>)}
-            </ul>
-          </details>
-          <p className="mt-1 text-meta text-ink-muted">Estimación del simulador sobre demanda supuesta. La propuesta no es una medida aprobada.</p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-meta text-ink-muted">
+            {view.provenance.map((x) => <StatusBadge key={x.label} status={x.status} />)}
+            <span>Estimación del simulador, no medición en calle. La propuesta no es una medida aprobada.</span>
+          </p>
+          {c.spillover_alerts.length > 0 && (
+            <details className="mt-2 border-t border-line-strong pt-2">
+              <summary className={`label cursor-pointer text-body font-semibold ${v.tone === "bad" ? "text-negative" : "text-warning"}`}>Alerta en el horizonte: {c.spillover_alerts.length === 1 ? "1 tramo" : `${c.spillover_alerts.length} tramos`}</summary>
+              <div role="note" className="mt-1.5 text-meta">
+                <p className="text-ink">Aumentos de cola o más derrame en algún momento de la corrida (máximo del horizonte). Elige un tramo para resaltarlo en el mapa: <HelpTip label="derrame de cola" text={GLOSSARY.spillback} /></p>
+                <ul className="mt-1 space-y-1 text-ink-muted">
+                  {c.spillover_alerts.map((a) => {
+                    const on = (p.selectedLinkId ?? p.highlightId) === a.link_id;
+                    return (
+                      <li key={a.link_id}>
+                        <button type="button" aria-pressed={p.selectedLinkId === a.link_id}
+                          onClick={() => select(p.selectedLinkId === a.link_id ? null : a.link_id)}
+                          onMouseEnter={() => p.onHoverLink(a.link_id)} onMouseLeave={() => p.onHoverLink(null)}
+                          onFocus={() => p.onHoverLink(a.link_id)} onBlur={() => p.onHoverLink(null)}
+                          className={`w-full rounded-control px-1 py-0.5 text-left hover:bg-surface-elevated ${on ? "bg-surface-elevated text-ink" : ""} ${p.selectedLinkId === a.link_id ? "font-semibold underline decoration-2 underline-offset-2" : ""}`}>
+                          {p.selectedLinkId === a.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {linkLabel(a.link_name)}: máx. en el horizonte {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", transversal" : ""}{a.spillback_worsened ? ", más derrame" : ""}.
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-2 text-ink-muted"><span className="label font-semibold text-ink">¿Por qué se devuelve la fila?</span> {GLOSSARY.spillback}</p>
+              </div>
+            </details>
+          )}
           <ExplainBox key={`${c.demand_label}|${c.delta_delay_pct}|${c.proposal.total_delay_veh_min}`} c={c} />
         </div>
 
         <Balances rows={view.balances} />
-
-        {c.spillover_alerts.length > 0 && (
-          <details className="rounded-panel border border-negative/30 bg-negative-soft px-3 py-2">
-            <summary className="label cursor-pointer text-body font-semibold text-negative">Alerta en el horizonte: {c.spillover_alerts.length === 1 ? "1 tramo" : `${c.spillover_alerts.length} tramos`}</summary>
-            <div role="note" className="mt-1.5 text-meta">
-              <p className="text-ink">Aumentos de cola o más derrame en algún momento de la corrida (máximo del horizonte). Elige un tramo para resaltarlo en el mapa: <HelpTip label="derrame de cola" text={GLOSSARY.spillback} /></p>
-              <ul className="mt-1 space-y-1 text-ink-muted">
-                {c.spillover_alerts.map((a) => {
-                  const on = (p.selectedLinkId ?? p.highlightId) === a.link_id;
-                  return (
-                    <li key={a.link_id}>
-                      <button type="button" aria-pressed={p.selectedLinkId === a.link_id}
-                        onClick={() => select(p.selectedLinkId === a.link_id ? null : a.link_id)}
-                        onMouseEnter={() => p.onHoverLink(a.link_id)} onMouseLeave={() => p.onHoverLink(null)}
-                        onFocus={() => p.onHoverLink(a.link_id)} onBlur={() => p.onHoverLink(null)}
-                        className={`w-full rounded-control px-1 py-0.5 text-left hover:bg-surface-elevated ${on ? "bg-surface-elevated text-ink" : ""} ${p.selectedLinkId === a.link_id ? "font-semibold underline decoration-2 underline-offset-2" : ""}`}>
-                        {p.selectedLinkId === a.link_id && <span aria-hidden className="mr-0.5">▸</span>}<span className="label font-semibold text-ink">{p.codes.get(a.link_id)}</span> {linkLabel(a.link_name)}: máx. en el horizonte {a.base_max_queue} → {a.proposal_max_queue} veh ({signed(a.delta_queue, 0)}){a.is_transversal ? ", transversal" : ""}{a.spillback_worsened ? ", más derrame" : ""}.
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="mt-2 text-ink-muted"><span className="label font-semibold text-ink">¿Por qué se devuelve la fila?</span> {GLOSSARY.spillback}</p>
-            </div>
-          </details>
-        )}
 
         {phBase != null && phProp != null && phDelta != null ? (
           <Panel label="Demora en personas">
@@ -250,7 +242,7 @@ export function AnswerPanel(p: Props) {
                 </tr>
                 <tr>
                   <td colSpan={4} className="!pl-0 !pt-0 text-meta text-ink-muted">
-                    <b className="font-semibold text-ink">Supuesto de ocupación</b> <StatusBadge status="supuesto" /> <HelpTip label="ocupación" text={GLOSSARY.occupancy} /> {notes.length ? notes.join(" · ") : "sin dato disponible"}.
+                    <b className="font-semibold text-ink">Ocupación</b> <StatusBadge status="supuesto" /> <HelpTip label="ocupación" text={GLOSSARY.occupancy} /> {notes.length ? notes.join(" · ") : "sin dato disponible"}.
                   </td>
                 </tr>
               </tbody>

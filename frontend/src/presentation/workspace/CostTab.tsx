@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { DelayVpnRequest, DelayVpnResponse } from "../../domain/types";
 import { fmt, signed } from "../../application/labels";
 import { StatusBadge } from "../dashboard/StatusBadge";
@@ -23,6 +24,13 @@ export function CostTab(p: {
   req: DelayVpnRequest | null; usedReq: DelayVpnRequest | null; vpn: DelayVpnResponse | null; loading: boolean;
   onChange: (r: DelayVpnRequest) => void; onCompute: () => void;
 }) {
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const wasLoading = useRef(false);
+  // El foco no debe caer a BODY al terminar el cálculo: si se perdió, vuelve al botón.
+  useEffect(() => {
+    if (wasLoading.current && !p.loading && (!document.activeElement || document.activeElement === document.body)) btnRef.current?.focus();
+    wasLoading.current = p.loading;
+  }, [p.loading]);
   if (!p.req) return <p className="text-body text-ink-muted">Carga un caso para editar los supuestos financieros.</p>;
   const r = p.req, vpn = p.vpn;
   const stale = !!vpn && changed(r, p.usedReq);
@@ -53,7 +61,7 @@ export function CostTab(p: {
           <p className="mt-1 text-meta text-ink-subtle">{vpn.currency}. VPN: valor presente neto. <StatusBadge status={vpn.data_status} /> {vpn.assumptions_summary}</p>
         </div>
       ) : <p className="text-body text-ink-subtle">Calcula para ver entre qué valores queda el proyecto si se atrasa.</p>}
-      <button type="button" onClick={p.onCompute} disabled={p.loading} aria-busy={p.loading} className="btn btn-secondary btn-sm w-full">
+      <button ref={btnRef} type="button" onClick={() => { if (!p.loading) p.onCompute(); }} aria-disabled={p.loading || undefined} aria-busy={p.loading} className="btn btn-secondary btn-sm w-full">
         {p.loading ? "Calculando…" : "Calcular pérdida estimada"}
       </button>
       {stale && <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-body font-medium text-warning"><IconInfo className="shrink-0" /> Cambiaste los supuestos: vuelve a calcular.</p>}

@@ -57,7 +57,7 @@
   /* Semánticos de estado vial / alertas */
   --positive: var(--traffic-free);              /* #10B981 */
   --positive-soft: rgba(16, 185, 129, 0.14);
-  --negative: var(--traffic-spill);             /* #EF4444 */
+  --negative: #F87171;                          /* texto/alerta en oscuro: ≥4,55:1 sobre negative-soft sobre hover; #EF4444 daba 4,25:1 sobre elevated */
   --negative-soft: rgba(239, 68, 68, 0.14);
   --warning: var(--traffic-mid);                /* #F59E0B */
   --warning-soft: rgba(245, 158, 11, 0.14);
@@ -267,7 +267,7 @@
     /* Solo transform/opacity animan; el color cambia al instante. */
     transition: transform var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
   }
-  .btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.6; }
+  .btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.7; }
   .btn[aria-busy="true"][aria-disabled="true"] { opacity: 0.85; }
   .btn:not(:disabled):not([aria-disabled="true"]):active { transform: translateY(1px); }
   /* Foco: el anillo global (:focus-visible) también cubre a los botones; aquí se garantiza sobre fondos propios. */

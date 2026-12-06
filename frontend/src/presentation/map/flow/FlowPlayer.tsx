@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { GLOSSARY } from "../../../application/glossary";
 import { HelpTip } from "../../ui/HelpTip";
 import { IconAlert, IconArrowDown, IconCheck, IconCorredor } from "../../ui/icons";
@@ -33,6 +33,32 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
   const shift = useMemo(() => comparison && comparisonValid ? shiftDating(comparison) : null, [comparison, comparisonValid]);
   const [hover, setHover] = useState<number | null>(null);
   const sliderRef = useRef<HTMLInputElement>(null);
+  const chipsRef = useRef<HTMLUListElement>(null);
+  const [fade, setFade] = useState({ start: false, end: false });
+  const activeTime = events.reduce<number | undefined>((time, event) => event.t <= p.t ? event.t : time, undefined);
+  // Indicio de desborde: máscara de desvanecido solo en el borde donde hay más chips.
+  useEffect(() => {
+    const el = chipsRef.current;
+    if (!el) return;
+    const measure = () => {
+      const start = el.scrollLeft > 1, end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setFade((f) => (f.start === start && f.end === end ? f : { start, end }));
+    };
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => { el.removeEventListener("scroll", measure); ro?.disconnect(); };
+  }, [events.length, status]);
+  // El chip activo se mantiene a la vista (desplazamiento horizontal propio: no mueve la página).
+  useEffect(() => {
+    const el = chipsRef.current;
+    const chip = el?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!el || !chip) return;
+    const pad = 24, left = chip.offsetLeft - el.offsetLeft, right = left + chip.offsetWidth;
+    const target = left - pad < el.scrollLeft ? left - pad : right + pad > el.scrollLeft + el.clientWidth ? right + pad - el.clientWidth : null;
+    if (target !== null) el.scrollTo({ left: Math.max(0, target), behavior: p.reducedMotion ? "auto" : "smooth" });
+  }, [activeTime, p.reducedMotion]);
   if (status === "idle") {
     return <div className="text-body text-ink-muted"><p className="rounded-control border border-dashed border-line-strong px-3 py-2">Ejecuta una simulación para activar la línea de tiempo</p></div>;
   }
@@ -42,7 +68,6 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
   const times = comparison?.base.timeline.map((x) => x.time_s) ?? [];
   const step = sampleStep(comparison?.base.dt_s, times);
   const eventTimes = events.map((e) => e.t);
-  const activeTime = events.reduce<number | undefined>((time, event) => event.t <= p.t ? event.t : time, undefined);
   const active = events.filter((e) => e.t === activeTime);
   const summary = comparison ? instantSummary(comparison, p.t) : null;
   const horizonS = comparison?.base.horizon_s ?? p.duration;
@@ -101,7 +126,8 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
             {hover !== null && <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(hover / Math.max(1, p.duration)) * 100}%` }}>Vista previa: t={fmt(hover, 0)} s</span>}
           </div>
         </div>
-        <ul aria-label="Hitos (en orden de tiempo)" className="-mx-1 mt-1 flex gap-1.5 overflow-x-auto px-1 pb-1.5">
+        <ul ref={chipsRef} aria-label="Hitos (en orden de tiempo)" className="-mx-1 mt-1 flex gap-1.5 overflow-x-auto px-1 pb-1.5"
+          style={fade.start || fade.end ? { maskImage: `linear-gradient(to right, ${fade.start ? "transparent, #000 1.5rem" : "#000, #000"}, ${fade.end ? "#000 calc(100% - 1.5rem), transparent" : "#000, #000"})`, WebkitMaskImage: `linear-gradient(to right, ${fade.start ? "transparent, #000 1.5rem" : "#000, #000"}, ${fade.end ? "#000 calc(100% - 1.5rem), transparent" : "#000, #000"})` } : undefined}>
           {events.map((event) => {
             const Icon = iconOf(event);
             const isActive = event.t === activeTime;
@@ -109,7 +135,7 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
             const related = !!relatedEventIds?.has(event.id);
             const label = `${event.title} · t=${fmt(event.t, 0)} s${related ? " · afecta al tramo seleccionado" : ""}`;
             return (
-              <li key={event.id} className="shrink-0">
+              <li key={event.id} data-active={isActive} className="shrink-0">
                 <HelpTip label={label} text={<><strong>{label}</strong><br />{event.detail}</>}
                   onActivate={() => { pause(); p.seek(event.t); onSelectEvent?.(selected ? null : event.id); }} pressed={isActive}
                   className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-control border px-1.5 text-micro shadow-sm ${FOCUS} ${isActive ? "border-accent bg-accent text-accent-ink" : "border-line-strong bg-surface-elevated text-ink hover:border-accent"} ${selected ? "ring-2 ring-[var(--focus-ring,var(--accent))]" : ""} ${related ? "!border-2 !border-dashed !border-ink" : ""}`}>
@@ -130,7 +156,12 @@ export function FlowPlayer({ playback: p, status, comparison, network, selectedE
       {(!comparisonValid || shift?.kind === "no-fechable") && (
         <div className="w-full space-y-1">
           {!comparisonValid && <p className="text-warning">Comparación no válida: sin hitos comparativos (traslado y brecha). Se muestran solo hitos de cada corrida.</p>}
-          {shift?.kind === "no-fechable" && <p className="text-warning">{shift.note}</p>}
+          {shift?.kind === "no-fechable" && (
+            <details className="text-warning">
+              <summary className="cursor-pointer">El modelo no fecha el traslado. <span className="underline underline-offset-2">Detalle</span></summary>
+              <p className="mt-0.5 text-meta">{shift.note}</p>
+            </details>
+          )}
         </div>
       )}
 
