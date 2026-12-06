@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../infrastructure/api/client";
+import { useApi } from "./ApiContext";
 import type { CaseDetail, ComparisonResult } from "../domain/types";
 
 export interface SuggestionState { items: string[]; label: string; loading: boolean }
@@ -32,6 +32,7 @@ export function localSuggestions(d: CaseDetail, run: ComparisonResult | null): s
 
 /** Sugerencias de «¿Qué quieres probar?» del proyecto activo (Inkling vía API; respaldo local desde el mapa). */
 export function useSuggestions(detail: CaseDetail | null, projectId: string | null, userProject: boolean, run: ComparisonResult | null): SuggestionState {
+  const api = useApi();
   const [state, setState] = useState<SuggestionState>({ items: [], label: "", loading: false });
   const local = useMemo(() => (detail ? localSuggestions(detail, run) : []), [detail, run]);
   useEffect(() => {

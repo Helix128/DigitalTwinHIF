@@ -15,6 +15,20 @@ export function navigate(to: string, opts: { replace?: boolean } = {}) {
   notify();
 }
 
+/** Búsqueda con el parámetro `p` reemplazado (id) o eliminado (null); conserva los demás parámetros. Puro. */
+export function withEntryParam(search: string, id: string | null): string {
+  const q = new URLSearchParams(search);
+  if (id === null) q.delete("p"); else q.set("p", id);
+  const t = q.toString();
+  return t ? `?${t}` : "";
+}
+
+/** Reemplaza `?p=` de la URL actual (sin apilar historial), p. ej. al elegir tras un id inválido. */
+export function replaceEntryParam(id: string | null) {
+  if (typeof window === "undefined") return;
+  navigate(window.location.pathname + withEntryParam(window.location.search, id), { replace: true });
+}
+
 export interface Route { path: string; query: URLSearchParams }
 
 export function useRoute(): Route {
